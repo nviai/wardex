@@ -86,7 +86,7 @@ def build_hooks(agent: str, prefix: list[str] | None = None) -> dict[str, list]:
     return hooks
 
 
-def is_omlx_handler(handler: Any) -> bool:
+def is_nmlx_handler(handler: Any) -> bool:
     if not isinstance(handler, dict):
         return False
     if handler.get("type") == "http":
@@ -113,7 +113,7 @@ def _strip_ours(hooks: dict[str, Any]) -> tuple[dict[str, Any], int]:
             if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
                 kept_groups.append(group)
                 continue
-            handlers = [h for h in group["hooks"] if not is_omlx_handler(h)]
+            handlers = [h for h in group["hooks"] if not is_nmlx_handler(h)]
             removed += len(group["hooks"]) - len(handlers)
             if handlers:
                 kept_groups.append({**group, "hooks": handlers})
@@ -169,7 +169,7 @@ def status(agent: str) -> dict[str, Any]:
         for event, groups in hooks.items()
         if isinstance(groups, list)
         and any(
-            is_omlx_handler(h)
+            is_nmlx_handler(h)
             for g in groups
             if isinstance(g, dict)
             for h in (g.get("hooks") or [])

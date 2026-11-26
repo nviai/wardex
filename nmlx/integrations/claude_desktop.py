@@ -77,11 +77,11 @@ _GATEWAY_KEYS = (
 )
 
 # Private key inside the nMLX profile file recording the ``appliedId`` that
-# was active in ``_meta.json`` before :func:`configure_omlx_gateway` took
+# was active in ``_meta.json`` before :func:`configure_nmlx_gateway` took
 # over, so :func:`restore` can hand the selection back to a third-party
 # gateway profile (e.g. ollama-switcher) instead of dropping it.
-_PREVIOUS_APPLIED_ID_KEY = "_omlxP...Id"
-_PREVIOUS_DEPLOYMENT_MODE_KEY = "_omlxP...ode"
+_PREVIOUS_APPLIED_ID_KEY = "_nmlxP...Id"
+_PREVIOUS_DEPLOYMENT_MODE_KEY = "_nmlxP...ode"
 
 
 def _is_macos() -> bool:
@@ -156,7 +156,7 @@ def _set_deployment_mode(path: Path, mode: str) -> None:
     _write_json(path, data)
 
 
-def configure_omlx_gateway(
+def configure_nmlx_gateway(
     port: int,
     api_key: str | None = None,
     home: Path | None = None,
@@ -224,12 +224,12 @@ def configure_omlx_gateway(
 
 
 def restore(home: Path | None = None) -> bool:
-    """Undo :func:`configure_omlx_gateway` (logged no-op off macOS).
+    """Undo :func:`configure_nmlx_gateway` (logged no-op off macOS).
 
     Removes the gateway keys from the nMLX profile, drops the ``_meta.json``
     entry (handing ``appliedId`` back to the profile that was applied before
     us, or clearing it when there was none), and puts ``deploymentMode``
-    back to whatever the user had before :func:`configure_omlx_gateway` ran
+    back to whatever the user had before :func:`configure_nmlx_gateway` ran
     (defaulting to ``"1p"`` when there was no prior third-party setup).
     Missing files are a safe no-op; unrelated keys are preserved; existing
     ``.bak`` backups are kept.
@@ -341,7 +341,7 @@ def restart_claude_desktop() -> bool:
 __all__ = [
     "PROFILE_ID",
     "PROFILE_NAME",
-    "configure_omlx_gateway",
+    "configure_nmlx_gateway",
     "is_configured",
     "restore",
     "restart_claude_desktop",

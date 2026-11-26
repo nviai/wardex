@@ -299,19 +299,19 @@ def _kernel(name, inputs, source, outputs=("OUT",)):
 def _kernels():
     return {
         "qkv": _kernel(
-            "omlx_ming3_dit_qkv",
+            "nmlx_ming3_dit_qkv",
             ["X", "NW", "WQ", "WK", "WV", "BQ", "BK", "BV", "COS", "SIN"],
             _SRC_QKV,
         ),
-        "att": _kernel("omlx_ming3_dit_att", ["QKV"], _SRC_ATT),
-        "out": _kernel("omlx_ming3_dit_out", ["ATT", "X", "WO", "BO"], _SRC_OUT),
-        "ff1": _kernel("omlx_ming3_dit_ff1", ["X", "NW", "W1", "B1"], _SRC_FF1),
-        "ff2": _kernel("omlx_ming3_dit_ff2", ["HH", "X", "W2", "B2"], _SRC_FF2),
+        "att": _kernel("nmlx_ming3_dit_att", ["QKV"], _SRC_ATT),
+        "out": _kernel("nmlx_ming3_dit_out", ["ATT", "X", "WO", "BO"], _SRC_OUT),
+        "ff1": _kernel("nmlx_ming3_dit_ff1", ["X", "NW", "W1", "B1"], _SRC_FF1),
+        "ff2": _kernel("nmlx_ming3_dit_ff2", ["HH", "X", "W2", "B2"], _SRC_FF2),
         "embed": _kernel(
-            "omlx_ming3_cfm_embed", ["Y", "WX", "BX", "TE", "CE", "XH"], _SRC_EMBED
+            "nmlx_ming3_cfm_embed", ["Y", "WX", "BX", "TE", "CE", "XH"], _SRC_EMBED
         ),
         "final": _kernel(
-            "omlx_ming3_cfm_final",
+            "nmlx_ming3_cfm_final",
             ["X", "NW", "WF", "BF", "Y", "DTT", "SQ", "SDE", "SH"],
             _SRC_FINAL,
         ),

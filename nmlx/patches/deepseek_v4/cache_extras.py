@@ -30,7 +30,7 @@ class PoolingCache(_BaseCache):
       2. A small remainder buffer of tokens not yet forming a full window.
     """
 
-    _omlx_mtp_batched_head_cache = True
+    _nmlx_mtp_batched_head_cache = True
 
     def __init__(self, ratio: int):
         self.ratio = ratio
@@ -431,7 +431,7 @@ class PoolingCache(_BaseCache):
 class BatchPoolingCache(_BaseCache):
     """Batched pooling cache with per-element variable-length tracking."""
 
-    _omlx_mtp_batch_rollback_cache = True
+    _nmlx_mtp_batch_rollback_cache = True
 
     def __init__(self, ratio: int, left_padding: List[int]):
         self.ratio = ratio

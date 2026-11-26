@@ -33,7 +33,7 @@ def apply_arrays_cache_extract_guard() -> bool:
 
 
 def _guard_extract(cache_class) -> bool:
-    if getattr(cache_class.extract, "_omlx_none_guard", False):
+    if getattr(cache_class.extract, "_nmlx_none_guard", False):
         return True
 
     # Upstream already guarded? Probe with an all-None cache.
@@ -55,8 +55,8 @@ def _guard_extract(cache_class) -> bool:
         ]
         return cache
 
-    _extract_with_none_guard._omlx_none_guard = True
-    _extract_with_none_guard._omlx_original = original_extract
+    _extract_with_none_guard._nmlx_none_guard = True
+    _extract_with_none_guard._nmlx_original = original_extract
     cache_class.extract = _extract_with_none_guard
     return True
 

@@ -1,8 +1,8 @@
 // Issue and PR triage rules. See docs/CONTRIBUTING.md and discussion #4256.
 
 const POLICY = '#4256';
-const CONTRIBUTING_URL = 'https://github.com/jundot/omlx/blob/main/docs/CONTRIBUTING.md';
-const IDEAS_URL = 'https://github.com/jundot/omlx/discussions/categories/ideas';
+const CONTRIBUTING_URL = 'https://github.com/nviai/nmlx/blob/main/docs/CONTRIBUTING.md';
+const IDEAS_URL = 'https://github.com/nviai/nmlx/discussions/categories/ideas';
 
 const TRUSTED_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR', 'CONTRIBUTOR']);
 const LARGE_PR_LINES = 1000;

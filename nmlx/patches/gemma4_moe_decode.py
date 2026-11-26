@@ -125,7 +125,7 @@ _COMBINE_SOURCE = """
 @cache
 def _router_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_gemma4_router_topk",
+        name="nmlx_gemma4_router_topk",
         input_names=["scores", "expert_scale"],
         output_names=["indices", "weights"],
         source=_ROUTER_SOURCE,
@@ -135,7 +135,7 @@ def _router_kernel():
 @cache
 def _combine_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_gemma4_moe_combine",
+        name="nmlx_gemma4_moe_combine",
         input_names=["routed", "weights"],
         output_names=["out"],
         source=_COMBINE_SOURCE,
@@ -208,10 +208,10 @@ def _patch_classes(router_cls, experts_cls) -> None:
         if not _router_eligible(self, x):
             return orig_router(self, x)
         # ``scale * root_size`` is constant per layer; compute it once.
-        if getattr(self, "_omlx_norm_src", None) is not self.scale:
-            self._omlx_norm_weight = self.scale * self._root_size
-            self._omlx_norm_src = self.scale
-        x = mx.fast.rms_norm(x, self._omlx_norm_weight, self.eps)
+        if getattr(self, "_nmlx_norm_src", None) is not self.scale:
+            self._nmlx_norm_weight = self.scale * self._root_size
+            self._nmlx_norm_src = self.scale
+        x = mx.fast.rms_norm(x, self._nmlx_norm_weight, self.eps)
         return fused_router(
             self.proj(x), self.per_expert_scale, self.config.top_k_experts
         )
@@ -223,9 +223,9 @@ def _patch_classes(router_cls, experts_cls) -> None:
 
     router_cls.__call__ = router_call
     experts_cls.__call__ = experts_call
-    router_cls._omlx_gemma4_moe_decode = True
-    router_cls._omlx_gemma4_original_call = orig_router
-    experts_cls._omlx_gemma4_original_call = orig_experts
+    router_cls._nmlx_gemma4_moe_decode = True
+    router_cls._nmlx_gemma4_original_call = orig_router
+    experts_cls._nmlx_gemma4_original_call = orig_experts
 
 
 def apply_gemma4_moe_decode_patch() -> bool:
@@ -243,7 +243,7 @@ def apply_gemma4_moe_decode_patch() -> bool:
             router_cls, experts_cls = module.Router, module.Experts
         except (ImportError, AttributeError):
             continue
-        if not getattr(router_cls, "_omlx_gemma4_moe_decode", False):
+        if not getattr(router_cls, "_nmlx_gemma4_moe_decode", False):
             _patch_classes(router_cls, experts_cls)
         patched = True
     if patched:

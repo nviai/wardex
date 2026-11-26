@@ -37,7 +37,7 @@ def _register(
             if model_type in _ADAPTERS:
                 raise RuntimeError(f"duplicate tensor strategy for {model_type}")
             _ADAPTERS[model_type] = function
-        function._omlx_tensor_strategy = strategy  # type: ignore[attr-defined]
+        function._nmlx_tensor_strategy = strategy  # type: ignore[attr-defined]
         return function
 
     return decorator
@@ -901,7 +901,7 @@ def apply_tensor_strategy(
     model_type = _model_type(model)
     adapter = _ADAPTERS.get(model_type)
     if adapter is not None:
-        strategy = adapter._omlx_tensor_strategy  # type: ignore[attr-defined]
+        strategy = adapter._nmlx_tensor_strategy  # type: ignore[attr-defined]
         adapter(model, group, mx_module, progress)
         return strategy.name
     if not callable(getattr(model, "shard", None)):

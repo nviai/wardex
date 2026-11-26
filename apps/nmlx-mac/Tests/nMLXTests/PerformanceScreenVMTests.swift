@@ -199,12 +199,12 @@ final class PerformanceScreenVMTests: XCTestCase {
         {
             "total_memory_bytes": 51539607552,
             "total_memory": "48.0 GB",
-            "omlx_phys_footprint_bytes": 1073741824,
+            "nmlx_phys_footprint_bytes": 1073741824,
             "free_memory_bytes": 2147483648,
             "inactive_memory_bytes": 3221225472,
             "active_memory_bytes": 4294967296,
             "iogpu_wired_limit_bytes": 38654705664,
-            "omlx_wired_limit_request_bytes": 49392123904,
+            "nmlx_wired_limit_request_bytes": 49392123904,
             "memory_guard_preview": {
                 "balanced": {
                     "reserve_bytes": 4080218931,

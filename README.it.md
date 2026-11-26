@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="mailto:junkim.dot@gmail.com">junkim.dot@gmail.com</a> · <a href="https://omlx.ai/me">https://omlx.ai/me</a>
+  Un fork di <a href="https://github.com/jundot/omlx">oMLX</a> di jundot, con la stessa licenza Apache 2.0.
 </p>
 
 <p align="center">
@@ -24,9 +24,7 @@
   <a href="#avvio-rapido">Avvio rapido</a> ·
   <a href="#funzionalità">Funzionalità</a> ·
   <a href="#modelli">Modelli</a> ·
-  <a href="#configurazione-da-cli">Configurazione da CLI</a> ·
-  <a href="https://omlx.ai/benchmarks">Benchmark</a> ·
-  <a href="https://omlx.ai">nMLX.ai</a>
+  <a href="#configurazione-da-cli">Configurazione da CLI</a>
 </p>
 
 <p align="center">
@@ -41,7 +39,7 @@
 ---
 
 <p align="center">
-  <img src="docs/images/omlx_dashboard.png" alt="Dashboard di amministrazione di nMLX" width="800">
+  <img src="docs/images/nmlx_dashboard.png" alt="Dashboard di amministrazione di nMLX" width="800">
 </p>
 
 > *Ogni server LLM che ho provato mi costringeva a scegliere tra comodità e controllo. Volevo fissare in memoria i modelli di tutti i giorni, far subentrare su richiesta quelli più pesanti, impostare limiti di contesto - e gestire tutto dalla barra dei menu.*
@@ -52,14 +50,14 @@
 
 ### App macOS
 
-Scarica il file `.dmg` da [Releases](https://github.com/jundot/omlx/releases), trascina l'app in Applicazioni e il gioco è fatto. L'app integra l'aggiornamento automatico, quindi per le versioni successive basta un clic. L'app macOS installa anche `~/.nmlx/bin/nmlx`, un leggero shim della CLI che permette ai comandi da terminale e a Comandi Rapidi di Apple di controllare il server gestito dall'app.
+Scarica il file `.dmg` da [Releases](https://github.com/nviai/nmlx/releases), trascina l'app in Applicazioni e il gioco è fatto. L'app integra l'aggiornamento automatico, quindi per le versioni successive basta un clic. L'app macOS installa anche `~/.nmlx/bin/nmlx`, un leggero shim della CLI che permette ai comandi da terminale e a Comandi Rapidi di Apple di controllare il server gestito dall'app.
 
 ### Homebrew
 
 ```bash
-brew tap jundot/omlx https://github.com/jundot/omlx
-brew install jundot/omlx/nmlx --with-custom-kernel   # Con i kernel personalizzati nativi (richiede Xcode completo)
-# Senza Xcode completo? brew install jundot/omlx/nmlx installa senza i kernel
+brew tap nviai/nmlx https://github.com/nviai/nmlx
+brew install nviai/nmlx/nmlx --with-custom-kernel   # Con i kernel personalizzati nativi (richiede Xcode completo)
+# Senza Xcode completo? brew install nviai/nmlx/nmlx installa senza i kernel
 
 # Aggiorna all'ultima versione
 brew update && brew upgrade nmlx
@@ -75,7 +73,7 @@ nmlx restart
 ### Dai sorgenti
 
 ```bash
-git clone https://github.com/jundot/omlx.git
+git clone https://github.com/nviai/nmlx.git
 cd nmlx
 make install                # Installazione in modalità editable con l'interfaccia web e i kernel personalizzati nativi
 # Senza Xcode completo? make install-no-kernels installa senza i kernel
@@ -196,7 +194,7 @@ Gestione della cache KV a blocchi ispirata a vLLM, con condivisione dei prefissi
 La compressione KV facoltativa [Affine4](docs/affine4.md) e [Affine8](docs/affine8.md) aggiunge formati di cache con segno a 4 e 8 bit, con attention di decodifica Metal TensorOps e un fallback portabile. Selezionali in **Impostazioni modello → Risparmio di memoria → Compressione della cache KV**.
 
 <p align="center">
-  <img src="docs/images/omlx_hot_cold_cache.png" alt="Cache hot e cold di nMLX" width="720">
+  <img src="docs/images/nmlx_hot_cold_cache.png" alt="Cache hot e cold di nMLX" width="720">
 </p>
 
 ### Batching continuo
@@ -227,7 +225,7 @@ Configura parametri di campionamento, kwargs del chat template, TTL, alias del m
 - **Profili**: salva con un nome gruppi di impostazioni per modello e passa dall'uno all'altro dal pannello di amministrazione. Un profilo può anche essere esposto come modello a sé: in tal caso `/v1/models` elenca anche `<model>:<profile>` (es. `qwen3-8b:thinking`), servito dallo stesso motore del modello base con le impostazioni del profilo applicate a ogni richiesta — senza memoria aggiuntiva e senza ricaricare il modello. Se il modello base ha un alias, l'ID esposto viene pubblicato come `<alias>:<profile>`; la forma con il nome della directory continua a funzionare, proprio come per il modello base.
 
 <p align="center">
-  <img src="docs/images/omlx_ChatTemplateKwargs.png" alt="Kwargs del chat template in nMLX" width="480">
+  <img src="docs/images/nmlx_ChatTemplateKwargs.png" alt="Kwargs del chat template in nMLX" width="480">
 </p>
 
 ### Chat integrata
@@ -246,7 +244,7 @@ Gli allegati supportano documenti PDF, DOCX, PPTX, TXT e MD. Gli allegati vengon
 Cerca e scarica modelli da HuggingFace direttamente dalla dashboard di amministrazione, in formato MLX, GGUF o in tutti i formati. Sfoglia le schede dei modelli, poi scegli i file da scaricare: un checkpoint MLX mantiene i file che gli servono e un GGUF porta con sé il suo proiettore visivo.
 
 <p align="center">
-  <img src="docs/images/downloader_omlx.png" alt="Download dei modelli in nMLX" width="720">
+  <img src="docs/images/downloader_nmlx.png" alt="Download dei modelli in nMLX" width="720">
 </p>
 
 ### Integrazioni
@@ -254,7 +252,7 @@ Cerca e scarica modelli da HuggingFace direttamente dalla dashboard di amministr
 Configura OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, Pi, Mistral Vibe e DeepSeek Harness con un solo clic, direttamente dalla dashboard di amministrazione. Non serve modificare a mano alcun file di configurazione.
 
 <p align="center">
-  <img src="docs/images/omlx_integrations.png" alt="Integrazioni di nMLX" width="720">
+  <img src="docs/images/nmlx_integrations.png" alt="Integrazioni di nMLX" width="720">
 </p>
 
 `nmlx launch codex` e `nmlx launch codex_app` forniscono a Codex un catalogo di tutti i modelli di chat del server, così puoi cambiare modello con `/model` o con il selettore dei modelli dell'app. Il modello iniziale è scelto da `--model`, dal modello Codex salvato o dal modello predefinito del server. Serve Codex 0.148 o successivo; riavvialo dopo aver aggiunto o rimosso modelli.
@@ -268,7 +266,7 @@ Installa [Mistral Vibe](https://github.com/mistralai/mistral-vibe) 2.26.0 o succ
 Benchmark con un clic dal pannello di amministrazione. Misura i token al secondo in prefill (PP) e in generazione del testo (TG), con test di riuso parziale della cache dei prefissi per ottenere numeri realistici.
 
 <p align="center">
-  <img src="docs/images/benchmark_omlx.png" alt="Strumento di benchmark di nMLX" width="720">
+  <img src="docs/images/benchmark_nmlx.png" alt="Strumento di benchmark di nMLX" width="720">
 </p>
 
 ### App per la barra dei menu di macOS
@@ -436,7 +434,7 @@ I kernel personalizzati nativi richiedono Xcode completo con la toolchain Metal 
 ### Server CLI
 
 ```bash
-git clone https://github.com/jundot/omlx.git
+git clone https://github.com/nviai/nmlx.git
 cd nmlx
 make dev
 pytest

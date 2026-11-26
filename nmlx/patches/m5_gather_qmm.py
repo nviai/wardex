@@ -217,7 +217,7 @@ def _gather_qmm_rerouted(x, w, *args, **kwargs):
     return _original_gather_qmm(x, w, *args, **kwargs)
 
 
-_gather_qmm_rerouted._omlx_m5_reroute = True
+_gather_qmm_rerouted._nmlx_m5_reroute = True
 
 
 # SwitchGLU activations the gate/up epilogue reproduces, by exact class:
@@ -275,7 +275,7 @@ def fused_gate_up_activation(proj, x, indices, activation, token_rows=None):
     limit = _swiglu_limit(activation)
     if limit is _UNSUPPORTED:
         return None
-    if not getattr(mx.gather_qmm, "_omlx_m5_reroute", False):
+    if not getattr(mx.gather_qmm, "_nmlx_m5_reroute", False):
         return None
     if not _on_nax_host():
         return None
@@ -327,7 +327,7 @@ def split_gate_up_swiglu_oai(
     (``m5_gather_qmm_nax.sorted_gather_qmm_swiglu_oai``, self-tested
     bit-identical to the unfused path). None otherwise.
     """
-    if not getattr(mx.gather_qmm, "_omlx_m5_reroute", False) or not _on_nax_host():
+    if not getattr(mx.gather_qmm, "_nmlx_m5_reroute", False) or not _on_nax_host():
         return None
     operands, formats = [], set()
     for proj in (gate, up):
@@ -368,7 +368,7 @@ def apply_m5_gather_qmm_workaround() -> bool:
     call.
     """
     global _original_gather_qmm
-    if getattr(mx.gather_qmm, "_omlx_m5_reroute", False):
+    if getattr(mx.gather_qmm, "_nmlx_m5_reroute", False):
         return False
     _original_gather_qmm = mx.gather_qmm
     mx.gather_qmm = _gather_qmm_rerouted

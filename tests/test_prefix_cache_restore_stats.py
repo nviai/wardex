@@ -271,7 +271,7 @@ def test_hit_leaving_one_token_restores_drafter_context(
     asks the drafter for the context of the cached tokens."""
     scheduler, _ = cached_scheduler
     drafter = _RecordingDrafter()
-    scheduler.model._omlx_drafter = drafter
+    scheduler.model._nmlx_drafter = drafter
     request = Request(
         request_id="hit",
         prompt=list(range(prompt_length)),

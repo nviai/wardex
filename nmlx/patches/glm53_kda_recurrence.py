@@ -287,7 +287,7 @@ def _kernel(cfg: RecurrenceConfig):
     if kernel is None:
         kernel = mx.fast.metal_kernel(
             name=(
-                f"omlx_glm53_kda_recurrence_tb{cfg.tb}_db{cfg.db}_r{cfg.rows}"
+                f"nmlx_glm53_kda_recurrence_tb{cfg.tb}_db{cfg.db}_r{cfg.rows}"
                 f"{'_pf' if cfg.prefetch else ''}"
             ),
             input_names=[
@@ -620,7 +620,7 @@ def _percore_kernel(tb: int, max_rows: int):
     kernel = _PC_KERNELS.get(key)
     if kernel is None:
         kernel = mx.fast.metal_kernel(
-            name=f"omlx_glm53_kda_recurrence_percore_tb{tb}_r{max_rows}",
+            name=f"nmlx_glm53_kda_recurrence_percore_tb{tb}_r{max_rows}",
             input_names=[
                 "q", "k", "v", "a", "beta", "A_log", "dt_bias", "lower_bound",
                 "state_in", "T",

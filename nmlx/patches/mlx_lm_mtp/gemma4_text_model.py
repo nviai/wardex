@@ -35,7 +35,7 @@ def apply() -> bool:
         return False
 
     cls = lm_gemma4.Model
-    if getattr(cls, "_omlx_gemma4_mtp_sanitize_patched", False):
+    if getattr(cls, "_nmlx_gemma4_mtp_sanitize_patched", False):
         return True
 
     original_sanitize = cls.sanitize
@@ -49,6 +49,6 @@ def apply() -> bool:
         return original_sanitize(self, weights)
 
     cls.sanitize = sanitize
-    cls._omlx_gemma4_mtp_sanitize_patched = True
+    cls._nmlx_gemma4_mtp_sanitize_patched = True
     logger.debug("mlx-lm gemma4 sanitize patched to strip merged mtp.* keys")
     return True

@@ -130,7 +130,7 @@ _SOURCE = r"""
 @cache
 def _kernel():
     return mx.fast.metal_kernel(
-        name="omlx_qwen_verify_ragged_sdpa",
+        name="nmlx_qwen_verify_ragged_sdpa",
         input_names=[
             "queries",
             "keys",
@@ -180,7 +180,7 @@ def verify_attention(queries, keys, values, *, cache, scale, mask):
     if (
         not (
             type(cache) in (BatchKVCache, KVCache, LMBatchKVCache, LMKVCache)
-            or getattr(type(cache), "_omlx_mtp_verify_attention_cache", False)
+            or getattr(type(cache), "_nmlx_mtp_verify_attention_cache", False)
         )
         or queries.ndim != 4
         or keys.ndim != 4
@@ -265,7 +265,7 @@ def verify_attention(queries, keys, values, *, cache, scale, mask):
 
 
 def apply(language):
-    if getattr(language, "_omlx_verify_attention", False):
+    if getattr(language, "_nmlx_verify_attention", False):
         return
     original = language._qwen3_5_left_padded_attention
 
@@ -281,4 +281,4 @@ def apply(language):
         return original(queries, keys, values, cache=cache, scale=scale, mask=mask)
 
     language._qwen3_5_left_padded_attention = attention
-    language._omlx_verify_attention = True
+    language._nmlx_verify_attention = True

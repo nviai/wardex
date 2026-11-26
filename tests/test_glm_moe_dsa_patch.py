@@ -1271,7 +1271,7 @@ def _glm_generate_patch_installed():
     }
     saved_step = gen.generate_step
     saved_applied = patch_mod._APPLIED
-    marker = "_omlx_glm_dsa_adaptive_patched"
+    marker = "_nmlx_glm_dsa_adaptive_patched"
     had_marker = {
         cls: marker in cls.__dict__
         for cls in (gen.PromptProcessingBatch, gen.BatchGenerator)
@@ -1311,7 +1311,7 @@ def _decode_only_batch_generator(stream) -> SimpleNamespace:
     from nmlx.patches.glm_moe_dsa.generate_patch import _AdaptivePrefillConfig
 
     return SimpleNamespace(
-        _omlx_glm_dsa_adaptive_prefill=_AdaptivePrefillConfig(
+        _nmlx_glm_dsa_adaptive_prefill=_AdaptivePrefillConfig(
             step_size=8192, after=0, min_remaining=0
         ),
         _generation_batch=_GenerationBatch(),

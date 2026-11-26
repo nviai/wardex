@@ -120,7 +120,7 @@ def test_mova_prefill_preserves_routes_and_gpu_decode():
             assert a is layer.mlp.gate.weight and b is layer.self_attn.v_router.weight
     finally:
         fast.ane_profile_set_enabled(False)
-    program = model.layers[0].mlp._omlx_ane_prefill
+    program = model.layers[0].mlp._nmlx_ane_prefill
     finish = program.finish
     program.finish = Mock(side_effect=RuntimeError("injected failure"))
     with pytest.raises(RuntimeError, match="injected"):
@@ -263,7 +263,7 @@ def test_ane_prefill_preserves_eight_decode_rows_and_cache_after_removal(
         prompt = prompts[index]
         cache = make_prompt_cache(model)
         if prefix:
-            model._omlx_prefill(mx.array([prompt[:prefix]]), cache=cache)
+            model._nmlx_prefill(mx.array([prompt[:prefix]]), cache=cache)
             cache = [type(c).from_state(c.state, c.meta_state) for c in cache]
         request = Request(
             request_id=str(index), prompt=prompt, sampling_params=SamplingParams()
@@ -273,7 +273,7 @@ def test_ane_prefill_preserves_eight_decode_rows_and_cache_after_removal(
         before = fast.ane_profile_snapshot()["mlp"]["operations"]
         cache, last = scheduler._do_external_prefill(request, prompt[prefix:], cache)
         after = fast.ane_profile_snapshot()["mlp"]["operations"]
-        assert after - before == (0 if prefix else model._omlx_k2_ane_prefill_count)
+        assert after - before == (0 if prefix else model._nmlx_k2_ane_prefill_count)
         return batch.insert([last], caches=[cache], all_tokens=[prompt[:-1]])[0]
 
     fast.ane_profile_set_enabled(True)

@@ -74,7 +74,7 @@ def _patch_model_file_bypass() -> None:
     """
     import mlx_vlm.utils as utils
 
-    if getattr(utils.get_model_and_args, "_omlx_qwen4_exp_bypass", False):
+    if getattr(utils.get_model_and_args, "_nmlx_qwen4_exp_bypass", False):
         return
 
     original = utils.get_model_and_args
@@ -85,7 +85,7 @@ def _patch_model_file_bypass() -> None:
             return original(config, model_path=None)
         return original(config, model_path=model_path)
 
-    get_model_and_args._omlx_qwen4_exp_bypass = True
+    get_model_and_args._nmlx_qwen4_exp_bypass = True
     utils.get_model_and_args = get_model_and_args
 
 
@@ -94,7 +94,7 @@ def _patch_prompt_utils() -> None:
     import mlx_vlm.prompt_utils as prompt_utils
 
     current = prompt_utils.get_message_json
-    if getattr(current, "_omlx_qwen4_exp", False):
+    if getattr(current, "_nmlx_qwen4_exp", False):
         return
 
     def get_message_json(model_type, *args, **kwargs):
@@ -102,7 +102,7 @@ def _patch_prompt_utils() -> None:
             model_type = "qwen3_5_moe"
         return current(model_type, *args, **kwargs)
 
-    get_message_json._omlx_qwen4_exp = True
+    get_message_json._nmlx_qwen4_exp = True
     prompt_utils.get_message_json = get_message_json
 
 
@@ -154,10 +154,10 @@ def _patch_prompt_loop() -> None:
     """Install the lookahead loop as the base of the scheduler's prompt wrapper, or as prompt() itself."""
     from mlx_lm.generate import PromptProcessingBatch
 
-    _prompt_with_ple_lookahead._omlx_ple_lookahead = True
-    if hasattr(PromptProcessingBatch, "_omlx_base_prompt"):
-        PromptProcessingBatch._omlx_base_prompt = _prompt_with_ple_lookahead
-    elif not getattr(PromptProcessingBatch.prompt, "_omlx_ple_lookahead", False):
+    _prompt_with_ple_lookahead._nmlx_ple_lookahead = True
+    if hasattr(PromptProcessingBatch, "_nmlx_base_prompt"):
+        PromptProcessingBatch._nmlx_base_prompt = _prompt_with_ple_lookahead
+    elif not getattr(PromptProcessingBatch.prompt, "_nmlx_ple_lookahead", False):
         PromptProcessingBatch.prompt = _prompt_with_ple_lookahead
 
 

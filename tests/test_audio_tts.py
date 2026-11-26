@@ -1649,7 +1649,7 @@ class TestMing3Patches:
 
         bm = pytest.importorskip("mlx_audio.tts.models.bailingmm.bailingmm")
         assert apply_ming3_patches()
-        eager = bm.Model.sample._omlx_original
+        eager = bm.Model.sample._nmlx_original
         model = _tiny_ming3_model(stop_bias)
 
         def run(sample):
@@ -1686,7 +1686,7 @@ class TestMing3Patches:
             kwargs = {"cfg": cfg, "temperature": temperature, "steps": 10}
             return sample(flow, hidden, history, **kwargs)
 
-        want = run(tiny_flow.FlowLoss.sample._omlx_original)
+        want = run(tiny_flow.FlowLoss.sample._nmlx_original)
         got = run(tiny_flow.FlowLoss.sample)
         assert got.dtype == want.dtype == mx.float32
         assert mx.array_equal(got, want).item()
@@ -1707,7 +1707,7 @@ class TestMing3Patches:
             mx.random.seed(0)
             return sample(flow, hidden, history, cfg=2.0, temperature=0.5, steps=10)
 
-        want = run(tiny_flow.FlowLoss.sample._omlx_original)
+        want = run(tiny_flow.FlowLoss.sample._nmlx_original)
         got = run(tiny_flow.FlowLoss.sample)
         assert getattr(flow, _STATE_ATTR).fused
         err = (mx.abs(got - want).max() / mx.abs(want).max()).item()

@@ -72,7 +72,7 @@ def _supports_native_async_step(generation_batch: Any) -> bool:
 def _supports_rank_zero_logits(model: Any) -> tuple[bool, int, str]:
     """Validate that worker ranks may advance the model without an LM head."""
 
-    if not getattr(model, "_omlx_supports_rank_zero_logits", False):
+    if not getattr(model, "_nmlx_supports_rank_zero_logits", False):
         return False, 0, "model adapter has no rank-zero logits contract"
     call = type(model).__dict__.get("__call__")
     if not callable(call):
@@ -84,7 +84,7 @@ def _supports_rank_zero_logits(model: Any) -> tuple[bool, int, str]:
     if "skip_logits" not in signature.parameters:
         return False, 0, "model adapter does not explicitly accept skip_logits"
     try:
-        vocab_size = int(model._omlx_output_vocab_size)
+        vocab_size = int(model._nmlx_output_vocab_size)
     except (AttributeError, TypeError, ValueError):
         return False, 0, "model adapter does not declare its output vocabulary"
     if vocab_size < 1:
@@ -127,8 +127,8 @@ def _supports_pipeline_prompt(prompt_batch: Any) -> tuple[bool, str]:
     """
 
     prompt = getattr(prompt_batch, "prompt", None)
-    base_prompt = getattr(prompt_batch, "_omlx_base_prompt", prompt)
-    known_wrapper = getattr(prompt_batch, "_omlx_prompt_wrapper", prompt)
+    base_prompt = getattr(prompt_batch, "_nmlx_base_prompt", prompt)
+    known_wrapper = getattr(prompt_batch, "_nmlx_prompt_wrapper", prompt)
     if prompt not in {base_prompt, known_wrapper}:
         return False, "another prompt-processing patch owns this model's prefill"
     try:
@@ -470,7 +470,7 @@ def install_runtime_optimizations(
             raise ValueError("The batch length doesn't match the number of inputs")
         if not tokens:
             return
-        before_prompt = getattr(instance, "_omlx_before_prompt", None)
+        before_prompt = getattr(instance, "_nmlx_before_prompt", None)
         if callable(before_prompt):
             before_prompt()
 

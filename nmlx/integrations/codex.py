@@ -301,7 +301,7 @@ def write_codex_config(
     lines = existing_content.splitlines()
     new_lines = []
     in_any_section = False
-    in_omlx_section = False
+    in_nmlx_section = False
 
     # Keys to override at the top level
     top_level_overrides = {
@@ -319,7 +319,7 @@ def write_codex_config(
         stripped = line.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
             in_any_section = True
-            in_omlx_section = stripped == "[model_providers.nmlx]"
+            in_nmlx_section = stripped == "[model_providers.nmlx]"
 
         # Handle top-level keys
         if not in_any_section and "=" in stripped:
@@ -332,7 +332,7 @@ def write_codex_config(
                 continue
 
         # Skip old nMLX section
-        if in_omlx_section:
+        if in_nmlx_section:
             continue
 
         new_lines.append(line)

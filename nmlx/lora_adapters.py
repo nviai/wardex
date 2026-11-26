@@ -478,7 +478,7 @@ def apply_adapter(model: nn.Module, path: str | Path) -> int:
     for layer, name, base, a, b in plan:
         wrapped = LoRALinear(base, a, b)
         # Plain attribute: read by the SSD cache numerics revision.
-        object.__setattr__(wrapped, "_omlx_lora_signature", signature)
+        object.__setattr__(wrapped, "_nmlx_lora_signature", signature)
         layer.update_modules(tree_unflatten([(name, wrapped)]))
     # oQh fused MLPs call matmul_rotated on their projections, which a wrapper lacks.
     oqh_runtime.release_wrapped(model)

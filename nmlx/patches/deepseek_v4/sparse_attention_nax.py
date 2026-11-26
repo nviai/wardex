@@ -366,7 +366,7 @@ def _kernel():
     global _KERNEL
     if _KERNEL is None:
         _KERNEL = mx.fast.metal_kernel(
-            name="omlx_dsv4_sparse_attention_nax",
+            name="nmlx_dsv4_sparse_attention_nax",
             input_names=["q", "kv", "pooled", "topk", "sinks", "params", "scalep"],
             output_names=["out"],
             header=_HEADER,

@@ -31,7 +31,7 @@ def apply() -> bool:
         return False
 
     cls = q35moevlm.Model
-    if cls.__dict__.get("_omlx_mtp_vlm_patched", False):
+    if cls.__dict__.get("_nmlx_mtp_vlm_patched", False):
         _APPLIED = True
         return True
 
@@ -158,7 +158,7 @@ def apply() -> bool:
         return sanitized_weights
 
     cls.sanitize = sanitize
-    cls._omlx_mtp_vlm_patched = True
+    cls._nmlx_mtp_vlm_patched = True
     _APPLIED = True
     logger.info("Patched mlx_vlm.models.qwen3_5_moe.Model.sanitize for MTP")
     return True

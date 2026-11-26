@@ -131,8 +131,8 @@ def apply() -> bool:
     _patch_step3p5_model(step3p5)
     _patch_step3p7_wrapper(step3p7)
 
-    if not hasattr(step3p5.Model, "_omlx_mtp_patched"):
-        step3p5.Model._omlx_mtp_patched = "patch"
+    if not hasattr(step3p5.Model, "_nmlx_mtp_patched"):
+        step3p5.Model._nmlx_mtp_patched = "patch"
         logger.info("Step-3.7 MTP model patch applied")
     return True
 
@@ -166,7 +166,7 @@ def _patch_model_args(step3p5: Any) -> None:
     receive as ``args``.
     """
     args_cls = step3p5.ModelArgs
-    if "_omlx_mtp_args_patched" in args_cls.__dict__:
+    if "_nmlx_mtp_args_patched" in args_cls.__dict__:
         return
 
     original_from_dict = args_cls.from_dict.__func__
@@ -182,7 +182,7 @@ def _patch_model_args(step3p5: Any) -> None:
         return args
 
     args_cls.from_dict = classmethod(patched_from_dict)
-    args_cls._omlx_mtp_args_patched = True
+    args_cls._nmlx_mtp_args_patched = True
 
 
 # ---------------------------------------------------------------------------
@@ -245,8 +245,8 @@ def _register_mtp_block(step3p5: Any) -> None:
 
 def _patch_step3p5_model(step3p5: Any) -> None:
     cls = step3p5.Model
-    init_wrapped = getattr(cls, "_omlx_mtp_init_wrapped", False)
-    call_owned = _is_our_method(cls, "__call__", "_omlx_mtp_call_marker")
+    init_wrapped = getattr(cls, "_nmlx_mtp_init_wrapped", False)
+    call_owned = _is_our_method(cls, "__call__", "_nmlx_mtp_call_marker")
     if init_wrapped and call_owned:
         return
 
@@ -262,15 +262,15 @@ def _patch_step3p5_model(step3p5: Any) -> None:
         from . import is_mtp_active  # patches/mlx_lm_mtp package
 
         mtp_decode_enabled = bool(n_mtp > 0 and is_mtp_active())
-        self._omlx_mtp_decode_enabled = mtp_decode_enabled
+        self._nmlx_mtp_decode_enabled = mtp_decode_enabled
         if mtp_decode_enabled:
             n_main = args.num_hidden_layers
             self.mtp = step3p5.MTPBlock(args, n_main)
             # StepFun's own runtime is depth-1 (see module docstring) --
             # no chaining, unlike GLM's depth-k path.
-            self._omlx_mtp_chain = False
-            self._omlx_mtp_depth = 1
-            self._omlx_mtp_head_clone = False
+            self._nmlx_mtp_chain = False
+            self._nmlx_mtp_depth = 1
+            self._nmlx_mtp_head_clone = False
 
     def patched_call(
         self,
@@ -469,8 +469,8 @@ def _patch_step3p5_model(step3p5: Any) -> None:
 
     if not init_wrapped:
         cls.__init__ = patched_init
-        cls._omlx_mtp_init_wrapped = True
-    patched_call._omlx_mtp_call_marker = True
+        cls._nmlx_mtp_init_wrapped = True
+    patched_call._nmlx_mtp_call_marker = True
     cls.__call__ = patched_call
     cls.make_mtp_cache = make_mtp_cache
     cls.mtp_forward = mtp_forward
@@ -486,7 +486,7 @@ def _patch_step3p5_model(step3p5: Any) -> None:
 
 def _patch_step3p7_wrapper(step3p7: Any) -> None:
     cls = step3p7.Model
-    if _is_our_method(cls, "__call__", "_omlx_mtp_call_marker"):
+    if _is_our_method(cls, "__call__", "_nmlx_mtp_call_marker"):
         return
 
     def patched_call(
@@ -529,13 +529,13 @@ def _patch_step3p7_wrapper(step3p7: Any) -> None:
         return self.language_model.mtp_partial_rollback(cache, accepted, num_drafts)
 
     @property
-    def _omlx_mtp_decode_enabled(self):
-        return getattr(self.language_model, "_omlx_mtp_decode_enabled", False)
+    def _nmlx_mtp_decode_enabled(self):
+        return getattr(self.language_model, "_nmlx_mtp_decode_enabled", False)
 
-    patched_call._omlx_mtp_call_marker = True
+    patched_call._nmlx_mtp_call_marker = True
     cls.__call__ = patched_call
     cls.make_mtp_cache = make_mtp_cache
     cls.mtp_forward = mtp_forward
     cls.mtp_clamp_accept = mtp_clamp_accept
     cls.mtp_partial_rollback = mtp_partial_rollback
-    cls._omlx_mtp_decode_enabled = _omlx_mtp_decode_enabled
+    cls._nmlx_mtp_decode_enabled = _nmlx_mtp_decode_enabled

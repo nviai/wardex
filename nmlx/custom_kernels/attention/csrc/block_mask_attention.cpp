@@ -159,7 +159,7 @@ class BlockMaskAttentionPrimitive : public Primitive {
     std::string base_name;
     concatenate(
         base_name,
-        "omlx_glm_exact_attention_",
+        "nmlx_glm_exact_attention_",
         type_to_name(q),
         "_bq",
         bq,
@@ -204,7 +204,7 @@ class BlockMaskAttentionPrimitive : public Primitive {
         {str_oB, str_oH, str_oL, str_oD},
         flags);
 
-    auto lib = d.get_library("omlx_attention_kernels", binary_dir());
+    auto lib = d.get_library("nmlx_attention_kernels", binary_dir());
     auto& compute_encoder = metal::get_command_encoder(s);
     auto kernel = d.get_kernel(base_name, lib, hash_name, func_consts);
     compute_encoder.set_compute_pipeline_state(kernel);

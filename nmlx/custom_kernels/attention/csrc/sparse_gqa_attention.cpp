@@ -125,7 +125,7 @@ public:
                 key_tile_, "_dc", dimension_tile_, "_gqa", gqa, "_hp", hpad,
                 "_d", dim, "_wm", wm);
 
-    auto library = device.get_library("omlx_attention_kernels", binary_dir());
+    auto library = device.get_library("nmlx_attention_kernels", binary_dir());
     auto kernel = device.get_kernel(kernel_name, library);
     auto &encoder = metal::get_command_encoder(stream);
     encoder.set_compute_pipeline_state(kernel);

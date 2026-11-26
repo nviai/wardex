@@ -93,7 +93,7 @@ def _patch_text_config(q35moe_config: Any) -> None:
     sized; with it, ``LanguageModel.__init__`` knows to attach a head.
     """
     cls = q35moe_config.TextConfig
-    if getattr(cls, "_omlx_mtp_from_dict_patched", False):
+    if getattr(cls, "_nmlx_mtp_from_dict_patched", False):
         return
 
     original_from_dict = cls.from_dict.__func__  # unwrap classmethod
@@ -109,7 +109,7 @@ def _patch_text_config(q35moe_config: Any) -> None:
         return instance
 
     cls.from_dict = classmethod(patched_from_dict)
-    cls._omlx_mtp_from_dict_patched = True
+    cls._nmlx_mtp_from_dict_patched = True
 
 
 # ---------------------------------------------------------------------------
@@ -212,7 +212,7 @@ def _register_mtp_classes_for_vlm(q35moe_lang: Any) -> None:
 
 def _patch_vlm_language_model(q35moe_lang: Any) -> None:
     cls = q35moe_lang.LanguageModel
-    if "_omlx_mtp_runtime_patched" in cls.__dict__:
+    if "_nmlx_mtp_runtime_patched" in cls.__dict__:
         return
 
     from mlx_lm.models.cache import KVCache
@@ -230,34 +230,34 @@ def _patch_vlm_language_model(q35moe_lang: Any) -> None:
         # checkpoints) can place the persisted mtp.* tensors. MTP speculative
         # decode invocation is gated downstream by
         # ``mlx_lm_mtp.batch_generator._is_mtp_eligible`` via the per-instance
-        # ``_omlx_mtp_decode_enabled`` marker.
+        # ``_nmlx_mtp_decode_enabled`` marker.
         #
         # Gated by ``is_mtp_attach_enabled()`` so checkpoints that declare
         # mtp_num_hidden_layers > 0 but ship no mtp.* weights (unsloth
         # Qwen3.6 UD MLX builds, issue #1426) don't trip strict load_weights
         # with "Missing N parameters" and silently fall back to LLM.
         n_mtp = int(getattr(args, "mtp_num_hidden_layers", 0) or 0)
-        self._omlx_mtp_multi_request = True
+        self._nmlx_mtp_multi_request = True
         attach_enabled = bool(is_mtp_attach_enabled())
-        self._omlx_mtp_decode_enabled = bool(
+        self._nmlx_mtp_decode_enabled = bool(
             n_mtp > 0 and attach_enabled and is_mtp_active()
         )
         if n_mtp > 0 and attach_enabled:
             self.mtp = q35moe_lang.MTPModule(args)
-        if self._omlx_mtp_decode_enabled:
+        if self._nmlx_mtp_decode_enabled:
             # Depth-k chained drafting works on this path: mtp_forward
             # supports return_hidden below, and rollback uses mlx-vlm's
             # stock rollback_speculative_cache (native partial accepts).
             from ..mlx_lm_mtp import get_mtp_depth, is_mtp_depth_fixed
 
-            self._omlx_mtp_chain = True
-            self._omlx_mtp_batch_rollback = True
-            self._omlx_mtp_depth = get_mtp_depth()
-            self._omlx_mtp_depth_fixed = is_mtp_depth_fixed()
+            self._nmlx_mtp_chain = True
+            self._nmlx_mtp_batch_rollback = True
+            self._nmlx_mtp_depth = get_mtp_depth()
+            self._nmlx_mtp_depth_fixed = is_mtp_depth_fixed()
             # Qwen3_5MoeModel inherits the dense Qwen3_5Model.__call__, so
             # the prompt-priming capture wrap installed by the dense runtime
             # already runs here — it only needs the host backref to engage.
-            self.model._omlx_mtp_prime_host = weakref.ref(self)
+            self.model._nmlx_mtp_prime_host = weakref.ref(self)
 
     def __call__(self, inputs, inputs_embeds=None, mask=None, cache=None, **kwargs):
         """Backbone forward with optional MTP-cycle return shape.
@@ -277,7 +277,7 @@ def _patch_vlm_language_model(q35moe_lang: Any) -> None:
         return_shared_kv = kwargs.pop("return_shared_kv", False)
         kwargs.pop("n_confirmed", None)
         if not return_hidden:
-            drafter = getattr(self, "_omlx_drafter", None)
+            drafter = getattr(self, "_nmlx_drafter", None)
             scope = getattr(drafter, "scope_uids", None)
             if (
                 scope
@@ -365,14 +365,14 @@ def _patch_vlm_language_model(q35moe_lang: Any) -> None:
         return []
 
     # Logits are lm_head(mtp(...)); draft chains may score candidates themselves.
-    mtp_forward._omlx_lm_head_logits = True
+    mtp_forward._nmlx_lm_head_logits = True
     # The head reads only its own cache, so it can draft before the backbone commit.
-    mtp_forward._omlx_head_cache_only = True
+    mtp_forward._nmlx_head_cache_only = True
     cls.__init__ = __init__
     cls.__call__ = __call__
     cls.mtp_forward = mtp_forward
     cls.make_mtp_cache = make_mtp_cache
-    cls._omlx_mtp_runtime_patched = True
+    cls._nmlx_mtp_runtime_patched = True
 
 
 # ---------------------------------------------------------------------------
@@ -401,7 +401,7 @@ def _patch_vlm_model_adapter() -> None:
         logger.debug(f"VLMModelAdapter not importable: {e}")
         return
 
-    if getattr(VLMModelAdapter, "_omlx_mtp_adapter_patched", False):
+    if getattr(VLMModelAdapter, "_nmlx_mtp_adapter_patched", False):
         return
 
     @property
@@ -445,7 +445,7 @@ def _patch_vlm_model_adapter() -> None:
     VLMModelAdapter.mtp_forward = mtp_forward
     VLMModelAdapter.make_mtp_cache = make_mtp_cache
     VLMModelAdapter.rollback_speculative_cache = rollback_speculative_cache
-    VLMModelAdapter._omlx_mtp_adapter_patched = True
+    VLMModelAdapter._nmlx_mtp_adapter_patched = True
 
 
 # ---------------------------------------------------------------------------
@@ -456,7 +456,7 @@ def _patch_vlm_model_adapter() -> None:
 
 def _patch_vlm_outer_model_sanitize(q35moe_outer: Any) -> None:
     cls = q35moe_outer.Model
-    if "_omlx_mtp_runtime_sanitize_patched" in cls.__dict__:
+    if "_nmlx_mtp_runtime_sanitize_patched" in cls.__dict__:
         return
 
     def _stack_per_expert(weights, prefix, num_experts):
@@ -574,4 +574,4 @@ def _patch_vlm_outer_model_sanitize(q35moe_outer: Any) -> None:
         return sanitized
 
     cls.sanitize = sanitize
-    cls._omlx_mtp_runtime_sanitize_patched = True
+    cls._nmlx_mtp_runtime_sanitize_patched = True

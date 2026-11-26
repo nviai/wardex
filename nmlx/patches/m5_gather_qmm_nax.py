@@ -191,7 +191,7 @@ using namespace metal;
 // counts gives each expert's first tile. At most max_tiles tiles are
 // written (a guard for unsorted input, which the contract excludes).
 template <int BM>
-METAL_FUNC void omlx_gqmm_tile_scan(
+METAL_FUNC void nmlx_gqmm_tile_scan(
     const device uint32_t* idx,
     const constant int* params,
     device uint32_t* tiles,
@@ -278,7 +278,7 @@ _SCAN_SOURCE = """
     threadgroup uint32_t run_start[MAXE];
     threadgroup uint32_t run_end[MAXE];
     threadgroup uint32_t simd_tot[32];
-    omlx_gqmm_tile_scan<BM>(
+    nmlx_gqmm_tile_scan<BM>(
         idx, params, tiles, tile_count, run_start, run_end, simd_tot,
         thread_index_in_threadgroup, threads_per_threadgroup.x,
         simdgroup_index_in_threadgroup, thread_index_in_simdgroup);
@@ -292,7 +292,7 @@ _MM_HEADER = """
 using namespace metal;
 using namespace mlx::steel;
 
-namespace omlx_gqmm {
+namespace nmlx_gqmm {
 
 STEEL_CONST int kBN = 64;
 STEEL_CONST int kWN = 2;
@@ -1024,31 +1024,31 @@ METAL_FUNC bool tile_of(
   return true;
 }
 
-} // namespace omlx_gqmm
+} // namespace nmlx_gqmm
 """
 
 _MM_SOURCE_TMPL = """
     {q_type}
-    using G = omlx_gqmm::Geo<BM, BK>;
+    using G = nmlx_gqmm::Geo<BM, BK>;
     using WT = typename Q::WT;
     constexpr int BKP = BK + 16 / sizeof(WT);
-    threadgroup WT Ws[(SCHED == 1 ? 2 : 1) * omlx_gqmm::kBN * BKP +
+    threadgroup WT Ws[(SCHED == 1 ? 2 : 1) * nmlx_gqmm::kBN * BKP +
                       PAD / sizeof(WT)];
     uint4 desc;
     int y_col;
-    if (!omlx_gqmm::tile_of<GX>(
+    if (!nmlx_gqmm::tile_of<GX>(
             tiles, tile_count[0], threadgroup_position_in_grid, params[0],
             desc, y_col)) {{
         return;
     }}
     {q_init}
     if constexpr (SCHED == 1) {{
-        omlx_gqmm::gather_db<T, Q, G>(
+        nmlx_gqmm::gather_db<T, Q, G>(
             x, tiles, (const device uint8_t*)w, q, desc, y_col, y, params[0],
             params[1], Ws, simdgroup_index_in_threadgroup,
             thread_index_in_simdgroup);
     }} else {{
-        omlx_gqmm::gather_seg<T, Q, G, ALIGN_N, ALIGN_K>(
+        nmlx_gqmm::gather_seg<T, Q, G, ALIGN_N, ALIGN_K>(
             x, tiles, (const device uint8_t*)w, q, desc, y_col, y, params[0],
             params[1], Ws, simdgroup_index_in_threadgroup,
             thread_index_in_simdgroup);
@@ -1056,12 +1056,12 @@ _MM_SOURCE_TMPL = """
 """
 
 _AFFINE_SOURCE = _MM_SOURCE_TMPL.format(
-    q_type="using Q = omlx_gqmm::AffineQ<T, GS, BITS>;",
+    q_type="using Q = nmlx_gqmm::AffineQ<T, GS, BITS>;",
     q_init="Q q{scales, biases};",
 )
 
 _FP_SOURCE = _MM_SOURCE_TMPL.format(
-    q_type="using Q = omlx_gqmm::Fp4Q<GS>;",
+    q_type="using Q = nmlx_gqmm::Fp4Q<GS>;",
     q_init="Q q{scales};",
 )
 
@@ -1077,7 +1077,7 @@ _MLX_OPS_HEADERS = (
 )
 
 _ACT_HEADER = """
-namespace omlx_gqmm {
+namespace nmlx_gqmm {
 
 // The unfused path's activation on the two rounded projections, op for op
 // and every intermediate in T like MLX's compiled kernel of
@@ -1141,32 +1141,32 @@ METAL_FUNC void store_act(
   }
 }
 
-} // namespace omlx_gqmm
+} // namespace nmlx_gqmm
 """
 
 _ACT_SOURCE_TMPL = """
     {q_type}
-    using G = omlx_gqmm::Geo<BM, BK>;
+    using G = nmlx_gqmm::Geo<BM, BK>;
     using WT = typename Q::WT;
     constexpr int BKP = BK + 16 / sizeof(WT);
-    threadgroup WT Ws[(SCHED == 1 ? 2 : 1) * omlx_gqmm::kBN * BKP +
+    threadgroup WT Ws[(SCHED == 1 ? 2 : 1) * nmlx_gqmm::kBN * BKP +
                       PAD / sizeof(WT)];
     uint4 desc;
     int y_col;
-    if (!omlx_gqmm::tile_of<GX>(
+    if (!nmlx_gqmm::tile_of<GX>(
             tiles, tile_count[0], threadgroup_position_in_grid, params[0],
             desc, y_col)) {{
         return;
     }}
     {q_init}
-    const omlx_gqmm::ActArgs<T> args{{{args}}};
+    const nmlx_gqmm::ActArgs<T> args{{{args}}};
     if constexpr (SCHED == 1) {{
-        omlx_gqmm::gather_db<T, Q, G, EPI, {mapped}, {split}>(
+        nmlx_gqmm::gather_db<T, Q, G, EPI, {mapped}, {split}>(
             x, {rmap}, {w}, q, desc, y_col, y, params[0],
             params[1], Ws, simdgroup_index_in_threadgroup,
             thread_index_in_simdgroup, args);
     }} else {{
-        omlx_gqmm::gather_seg<T, Q, G, true, ALIGN_K, EPI, {mapped}, {split}>(
+        nmlx_gqmm::gather_seg<T, Q, G, true, ALIGN_K, EPI, {mapped}, {split}>(
             x, {rmap}, {w}, q, desc, y_col, y, params[0],
             params[1], Ws, simdgroup_index_in_threadgroup,
             thread_index_in_simdgroup, args);
@@ -1174,7 +1174,7 @@ _ACT_SOURCE_TMPL = """
 """
 
 # Split FP4 gate/up: each loader thread reads the operand of its weight row.
-_FP_SPLIT_INIT = """const bool up_row = omlx_gqmm::loads_up<G>(
+_FP_SPLIT_INIT = """const bool up_row = nmlx_gqmm::loads_up<G>(
         simdgroup_index_in_threadgroup * 32 + thread_index_in_simdgroup);
     Q q{up_row ? su : scales};
     const device uint8_t* w_sel = (const device uint8_t*)(up_row ? wu : w);"""
@@ -1200,10 +1200,10 @@ def _act_source(q_type: str, q_init: str, mapped: bool, oai: bool = False) -> st
 
 
 _AFFINE_Q = (
-    "using Q = omlx_gqmm::AffineQ<T, GS, BITS>;",
+    "using Q = nmlx_gqmm::AffineQ<T, GS, BITS>;",
     "Q q{scales, biases};",
 )
-_FP_Q = ("using Q = omlx_gqmm::Fp4Q<GS>;", "Q q{scales};")
+_FP_Q = ("using Q = nmlx_gqmm::Fp4Q<GS>;", "Q q{scales};")
 _AFFINE_ACT_SOURCE = _act_source(*_AFFINE_Q, mapped=False)
 _FP_ACT_SOURCE = _act_source(*_FP_Q, mapped=False)
 _AFFINE_ACT_MAP_SOURCE = _act_source(*_AFFINE_Q, mapped=True)
@@ -1293,9 +1293,9 @@ def _get_act_kernel(kind: str):
             "fp_oai_map": _FP_OAI_MAP_SOURCE,
         }[kind]
         name = {
-            "affine_act": "omlx_gqmm_affine_swiglu",
-            "fp_act": "omlx_gqmm_mxfp4_swiglu",
-            "fp_oai": "omlx_gqmm_fp4_swiglu_oai",
+            "affine_act": "nmlx_gqmm_affine_swiglu",
+            "fp_act": "nmlx_gqmm_mxfp4_swiglu",
+            "fp_oai": "nmlx_gqmm_fp4_swiglu_oai",
         }[family]
         kernel = mx.fast.metal_kernel(
             name=name + ("_map" if mapped else ""),
@@ -1323,7 +1323,7 @@ def _get_kernel(kind: str):
             return kernel
         if kind == "scan":
             kernel = mx.fast.metal_kernel(
-                name="omlx_gqmm_tile_scan",
+                name="nmlx_gqmm_tile_scan",
                 input_names=["idx", "params"],
                 output_names=["tiles", "tile_count"],
                 header=_SCAN_HEADER,
@@ -1341,7 +1341,7 @@ def _get_kernel(kind: str):
                 return None
             if kind == "affine":
                 kernel = mx.fast.metal_kernel(
-                    name="omlx_gqmm_affine_v2",
+                    name="nmlx_gqmm_affine_v2",
                     input_names=[
                         "x",
                         "w",
@@ -1357,7 +1357,7 @@ def _get_kernel(kind: str):
                 )
             else:
                 kernel = mx.fast.metal_kernel(
-                    name="omlx_gqmm_mxfp4_v2",
+                    name="nmlx_gqmm_mxfp4_v2",
                     input_names=["x", "w", "scales", "tiles", "tile_count", "params"],
                     output_names=["y"],
                     header=mlx_src + _MM_HEADER,
@@ -1559,7 +1559,7 @@ def _launch(
 def _stock_gather_qmm():
     """The raw mlx op, also when ``m5_gather_qmm`` has wrapped it."""
     fn = mx.gather_qmm
-    if getattr(fn, "_omlx_m5_reroute", False):
+    if getattr(fn, "_nmlx_m5_reroute", False):
         from nmlx.patches import m5_gather_qmm
 
         fn = m5_gather_qmm._original_gather_qmm or fn

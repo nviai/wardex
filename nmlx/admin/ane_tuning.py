@@ -582,9 +582,9 @@ def _ane_is_active(engine: Any) -> bool:
     if model is None:
         model = getattr(engine, "_vlm_model", None)
     return bool(
-        getattr(model, "_omlx_ane_mlp_prefill_count", 0)
-        or getattr(model, "_omlx_ane_gdn_prefill_count", 0)
-        or getattr(model, "_omlx_k2_ane_prefill_count", 0)
+        getattr(model, "_nmlx_ane_mlp_prefill_count", 0)
+        or getattr(model, "_nmlx_ane_gdn_prefill_count", 0)
+        or getattr(model, "_nmlx_k2_ane_prefill_count", 0)
     )
 
 
@@ -944,14 +944,14 @@ def _time_mlp_state(
 ) -> float:
     missing = object()
     names = (
-        "_omlx_ane_prefill_config",
-        "_omlx_ane_prefill_state",
-        "_omlx_ane_prefill_failed",
+        "_nmlx_ane_prefill_config",
+        "_nmlx_ane_prefill_state",
+        "_nmlx_ane_prefill_failed",
     )
     previous = {name: getattr(mlp, name, missing) for name in names}
-    mlp._omlx_ane_prefill_config = config
-    mlp._omlx_ane_prefill_state = state
-    mlp._omlx_ane_prefill_failed = False
+    mlp._nmlx_ane_prefill_config = config
+    mlp._nmlx_ane_prefill_state = state
+    mlp._nmlx_ane_prefill_failed = False
     try:
         return _time_native(lambda: patch._backend(mlp, x), repeats)
     finally:
@@ -969,14 +969,14 @@ def _time_fused_mlp_state(
 ) -> float:
     missing = object()
     names = (
-        "_omlx_ane_prefill_config",
-        "_omlx_ane_fused_down_state",
-        "_omlx_ane_prefill_failed",
+        "_nmlx_ane_prefill_config",
+        "_nmlx_ane_fused_down_state",
+        "_nmlx_ane_prefill_failed",
     )
     previous = {name: getattr(mlp, name, missing) for name in names}
-    mlp._omlx_ane_prefill_config = config
-    mlp._omlx_ane_fused_down_state = state
-    mlp._omlx_ane_prefill_failed = False
+    mlp._nmlx_ane_prefill_config = config
+    mlp._nmlx_ane_fused_down_state = state
+    mlp._nmlx_ane_prefill_failed = False
     try:
         return _time_native(lambda: patch._backend(mlp, x), repeats)
     finally:
@@ -996,14 +996,14 @@ def _time_fused_mlp_state_once(
 
     missing = object()
     names = (
-        "_omlx_ane_prefill_config",
-        "_omlx_ane_fused_down_state",
-        "_omlx_ane_prefill_failed",
+        "_nmlx_ane_prefill_config",
+        "_nmlx_ane_fused_down_state",
+        "_nmlx_ane_prefill_failed",
     )
     previous = {name: getattr(mlp, name, missing) for name in names}
-    mlp._omlx_ane_prefill_config = config
-    mlp._omlx_ane_fused_down_state = state
-    mlp._omlx_ane_prefill_failed = False
+    mlp._nmlx_ane_prefill_config = config
+    mlp._nmlx_ane_fused_down_state = state
+    mlp._nmlx_ane_prefill_failed = False
     try:
         started = time.perf_counter()
         output = patch._backend(mlp, x)
@@ -1028,14 +1028,14 @@ def _time_gdn_state(
 ) -> float:
     missing = object()
     names = (
-        "_omlx_ane_gdn_config",
-        "_omlx_ane_gdn_state",
-        "_omlx_ane_gdn_failed",
+        "_nmlx_ane_gdn_config",
+        "_nmlx_ane_gdn_state",
+        "_nmlx_ane_gdn_failed",
     )
     previous = {name: getattr(gdn, name, missing) for name in names}
-    gdn._omlx_ane_gdn_config = config
-    gdn._omlx_ane_gdn_state = state
-    gdn._omlx_ane_gdn_failed = False
+    gdn._nmlx_ane_gdn_config = config
+    gdn._nmlx_ane_gdn_state = state
+    gdn._nmlx_ane_gdn_failed = False
     try:
         return _time_native(lambda: patch._gdn_backend(gdn, x), repeats)
     finally:
@@ -1055,14 +1055,14 @@ def _time_gdn_state_once(
 
     missing = object()
     names = (
-        "_omlx_ane_gdn_config",
-        "_omlx_ane_gdn_state",
-        "_omlx_ane_gdn_failed",
+        "_nmlx_ane_gdn_config",
+        "_nmlx_ane_gdn_state",
+        "_nmlx_ane_gdn_failed",
     )
     previous = {name: getattr(gdn, name, missing) for name in names}
-    gdn._omlx_ane_gdn_config = config
-    gdn._omlx_ane_gdn_state = state
-    gdn._omlx_ane_gdn_failed = False
+    gdn._nmlx_ane_gdn_config = config
+    gdn._nmlx_ane_gdn_state = state
+    gdn._nmlx_ane_gdn_failed = False
     try:
         started = time.perf_counter()
         output = patch._gdn_backend(gdn, x)

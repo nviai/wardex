@@ -103,8 +103,8 @@ def _make_batch(proc, emitted: int, k: int):
         return _logits_for([FILL] * n), mx.zeros((1, n, 8), dtype=mx.float32)
 
     model = SimpleNamespace(
-        _omlx_mtp_commit_align=0,
-        _omlx_mtp_head_prenorm=True,  # skip trunk-norm path in draft-gen
+        _nmlx_mtp_commit_align=0,
+        _nmlx_mtp_head_prenorm=True,  # skip trunk-norm path in draft-gen
         mtp_forward=mtp_forward,
     )
     buf = _Counter()

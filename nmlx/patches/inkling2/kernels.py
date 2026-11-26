@@ -81,7 +81,7 @@ def _attn_res_kernel(blocks: int, queries: int):
     }}
 """
     kernel = mx.fast.metal_kernel(
-        name=f"omlx_inkling2_attn_res_{blocks}_{queries}",
+        name=f"nmlx_inkling2_attn_res_{blocks}_{queries}",
         input_names=[*srcs, "query", "scale"],
         output_names=["out"],
         source=source,
@@ -339,7 +339,7 @@ def flash_banded_attention(q, k, v, rel, sink, *, scale, window, left_padding=No
     hkv, s = k.shape[1], k.shape[2]
     if _flash_kernel is None:
         _flash_kernel = mx.fast.metal_kernel(
-            name="omlx_inkling2_flash_banded",
+            name="nmlx_inkling2_flash_banded",
             input_names=["q", "k", "v", "rel", "sink", "dims", "scale"],
             output_names=["out"],
             source=_FLASH_SOURCE,
@@ -524,7 +524,7 @@ def route_topk(logits: mx.array, bias: mx.array, top_k: int, route_scale: float)
         return inds, w
     if _router_kernel is None:
         _router_kernel = mx.fast.metal_kernel(
-            name="omlx_inkling2_route_topk",
+            name="nmlx_inkling2_route_topk",
             input_names=["logits", "bias", "route_scale"],
             output_names=["inds", "weights"],
             source=_ROUTER_SOURCE,

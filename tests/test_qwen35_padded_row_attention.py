@@ -47,7 +47,7 @@ def _fresh_seams(monkeypatch):
         monkeypatch.setattr(q35, name, getattr(q35, name))
     monkeypatch.setattr(mod, "_PATCHED", False)
     monkeypatch.setattr(split, "_PATCHED", False, raising=False)
-    monkeypatch.setattr(q35, "_omlx_verify_attention", False, raising=False)
+    monkeypatch.setattr(q35, "_nmlx_verify_attention", False, raising=False)
     return mod, split
 
 
@@ -437,7 +437,7 @@ def test_mixed_quantized_batch_rolls_back_like_the_deepcopy(
                 layer.trim(depth - kept)
             references.append(view)
         if deferred_tail:
-            cache[3].__dict__["_omlx_tail_ok"] = True
+            cache[3].__dict__["_nmlx_tail_ok"] = True
         # Select by type: reading ``keys`` on an instance realigns a deferred tail.
         attention = [
             c for c in fused_batch._cache_leaves(cache) if hasattr(type(c), "keys")

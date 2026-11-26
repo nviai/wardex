@@ -449,7 +449,7 @@ def test_dispatch_runs_and_tracks_the_original(monkeypatch, variant):
     reference = linear(x)
     mx.eval(got, reference)
 
-    assert hasattr(linear, "_omlx_oq_a8_prepared"), "operand transform not cached"
+    assert hasattr(linear, "_nmlx_oq_a8_prepared"), "operand transform not cached"
 
     g = np.array(got.astype(mx.float32))
     r = np.array(reference.astype(mx.float32))

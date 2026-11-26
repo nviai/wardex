@@ -1126,11 +1126,11 @@ def _rank_python_module_argv(
     if len(set(executables)) == 1:
         return [executables[0], "-m", module]
     cases = " ".join(
-        f"{rank}) omlx_python={shlex.quote(executable)};;"
+        f"{rank}) nmlx_python={shlex.quote(executable)};;"
         for rank, executable in enumerate(executables)
     )
     script = (
-        f'case "${{MLX_RANK:-}}" in {cases} *) exit 64;; esac; exec "$omlx_python" "$@"'
+        f'case "${{MLX_RANK:-}}" in {cases} *) exit 64;; esac; exec "$nmlx_python" "$@"'
     )
     return ["/bin/sh", "-c", script, "nmlx-rank-python", "-m", module]
 
@@ -1720,7 +1720,7 @@ payload = {
         "worker_runtime_evidence": worker_runtime_evidence(),
     },
     "runtime": {
-        "omlx_version": "",
+        "nmlx_version": "",
         "mlx_version": "",
         "mlx_lm_version": "",
         "python_version": platform.python_version(),
@@ -2051,7 +2051,7 @@ def probe_remote_host(
     # way rather than from dist-info (#2726).
     expected = _local_probe_versions()
     remote_versions = {
-        "nmlx": runtime.get("omlx_version"),
+        "nmlx": runtime.get("nmlx_version"),
         "mlx": runtime.get("mlx_version"),
         "mlx-lm": runtime.get("mlx_lm_version"),
     }

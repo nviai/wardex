@@ -1630,6 +1630,11 @@ class TestSettingsRecipeCodec:
 
 
 class TestSettingsSnapshotRoutes:
+
+    @pytest.fixture(autouse=True)
+    def _community_site_on(self, monkeypatch):
+        # nMLX keeps omlx.ai off by default; these tests cover the opt-in path.
+        monkeypatch.setenv("NMLX_ENABLE_OMLX_AI", "1")
     def _install_draft(self, tmp_path):
         # The settings PUT validator requires a local draft path to carry a
         # config.json, so the fake draft gets a real directory.

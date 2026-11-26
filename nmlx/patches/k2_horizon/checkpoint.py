@@ -47,7 +47,7 @@ def apply_checkpoint_patch() -> None:
 
     _patch_tokenizer(utils)
     original = utils.load_model
-    if getattr(original, "_omlx_k2_checkpoint", False):
+    if getattr(original, "_nmlx_k2_checkpoint", False):
         return
     signature = inspect.signature(original)
 
@@ -82,13 +82,13 @@ def apply_checkpoint_patch() -> None:
                 (view / index_path.name).write_text(json.dumps(index))
             return original(view, *args, **kwargs)
 
-    load_model._omlx_k2_checkpoint = True
+    load_model._nmlx_k2_checkpoint = True
     utils.load_model = load_model
 
 
 def _patch_tokenizer(utils) -> None:
     original = utils.load_tokenizer
-    if getattr(original, "_omlx_k2_tokens", False):
+    if getattr(original, "_nmlx_k2_tokens", False):
         return
 
     @functools.wraps(original)
@@ -120,5 +120,5 @@ def _patch_tokenizer(utils) -> None:
                 tokenizer.eos_token_ids.update([eos] if isinstance(eos, int) else eos)
         return tokenizer
 
-    load_tokenizer._omlx_k2_tokens = True
+    load_tokenizer._nmlx_k2_tokens = True
     utils.load_tokenizer = load_tokenizer

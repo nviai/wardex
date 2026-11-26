@@ -129,7 +129,7 @@ def _patch_text_config(g5_config: Any) -> None:
     belt-and-braces re-read for checkpoints that nest it oddly.
     """
     cls = g5_config.TextConfig
-    if getattr(cls, "_omlx_mtp_from_dict_patched", False):
+    if getattr(cls, "_nmlx_mtp_from_dict_patched", False):
         return
 
     original_from_dict = cls.from_dict.__func__
@@ -146,7 +146,7 @@ def _patch_text_config(g5_config: Any) -> None:
         return instance
 
     cls.from_dict = classmethod(patched_from_dict)
-    cls._omlx_mtp_from_dict_patched = True
+    cls._nmlx_mtp_from_dict_patched = True
 
 
 # ---------------------------------------------------------------------------
@@ -236,7 +236,7 @@ def _patch_linear_attention(g5_lang: Any) -> None:
     Follows the approach in Blaizzy/mlx-vlm#2044.
     """
     cls = g5_lang.Glm5NextLinearAttention
-    if getattr(cls, "_omlx_mtp_capture_patched", False):
+    if getattr(cls, "_nmlx_mtp_capture_patched", False):
         return
 
     _l2norm = g5_lang._l2norm
@@ -340,7 +340,7 @@ def _patch_linear_attention(g5_lang: Any) -> None:
         return linear_forward(self.o_proj, out)
 
     cls.__call__ = __call__
-    cls._omlx_mtp_capture_patched = True
+    cls._nmlx_mtp_capture_patched = True
 
 
 def _verify_qmm_may_route(g5_lang: Any, attn: Any, inputs: mx.array) -> bool:
@@ -363,7 +363,7 @@ def _verify_qmm_may_route(g5_lang: Any, attn: Any, inputs: mx.array) -> bool:
 def _patch_decoder_layer(g5_lang: Any) -> None:
     """Thread ``gdn_sink`` from the model down to the KDA layers only."""
     cls = g5_lang.Glm5NextDecoderLayer
-    if getattr(cls, "_omlx_mtp_sink_patched", False):
+    if getattr(cls, "_nmlx_mtp_sink_patched", False):
         return
 
     original_call = cls.__call__
@@ -393,7 +393,7 @@ def _patch_decoder_layer(g5_lang: Any) -> None:
         return self._ffn_half(x)
 
     cls.__call__ = __call__
-    cls._omlx_mtp_sink_patched = True
+    cls._nmlx_mtp_sink_patched = True
 
 
 # ---------------------------------------------------------------------------
@@ -414,7 +414,7 @@ def _patch_model_call(g5_lang: Any) -> None:
     ``(B, S, D)`` tensor.
     """
     cls = g5_lang.Glm5NextModel
-    if getattr(cls, "_omlx_mtp_call_patched", False):
+    if getattr(cls, "_nmlx_mtp_call_patched", False):
         return
 
     create_attention_mask = g5_lang.create_attention_mask
@@ -500,7 +500,7 @@ def _patch_model_call(g5_lang: Any) -> None:
         return out
 
     cls.__call__ = __call__
-    cls._omlx_mtp_call_patched = True
+    cls._nmlx_mtp_call_patched = True
 
 
 # ---------------------------------------------------------------------------
@@ -510,7 +510,7 @@ def _patch_model_call(g5_lang: Any) -> None:
 
 def _patch_language_model(g5_lang: Any) -> None:
     cls = g5_lang.LanguageModel
-    if "_omlx_mtp_runtime_patched" in cls.__dict__:
+    if "_nmlx_mtp_runtime_patched" in cls.__dict__:
         return
 
     from mlx_lm.models.cache import KVCache
@@ -525,29 +525,29 @@ def _patch_language_model(g5_lang: Any) -> None:
         from ..mlx_lm_mtp import get_mtp_depth, is_mtp_active, is_mtp_depth_fixed
 
         original_init(self, args, config)
-        self._omlx_mtp_multi_request = True
+        self._nmlx_mtp_multi_request = True
         # Every speculative verify on this model, drafter blocks included,
         # fits the PoolingCache undo log.
-        self._omlx_mtp_max_verify_rows = _MAX_CHAIN_DEPTH + 1
+        self._nmlx_mtp_max_verify_rows = _MAX_CHAIN_DEPTH + 1
 
         n_mtp = int(getattr(args, "num_nextn_predict_layers", 0) or 0)
         attach_enabled = bool(is_mtp_attach_enabled())
-        self._omlx_mtp_decode_enabled = bool(
+        self._nmlx_mtp_decode_enabled = bool(
             n_mtp > 0 and attach_enabled and is_mtp_active()
         )
         if n_mtp > 0 and attach_enabled:
             # A list (not a submodule attr) so weight paths are mtp.<i>.*,
             # matching how glm_moe_dsa binds its head.
             self.mtp = [g5_lang.Glm5NextMTPBlock(args) for _ in range(n_mtp)]
-        if self._omlx_mtp_decode_enabled:
-            self._omlx_mtp_chain = True
+        if self._nmlx_mtp_decode_enabled:
+            self._nmlx_mtp_chain = True
             # PoolingCache stashes its undo log only for updates of 8 rows or
             # fewer, and a depth-k chain verifies k+1 rows, so at the admin
             # setting's maximum of 8 the indexer pool holds no log at all and
             # a full rejection cannot be undone. Cap the chain one below it.
             requested_depth = get_mtp_depth()
-            self._omlx_mtp_depth = min(_MAX_CHAIN_DEPTH, requested_depth)
-            self._omlx_mtp_depth_fixed = is_mtp_depth_fixed()
+            self._nmlx_mtp_depth = min(_MAX_CHAIN_DEPTH, requested_depth)
+            self._nmlx_mtp_depth_fixed = is_mtp_depth_fixed()
             if requested_depth > _MAX_CHAIN_DEPTH:
                 logger.info(
                     "glm5_next MTP chain depth capped at %d (requested %d): the "
@@ -564,12 +564,12 @@ def _patch_language_model(g5_lang: Any) -> None:
             # appends its drafts one token at a time. Keep the persistent
             # head cache committed-only and run the speculative steps on a
             # per-cycle clone, as DeepSeek-V4 does for its own head cache.
-            self._omlx_mtp_head_clone = True
-            self._omlx_mtp_batch_rollback = True
+            self._nmlx_mtp_head_clone = True
+            self._nmlx_mtp_batch_rollback = True
             # Same 8-of-N routing economics as GLM-5.2: each extra verify row
             # pulls a nearly disjoint expert set, so the adaptive depth
             # controller needs a high marginal-cost prior or it over-drafts.
-            self._omlx_mtp_marginal_ms = 35.0
+            self._nmlx_mtp_marginal_ms = 35.0
 
     def __call__(self, inputs=None, inputs_embeds=None, cache=None, mask=None,
                  **kwargs):
@@ -593,7 +593,7 @@ def _patch_language_model(g5_lang: Any) -> None:
             inputs = kwargs.get("input_ids")
 
         if not return_hidden:
-            drafter = getattr(self, "_omlx_drafter", None)
+            drafter = getattr(self, "_nmlx_drafter", None)
             scope = getattr(drafter, "scope_uids", None)
             # An ordinary decode step while a block drafter is attached keeps
             # the committed token in the drafter context.
@@ -790,7 +790,7 @@ def _patch_language_model(g5_lang: Any) -> None:
         Unlike glm_moe_dsa, which pairs two plain KVCaches, the second half
         here is a PoolingCache: its ``offset`` counts pooled rows, not
         tokens, so the chain's ``_mtp_head_trim_to`` cannot rewind it. That
-        is why ``__init__`` sets ``_omlx_mtp_head_clone``.
+        is why ``__init__`` sets ``_nmlx_mtp_head_clone``.
         """
         if not hasattr(self, "mtp"):
             return None
@@ -927,7 +927,7 @@ def _patch_language_model(g5_lang: Any) -> None:
     cls.mtp_clamp_accept = mtp_clamp_accept
     cls.rollback_speculative_cache = rollback_speculative_cache
     cls.sanitize = sanitize
-    cls._omlx_mtp_runtime_patched = True
+    cls._nmlx_mtp_runtime_patched = True
 
 
 def _is_recurrent(cache: Any) -> bool:
@@ -999,7 +999,7 @@ def _patch_vlm_model_adapter() -> None:
         logger.debug(f"VLMModelAdapter not importable: {e}")
         return
 
-    if getattr(VLMModelAdapter, "_omlx_glm5_mtp_adapter_patched", False):
+    if getattr(VLMModelAdapter, "_nmlx_glm5_mtp_adapter_patched", False):
         return
 
     if not hasattr(VLMModelAdapter, "mtp"):
@@ -1050,4 +1050,4 @@ def _patch_vlm_model_adapter() -> None:
             return fn(cache, accepted, num_drafts)
 
         VLMModelAdapter.mtp_clamp_accept = mtp_clamp_accept
-    VLMModelAdapter._omlx_glm5_mtp_adapter_patched = True
+    VLMModelAdapter._nmlx_glm5_mtp_adapter_patched = True

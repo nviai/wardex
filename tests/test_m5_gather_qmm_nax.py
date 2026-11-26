@@ -44,7 +44,7 @@ needs_nax = pytest.mark.skipif(not _on_nax(), reason="needs an M5 (NAX) GPU")
 
 def _stock():
     fn = mx.gather_qmm
-    if getattr(fn, "_omlx_m5_reroute", False):
+    if getattr(fn, "_nmlx_m5_reroute", False):
         fn = patch_mod._original_gather_qmm
     return fn
 
@@ -417,7 +417,7 @@ def test_tile_scan_bounded_on_unsorted_indices():
 @pytest.fixture
 def installed():
     """The m5 reroute wrapper on mx.gather_qmm (restored afterwards)."""
-    was_installed = getattr(mx.gather_qmm, "_omlx_m5_reroute", False)
+    was_installed = getattr(mx.gather_qmm, "_nmlx_m5_reroute", False)
     raw = patch_mod._original_gather_qmm if was_installed else mx.gather_qmm
     mx.gather_qmm = raw
     assert apply_m5_gather_qmm_workaround()
@@ -1377,10 +1377,10 @@ def qwen_regroup(monkeypatch):
     verifier = Qwen3_5BatchInvariantForward
     monkeypatch.setattr(verifier, "_switch_glu", verifier._switch_glu)
     saved = {cls: cls.__dict__.get("__call__") for cls in (SwitchGLU, VLMSwitchGLU)}
-    flags = ("_omlx_gate_up_fused_call", "_omlx_gate_up_original_call")
+    flags = ("_nmlx_gate_up_fused_call", "_nmlx_gate_up_original_call")
     yield gate_up
     for cls, call in saved.items():
-        original = cls.__dict__.get("_omlx_gate_up_original_call", call)
+        original = cls.__dict__.get("_nmlx_gate_up_original_call", call)
         cls.__call__ = original if original is not None else call
         for attr in flags:
             if attr in cls.__dict__:

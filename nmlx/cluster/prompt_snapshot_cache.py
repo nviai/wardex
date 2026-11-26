@@ -334,7 +334,7 @@ class KVCacheSegment:
         # A zero-width half still carries the sequence axis, so the shape is a
         # valid length source either way.
         cache.offset = keys.shape[2]
-        cache._omlx_segment_start = int(start)  # type: ignore[attr-defined]
+        cache._nmlx_segment_start = int(start)  # type: ignore[attr-defined]
         return cache
 
 
@@ -810,8 +810,8 @@ def _assemble_chain(files: list[list[Any]], boundary: int) -> list[Any] | None:
                     return None
                 rebuilt.append(member)
             return CacheList(*rebuilt)
-        if hasattr(deepest, "_omlx_segment_start"):
-            if not all(hasattr(member, "_omlx_segment_start") for member in members):
+        if hasattr(deepest, "_nmlx_segment_start"):
+            if not all(hasattr(member, "_nmlx_segment_start") for member in members):
                 return None
             slabs = [member.keys_and_values() for member in members]
             keys = mx.concatenate([keys for keys, _ in slabs], axis=2)

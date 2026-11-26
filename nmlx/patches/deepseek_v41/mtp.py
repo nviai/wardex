@@ -33,9 +33,9 @@ class AcceptanceDepthController:
 
 
 class DSparkMixin:
-    _omlx_mtp_multi_request = True
+    _nmlx_mtp_multi_request = True
 
-    def _omlx_prefill(self, input_ids, cache=None, next_prefill_tokens=0, **kwargs):
+    def _nmlx_prefill(self, input_ids, cache=None, next_prefill_tokens=0, **kwargs):
         """Scheduler cache-only entry; normal forward retains full logits."""
         return self(
             input_ids,
@@ -58,20 +58,20 @@ class DSparkMixin:
         """
         if enabled and not verify_only and not self._config.preserve_mtp:
             raise ValueError("DSpark decoding requires preserved MTP weights")
-        self._omlx_mtp_verify_only = bool(enabled and verify_only)
-        self._omlx_mtp_decode_enabled = bool(enabled)
-        self._omlx_dspark_decode_enabled = bool(enabled)
-        self._omlx_mtp_chain = True
-        self._omlx_mtp_head_clone = False
-        self._omlx_mtp_rowwise_unsupported = True
-        self._omlx_mtp_independent_verify = True
-        self._omlx_mtp_depth = max(1, min(depth, self._config.dspark_block_size))
+        self._nmlx_mtp_verify_only = bool(enabled and verify_only)
+        self._nmlx_mtp_decode_enabled = bool(enabled)
+        self._nmlx_dspark_decode_enabled = bool(enabled)
+        self._nmlx_mtp_chain = True
+        self._nmlx_mtp_head_clone = False
+        self._nmlx_mtp_rowwise_unsupported = True
+        self._nmlx_mtp_independent_verify = True
+        self._nmlx_mtp_depth = max(1, min(depth, self._config.dspark_block_size))
         # One-token decode then runs the kernels of verify blocks (decode_fused), so a
         # verified draft gets the logits that decoding it alone gives.
         for layer in getattr(self, "layers", ()):
             # A pipeline stage holds None in place of other ranks' layers.
             if layer is not None:
-                object.__setattr__(layer, "_omlx_verify_exact", bool(enabled))
+                object.__setattr__(layer, "_nmlx_verify_exact", bool(enabled))
 
     def make_mtp_depth_controller(self, depth):
         return AcceptanceDepthController(depth)
@@ -216,8 +216,8 @@ class DSparkMixin:
         target_verify = kwargs.pop("target_verify", False)
         n_confirmed = kwargs.pop("n_confirmed", 0)
         verify = bool(target_verify or n_confirmed)
-        verify_only = getattr(self, "_omlx_mtp_verify_only", False)
-        active = getattr(self, "_omlx_dspark_decode_enabled", False) and not verify_only
+        verify_only = getattr(self, "_nmlx_mtp_verify_only", False)
+        active = getattr(self, "_nmlx_dspark_decode_enabled", False) and not verify_only
         capture_dspark = kwargs.pop("return_dspark_hidden", False)
         # A verify-only rank may not hold the target layers the taps come from.
         capture = (return_hidden or bool(capture_dspark)) and not verify_only

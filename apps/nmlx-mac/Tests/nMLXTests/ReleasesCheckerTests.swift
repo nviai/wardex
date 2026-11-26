@@ -119,7 +119,7 @@ final class ReleasesCheckerTests: XCTestCase {
             tagName: tag,
             name: tag,
             body: nil,
-            htmlURL: URL(string: "https://github.com/jundot/omlx/releases/tag/\(tag)")!,
+            htmlURL: URL(string: "https://github.com/nviai/nmlx/releases/tag/\(tag)")!,
             prerelease: prerelease,
             draft: draft,
             assets: []

@@ -26,7 +26,7 @@ SOURCE = (
 )
 
 
-class NoMLX:
+class NnMLX:
     def __getattr__(self, name):
         raise AssertionError("MLX touched: " + name)
 
@@ -67,7 +67,7 @@ def load_runtime():
         wait=wait,
         register_ple_resource=lambda *a, **k: None,
         logger=logging.getLogger(__name__),
-        mx=NoMLX(),
+        mx=NnMLX(),
         nn=types.SimpleNamespace(Module=object),
     )
     module = ast.Module(

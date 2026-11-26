@@ -77,8 +77,8 @@ def mark_grammar_thinking_phase(
     import xgrammar as xgr
 
     if isinstance(compiled_grammar, xgr.CompiledGrammar):
-        compiled_grammar._omlx_has_thinking_phase = enabled
-        compiled_grammar._omlx_thinking_phase_optional = optional
+        compiled_grammar._nmlx_has_thinking_phase = enabled
+        compiled_grammar._nmlx_thinking_phase_optional = optional
     return compiled_grammar
 
 

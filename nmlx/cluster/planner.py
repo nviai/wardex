@@ -24,6 +24,7 @@ from ..oqh import format as oqh_format
 from .node_role import ROLES
 from .performance import ExecutionProfileName, NodePerformanceProfile
 from .staging import DEFAULT_REMOTE_PYTHON, is_local_host, run_remote_python
+from nmlx.utils.legacy_keys import legacy_get
 from .tensor_strategies import (
     native_shard_is_layer_local,
     supports_model_type,
@@ -882,7 +883,7 @@ def _deepseek_v41_tensor_divisors(
         ),
     }
     values = [heads, groups, *oqh]
-    spec = config.get("omlx_deepseek_v41")
+    spec = legacy_get(config, "nmlx_deepseek_v41")
     modules = spec.get("quantized_modules") if isinstance(spec, dict) else None
     for name, entry in (modules or {}).items():
         width = next((w for k, w in widths.items() if name.endswith(k)), 0)
@@ -916,7 +917,7 @@ def _tensor_split_units(config: dict[str, Any]) -> tuple[int, ...]:
     if not (heads and groups and lora and width) or heads % groups:
         return ()
     unit = _DEEPSEEK_V41_EXPERT_SPLIT_MIN
-    spec = config.get("omlx_deepseek_v41")
+    spec = legacy_get(config, "nmlx_deepseek_v41")
     modules = spec.get("quantized_modules") if isinstance(spec, dict) else None
     inputs = [
         (name, entry.get("group_size", 32))
@@ -1464,7 +1465,7 @@ def _engram_tables(config: dict[str, Any]) -> tuple[frozenset[str], tuple[str, .
     nMLX's converter writes the tables to their own file, outside the index.
     """
 
-    spec = config.get("omlx_deepseek_v41")
+    spec = legacy_get(config, "nmlx_deepseek_v41")
     tables = spec.get("engram_tables") if isinstance(spec, dict) else None
     names: set[str] = set()
     files: set[str] = set()
@@ -2344,7 +2345,7 @@ def install_unequal_pipeline_plan(
     # The worker's pre-load memory guard looks for this exact contract. A
     # model-specific ``pipeline`` method that merely exists is not enough:
     # DeepSeek-V3.2 has one and still computes an unpinned even split.
-    planned_pipeline._omlx_honors_pipeline_assignment = True
+    planned_pipeline._nmlx_honors_pipeline_assignment = True
     PipelineMixin.pipeline = planned_pipeline
     try:
         yield

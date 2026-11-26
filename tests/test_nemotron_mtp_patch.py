@@ -74,8 +74,8 @@ class TestApply:
         assert nh.NemotronHMamba2Mixer.__call__ is mixer_call
 
     def test_markers(self):
-        assert getattr(nh.NemotronHMamba2Mixer.__call__, "_omlx_nh_chain", False)
-        assert getattr(nh.Model.mtp_forward, "_omlx_nh_chain", False)
+        assert getattr(nh.NemotronHMamba2Mixer.__call__, "_nmlx_nh_chain", False)
+        assert getattr(nh.Model.mtp_forward, "_nmlx_nh_chain", False)
         assert callable(getattr(nh.Model, "mtp_partial_rollback", None))
 
     def test_reapply_rewraps_a_reinstalled_surface(self):
@@ -87,11 +87,11 @@ class TestApply:
         def foreign(self, *args, **kwargs):
             raise AssertionError("unwrapped mtp_forward must not be called")
 
-        foreign._omlx_nh_mtp = True  # base-shaped, not chain-wrapped
+        foreign._nmlx_nh_mtp = True  # base-shaped, not chain-wrapped
         nh.Model.mtp_forward = foreign
 
         assert nemotron_h_chain.apply()
-        assert getattr(nh.Model.mtp_forward, "_omlx_nh_chain", False)
+        assert getattr(nh.Model.mtp_forward, "_nmlx_nh_chain", False)
 
     def test_repeat_apply_is_silent(self, caplog):
         with caplog.at_level(
@@ -110,15 +110,15 @@ class TestModelStamps:
         set_mtp_active(True)
         model = nh.Model(nh.ModelArgs.from_dict(TINY_CONFIG))
         assert hasattr(model, "mtp")
-        assert model._omlx_mtp_decode_enabled
-        assert model._omlx_mtp_chain
-        assert model._omlx_mtp_head_hidden_normed
+        assert model._nmlx_mtp_decode_enabled
+        assert model._nmlx_mtp_chain
+        assert model._nmlx_mtp_head_hidden_normed
 
     def test_no_mtp_when_inactive(self):
         set_mtp_active(False)
         model = nh.Model(nh.ModelArgs.from_dict(TINY_CONFIG))
         assert not hasattr(model, "mtp")
-        assert not model._omlx_mtp_decode_enabled
+        assert not model._nmlx_mtp_decode_enabled
 
     def test_mtp_forward_return_hidden(self):
         set_mtp_active(True)

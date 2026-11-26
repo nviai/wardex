@@ -41,11 +41,12 @@ _OWNED_BYTES_HEADER = struct.Struct("!4sIIIII32s")
 _BARRIER_PREFIX = struct.Struct("!4sIII")
 _BARRIER_PACKET = struct.Struct("!4sIII32s")
 _MAX_OBJECT_BYTES = 256 * 1024 * 1024
-_WORKER_AUTH_DOMAIN = b"nmlx-rank-control-worker-v1"
-_COORDINATOR_AUTH_DOMAIN = b"nmlx-rank-control-coordinator-v1"
-_MESSAGE_AUTH_DOMAIN = b"nmlx-rank-control-message-v1"
-_OWNED_BYTES_AUTH_DOMAIN = b"nmlx-rank-control-owned-bytes-v1"
-_BARRIER_AUTH_DOMAIN = b"nmlx-rank-control-barrier-v1"
+# Wire-format constants from before the oMLX -> nMLX rename; keep the values.
+_WORKER_AUTH_DOMAIN = b"omlx-rank-control-worker-v1"
+_COORDINATOR_AUTH_DOMAIN = b"omlx-rank-control-coordinator-v1"
+_MESSAGE_AUTH_DOMAIN = b"omlx-rank-control-message-v1"
+_OWNED_BYTES_AUTH_DOMAIN = b"omlx-rank-control-owned-bytes-v1"
+_BARRIER_AUTH_DOMAIN = b"omlx-rank-control-barrier-v1"
 
 
 def _recv_exact(stream: socket.socket, size: int) -> bytes:

@@ -174,10 +174,12 @@ private struct SnapshotMenu: View {
                 ProgressView().controlSize(.small)
             }
             Menu {
-                Button(String(localized: "settings.actions.optimal",
-                              defaultValue: "Apply Optimal Settings…",
-                              comment: "Menu item that lists the best omlx.ai benchmark settings for this device and model")) {
-                    Task { await vm.loadOptimalCandidates(client: client) }
+                if vm.communitySite {
+                    Button(String(localized: "settings.actions.optimal",
+                                  defaultValue: "Apply Optimal Settings…",
+                                  comment: "Menu item that lists the best omlx.ai benchmark settings for this device and model")) {
+                        Task { await vm.loadOptimalCandidates(client: client) }
+                    }
                 }
                 Button(String(localized: "settings.actions.recipe",
                               defaultValue: "Apply Custom Recipe…",
@@ -647,9 +649,9 @@ private struct ProfilesTab: View {
                 canSaveCurrent: false,
                 onSelect: { previewChip(scope: .preset, name: $0) },
                 onSaveCurrent: { },
-                onRefresh: {
+                onRefresh: vm.communitySite ? {
                     Task { await presetStore.refresh(client: client) }
-                },
+                } : nil,
                 isRefreshing: presetStore.isRefreshing
             )
 

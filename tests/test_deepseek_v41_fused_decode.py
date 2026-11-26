@@ -130,7 +130,7 @@ def build(seed=4121, fmt="mxfp", **overrides):
 def verify_exact(model):
     """Decode on the verify blocks' kernels, as configure_mtp(True) sets it up."""
     for layer in model.layers:
-        object.__setattr__(layer, "_omlx_verify_exact", True)
+        object.__setattr__(layer, "_nmlx_verify_exact", True)
     return model
 
 
@@ -242,7 +242,7 @@ def test_offloaded_experts_decode_on_the_unfused_path(tmp_path):
         specs.update({f"{prefix}.{proj}": dict(bits=4, mode="mxfp4") for proj in ("w1", "w2", "w3")})
         tensors.update({f"{prefix}.{k}": v for k, v in tree_flatten(layer.ffn.experts.parameters())})
     mx.save_safetensors(str(tmp_path / "model.safetensors"), tensors)
-    raw = {"omlx_deepseek_v41": {"version": 1, "quantized_modules": specs}}
+    raw = {"nmlx_deepseek_v41": {"version": 1, "quantized_modules": specs}}
     plan = ExpertOffloadPlan(tmp_path, raw, {k: "model.safetensors" for k in tensors}, c, 0.5)
     try:
         for i, layer in enumerate(model.layers):
@@ -726,7 +726,7 @@ def test_mtp_generation_of_several_requests_verifies_them_together(monkeypatch, 
     prompts = [[3 + r + j for j in range(9)] for r in range(0, 9 * count, 9)]
     model.configure_mtp(True, 3)
     # A fixed depth keeps the batch policy from timing-based parking.
-    model._omlx_mtp_depth_fixed = True
+    model._nmlx_mtp_depth_fixed = True
     expected = []
     for prompt in prompts:
         tokens, cache = [], model.make_cache()
@@ -836,7 +836,7 @@ if rank == 0:
     batch_generator._dspark_draft_jobs = oracle_drafts
 
 with RankControlPlane(rank=rank, world_size=2, host="127.0.0.1", port=port, token="v41-mtp-batch") as plane:
-    stage._omlx_cluster_mtp = ClusterMtpSync(rank=rank, control_plane=plane)
+    stage._nmlx_cluster_mtp = ClusterMtpSync(rank=rank, control_plane=plane)
     gen = BatchGenerator(stage, max_tokens=limit, prefill_batch_size=len(prompts),
                          sampler=lambda logits: mx.argmax(logits, -1))
     result = {}

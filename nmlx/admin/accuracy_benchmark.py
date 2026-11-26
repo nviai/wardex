@@ -19,6 +19,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .accuracy_upload import build_upload_context, upload_intelligence_result
+from .community import community_site_enabled
 from .external_api import (
     ExternalAPIClient,
     ExternalChatAdapter,
@@ -489,7 +490,8 @@ async def run_accuracy_benchmark(
             # flags, submission group). A failure here only disables the
             # community upload, never the benchmark itself.
             try:
-                run.upload_ctx = build_upload_context(request, engine_pool)
+                if community_site_enabled():
+                    run.upload_ctx = build_upload_context(request, engine_pool)
             except Exception as e:
                 logger.warning(f"Accuracy upload context unavailable: {e}")
 

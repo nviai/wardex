@@ -356,7 +356,7 @@ def _gpu_ok() -> bool:
 
 def _module_constants(connection):
     """Transposed mix weight and the norm epsilon, cached on the module."""
-    cached = getattr(connection, "_omlx_hc_prefill_consts", None)
+    cached = getattr(connection, "_nmlx_hc_prefill_consts", None)
     fn = connection.fn
     if cached is not None and cached.fn is fn:
         return cached.fn_t, cached.eps
@@ -364,7 +364,7 @@ def _module_constants(connection):
     eps = mx.array([connection.norm_eps], dtype=mx.float32)
     mx.eval(fn_t, eps)
     # A plain object is stored as an ordinary attribute, never as a parameter.
-    connection._omlx_hc_prefill_consts = SimpleNamespace(fn=fn, fn_t=fn_t, eps=eps)
+    connection._nmlx_hc_prefill_consts = SimpleNamespace(fn=fn, fn_t=fn_t, eps=eps)
     return fn_t, eps
 
 
@@ -413,7 +413,7 @@ def hc_pre(connection, x):
         n_rows = mx.array([rows], dtype=mx.uint32)
         eps_int = round(connection.hc_eps / 1e-9)
         collapsed, post, comb = _kernel(
-            "omlx_glm_hc_prefill_pre",
+            "nmlx_glm_hc_prefill_pre",
             ["x", "fnT", "scale", "base", "norm_eps", "n_rows"],
             ["collapsed", "post", "comb"],
             _PRE_SOURCE,
@@ -484,7 +484,7 @@ def hc_expand(branch, residual, post, comb):
         hc = residual.shape[2]
         rows = batch * length
         out = _kernel(
-            "omlx_glm_hc_prefill_expand",
+            "nmlx_glm_hc_prefill_expand",
             ["branch", "residual", "post", "comb"],
             ["out"],
             _EXPAND_SOURCE,

@@ -235,8 +235,8 @@ class LanguageModel(nn.Module):
 
     # Batched requests draft too. Each row verifies alone on the cache the
     # generator extracts for it, so the drafter reads that row's caches.
-    _omlx_mtp_multi_request = True
-    _omlx_mtp_independent_verify = True
+    _nmlx_mtp_multi_request = True
+    _nmlx_mtp_independent_verify = True
 
     def __init__(self, config: TextConfig):
         super().__init__()
@@ -255,21 +255,21 @@ class LanguageModel(nn.Module):
     def configure_mtp(self, enabled: bool, depth: int = 5) -> None:
         """Arm DFly2 drafting (only when the drafter is attached)."""
         enabled = bool(enabled) and "dfly" in self
-        self._omlx_mtp_decode_enabled = enabled
-        self._omlx_dspark_decode_enabled = enabled
-        self._omlx_mtp_chain = True
-        self._omlx_mtp_head_clone = False
-        self._omlx_mtp_rowwise_unsupported = True
+        self._nmlx_mtp_decode_enabled = enabled
+        self._nmlx_dspark_decode_enabled = enabled
+        self._nmlx_mtp_chain = True
+        self._nmlx_mtp_head_clone = False
+        self._nmlx_mtp_rowwise_unsupported = True
         if "dfly" in self:
             # The generator caps its depth at dspark_block_size draft tokens.
             self.config.dspark_block_size = self.dfly.cfg.block_size - 1
-            self._omlx_mtp_depth = max(1, min(depth, self.config.dspark_block_size))
+            self._nmlx_mtp_depth = max(1, min(depth, self.config.dspark_block_size))
             index_layers = set(self.dfly.cfg.index_layers)
             for i, layer in enumerate(self.layers):
                 layer.self_attn._capture_topk = enabled and i in index_layers
 
     def get_mtp_module(self):
-        return self.dfly if self._omlx_mtp_decode_enabled else None
+        return self.dfly if self._nmlx_mtp_decode_enabled else None
 
     def make_mtp_cache(self):
         # DFly2 keeps no cache of its own.
@@ -437,7 +437,7 @@ class LanguageModel(nn.Module):
             inputs = kwargs.get("input_ids")
         length = (inputs if inputs_embeds is None else inputs_embeds).shape[1]
         positions = self._positions(position_ids, inputs_embeds, length)
-        if self._omlx_mtp_decode_enabled and cache is not None:
+        if self._nmlx_mtp_decode_enabled and cache is not None:
             # The drafter reads these caches after the generator's rollback.
             self._dfly_cache = cache
             self._note_position_delta(positions, cache, length)

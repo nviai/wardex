@@ -353,7 +353,7 @@ _RANK_SOURCE = r"""
 @cache
 def _rank_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_moe_verify_pair_rank",
+        name="nmlx_moe_verify_pair_rank",
         input_names=["rhs"],
         output_names=["order"],
         source=_RANK_SOURCE,
@@ -381,7 +381,7 @@ def _kernel(bits: int, group_size: int, fast: bool):
         .replace("__FAST__", "1" if fast else "0")
     )
     return mx.fast.metal_kernel(
-        name=f"omlx_moe_verify_gather_b{bits}_gs{group_size}_{int(fast)}",
+        name=f"nmlx_moe_verify_gather_b{bits}_gs{group_size}_{int(fast)}",
         input_names=["x", "w", "scales", "biases", "rhs", "order"],
         output_names=["y"],
         header=header,

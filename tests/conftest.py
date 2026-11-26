@@ -189,10 +189,10 @@ def apply_drafter_target(monkeypatch):
         "__call__",
         "mtp_partial_rollback",
         "rollback_speculative_cache",
-        "_omlx_drafter_single_row",
-        "_omlx_drafter_target",
+        "_nmlx_drafter_single_row",
+        "_nmlx_drafter_target",
     )
-    layer_names = ("__call__", "_omlx_drafter_capture_wrapped")
+    layer_names = ("__call__", "_nmlx_drafter_capture_wrapped")
 
     def apply(model):
         targets = [(type(model), model_names)]
@@ -228,7 +228,7 @@ def cluster_home(tmp_path, monkeypatch):
     # SSH paths are resolved at import time, before test fixtures run.
     ssh_dir = home / ".ssh"
     monkeypatch.setattr(ssh_keys, "_SSH_DIR", ssh_dir)
-    monkeypatch.setattr(ssh_keys, "_SSH_KEY_PATH", ssh_dir / "omlx_cluster")
+    monkeypatch.setattr(ssh_keys, "_SSH_KEY_PATH", ssh_dir / "nmlx_cluster")
     return home
 
 

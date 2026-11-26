@@ -140,7 +140,7 @@ def sanitizer(config: dict, *, text_only: bool = False):
             _loop_message_queries(loop_queries, loop_core, out)
         return out
 
-    sanitize._omlx_cast_predicate = cast_predicate
+    sanitize._nmlx_cast_predicate = cast_predicate
     return sanitize
 
 

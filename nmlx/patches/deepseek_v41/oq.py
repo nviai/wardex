@@ -45,6 +45,7 @@ from .oqh import (
 )
 from .sharding import ShardWriter
 from .storage import TensorFile, decode_array
+from nmlx.utils.legacy_keys import legacy_has
 
 logger = logging.getLogger(__name__)
 
@@ -521,7 +522,7 @@ def quantize(
     if destination.exists():
         raise FileExistsError(f"Output already exists: {destination}")
     config = json.loads((source / "config.json").read_text())
-    if config.get("model_type") != "deepseek_v41" or "omlx_deepseek_v41" in config:
+    if config.get("model_type") != "deepseek_v41" or legacy_has(config, "nmlx_deepseek_v41"):
         raise ValueError("V4.1 oQ export currently requires the original checkpoint")
     mapping = json.loads((source / "model.safetensors.index.json").read_text())[
         "weight_map"
@@ -783,7 +784,7 @@ def quantize(
         strip_draft_config(config)
     if text_only:
         config.pop("vision_config", None)
-    config["omlx_deepseek_v41"] = {
+    config["nmlx_deepseek_v41"] = {
         "version": 1,
         "quantized_modules": quantized,
         "engram_tables": exported_tables,

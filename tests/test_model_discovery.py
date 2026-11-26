@@ -2233,7 +2233,7 @@ class TestHfCacheDiscovery:
             (
                 {
                     "model_type": "deepseek_v41",
-                    "omlx_deepseek_v41": {"version": 1, "preserve_mtp": True},
+                    "nmlx_deepseek_v41": {"version": 1, "preserve_mtp": True},
                 },
                 True,
             ),
@@ -2251,7 +2251,7 @@ class TestHfCacheDiscovery:
             ({"model_type": "deepseek_v41"}, True),
             # An unknown conversion version stays hidden.
             (
-                {"model_type": "deepseek_v41", "omlx_deepseek_v41": {"version": 2}},
+                {"model_type": "deepseek_v41", "nmlx_deepseek_v41": {"version": 2}},
                 False,
             ),
             # Community mlx_lm affine conversions declare their format in a
@@ -2330,7 +2330,7 @@ class TestHfCacheDiscovery:
             ),
             ({"model_type": "deepseek_v41", "quantization": "mlx"}, False),
             (
-                {"model_type": "deepseek_v4", "omlx_deepseek_v41": {"version": 1}},
+                {"model_type": "deepseek_v4", "nmlx_deepseek_v41": {"version": 1}},
                 False,
             ),
         ],

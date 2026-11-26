@@ -29,7 +29,7 @@ from ..m5_gather_qmm_a8 import (
 from ..qwen35_oq_a8 import _ACT_MODE_G64, _plan_for, apply_plan, stage_a
 
 # (plan, min_tokens) on each tagged dense projection.
-_PLAN = "_omlx_a8_plan"
+_PLAN = "_nmlx_a8_plan"
 # The plan of an MXFP8 projection, which runs through the INT8 gather.
 _MXFP8 = "mxfp8"
 # One expert holds every row, so taller tiles reuse each weight tile more: on

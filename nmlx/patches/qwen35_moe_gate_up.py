@@ -274,7 +274,7 @@ def _make_vlm_patched_call(original):
             return self._combine(routed, weights, shared, residual)
         if indices.size < 64:
             # fused_call's unsorted branch (decode rows) with cached operands.
-            plan = cached_per_module(self, "_omlx_gate_up_decode_plan", _build_decode_plan)
+            plan = cached_per_module(self, "_nmlx_gate_up_decode_plan", _build_decode_plan)
             if plan is not None:
                 routed = _unsorted_switch(plan, x, indices)
                 return self._combine(routed, weights, shared, residual)
@@ -305,7 +305,7 @@ def _ensure_vlm_verify_patch() -> None:
     from mlx_vlm.models.qwen3_5.speculative_verifier import Qwen3_5BatchInvariantForward
 
     original = Qwen3_5BatchInvariantForward._switch_glu
-    if getattr(original, "_omlx_gate_up_fused_verify", False):
+    if getattr(original, "_nmlx_gate_up_fused_verify", False):
         return
 
     @wraps(original)
@@ -314,7 +314,7 @@ def _ensure_vlm_verify_patch() -> None:
             return _fused_verify_switch(switch_mlp, x, indices)
         return original(self, switch_mlp, x, indices)
 
-    fused_verify._omlx_gate_up_fused_verify = True
+    fused_verify._nmlx_gate_up_fused_verify = True
     Qwen3_5BatchInvariantForward._switch_glu = fused_verify
 
 
@@ -324,12 +324,12 @@ def _ensure_call_patch() -> None:
         (SwitchGLU, _make_patched_call),
         (VLMSwitchGLU, _make_vlm_patched_call),
     ):
-        if getattr(cls, "_omlx_gate_up_fused_call", False):
+        if getattr(cls, "_nmlx_gate_up_fused_call", False):
             continue
         original = cls.__call__
         cls.__call__ = wrap(original)
-        cls._omlx_gate_up_fused_call = True
-        cls._omlx_gate_up_original_call = original
+        cls._nmlx_gate_up_fused_call = True
+        cls._nmlx_gate_up_original_call = original
     _CALL_PATCHED = True
 
 
@@ -348,7 +348,7 @@ def apply_qwen35_moe_gate_up_fusion(model: Any) -> int:
         for _, m in model.named_modules()
         if (
             type(m) in (SwitchGLU, VLMSwitchGLU)
-            or getattr(type(m), "_omlx_gate_up_fusion", False)
+            or getattr(type(m), "_nmlx_gate_up_fusion", False)
         )
         and _can_fuse(m)
     ]

@@ -686,7 +686,7 @@ def test_convert_preserves_complete_dspark(tmp_path, preserve):
                 np.testing.assert_array_equal(value, expected[name])
             assert loaded.config.preserve_mtp == preserve
         config = json.loads((target / "config.json").read_text())
-        assert config["omlx_deepseek_v41"]["preserve_mtp"] == preserve
+        assert config["nmlx_deepseek_v41"]["preserve_mtp"] == preserve
     finally:
         after.close()
         direct.close()
@@ -1251,9 +1251,9 @@ def test_ced_preserves_encoder_and_global_kv_bitwise():
     ids = mx.array([[5, 9, 3, 12, 20, 7, 33, 41, 2, 18]])
     co, cn = off.make_cache(), on.make_cache()
     off(ids, cache=co)
-    ln = np.asarray(on._omlx_prefill(ids, cache=cn)[:, -1])
+    ln = np.asarray(on._nmlx_prefill(ids, cache=cn)[:, -1])
     # Determinism: two CED runs are bit-identical.
-    ln2 = np.asarray(on._omlx_prefill(ids, cache=on.make_cache())[:, -1])
+    ln2 = np.asarray(on._nmlx_prefill(ids, cache=on.make_cache())[:, -1])
     np.testing.assert_array_equal(ln, ln2)
     # Encoder caches are untouched by CED.
     for i in range(3):
@@ -1273,7 +1273,7 @@ def test_ced_preserves_encoder_and_global_kv_bitwise():
 def test_ced_inactive_within_window_is_bitwise_full_compute():
     off, on = ced_pair()
     ids = mx.array([[5, 9, 3, 12, 20, 7]])
-    ln = np.asarray(on._omlx_prefill(ids, cache=on.make_cache()))
+    ln = np.asarray(on._nmlx_prefill(ids, cache=on.make_cache()))
     # Cache-only prefill returns computed tail logits, not fabricated zeros.
     assert ln.shape == (1, 4, 64)
     assert np.isfinite(ln).all()
@@ -1283,7 +1283,7 @@ def test_ced_inactive_within_window_is_bitwise_full_compute():
     short = mx.array([[5, 9, 3, 12]])
     np.testing.assert_array_equal(
         np.asarray(off(short, cache=off.make_cache())),
-        np.asarray(on._omlx_prefill(short, cache=on.make_cache())),
+        np.asarray(on._nmlx_prefill(short, cache=on.make_cache())),
     )
 
 
@@ -1291,8 +1291,8 @@ def test_ced_chunked_continuity_and_decode_seam():
     _, on = ced_pair()
     full = mx.array([[5, 9, 3, 12, 20, 7, 33, 41, 2, 18]])
     ca = on.make_cache()
-    first = np.asarray(on._omlx_prefill(full[:, :6], cache=ca))
-    second = np.asarray(on._omlx_prefill(full[:, 6:], cache=ca))
+    first = np.asarray(on._nmlx_prefill(full[:, :6], cache=ca))
+    second = np.asarray(on._nmlx_prefill(full[:, 6:], cache=ca))
     assert first.shape[1] == second.shape[1] == 4
     decoded = np.asarray(on(mx.array([[11]]), cache=ca))[:, -1]
     assert np.isfinite(decoded).all()
@@ -1301,7 +1301,7 @@ def test_ced_chunked_continuity_and_decode_seam():
         assert ca[i][1].shape[1] == 4
     # A short suffix extends the contiguous replay window normally.
     cb = on.make_cache()
-    on._omlx_prefill(full[:, :6], cache=cb)
+    on._nmlx_prefill(full[:, :6], cache=cb)
     on(full[:, 6:], cache=cb)
     solo = np.asarray(on(mx.array([[11]]), cache=cb))[:, -1]
     np.testing.assert_array_equal(decoded, solo)
@@ -1514,12 +1514,12 @@ def test_cluster_lightning_mtp_head_loads_on_rank_zero_only(tmp_path):
     finally:
         mlx_lm_mtp.set_mtp_active(was_active)
     try:
-        assert holds_head(drafter) and drafter.language_model._omlx_mtp_decode_enabled
+        assert holds_head(drafter) and drafter.language_model._nmlx_mtp_decode_enabled
         assert not holds_head(follower)
-        assert follower.language_model._omlx_mtp_verify_only
+        assert follower.language_model._nmlx_mtp_verify_only
         # Rank zero without target layer 2 cannot draft, so MTP stays off.
-        assert not short.language_model._omlx_mtp_decode_enabled
-        assert not short.language_model._omlx_dspark_decode_enabled
+        assert not short.language_model._nmlx_mtp_decode_enabled
+        assert not short.language_model._nmlx_dspark_decode_enabled
     finally:
         for model in (drafter, follower, short):
             model.close()
@@ -1607,7 +1607,7 @@ def pack_split_projections(target):
     tensors = dict(mx.load(str(shard)))
     config = json.loads((target / "config.json").read_text())
     index = json.loads((target / "model.safetensors.index.json").read_text())
-    modules = config["omlx_deepseek_v41"].setdefault("quantized_modules", {})
+    modules = config["nmlx_deepseek_v41"].setdefault("quantized_modules", {})
     for key in [k for k in tensors if k.endswith(".weight")]:
         name = key.removesuffix(".weight")
         if not name.endswith(
@@ -1723,7 +1723,7 @@ full, _ = load(sys.argv[1], ced_prefill=True)
 lm = full.language_model
 cache = lm.make_cache()
 for a, b in ((0, 7), (7, 12)):
-    lm._omlx_prefill(mx.array([prompt[a:b]]), cache=cache)
+    lm._nmlx_prefill(mx.array([prompt[a:b]]), cache=cache)
 reference = lm(mx.array([prompt[12:]]), cache=cache)[0, -1].astype(mx.float32)
 full.close()
 
@@ -1862,7 +1862,7 @@ prompt = [5, 9, 13, 2, 40, 7, 33, 21, 8, 17, 44, 3]
 full, _ = load(target, ced_prefill=ced)
 cache = full.language_model.make_cache()
 if ced:
-    full.language_model._omlx_prefill(mx.array([prompt[:-1]]), cache=cache)
+    full.language_model._nmlx_prefill(mx.array([prompt[:-1]]), cache=cache)
     logits = full.language_model(mx.array([prompt[-1:]]), cache=cache)
 else:
     logits = full.language_model(mx.array([prompt]), cache=cache)
@@ -1927,7 +1927,7 @@ with (
         else nullcontext()
     ),
 ):
-    model._omlx_cluster_mtp = ClusterMtpSync(rank=rank, control_plane=plane)
+    model._nmlx_cluster_mtp = ClusterMtpSync(rank=rank, control_plane=plane)
     gen = BatchGenerator(model, sampler=lambda lp: mx.argmax(lp, -1), max_tokens=limit)
     tokens = []
     try:

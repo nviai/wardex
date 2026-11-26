@@ -114,7 +114,8 @@ class Config:
 
 def parse_config(raw: dict[str, Any]) -> Config:
     """The configuration of a converted checkpoint's ``config.json``."""
-    spec = raw.get("omlx_deepseek_v41")
+    # "omlx_deepseek_v41": checkpoints converted before the oMLX -> nMLX rename.
+    spec = raw.get("nmlx_deepseek_v41", raw.get("omlx_deepseek_v41"))
     if raw.get("model_type") != "deepseek_v41" or spec is None:
         raise ValueError("Expected a converted DeepSeek V4.1 checkpoint")
     if spec.get("version") != 1:

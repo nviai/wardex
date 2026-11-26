@@ -21,6 +21,7 @@ from typing import Any, Optional
 from pydantic import BaseModel, field_validator
 
 from ..custom_kernels.quant_matmul import fast as quant_fast
+from .community import community_site_enabled
 from ..model_discovery import model_display_name
 from ..model_settings import a8_prefill_on, ced_prefill_on, oq_a8_model_supported
 from ..prefill_helper.manager import PrefillHelperManager
@@ -1804,7 +1805,7 @@ async def _upload_to_omlx_ai(run: BenchmarkRun, engine_pool: Any) -> None:
     memory_gb = round(get_total_memory_gb())
     gpu_cores = get_gpu_core_count()
     os_version = get_os_version()
-    omlx_version = __version__
+    nmlx_version = __version__
 
     # Compute owner_hash
     owner_hash_full = None
@@ -1893,7 +1894,7 @@ async def _upload_to_omlx_ai(run: BenchmarkRun, engine_pool: Any) -> None:
             "chip_variant": chip_variant,
             "memory_gb": memory_gb,
             "gpu_cores": gpu_cores,
-            "omlx_version": omlx_version,
+            "nmlx_version": nmlx_version,
             "os_version": os_version,
             "model_name": model_name,
             "quantization": quantization,
@@ -2276,10 +2277,10 @@ async def run_benchmark(run: BenchmarkRun, engine_pool: Any) -> None:
             # no eligible layers or drop layers at the program budget).
             loaded_model = getattr(engine, "_model", None)
             compiled_mlp = getattr(
-                loaded_model, "_omlx_ane_mlp_prefill_count", None
+                loaded_model, "_nmlx_ane_mlp_prefill_count", None
             )
             compiled_gdn = getattr(
-                loaded_model, "_omlx_ane_gdn_prefill_count", None
+                loaded_model, "_nmlx_ane_gdn_prefill_count", None
             )
             ane_active = bool(compiled_mlp or compiled_gdn)
             ane_trace_config = {
@@ -2562,6 +2563,19 @@ async def run_benchmark(run: BenchmarkRun, engine_pool: Any) -> None:
                 {
                     "type": "upload_skipped",
                     "reason": "splash",
+                    "features": run.feature_flags,
+                },
+            )
+            return
+
+        if not community_site_enabled():
+            run.upload_state["phase"] = "skipped"
+            run.upload_state["skipped_reason"] = "community_disabled"
+            await _send_event(
+                run,
+                {
+                    "type": "upload_skipped",
+                    "reason": "community_disabled",
                     "features": run.feature_flags,
                 },
             )

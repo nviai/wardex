@@ -152,7 +152,7 @@ class Model(nn.Module):
             )
             self.language_model.dfly = DFlyModel(text, dfly, text.hidden_size)
             self.language_model.configure_mtp(is_mtp_active(), get_mtp_depth())
-            self.language_model._omlx_mtp_depth_fixed = is_mtp_depth_fixed()
+            self.language_model._nmlx_mtp_depth_fixed = is_mtp_depth_fixed()
 
     @property
     def layers(self):

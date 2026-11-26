@@ -54,13 +54,13 @@ from . import qwen35_deferred_realign as dr
 logger = logging.getLogger(__name__)
 
 _PATCHED = False
-_PATCH_MARKER = "_omlx_qwen35_padded_row_attention_patch"
+_PATCH_MARKER = "_nmlx_qwen35_padded_row_attention_patch"
 # Verify-row offsets for the current forward, stored on each full-attention
 # cache: (pads, cache._idx before this forward's update, query length, mask
 # shape). The hook stores them only after checking that the forward's mask is
 # exactly left padding + causal; each layer then receives a full-width slice
 # of that mask (_prepare_projected_qkv), so the shape identifies it.
-_ROWS_ATTR = "_omlx_qwen35_verify_row_pads"
+_ROWS_ATTR = "_nmlx_qwen35_verify_row_pads"
 # Widest MTP verify block (target token + drafts). Wider multi-token blocks
 # (prefill chunks) keep their current path.
 _MAX_VERIFY_WIDTH = MAX_LIGHTNING_MTP_DRAFT_TOKENS + 1
@@ -232,7 +232,7 @@ def apply_qwen35_padded_row_attention_patch() -> bool:
         length = h.shape[1]
         # Without left padding mlx-vlm gives a decode no mask, which would read
         # the dropped columns after a ragged rollback, so take the per-row seam.
-        ragged = getattr(type(cache), "_omlx_ragged_trim", False) and (
+        ragged = getattr(type(cache), "_nmlx_ragged_trim", False) and (
             getattr(cache, "_row_ends", None) is not None
         )
         if (t or ragged) and length == 1:

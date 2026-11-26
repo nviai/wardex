@@ -81,7 +81,7 @@ class PipelinedTextModel(_language.Glm5NextModel, PipelineMixin):
     # prefill chunk that the caller discards. Every rank then evaluates the
     # collectives behind that output (the final gather, a tensor-parallel
     # layer's last all_sum) with its cache, or rank zero waits on them alone.
-    _omlx_output_in_cache = False
+    _nmlx_output_in_cache = False
 
     def __call__(
         self,
@@ -175,7 +175,7 @@ class PipelinedTextModel(_language.Glm5NextModel, PipelineMixin):
         if hidden_sink is not None:
             hidden_sink.append(h)
         out = self.norm(h)
-        if cache and self._omlx_output_in_cache:
+        if cache and self._nmlx_output_in_cache:
             _keep_send_in_graph(cache[-1], out)
         return out
 
@@ -199,10 +199,10 @@ def _language_model(args: ModelArgs) -> Any:
     finally:
         set_mtp_attach_enabled(attach)
     if mtp and not drafts:
-        language_model._omlx_mtp_decode_enabled = True
-        language_model._omlx_mtp_verify_only = True
-        language_model._omlx_mtp_chain = True
-    language_model.model._omlx_output_in_cache = mtp
+        language_model._nmlx_mtp_decode_enabled = True
+        language_model._nmlx_mtp_verify_only = True
+        language_model._nmlx_mtp_chain = True
+    language_model.model._nmlx_output_in_cache = mtp
     return language_model
 
 
@@ -210,7 +210,7 @@ class Model(nn.Module):
     """GLM-5.3 text model, presented the way mlx-lm loads and serves one."""
 
     # Worker ranks may advance their stage without the vocabulary projection.
-    _omlx_supports_rank_zero_logits = True
+    _nmlx_supports_rank_zero_logits = True
 
     def __init__(self, args: ModelArgs) -> None:
         super().__init__()
@@ -258,7 +258,7 @@ class Model(nn.Module):
         return self.language_model.model.pipeline_layers
 
     @property
-    def _omlx_output_vocab_size(self) -> int:
+    def _nmlx_output_vocab_size(self) -> int:
         return int(self.args.text_config.vocab_size)
 
     def make_cache(self) -> list:

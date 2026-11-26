@@ -41,7 +41,8 @@ from pydantic import (
 )
 
 from .. import gguf
-from .._version import __version__ as _omlx_version
+from .community import DISABLED_DETAIL as COMMUNITY_DISABLED_DETAIL, community_site_enabled
+from .._version import __version__ as _nmlx_version
 from ..api.markitdown import MARKITDOWN_MODEL_ID, markitdown_model_visible
 from ..api.openai_models import _coerce_tool_call_arguments
 from ..api.utils import _try_parse_json
@@ -1381,7 +1382,7 @@ def _apply_log_level_runtime(level: str) -> None:
             handler.setLevel(log_level)
 
     # Update nmlx-related loggers
-    omlx_loggers = [
+    nmlx_loggers = [
         "nmlx",
         "nmlx.scheduler",
         "nmlx.paged_ssd_cache",
@@ -1396,7 +1397,7 @@ def _apply_log_level_runtime(level: str) -> None:
         "nmlx.admin",
     ]
 
-    for logger_name in omlx_loggers:
+    for logger_name in nmlx_loggers:
         logging.getLogger(logger_name).setLevel(log_level)
 
     # Also update uvicorn logger
@@ -1953,9 +1954,9 @@ def get_system_memory_info() -> dict:
     try:
         from ..utils.proc_memory import get_phys_footprint
 
-        omlx_phys_footprint_bytes = int(get_phys_footprint())
+        nmlx_phys_footprint_bytes = int(get_phys_footprint())
     except Exception:
-        omlx_phys_footprint_bytes = 0
+        nmlx_phys_footprint_bytes = 0
 
     # Effective Metal cap = sysctl iogpu.wired_limit_mb when set, else
     # Apple's max_recommended_working_set_size (~75% of RAM). The admin UI
@@ -1967,13 +1968,13 @@ def get_system_memory_info() -> dict:
         iogpu_wired_limit_bytes = int(get_effective_metal_cap_bytes())
     except Exception:
         iogpu_wired_limit_bytes = 0
-    omlx_wired_limit_request_bytes = 0
+    nmlx_wired_limit_request_bytes = 0
     try:
         from ..server import _server_state
 
         enforcer = getattr(_server_state, "process_memory_enforcer", None)
         if enforcer is not None:
-            omlx_wired_limit_request_bytes = int(
+            nmlx_wired_limit_request_bytes = int(
                 getattr(enforcer, "_metal_wired_limit_request", 0) or 0
             )
     except Exception:
@@ -2009,9 +2010,9 @@ def get_system_memory_info() -> dict:
         "auto_limit_bytes": auto_limit_bytes,
         "auto_limit_formatted": format_size(auto_limit_bytes),
         "available_bytes": available_bytes,
-        "omlx_phys_footprint_bytes": omlx_phys_footprint_bytes,
+        "nmlx_phys_footprint_bytes": nmlx_phys_footprint_bytes,
         "iogpu_wired_limit_bytes": iogpu_wired_limit_bytes,
-        "omlx_wired_limit_request_bytes": omlx_wired_limit_request_bytes,
+        "nmlx_wired_limit_request_bytes": nmlx_wired_limit_request_bytes,
         "free_memory_bytes": free_memory_bytes,
         "inactive_memory_bytes": inactive_memory_bytes,
         "active_memory_bytes": active_memory_bytes,
@@ -2067,7 +2068,7 @@ async def login(request: LoginRequest, response: Response, http_request: Request
     token = create_session_token(remember=request.remember)
     cookie_max_age = REMEMBER_ME_MAX_AGE if request.remember else SESSION_MAX_AGE
     response.set_cookie(
-        key="omlx_admin_session",
+        key="nmlx_admin_session",
         value=token,
         httponly=True,
         samesite="lax",
@@ -2151,7 +2152,7 @@ async def setup_api_key(
     # Create session token and set cookie (auto-login after setup)
     token = create_session_token()
     response.set_cookie(
-        key="omlx_admin_session",
+        key="nmlx_admin_session",
         value=token,
         httponly=True,
         samesite="lax",
@@ -2172,7 +2173,7 @@ async def logout(response: Response):
     Returns:
         JSON response with success status.
     """
-    response.delete_cookie(key="omlx_admin_session")
+    response.delete_cookie(key="nmlx_admin_session")
     return {"success": True}
 
 
@@ -2217,7 +2218,7 @@ async def auto_login(
     token = create_session_token()
     response = RedirectResponse(url=redirect, status_code=302)
     response.set_cookie(
-        key="omlx_admin_session",
+        key="nmlx_admin_session",
         value=token,
         httponly=True,
         samesite="lax",
@@ -4427,6 +4428,8 @@ async def _apply_settings_snapshot(
 
 async def _fetch_omlx_ai(url: str, params: dict | None = None) -> dict:
     """GET JSON from omlx.ai through the server; failures surface as 502."""
+    if not community_site_enabled():
+        raise HTTPException(status_code=503, detail=COMMUNITY_DISABLED_DETAIL)
     try:
         resp = await asyncio.to_thread(requests.get, url, params=params, timeout=10)
     except Exception as error:
@@ -4453,7 +4456,7 @@ def _candidate_summary(row: dict) -> dict:
         "pp_tps": row.get("pp_tps"),
         "tg_tps": row.get("tg_tps"),
         "quantization": row.get("quantization"),
-        "omlx_version": row.get("omlx_version"),
+        "nmlx_version": row.get("nmlx_version"),
         "created_at": row.get("created_at"),
         "context_profile": row.get("context_profile"),
         "memory_gb": row.get("memory_gb"),
@@ -4656,6 +4659,8 @@ async def refresh_presets(is_admin: bool = Depends(require_admin)):
     depend on CORS headers on the remote host. Any failure is surfaced as 502
     so the client can silently fall back to the bundled presets.
     """
+    if not community_site_enabled():
+        raise HTTPException(status_code=503, detail=COMMUNITY_DISABLED_DETAIL)
     try:
         resp = await asyncio.to_thread(
             requests.get,
@@ -5104,13 +5109,13 @@ def _global_settings_response(global_settings):
             "total_memory": memory_info["total_formatted"],
             "auto_model_memory": memory_info["auto_limit_formatted"],
             "available_memory_bytes": memory_info["available_bytes"],
-            "omlx_phys_footprint_bytes": memory_info["omlx_phys_footprint_bytes"],
+            "nmlx_phys_footprint_bytes": memory_info["nmlx_phys_footprint_bytes"],
             "free_memory_bytes": memory_info["free_memory_bytes"],
             "inactive_memory_bytes": memory_info["inactive_memory_bytes"],
             "active_memory_bytes": memory_info["active_memory_bytes"],
             "iogpu_wired_limit_bytes": memory_info["iogpu_wired_limit_bytes"],
-            "omlx_wired_limit_request_bytes": memory_info[
-                "omlx_wired_limit_request_bytes"
+            "nmlx_wired_limit_request_bytes": memory_info[
+                "nmlx_wired_limit_request_bytes"
             ],
             "memory_guard_preview": memory_info["memory_guard_preview"],
             "ssd_total_bytes": disk_info["total_bytes"],
@@ -6323,9 +6328,9 @@ async def update_global_settings(
         try:
             if desktop_now_enabled and not desktop_previously_enabled:
                 port, api_key = _resolve_claude_desktop_target(global_settings)
-                from ..integrations.claude_desktop import configure_omlx_gateway
+                from ..integrations.claude_desktop import configure_nmlx_gateway
 
-                applied = configure_omlx_gateway(port, api_key)
+                applied = configure_nmlx_gateway(port, api_key)
                 claude_desktop_result = {"applied": applied, "action": "configure"}
                 if applied:
                     runtime_applied.append("claude_desktop")
@@ -6432,7 +6437,7 @@ async def claude_desktop_configure(
         global_settings, request.port, request.api_key
     )
     try:
-        applied = desktop.configure_omlx_gateway(port, api_key)
+        applied = desktop.configure_nmlx_gateway(port, api_key)
     except Exception as exc:
         logger.warning("Claude Desktop configure failed: %s", exc)
         raise HTTPException(status_code=500, detail=f"Configure failed: {exc}")
@@ -9948,13 +9953,13 @@ async def get_device_info(
     """Get device hardware info and owner_hash for omlx.ai integration."""
     device = _local_device_info()
     owner_hash = None
-    io_uuid = get_io_platform_uuid()
+    io_uuid = get_io_platform_uuid() if community_site_enabled() else None
     if io_uuid:
         full_hash = compute_owner_hash(
             io_uuid, device["chip_name"], device["gpu_cores"], device["memory_gb"]
         )
         owner_hash = full_hash[:-1]  # Strip verify character for URL
-    return {**device, "owner_hash": owner_hash}
+    return {**device, "owner_hash": owner_hash, "community_site": community_site_enabled()}
 
 
 # =============================================================================
@@ -10013,7 +10018,7 @@ async def check_update(
         while True:
             resp = await asyncio.to_thread(
                 requests.get,
-                "https://api.github.com/repos/jundot/omlx/releases",
+                "https://api.github.com/repos/nviai/nmlx/releases",
                 params={"per_page": page_size, "page": page},
                 timeout=5,
             )
@@ -10037,7 +10042,7 @@ async def check_update(
         try:
             from packaging.version import Version
 
-            update_available = Version(latest) > Version(_omlx_version)
+            update_available = Version(latest) > Version(_nmlx_version)
         except Exception:
             update_available = False
 

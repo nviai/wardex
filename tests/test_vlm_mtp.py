@@ -453,7 +453,7 @@ def _qwen_vlm_with_attached_mtp(*, decode_enabled=True):
     return SimpleNamespace(
         language_model=SimpleNamespace(
             mtp=object(),
-            _omlx_mtp_decode_enabled=decode_enabled,
+            _nmlx_mtp_decode_enabled=decode_enabled,
         )
     )
 
@@ -760,7 +760,7 @@ def test_dense_vlm_runtime_delegates_foreign_subclasses_unchanged():
 
     assert result == "stock-subclass-output"
     assert not hasattr(model, "mtp")
-    assert not hasattr(model, "_omlx_mtp_decode_enabled")
+    assert not hasattr(model, "_nmlx_mtp_decode_enabled")
     assert model.forward_kwargs == {
         "return_hidden": True,
         "return_shared_kv": True,
@@ -775,8 +775,8 @@ def test_moe_vlm_sanitize_unfuses_gate_up_by_midpoint(monkeypatch):
     from mlx_vlm.models.qwen3_5_moe import qwen3_5_moe
 
     monkeypatch.setattr(qwen35_moe_vlm_model, "_APPLIED", False)
-    if hasattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched"):
-        monkeypatch.delattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched")
+    if hasattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched"):
+        monkeypatch.delattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched")
 
     assert qwen35_moe_vlm_model.apply() is True
 
@@ -855,8 +855,8 @@ def test_moe_vlm_sanitize_stacks_per_expert_backbone(monkeypatch):
     from mlx_vlm.models.qwen3_5_moe import qwen3_5_moe
 
     monkeypatch.setattr(qwen35_moe_vlm_model, "_APPLIED", False)
-    if hasattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched"):
-        monkeypatch.delattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched")
+    if hasattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched"):
+        monkeypatch.delattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched")
     assert qwen35_moe_vlm_model.apply() is True
 
     pfx_in = "model.language_model.layers.0.mlp"
@@ -881,8 +881,8 @@ def test_moe_vlm_sanitize_stacks_per_expert_backbone_quantized(monkeypatch):
     from mlx_vlm.models.qwen3_5_moe import qwen3_5_moe
 
     monkeypatch.setattr(qwen35_moe_vlm_model, "_APPLIED", False)
-    if hasattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched"):
-        monkeypatch.delattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched")
+    if hasattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched"):
+        monkeypatch.delattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched")
     assert qwen35_moe_vlm_model.apply() is True
 
     pfx_in = "model.language_model.layers.0.mlp"
@@ -912,8 +912,8 @@ def test_moe_vlm_sanitize_stacks_per_expert_mtp_quantized(monkeypatch):
     from mlx_vlm.models.qwen3_5_moe import qwen3_5_moe
 
     monkeypatch.setattr(qwen35_moe_vlm_model, "_APPLIED", False)
-    if hasattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched"):
-        monkeypatch.delattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched")
+    if hasattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched"):
+        monkeypatch.delattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched")
     assert qwen35_moe_vlm_model.apply() is True
 
     pfx_in = "mtp.layers.0.mlp"

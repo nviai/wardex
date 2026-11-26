@@ -258,7 +258,7 @@ def _build_msg_kernel(m: int, bits: int, group_size: int, dtype, nsg: int):
 
     dtype_tag = {mx.bfloat16: "bf16", mx.float16: "fp16"}.get(dtype, "unk")
     kernel = mx.fast.metal_kernel(
-        name=f"omlx_vk_m{m}_q{bits}_nsg{nsg}_gs{group_size}_{dtype_tag}",
+        name=f"nmlx_vk_m{m}_q{bits}_nsg{nsg}_gs{group_size}_{dtype_tag}",
         input_names=["x", "w_q", "scales", "biases", "K_size", "N_size"],
         output_names=["y"],
         source=source,
@@ -406,7 +406,7 @@ def _build_ksplit_kernel(m: int, bits: int, group_size: int, dtype, *, k_parts: 
 
     dtype_tag = {mx.bfloat16: "bf16", mx.float16: "fp16"}.get(dtype, "unk")
     kernel = mx.fast.metal_kernel(
-        name=f"omlx_vk_ks_m{m}_q{bits}_kp{k_parts}_gs{group_size}_{dtype_tag}",
+        name=f"nmlx_vk_ks_m{m}_q{bits}_kp{k_parts}_gs{group_size}_{dtype_tag}",
         input_names=["x", "w_q", "scales", "biases", "K_size", "N_size"],
         output_names=["y"],
         source=source,
@@ -566,7 +566,7 @@ def _build_mma_kernel(
 
     dtype_tag = {mx.bfloat16: "bf16", mx.float16: "fp16"}.get(dtype, "unk")
     kernel = mx.fast.metal_kernel(
-        name=f"omlx_vk_mma_rt{row_tiles}_k{int(k_val)}_q{bits}_gs{group_size}_"
+        name=f"nmlx_vk_mma_rt{row_tiles}_k{int(k_val)}_q{bits}_gs{group_size}_"
         f"{dtype_tag}",
         input_names=["x", "w_q", "scales", "biases", "N_size"],
         output_names=["y"],
@@ -782,7 +782,7 @@ def _build_sg8_kernel(mats: int = 1, sums: bool = False, half: bool = False):
             inputs.append("xs")
             source = _with_group_sums(source)
         _KERNEL_CACHE[key] = mx.fast.metal_kernel(
-            name=f"omlx_vk_sg8_m{mats}"
+            name=f"nmlx_vk_sg8_m{mats}"
             + ("_xs" if sums else "")
             + ("_fp16" if half else ""),
             input_names=inputs,
@@ -909,7 +909,7 @@ def group_sums(x):
 
     if "group_sums" not in _KERNEL_CACHE:
         _KERNEL_CACHE["group_sums"] = mx.fast.metal_kernel(
-            name="omlx_verify_group_sums",
+            name="nmlx_verify_group_sums",
             input_names=["x"],
             output_names=["xs"],
             source=_GROUP_SUMS_SOURCE,
@@ -1251,7 +1251,7 @@ def vk_group_sg8(x2, linears, sums=None):
             inputs.append("xs")
             source = _with_group_sums(source)
         _KERNEL_CACHE[key] = mx.fast.metal_kernel(
-            name="omlx_vk_sg8_group_"
+            name="nmlx_vk_sg8_group_"
             + "_".join(f"{n}q{b}" for n, b in zip(ns, bits))
             + ("_xs" if sums is not None else "")
             + ("_fp16" if half else ""),
@@ -1292,7 +1292,7 @@ def _patch_verify_grouped_linears() -> None:
     except ImportError:
         return
     original = Qwen3_5BatchInvariantForward._linears
-    if getattr(original, "_omlx_sg8_group", False):
+    if getattr(original, "_nmlx_sg8_group", False):
         return
 
     def _linears(self, linears, x):
@@ -1305,7 +1305,7 @@ def _patch_verify_grouped_linears() -> None:
             return tuple(out.reshape(batch, length, -1) for out in outs)
         return original(self, linears, x)
 
-    _linears._omlx_sg8_group = True
+    _linears._nmlx_sg8_group = True
     Qwen3_5BatchInvariantForward._linears = _linears
 
 
@@ -1318,7 +1318,7 @@ def _patch_verify_swiglu() -> None:
     except ImportError:
         return
     original = Qwen3_5BatchInvariantForward._feed_forward
-    if getattr(original, "_omlx_sg8_swiglu", False):
+    if getattr(original, "_nmlx_sg8_swiglu", False):
         return
 
     def _feed_forward(self, feed_forward, x):
@@ -1347,7 +1347,7 @@ def _patch_verify_swiglu() -> None:
             return self._linear(down, hidden)
         return original(self, feed_forward, x)
 
-    _feed_forward._omlx_sg8_swiglu = True
+    _feed_forward._nmlx_sg8_swiglu = True
     Qwen3_5BatchInvariantForward._feed_forward = _feed_forward
 
 
@@ -1423,7 +1423,7 @@ def add_rms_norm(a, b, norm):
 
     if "add_rms" not in _KERNEL_CACHE:
         _KERNEL_CACHE["add_rms"] = mx.fast.metal_kernel(
-            name="omlx_verify_add_rms",
+            name="nmlx_verify_add_rms",
             input_names=["a", "b", "w", "eps"],
             output_names=["s_out", "n_out", "xs_out"],
             source=_ADD_RMS_SOURCE,
@@ -1472,7 +1472,7 @@ def _patch_verify_layer_flush() -> None:
         return
     original = Qwen3_5BatchInvariantForward._layer
     original_model = Qwen3_5BatchInvariantForward._model
-    if getattr(original, "_omlx_flush", False):
+    if getattr(original, "_nmlx_flush", False):
         return
     import mlx.core as mx
 
@@ -1532,8 +1532,8 @@ def _patch_verify_layer_flush() -> None:
             mx.async_eval(hidden)
         return hidden
 
-    _model._omlx_flush = True
-    _layer._omlx_flush = True
+    _model._nmlx_flush = True
+    _layer._nmlx_flush = True
     Qwen3_5BatchInvariantForward._layer = _layer
     Qwen3_5BatchInvariantForward._model = _model
 
@@ -1620,7 +1620,7 @@ def run_route(layer, x2, route: str, *, sums=None):
 def takes_verify_route(layer, rows: int, dtype) -> bool:
     """Whether a ``rows``-row call of ``layer`` (an ``nn.QuantizedLinear``)
     now leaves the stock qmm: row-exact mode, or an armed verify route."""
-    if rows < 2 or not getattr(type(layer), "_omlx_verify_qmm_patched", False):
+    if rows < 2 or not getattr(type(layer), "_nmlx_verify_qmm_patched", False):
         return False
     if is_row_exact_armed():
         return True
@@ -1646,7 +1646,7 @@ def apply_verify_qmm_patch() -> bool:
     import mlx.nn as nn
 
     cls = nn.QuantizedLinear
-    if getattr(cls, "_omlx_verify_qmm_patched", False):
+    if getattr(cls, "_nmlx_verify_qmm_patched", False):
         _QL_PATCHED = True
         return True
 
@@ -1683,7 +1683,7 @@ def apply_verify_qmm_patch() -> bool:
             return orig_call(self, x)
 
     cls.__call__ = patched_call
-    cls._omlx_verify_qmm_patched = True
+    cls._nmlx_verify_qmm_patched = True
     _patch_verify_swiglu()
     _patch_verify_grouped_linears()
     _patch_verify_layer_flush()

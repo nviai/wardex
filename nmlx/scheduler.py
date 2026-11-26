@@ -130,8 +130,8 @@ from .utils.metal_sync import (
 )
 from .utils.proc_memory import get_graphics_footprint, get_phys_footprint
 from .utils.sampling import make_no_repeat_ngram_processor, select_logprobs
-from .utils.sampling import make_sampler as omlx_make_sampler
-from .utils.sampling import make_shared_sampler as omlx_make_shared_sampler
+from .utils.sampling import make_sampler as nmlx_make_sampler
+from .utils.sampling import make_shared_sampler as nmlx_make_shared_sampler
 from .utils.tokenizer import create_streaming_detokenizer
 
 
@@ -211,7 +211,7 @@ def _make_suppress_logits_processor(
     # Marker for _route_to_vlm_mtp: this model-level processor is the one
     # kind the vlm_mtp path reproduces on its own (folded into the sampler
     # via _make_suppressing_sampler), so it must not block routing.
-    _suppress_logits._omlx_suppress_processor = True  # type: ignore[attr-defined]
+    _suppress_logits._nmlx_suppress_processor = True  # type: ignore[attr-defined]
 
     return _suppress_logits
 
@@ -714,7 +714,7 @@ class _CacheFreshnessWait:
 # processors fill the bitmask (constrain the NEXT token) but can't know which
 # token was just drawn from it; only the step can, via self._next_tokens.
 # The accept runs at the TOP of the following step, where _next_tokens is
-# about to become the model input anyway — see _omlx_advance_grammar_rows.
+# about to become the model input anyway — see _nmlx_advance_grammar_rows.
 # ---------------------------------------------------------------------------
 # Authoritative per-uid row state for the generation batch.
 #
@@ -852,7 +852,7 @@ def _realigned_rows(model, uids, cur_samplers, cur_lps):
     return samplers, lps, drift
 
 
-def _omlx_realign_generation_batch_rows(self) -> None:
+def _nmlx_realign_generation_batch_rows(self) -> None:
     """Realign positional row state with ``uids`` before any decode path reads it."""
     uids = getattr(self, "uids", None) or []
     if not uids:
@@ -870,7 +870,7 @@ def _omlx_realign_generation_batch_rows(self) -> None:
     self.samplers = new_samplers
 
 
-def _omlx_advance_grammar_rows(self) -> None:
+def _nmlx_advance_grammar_rows(self) -> None:
     """Accept the token each grammar row sampled during the previous step.
 
     ``_next_tokens`` still holds the previous step's samples here, and the
@@ -934,12 +934,12 @@ def _patched_generation_batch_step(self):
 
     # Realign sampler/processor rows with uids before the original step and
     # the grammar-accept loop read them by position.
-    _omlx_realign_generation_batch_rows(self)
+    _nmlx_realign_generation_batch_rows(self)
 
     # Must run after the realignment: it reads self.logits_processors[e] as
     # the row state for uids[e], which is exactly what the realignment above
     # is there to guarantee.
-    _omlx_advance_grammar_rows(self)
+    _nmlx_advance_grammar_rows(self)
 
     if getattr(model, "model_type", None) in _DECODE_CAPS_TYPES:
         with _decode_command_buffers(model):
@@ -947,7 +947,7 @@ def _patched_generation_batch_step(self):
     return _original_generation_batch_step(self)
 
 
-GenerationBatch._omlx_realign_rows = _omlx_realign_generation_batch_rows
+GenerationBatch._nmlx_realign_rows = _nmlx_realign_generation_batch_rows
 GenerationBatch._step = _patched_generation_batch_step
 
 
@@ -1213,9 +1213,9 @@ def _patched_ppb_split(self, indices):
         new_batch.logits_processors = self.logits_processors
         new_batch.stop_sequences = self.stop_sequences
         new_batch.max_tokens = self.max_tokens
-        if hasattr(self, "_omlx_glm_dsa_adaptive_prefill"):
-            new_batch._omlx_glm_dsa_adaptive_prefill = (
-                self._omlx_glm_dsa_adaptive_prefill
+        if hasattr(self, "_nmlx_glm_dsa_adaptive_prefill"):
+            new_batch._nmlx_glm_dsa_adaptive_prefill = (
+                self._nmlx_glm_dsa_adaptive_prefill
             )
 
         self.uids = []
@@ -1369,12 +1369,12 @@ def _patched_ppb_prompt(self, tokens):
     _prepare_mrope_prompt(self)
     # Late-bound so model patches can swap the loop under this wrapper.
     with _mtp_priming.prefill_scope(self.model, self.uids, tokens, self.prompt_cache):
-        return PromptProcessingBatch._omlx_base_prompt(self, tokens)
+        return PromptProcessingBatch._nmlx_base_prompt(self, tokens)
 
 
-PromptProcessingBatch._omlx_base_prompt = _original_ppb_prompt
-PromptProcessingBatch._omlx_before_prompt = _prepare_mrope_prompt
-PromptProcessingBatch._omlx_prompt_wrapper = _patched_ppb_prompt
+PromptProcessingBatch._nmlx_base_prompt = _original_ppb_prompt
+PromptProcessingBatch._nmlx_before_prompt = _prepare_mrope_prompt
+PromptProcessingBatch._nmlx_prompt_wrapper = _patched_ppb_prompt
 PromptProcessingBatch.prompt = _patched_ppb_prompt
 
 
@@ -1613,7 +1613,7 @@ def _grow_kv_capacity(cache_obj: Any, capacity: int) -> list[mx.array]:
 
 # Holds the restored TurboQuant cache on the dense layer that replaces it
 # during a long suffix prefill.
-_RESTORED_TQ_PREFIX_ATTR = "_omlx_restored_turboquant_prefix"
+_RESTORED_TQ_PREFIX_ATTR = "_nmlx_restored_turboquant_prefix"
 
 
 def _dense_kv_template(prompt_cache: list[Any], model: Any) -> tuple[type, Any]:
@@ -3846,7 +3846,7 @@ class Scheduler:
         self, sampling_params: SamplingParams
     ) -> BatchGenerator:
         """Create a BatchGenerator with the given sampling parameters."""
-        sampler = omlx_make_sampler(
+        sampler = nmlx_make_sampler(
             temp=sampling_params.temperature,
             top_p=sampling_params.top_p,
             min_p=sampling_params.min_p,
@@ -4433,7 +4433,7 @@ class Scheduler:
             route
             for item in cache
             if isinstance(
-                route := getattr(item, "_omlx_last_prefill_gathered", None), bool
+                route := getattr(item, "_nmlx_last_prefill_gathered", None), bool
             )
         ]
         return all(routes) if routes else predicted
@@ -4804,7 +4804,7 @@ class Scheduler:
                             input_arr[:, n_to_process : n_to_process + next_n],
                             input_arr[:, :n_to_process],
                         )
-                prefill_model = getattr(self.model, "_omlx_prefill", self.model)
+                prefill_model = getattr(self.model, "_nmlx_prefill", self.model)
                 if _takes_next_prefill_tokens(prefill_model):
                     # A cache-only model may skip work the next chunk replaces.
                     after = processed_tokens + n_to_process
@@ -6007,7 +6007,7 @@ class Scheduler:
         is captured by the ordinary decode step after insert.
         """
         drafter = _block_drafter_for(self.model)
-        # The VLM adapter's _omlx_prefill is a bound method that forwards to
+        # The VLM adapter's _nmlx_prefill is a bound method that forwards to
         # the same model; other prefill hooks cannot return layer captures.
         prefill_owner = getattr(prefill_model, "__self__", prefill_model)
         if drafter is None or prefill_owner is not self.model:
@@ -7591,7 +7591,7 @@ class Scheduler:
                 getattr(state.request, "rope_deltas", 0.0),
             )
         state.request.text_positions_proven = True
-        prefill_model = getattr(self.model, "_omlx_prefill", self.model)
+        prefill_model = getattr(self.model, "_nmlx_prefill", self.model)
         chunk_kwargs = {}
         if self._supports_skip_lm_head():
             chunk_kwargs["skip_lm_head"] = True
@@ -7878,10 +7878,10 @@ class Scheduler:
             getattr(part, flag, 0)
             for part in parts
             for flag in (
-                "_omlx_ane_mlp_prefill_count",
-                "_omlx_ane_gdn_prefill_count",
-                "_omlx_ane_down_prefill_count",
-                "_omlx_ane_dual_prefill_count",
+                "_nmlx_ane_mlp_prefill_count",
+                "_nmlx_ane_gdn_prefill_count",
+                "_nmlx_ane_down_prefill_count",
+                "_nmlx_ane_dual_prefill_count",
             )
         ):
             return False
@@ -8711,7 +8711,7 @@ class Scheduler:
         """Build per-request sampler and logits processors."""
         # nmlx.utils.sampling.make_sampler carries the fused top-p/top-k and
         # MTP acceptance metadata that mlx_lm.sample_utils does not.
-        sampler = omlx_make_shared_sampler(
+        sampler = nmlx_make_shared_sampler(
             temp=sampling_params.temperature,
             top_p=sampling_params.top_p,
             min_p=sampling_params.min_p,
@@ -8760,7 +8760,7 @@ class Scheduler:
         # thinking close into them can leave every logit masked to -inf. Only
         # grammars compiled with a separate reasoning phase can use a budget.
         grammar_allows_thinking = sampling_params.compiled_grammar is None or (
-            getattr(sampling_params.compiled_grammar, "_omlx_has_thinking_phase", False)
+            getattr(sampling_params.compiled_grammar, "_nmlx_has_thinking_phase", False)
             is True
         )
         if (
@@ -8786,7 +8786,7 @@ class Scheduler:
                 optional_thinking = (
                     getattr(
                         sampling_params.compiled_grammar,
-                        "_omlx_thinking_phase_optional",
+                        "_nmlx_thinking_phase_optional",
                         False,
                     )
                     is True
@@ -9634,7 +9634,7 @@ class Scheduler:
         if block <= 0:
             return
         try:
-            self.model._omlx_mtp_commit_align = block
+            self.model._nmlx_mtp_commit_align = block
         except Exception:
             pass
 
@@ -11785,7 +11785,7 @@ class Scheduler:
         mtp_processors: list[Any] = []
         unsupported_processors: list[Any] = []
         for proc in logits_processors or []:
-            if getattr(proc, "_omlx_suppress_processor", False):
+            if getattr(proc, "_nmlx_suppress_processor", False):
                 continue
             if supports_vlm_mtp_processing(proc):
                 mtp_processors.append(proc)
@@ -15903,7 +15903,7 @@ class Scheduler:
     @staticmethod
     def _save_requeue_row_state(request: "Request", generation: Any, idx: int) -> None:
         """Keep a decoding row's sampler, processors and stop matcher."""
-        generation._omlx_realign_rows()
+        generation._nmlx_realign_rows()
         sampler = generation.samplers[idx] if generation.samplers else None
         processors = (
             list(generation.logits_processors[idx] or ())

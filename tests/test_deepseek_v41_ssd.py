@@ -147,7 +147,7 @@ def test_real_ssd_reopen_full_and_partial_prefix(
         for end in range(block_size, 13, block_size):
             following = block_size if decoder_replay == "skip" and end < 12 else 0
             mx.eval(
-                model._omlx_prefill(
+                model._nmlx_prefill(
                     mx.array([tokens[end - block_size : end]]),
                     cache=state,
                     next_prefill_tokens=following,
@@ -221,7 +221,7 @@ def test_real_ssd_reopen_full_and_partial_prefix(
             # compares chunked with one-shot prefill on one kernel.
             fresh_cache = model.make_cache()
             for start in range(0, count, block_size):
-                model._omlx_prefill(
+                model._nmlx_prefill(
                     mx.array([tokens[start : start + block_size]]),
                     cache=fresh_cache,
                 )

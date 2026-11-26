@@ -10,7 +10,7 @@ conv_mask wiring, lengths-aware conv state writes, per-sequence key
 masking and log-tau positions, per-layer cache.advance; an explicit
 error for configs missing `dense_intermediate_size`; MTP verify
 rollback conv-input stashes, with an opt-in rolling window
-`_omlx_stash_rows` for the MTP head-block caches).
+`_nmlx_stash_rows` for the MTP head-block caches).
 
 The Lightning MTP runtime (`patches/mlx_vlm_mtp/inkling_vlm_runtime.py`)
 deliberately does NOT follow upstream mlx-vlm's

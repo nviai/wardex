@@ -835,7 +835,7 @@ def test_peer_probe_is_prompt_free_and_reports_runtime_compatibility():
         "protocol_version": "1.0",
         "node": {"hostname": "studio", "recommended_working_set_bytes": 123},
         "runtime": {
-            "omlx_version": versions["nmlx"],
+            "nmlx_version": versions["nmlx"],
             "mlx_version": versions["mlx"],
             "mlx_lm_version": versions["mlx-lm"],
             "python_version": platform.python_version(),
@@ -877,7 +877,7 @@ def test_peer_probe_rejects_protocol_drift():
         "protocol_version": "future",
         "node": {},
         "runtime": {
-            "omlx_version": versions["nmlx"],
+            "nmlx_version": versions["nmlx"],
             "mlx_version": versions["mlx"],
             "mlx_lm_version": versions["mlx-lm"],
             "python_version": platform.python_version(),
@@ -907,7 +907,7 @@ def test_peer_probe_preserves_packaged_cluster_wrapper_path():
         "protocol_version": CLUSTER_PROTOCOL_VERSION,
         "node": {"hostname": "studio"},
         "runtime": {
-            "omlx_version": versions["nmlx"],
+            "nmlx_version": versions["nmlx"],
             "mlx_version": versions["mlx"],
             "mlx_lm_version": versions["mlx-lm"],
             "python_version": platform.python_version(),
@@ -1150,7 +1150,7 @@ def test_packaged_app_peer_is_runtime_ready_without_a_hand_made_shim():
         "protocol_version": CLUSTER_PROTOCOL_VERSION,
         "node": {"hostname": "studio", "distributed_backends": ["ring", "jaccl"]},
         "runtime": {
-            "omlx_version": versions["nmlx"],
+            "nmlx_version": versions["nmlx"],
             "mlx_version": versions["mlx"],
             "mlx_lm_version": versions["mlx-lm"],
             "python_version": platform.python_version(),
@@ -1276,7 +1276,7 @@ def test_preinstall_inventory_confirms_a_genuinely_absent_runtime():
     assert result["worker_runtime_evidence"] == []
 
 
-def test_preinstall_inventory_will_not_claim_missing_when_omlx_is_installed():
+def test_preinstall_inventory_will_not_claim_missing_when_nmlx_is_installed():
     result = probe_remote_system_host(
         "studio",
         preferred_python=_BUNDLED_PYTHON,

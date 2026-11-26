@@ -468,7 +468,7 @@ def test_qwen4_prefill_route_is_bit_exact_across_chunks(monkeypatch, dtype):
 
     cls = language.Qwen3_5GatedDeltaNet
     monkeypatch.setattr(prework_mod, "_PATCHED", False)
-    monkeypatch.setattr(cls, "_omlx_gdn_prework_patched", False, raising=False)
+    monkeypatch.setattr(cls, "_nmlx_gdn_prework_patched", False, raising=False)
     assert prework_mod.apply_qwen35_gdn_prework_patch()
 
     mx.random.seed(37)
@@ -679,7 +679,7 @@ def test_qwen4_decode_static_gate_community_allocations_are_opt_in(
 
     assert not prework_mod._qwen4_decode_static_eligible(module)
 
-    module._omlx_qwen4_wide_projections = True
+    module._nmlx_qwen4_wide_projections = True
     assert prework_mod._qwen4_decode_static_eligible(module)
 
     # still fail-closed on the canonical-layout checks, not just the recipe
@@ -700,7 +700,7 @@ def test_qwen4_decode_static_gate_community_allocations_are_opt_in(
 def test_qwen4_decode_static_gate_fails_closed_on_opt_in(attribute, value):
     module = _canonical_qwen4_decode_module(((8, 64), (8, 64), (8, 64), (8, 64)))
     module.out_proj = _fake_quantized_linear(6144, 2560, 8, 64)
-    module._omlx_qwen4_wide_projections = True
+    module._nmlx_qwen4_wide_projections = True
     assert prework_mod._qwen4_decode_static_eligible(module)
 
     setattr(module.in_proj_a, attribute, value)
@@ -764,7 +764,7 @@ def test_qwen4_decode_wide_allow_list_matches_the_quantizer():
 def test_qwen4_decode_wide_opt_in_stays_within_the_2560_family(hidden_size):
     module = _canonical_qwen4_decode_module(((8, 64), (8, 64), (8, 64), (8, 64)))
     module.out_proj = _fake_quantized_linear(6144, 2560, 8, 64)
-    module._omlx_qwen4_wide_projections = True
+    module._nmlx_qwen4_wide_projections = True
     assert prework_mod._qwen4_decode_static_eligible(module)
 
     def widen(linear):
@@ -773,14 +773,14 @@ def test_qwen4_decode_wide_opt_in_stays_within_the_2560_family(hidden_size):
 
     for name in ("in_proj_qkv", "in_proj_z", "in_proj_b", "in_proj_a"):
         wider = _canonical_qwen4_decode_module(((8, 64), (8, 64), (8, 64), (8, 64)))
-        wider._omlx_qwen4_wide_projections = True
+        wider._nmlx_qwen4_wide_projections = True
         wider.out_proj = _fake_quantized_linear(6144, 2560, 8, 64)
         setattr(wider, name, widen(getattr(wider, name)))
         assert not prework_mod._qwen4_decode_static_eligible(wider), name
 
     # ...and a wider out_proj row count (hidden_size instead of 2560) also fails.
     wider = _canonical_qwen4_decode_module(((8, 64), (8, 64), (8, 64), (8, 64)))
-    wider._omlx_qwen4_wide_projections = True
+    wider._nmlx_qwen4_wide_projections = True
     wider.out_proj = _fake_quantized_linear(6144, hidden_size, 8, 64)
     assert not prework_mod._qwen4_decode_static_eligible(wider)
 
@@ -788,7 +788,7 @@ def test_qwen4_decode_wide_opt_in_stays_within_the_2560_family(hidden_size):
 def test_qwen4_decode_static_gate_fails_closed_on_noncanonical_bias():
     module = _canonical_qwen4_decode_module(((8, 64), (8, 64), (8, 64), (8, 64)))
     module.out_proj = _fake_quantized_linear(6144, 2560, 8, 64)
-    module._omlx_qwen4_wide_projections = True
+    module._nmlx_qwen4_wide_projections = True
     assert prework_mod._qwen4_decode_static_eligible(module)
 
     module.out_proj.biases = mx.zeros_like(module.out_proj.biases).astype(mx.float32)
@@ -819,7 +819,7 @@ def test_qwen4_decode_route_commits_both_states_and_advances_once(monkeypatch):
     monkeypatch.setattr(prework_mod, "_PATCHED", False)
     monkeypatch.setattr(prework_mod, "_QWEN4_DECODE_ENGAGED_LOGGED", False)
     monkeypatch.setattr(cls, "__call__", stock, raising=False)
-    monkeypatch.setattr(cls, "_omlx_gdn_prework_patched", False, raising=False)
+    monkeypatch.setattr(cls, "_nmlx_gdn_prework_patched", False, raising=False)
     monkeypatch.setattr(
         prework_mod,
         "_qwen4_decode_dynamic_eligible",
@@ -892,7 +892,7 @@ def test_qwen4_decode_route_does_not_commit_states_on_failure(monkeypatch):
 
     monkeypatch.setattr(prework_mod, "_PATCHED", False)
     monkeypatch.setattr(cls, "__call__", stock, raising=False)
-    monkeypatch.setattr(cls, "_omlx_gdn_prework_patched", False, raising=False)
+    monkeypatch.setattr(cls, "_nmlx_gdn_prework_patched", False, raising=False)
     monkeypatch.setattr(
         prework_mod,
         "_qwen4_decode_dynamic_eligible",
@@ -1161,7 +1161,7 @@ def test_qwen4_verify_records_replay_rows_instead_of_states(
         assert cache._speculation["records"][1][0] == "replay"
         assert mx.array_equal(out, expected[index]).item()
         transaction.commit(retained)
-    assert getattr(cache, "_omlx_gdn_pending", None) is None
+    assert getattr(cache, "_nmlx_gdn_pending", None) is None
     for actual, reference in zip(cache.state, reference_cache.state):
         assert mx.array_equal(actual, reference).item()
 

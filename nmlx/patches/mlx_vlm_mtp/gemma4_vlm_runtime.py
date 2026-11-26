@@ -123,7 +123,7 @@ def _patch_text_config(g4_config: Any) -> None:
     patched ``LanguageModel.__init__`` cannot size or attach the head.
     """
     cls = g4_config.TextConfig
-    if getattr(cls, "_omlx_mtp_from_dict_patched", False):
+    if getattr(cls, "_nmlx_mtp_from_dict_patched", False):
         return
 
     original_from_dict = cls.from_dict.__func__  # unwrap classmethod
@@ -137,7 +137,7 @@ def _patch_text_config(g4_config: Any) -> None:
         return instance
 
     cls.from_dict = classmethod(patched_from_dict)
-    cls._omlx_mtp_from_dict_patched = True
+    cls._nmlx_mtp_from_dict_patched = True
 
 
 # ---------------------------------------------------------------------------
@@ -164,7 +164,7 @@ def _align_drafter_dtype(drafter: Any, dtype: Any) -> None:
 
 def _patch_vlm_language_model(g4_lang: Any) -> None:
     cls = g4_lang.LanguageModel
-    if "_omlx_mtp_runtime_patched" in cls.__dict__:
+    if "_nmlx_mtp_runtime_patched" in cls.__dict__:
         return
 
     from mlx_vlm.models.base import LanguageModelOutput
@@ -185,21 +185,21 @@ def _patch_vlm_language_model(g4_lang: Any) -> None:
         original_init(self, config)
         # A block drafter speculates for single rows only: a ragged accept
         # cannot roll back the batched sliding-window (rotating) caches.
-        self._omlx_drafter_single_row = True
+        self._nmlx_drafter_single_row = True
         asst_cfg = getattr(config, "mtp_assistant_config", None)
         attach = bool(asst_cfg) and bool(is_mtp_attach_enabled())
-        self._omlx_mtp_decode_enabled = bool(attach and is_mtp_active())
+        self._nmlx_mtp_decode_enabled = bool(attach and is_mtp_active())
         if attach:
             drafter_config = Gemma4AssistantConfig.from_dict(asst_cfg)
             self.mtp = Gemma4AssistantDraftModel(drafter_config)
             # Defer binding until quantization replaces the initial embedding.
-        if self._omlx_mtp_decode_enabled:
+        if self._nmlx_mtp_decode_enabled:
             # The chain cycle applies the backbone's final RMSNorm to the
             # verify hidden rows (HEAD_HIDDEN_POST_NORM) — exactly the
             # ``speculative_draft_hidden`` variant this drafter consumes.
-            self._omlx_mtp_chain = True
-            self._omlx_mtp_depth = get_mtp_depth()
-            self._omlx_mtp_depth_fixed = is_mtp_depth_fixed()
+            self._nmlx_mtp_chain = True
+            self._nmlx_mtp_depth = get_mtp_depth()
+            self._nmlx_mtp_depth_fixed = is_mtp_depth_fixed()
 
     def __call__(self, inputs, inputs_embeds=None, mask=None, cache=None, **kwargs):
         """Backbone forward with MTP-cycle shared-K/V capture.
@@ -211,11 +211,11 @@ def _patch_vlm_language_model(g4_lang: Any) -> None:
         has no SSM state) routes ``_chain_rollback`` to the stock
         ``rollback_speculative_cache``.
         """
-        drafter = getattr(self, "_omlx_drafter", None)
+        drafter = getattr(self, "_nmlx_drafter", None)
         if drafter is not None:
             return _drafter_call(self, drafter, inputs, inputs_embeds, mask, cache, kwargs)
         return_hidden = bool(kwargs.get("return_hidden", False))
-        if not (return_hidden and getattr(self, "_omlx_mtp_decode_enabled", False)):
+        if not (return_hidden and getattr(self, "_nmlx_mtp_decode_enabled", False)):
             return original_call(self, inputs, inputs_embeds, mask, cache, **kwargs)
 
         kwargs.pop("n_confirmed", None)  # mlx-vlm rollback is post-hoc
@@ -231,12 +231,12 @@ def _patch_vlm_language_model(g4_lang: Any) -> None:
             shared_kv_sink=sink,
             **kwargs,
         )
-        self._omlx_mtp_shared_kv = sink
-        self._omlx_mtp_cache_ref = cache
+        self._nmlx_mtp_shared_kv = sink
+        self._nmlx_mtp_cache_ref = cache
         # Committed length at capture time. A later rollback lowers the
         # live cache counters below this, and mtp_forward slices the
         # rejected tail off the stashed banks by the difference.
-        self._omlx_mtp_kv_offset = _mtp_query_position(self)
+        self._nmlx_mtp_kv_offset = _mtp_query_position(self)
         return LanguageModelOutput(
             logits=out.logits,
             hidden_states=out.hidden_states,
@@ -336,7 +336,7 @@ def _patch_vlm_language_model(g4_lang: Any) -> None:
         ``offset``. All three are adjusted by ``trim`` / the rollback
         undo, so post-rollback reads are committed-only.
         """
-        for c in self._omlx_mtp_cache_ref or []:
+        for c in self._nmlx_mtp_cache_ref or []:
             rotating_offset = getattr(c, "_offset", None)
             if isinstance(rotating_offset, int):
                 return rotating_offset
@@ -371,7 +371,7 @@ def _patch_vlm_language_model(g4_lang: Any) -> None:
         # Rebind if quantization replaced the backbone embedding.
         if drafter._input_embed is not self.model.embed_tokens:
             drafter.bind(self)
-        shared_kv = getattr(self, "_omlx_mtp_shared_kv", None)
+        shared_kv = getattr(self, "_nmlx_mtp_shared_kv", None)
         if not shared_kv:
             raise RuntimeError(
                 "gemma4 mtp_forward called without a prior "
@@ -381,9 +381,9 @@ def _patch_vlm_language_model(g4_lang: Any) -> None:
         h = hidden_states[:, -1:, :]
         # Compare strings because MLX dtype comparison with None raises TypeError.
         want_dtype = str(h.dtype)
-        if getattr(drafter, "_omlx_head_dtype", None) != want_dtype:
+        if getattr(drafter, "_nmlx_head_dtype", None) != want_dtype:
             _align_drafter_dtype(drafter, h.dtype)
-            drafter._omlx_head_dtype = want_dtype
+            drafter._nmlx_head_dtype = want_dtype
         ids = next_token_ids[:, -1:]
         tok_embed = drafter._input_embed(ids) * drafter._input_embed_scale
         inputs_embeds = mx.concatenate([tok_embed.astype(h.dtype), h], axis=-1)
@@ -393,7 +393,7 @@ def _patch_vlm_language_model(g4_lang: Any) -> None:
         # draft rows in the tail — slice them off (verify captures are
         # temporal-ordered, mirrors _mtp_rounds' post-reject slicing).
         valid_len = _mtp_query_position(self)
-        rejected = getattr(self, "_omlx_mtp_kv_offset", valid_len) - valid_len
+        rejected = getattr(self, "_nmlx_mtp_kv_offset", valid_len) - valid_len
         if rejected > 0:
             shared_kv = _slice_shared_kv_after_reject(shared_kv, rejected)
 
@@ -416,4 +416,4 @@ def _patch_vlm_language_model(g4_lang: Any) -> None:
     cls.rollback_speculative_cache = rollback_speculative_cache
     cls.mtp_forward = mtp_forward
     cls.make_mtp_cache = make_mtp_cache
-    cls._omlx_mtp_runtime_patched = True
+    cls._nmlx_mtp_runtime_patched = True

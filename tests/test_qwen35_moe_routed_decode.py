@@ -32,20 +32,20 @@ def _patched_block(monkeypatch):
 
     cls = vlm_moe.Qwen3_5MoeSparseMoeBlock
     apply_qwen35_moe_router_patch()  # process-wide and idempotent
-    assert cls._omlx_router_fused
+    assert cls._nmlx_router_fused
     call = cls.__call__
-    original = getattr(call, "_omlx_routed_decode_original", call)
+    original = getattr(call, "_nmlx_routed_decode_original", call)
     monkeypatch.setattr(routed, "_DISABLED", False)
     monkeypatch.setattr(routed, "_PROVEN", False)
     cls.__call__ = original
-    if "_omlx_routed_decode" in cls.__dict__:
-        delattr(cls, "_omlx_routed_decode")
+    if "_nmlx_routed_decode" in cls.__dict__:
+        delattr(cls, "_nmlx_routed_decode")
     assert routed.apply_qwen35_moe_routed_decode_patch()
     yield cls
     cls.__call__ = original
-    cls._omlx_router_fused = True
-    if "_omlx_routed_decode" in cls.__dict__:
-        delattr(cls, "_omlx_routed_decode")
+    cls._nmlx_router_fused = True
+    if "_nmlx_routed_decode" in cls.__dict__:
+        delattr(cls, "_nmlx_routed_decode")
 
 
 def _block(
@@ -467,8 +467,8 @@ def test_kernel_failure_falls_back_once(monkeypatch):
 
 def test_apply_requires_the_fused_router(_patched_block):
     cls = _patched_block
-    del cls._omlx_routed_decode
-    cls._omlx_router_fused = False
+    del cls._nmlx_routed_decode
+    cls._nmlx_router_fused = False
     assert not routed.apply_qwen35_moe_routed_decode_patch()
 
 

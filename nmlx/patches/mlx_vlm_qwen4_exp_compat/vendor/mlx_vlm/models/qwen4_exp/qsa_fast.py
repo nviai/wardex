@@ -295,7 +295,7 @@ def _decode_block_selection(
         kernel = _DECODE_SELECT_KERNELS.get(output)
         if kernel is None:
             kernel = mx.fast.metal_kernel(
-                name=f"omlx_qwen4_qsa_decode_select_{output}",
+                name=f"nmlx_qwen4_qsa_decode_select_{output}",
                 input_names=["head_scores", "divisor"],
                 output_names=[output],
                 header=_DECODE_SELECT_HEADER,
@@ -594,7 +594,7 @@ def masked_decode_sdpa(
         if not _DECODE_SDPA_KERNELS:
             _DECODE_SDPA_KERNELS.append(
                 mx.fast.metal_kernel(
-                    name="omlx_qwen4_masked_decode_sdpa_1",
+                    name="nmlx_qwen4_masked_decode_sdpa_1",
                     input_names=["queries", "keys", "values", "mask", "scale"],
                     output_names=["partials", "sums", "maxs"],
                     source=_DECODE_SDPA_PASS1_SOURCE,
@@ -603,7 +603,7 @@ def masked_decode_sdpa(
             )
             _DECODE_SDPA_KERNELS.append(
                 mx.fast.metal_kernel(
-                    name="omlx_qwen4_masked_decode_sdpa_2",
+                    name="nmlx_qwen4_masked_decode_sdpa_2",
                     input_names=["partials", "sums", "maxs"],
                     output_names=["out"],
                     source=_DECODE_SDPA_PASS2_SOURCE,

@@ -28,6 +28,7 @@ from ..oq import (
     _is_vision_tensor,
 )
 from ..patches.minimax_m3_dspark import bundled_dspark_path
+from nmlx.utils.legacy_keys import legacy_get
 
 logger = logging.getLogger(__name__)
 
@@ -120,7 +121,7 @@ def _read_safetensors_header(path: Path) -> dict:
 
 def _quantization_specs(config: dict) -> tuple[dict, dict]:
     """Return the default and per-module quantization specs of an oQ output."""
-    v41 = config.get("omlx_deepseek_v41")
+    v41 = legacy_get(config, "nmlx_deepseek_v41")
     if isinstance(v41, dict):
         modules = dict(v41.get("quantized_modules") or {})
         for table in (v41.get("engram_tables") or {}).values():
@@ -254,12 +255,12 @@ def _generate_model_card(
         today = date.today().isoformat()
         lines += [_REDOWNLOAD_NOTICE.format(date=today, version=__version__), ""]
     engram = list(
-        ((config.get("omlx_deepseek_v41") or {}).get("engram_tables") or {}).values()
+        ((legacy_get(config, "nmlx_deepseek_v41") or {}).get("engram_tables") or {}).values()
     )
     if engram and all(table.get("mode") == "mxfp8" for table in engram):
         lines += ["N-gram (Engram) tables are kept at the original FP8 precision.", ""]
     lines += [
-        "This model was quantized using [oQ](https://github.com/jundot/omlx) "
+        "This model was quantized using [oQ](https://github.com/nviai/nmlx) "
         f"(nMLX v{__version__}) mixed-precision quantization.",
         "",
     ]

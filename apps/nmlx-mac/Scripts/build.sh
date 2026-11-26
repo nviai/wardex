@@ -413,7 +413,7 @@ _build_custom_kernels() {
         "$PYTHON_BIN" setup.py build_ext --inplace --force --with-custom-kernel
     ) || die "custom kernel build failed; see output above."
     for kernel in "${CUSTOM_KERNEL_NAMES[@]}"; do
-        [ -f "$REPO_ROOT/nmlx/custom_kernels/$kernel/omlx_${kernel}_kernels.metallib" ] \
+        [ -f "$REPO_ROOT/nmlx/custom_kernels/$kernel/nmlx_${kernel}_kernels.metallib" ] \
             || die "custom kernel build finished but the $kernel metallib is missing."
     done
     # The NAX (M5 tensor unit) metallib is SDK-gated in cmake, not
@@ -421,7 +421,7 @@ _build_custom_kernels() {
     # omission would ship DMGs whose M5 qmm quietly falls back to the
     # classic kernels (same failure shape as issue #2137).
     if _sdk_supports_nax; then
-        [ -f "$REPO_ROOT/nmlx/custom_kernels/quant_matmul/omlx_quant_matmul_kernels_nax.metallib" ] \
+        [ -f "$REPO_ROOT/nmlx/custom_kernels/quant_matmul/nmlx_quant_matmul_kernels_nax.metallib" ] \
             || die "custom kernel build finished but the quant_matmul NAX metallib is missing despite SDK $(xcrun -sdk macosx --show-sdk-version) supporting it; see the cmake output."
     else
         warn "macOS SDK < 26.2: building without the quant_matmul NAX metallib; M5 GPUs will use the classic kernels."

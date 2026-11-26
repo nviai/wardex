@@ -32,7 +32,7 @@ from .nax_tiles import NAX_TILE_HEADER
 logger = logging.getLogger(__name__)
 
 _SOURCE = """
-    using namespace omlx_nax;
+    using namespace nmlx_nax;
     using Frag = BaseNAXFrag;
     constexpr int GROUPS = K / 64;
     constexpr int WORDS = (2 * BITS + 3) / 4;   // uint32 words per lane per group
@@ -224,7 +224,7 @@ _WIDE_N = 65536
 @functools.cache
 def _kernel():
     return mx.fast.metal_kernel(
-        name="omlx_nax_skinny_qmm",
+        name="nmlx_nax_skinny_qmm",
         input_names=["x", "w", "sc", "bi"],
         output_names=["y"],
         header=NAX_TILE_HEADER,

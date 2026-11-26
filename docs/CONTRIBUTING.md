@@ -5,8 +5,8 @@ Thank you for contributing! Bug fixes, performance improvements, model support, 
 ## Issues and Feature Requests
 
 - Report bugs with the bug report form. Include your nMLX version, Mac chip and RAM, model, steps to reproduce, and logs.
-- Ask questions in [Q&A](https://github.com/jundot/omlx/discussions/categories/q-a).
-- Post feature requests in [Ideas](https://github.com/jundot/omlx/discussions/categories/ideas). If you want to build one yourself, feel free to open a PR right away. Linking the idea helps.
+- Ask questions in [Q&A](https://github.com/nviai/nmlx/discussions/categories/q-a).
+- Post feature requests in [Ideas](https://github.com/nviai/nmlx/discussions/categories/ideas). If you want to build one yourself, feel free to open a PR right away. Linking the idea helps.
 
 ## Getting Started
 

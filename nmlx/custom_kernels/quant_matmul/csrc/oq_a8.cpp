@@ -38,8 +38,8 @@ constexpr int kGroupSize = 64;
 // Column tile of the PackedLinear layout; must match kPackedTileN in
 // oq_a8_nax.metal.
 constexpr int kPackedTileN = 128;
-constexpr const char* kOqClassicMetallib = "omlx_quant_matmul_kernels";
-constexpr const char* kOqNaxMetallib = "omlx_quant_matmul_kernels_nax";
+constexpr const char* kOqClassicMetallib = "nmlx_quant_matmul_kernels";
+constexpr const char* kOqNaxMetallib = "nmlx_quant_matmul_kernels_nax";
 
 // Simdgroups per Stage-A threadgroup; must match kQuantSimdgroups in
 // oq_a8.metal.

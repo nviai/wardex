@@ -666,7 +666,7 @@ def norm_inject(module, flat, write, rows, hc, hidden, dtype, eps, inject):
         (rows, hc, 8),
     ]
     dtypes = ([dtype] if write is not None else []) + [dtype, mx.float32]
-    name = "omlx_qwen4_hc_prefill_norm_inject" + ("_write" if write is not None else "")
+    name = "nmlx_qwen4_hc_prefill_norm_inject" + ("_write" if write is not None else "")
     outs = _kernel(
         name, names, out_names, _NORM_SOURCES[write is not None], _QDOT_HEADER + _TG_LOAD
     )(
@@ -693,7 +693,7 @@ def down_silu(normed, down, rows, hc):
     width = normed.shape[-1]
     lowrank = down.weight.shape[0]
     return _kernel(
-        "omlx_qwen4_hc_prefill_down_silu",
+        "nmlx_qwen4_hc_prefill_down_silu",
         ["x", "w", "scales", "biases"],
         ["act"],
         _DOWN_SOURCE,
@@ -719,7 +719,7 @@ def up_tail(act, up, normed, inj_part, rows, hc, hidden):
     lowrank = act.shape[-1]
     dtype = act.dtype
     return _kernel(
-        "omlx_qwen4_hc_prefill_up_tail",
+        "nmlx_qwen4_hc_prefill_up_tail",
         ["act", "w", "scales", "biases", "xn", "inj_part"],
         ["mixed", "inj"],
         _UP_SOURCE,

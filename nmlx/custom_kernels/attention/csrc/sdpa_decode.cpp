@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Decode-mode SDPA (query length <= 8) using the omlx_sdpa_decode kernels:
+// Decode-mode SDPA (query length <= 8) using the nmlx_sdpa_decode kernels:
 // a port of ml-explore/mlx#4294 (closed unmerged upstream) — tiled online
 // softmax, vectorized KV loads, context-scaled 2-pass split on 'd'-class
 // GPUs, fp32 partials. Host dispatch mirrors mlx's
@@ -99,7 +99,7 @@ void sdpa_decode_1pass(
   kname.reserve(64);
   concatenate(
       kname,
-      "omlx_sdpa_decode_",
+      "nmlx_sdpa_decode_",
       sdpa_type_name(q.dtype()),
       "_",
       q.shape(-1),
@@ -185,7 +185,7 @@ void sdpa_decode_2pass(
   kname.reserve(64);
   concatenate(
       kname,
-      "omlx_sdpa_decode_2pass_1_",
+      "nmlx_sdpa_decode_2pass_1_",
       sdpa_type_name(q.dtype()),
       "_",
       q.shape(-1),
@@ -308,7 +308,7 @@ void sdpa_decode_2pass(
   kname.clear();
   concatenate(
       kname,
-      "omlx_sdpa_decode_2pass_2_",
+      "nmlx_sdpa_decode_2pass_2_",
       sdpa_type_name(q.dtype()),
       "_",
       v.shape(-1));
@@ -385,7 +385,7 @@ class SdpaDecodePrimitive : public Primitive {
     }
 
     auto lib = d.get_library(
-        "omlx_attention_kernels", binary_dir());
+        "nmlx_attention_kernels", binary_dir());
     if (use_2pass) {
       sdpa_decode_2pass(
           s, d, lib, q, k, v, o, scale_, do_causal, mask, sinks);

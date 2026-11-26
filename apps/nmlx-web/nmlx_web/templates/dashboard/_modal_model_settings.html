@@ -24,7 +24,7 @@
                             <button type="button" @click="openSettingsApply('reset')"
                                     :disabled="savingModelSettings || settingsApply.phase === 'loading'"
                                     class="px-3 py-1.5 text-xs font-medium text-neutral-700 bg-neutral-100 hover:bg-neutral-200 rounded-full border border-neutral-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed">{{ t('modal.model_settings.actions.reset') }}</button>
-                            <button type="button" @click="openSettingsApply('optimal')"
+                            <button type="button" x-show="benchDeviceInfo?.community_site" @click="openSettingsApply('optimal')"
                                     :disabled="savingModelSettings || settingsApply.phase === 'loading'"
                                     class="px-3 py-1.5 text-xs font-medium text-neutral-700 bg-neutral-100 hover:bg-neutral-200 rounded-full border border-neutral-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed">{{ t('modal.model_settings.actions.optimal') }}</button>
                             <button type="button" @click="openSettingsApply('recipe')"
@@ -90,7 +90,7 @@
                                 </button>
                             </div>
                             <!-- Refresh button (only in Preset scope) -->
-                            <button type="button" x-show="profileScope === 'preset'"
+                            <button type="button" x-show="profileScope === 'preset' && benchDeviceInfo?.community_site"
                                     @click="refreshPresets()"
                                     :disabled="refreshingPresets"
                                     @mouseenter="showTip($event.currentTarget, 'Fetch latest presets from omlx.ai')"

@@ -26,6 +26,7 @@ from .model import Model
 from .processing import Processor
 from .quantization import QuantizedProjection
 from .storage import DiskEngramEmbedding, EngramPrefetch, TensorFile, decode_array
+from nmlx.utils.legacy_keys import legacy_get
 
 logger = logging.getLogger(__name__)
 
@@ -134,7 +135,7 @@ def load(
     mapping = json.loads((path / "model.safetensors.index.json").read_text())[
         "weight_map"
     ]
-    format_spec = raw.get("omlx_deepseek_v41")
+    format_spec = legacy_get(raw, "nmlx_deepseek_v41")
     if format_spec is not None and format_spec.get("version") != 1:
         raise ValueError("Unsupported DeepSeek V4.1 converted checkpoint version")
     source_checkpoint = format_spec is None

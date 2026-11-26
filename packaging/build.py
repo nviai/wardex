@@ -394,7 +394,7 @@ def _find_wheel_for_package(pkg_name: str) -> Path | None:
     return None
 
 
-def _write_engine_commits(omlx_pkg_dir: Path):
+def _write_engine_commits(nmlx_pkg_dir: Path):
     """Write _engine_commits.json to the nmlx package for runtime SHA display.
 
     Extracts commit SHAs from venvstacks.toml git URLs and writes them
@@ -427,7 +427,7 @@ def _write_engine_commits(omlx_pkg_dir: Path):
                 }
 
     if commits:
-        commits_file = omlx_pkg_dir / "_engine_commits.json"
+        commits_file = nmlx_pkg_dir / "_engine_commits.json"
         commits_file.write_text(json.dumps(commits, indent=2) + "\n")
         print(f"  Generated _engine_commits.json: {list(commits.keys())}")
 
@@ -846,7 +846,7 @@ def _install_xgrammar(export_dir: Path):
         / "site-packages"
     )
     sentinel = fw_site / (
-        f"_omlx_xgrammar_{_XGRAMMAR_VERSION}_tvmffi_{_TVM_FFI_VERSION}.installed"
+        f"_nmlx_xgrammar_{_XGRAMMAR_VERSION}_tvmffi_{_TVM_FFI_VERSION}.installed"
     )
     if sentinel.exists():
         print("  ✓ xgrammar + apache-tvm-ffi already installed, skipping")

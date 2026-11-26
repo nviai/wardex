@@ -16,7 +16,7 @@ from typing import Any, Protocol
 _DNS_SD = "/usr/bin/dns-sd"
 
 # nMLX-specific Bonjour service type for richer peer discovery
-_NMLX_SERVICE = "_omlx._tcp."
+_NMLX_SERVICE = "_nmlx._tcp."
 
 _PUBLISH_RESTART_DELAY = 30.0
 
@@ -133,7 +133,7 @@ class BonjourPublisher:
 # PeerRecord + DiscoveryService
 #
 # Layered peer discovery (see ops/notes/cluster_discovery_onboarding_comparison.md):
-#   1. mDNS (_omlx._tcp.local.) via python-zeroconf — optional; absence or any
+#   1. mDNS (_nmlx._tcp.local.) via python-zeroconf — optional; absence or any
 #      mDNS failure disables only mDNS, never the process.
 #   2. IPv6 link-local multicast fallback (exo-style): HELLO/WASSUP on
 #      ff12::6f6d:6c78 udp/53413 with per-interface joins and nonce self-drop.
@@ -159,12 +159,12 @@ from contextlib import suppress  # noqa: E402
 from dataclasses import dataclass, field  # noqa: E402
 from pathlib import Path  # noqa: E402
 
-from .._version import __version__ as _omlx_version  # noqa: E402
+from .._version import __version__ as _nmlx_version  # noqa: E402
 
 logger = logging.getLogger(__name__)  # noqa: E402
 _probe_diagnostics = threading.local()
 
-MDNS_SERVICE_TYPE = "_omlx._tcp.local."
+MDNS_SERVICE_TYPE = "_nmlx._tcp.local."
 MULTICAST_GROUP = "ff12::6f6d:6c78"
 MULTICAST_PORT = 53413
 _HELLO_MAGIC = b"NMLX"
@@ -437,7 +437,7 @@ class PeerRecord:
 class DiscoveryConfig:
     cluster_name: str = "nmlx"
     http_port: int = 8000
-    version: str = _omlx_version
+    version: str = _nmlx_version
     caps: PeerCaps = field(default_factory=local_caps)
     hello_interval: float = 1.0
     heartbeat_interval: float = 2.0
@@ -1749,7 +1749,7 @@ class DiscoveryService:
         return packed[:8]
 
     def _handle_mdns_service(self, info: Any) -> None:
-        """Process one resolved _omlx._tcp service (zeroconf callback path)."""
+        """Process one resolved _nmlx._tcp service (zeroconf callback path)."""
 
         try:
             props = {

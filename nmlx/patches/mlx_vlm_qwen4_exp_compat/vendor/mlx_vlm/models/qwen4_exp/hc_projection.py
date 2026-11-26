@@ -244,7 +244,7 @@ def _kernel():
     global _KERNEL
     if _KERNEL is None:
         _KERNEL = mx.fast.metal_kernel(
-            name="omlx_qwen4_hc_hybrid_qmv",
+            name="nmlx_qwen4_hc_hybrid_qmv",
             input_names=[
                 "x",
                 "down_w",

@@ -81,7 +81,7 @@ def apply() -> bool:
     from . import gemma4_verify_kernel
 
     cls = g4_lang.Attention
-    if getattr(cls, "_omlx_verify_attn_patched", False):
+    if getattr(cls, "_nmlx_verify_attn_patched", False):
         return True
 
     original_call = cls.__call__
@@ -91,13 +91,13 @@ def apply() -> bool:
         left = getattr(cache, "left_padding", None)
         if left is None:
             return True
-        cached = getattr(cache, "_omlx_zero_left_pad", None)
+        cached = getattr(cache, "_nmlx_zero_left_pad", None)
         if cached is None:
             try:
                 cached = max(int(v) for v in left.tolist()) == 0
             except Exception:
                 cached = False
-            cache._omlx_zero_left_pad = cached
+            cache._nmlx_zero_left_pad = cached
         return cached
 
     def _kernel_cache_ok(cache, dtype) -> bool:
@@ -199,6 +199,6 @@ def apply() -> bool:
         return self.o_proj(output), kv_last, off
 
     cls.__call__ = __call__
-    cls._omlx_verify_attn_patched = True
+    cls._nmlx_verify_attn_patched = True
     logger.info("gemma4 small-L verify attention patch applied (kernel + per-token)")
     return True

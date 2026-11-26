@@ -35,7 +35,7 @@ def _status(python_version: str | None) -> dict:
     # must mirror that source and not dist-info (#2726).
     versions = _local_probe_versions()
     runtime = {
-        "omlx_version": versions["nmlx"],
+        "nmlx_version": versions["nmlx"],
         "mlx_version": versions["mlx"],
         "mlx_lm_version": versions["mlx-lm"],
         "python_executable": PEER_PYTHON,
@@ -133,7 +133,7 @@ def test_probe_still_reports_package_mismatches_alongside_the_interpreter(monkey
     ]
 
 
-def test_probe_ignores_stale_local_omlx_metadata(monkeypatch):
+def test_probe_ignores_stale_local_nmlx_metadata(monkeypatch):
     real_version = launch.importlib.metadata.version
 
     def stale_metadata(name):
@@ -146,7 +146,7 @@ def test_probe_ignores_stale_local_omlx_metadata(monkeypatch):
 
     from nmlx._version import __version__
 
-    payload["runtime"]["omlx_version"] = __version__
+    payload["runtime"]["nmlx_version"] = __version__
 
     def runner(argv, **_kwargs):
         return subprocess.CompletedProcess(argv, 0, json.dumps(payload), "")
@@ -157,9 +157,9 @@ def test_probe_ignores_stale_local_omlx_metadata(monkeypatch):
     assert result["runtime_mismatches"] == []
 
 
-def test_probe_still_rejects_a_genuine_omlx_source_version_difference():
+def test_probe_still_rejects_a_genuine_nmlx_source_version_difference():
     payload = _status(platform.python_version())
-    payload["runtime"]["omlx_version"] = "0.0.0-other"
+    payload["runtime"]["nmlx_version"] = "0.0.0-other"
 
     def runner(argv, **_kwargs):
         return subprocess.CompletedProcess(argv, 0, json.dumps(payload), "")
@@ -266,7 +266,7 @@ def test_preflight_asks_the_rank_for_its_interpreter_version():
     assert "v['python']" in launch._PREFLIGHT_SCRIPT
 
 
-def test_preflight_reads_omlx_source_version_before_installed_metadata():
+def test_preflight_reads_nmlx_source_version_before_installed_metadata():
     script = launch._PREFLIGHT_SCRIPT
 
     assert script.index("if name == 'nmlx':") < script.index("return m.version(name)")

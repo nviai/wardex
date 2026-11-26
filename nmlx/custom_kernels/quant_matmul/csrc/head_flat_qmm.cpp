@@ -125,7 +125,7 @@ class Q8HeadFlatQmmPrimitive : public Primitive {
         bits,
         "_alN_true");
 
-    auto lib = d.get_library("omlx_quant_matmul_kernels", binary_dir());
+    auto lib = d.get_library("nmlx_quant_matmul_kernels", binary_dir());
     auto kernel = d.get_kernel(kname, lib);
     auto& compute_encoder = metal::get_command_encoder(s);
     compute_encoder.set_compute_pipeline_state(kernel);

@@ -9,7 +9,7 @@ using namespace mlx::steel;
 #define instantiate_dspark_gemm(                                         \
     tname, dtype, bm, bn, bk, wm, wn, trans_b)                           \
   instantiate_kernel(                                                    \
-      "omlx_dspark_gemm_" #tname "_nt" #trans_b,                       \
+      "nmlx_dspark_gemm_" #tname "_nt" #trans_b,                       \
       gemm,                                                              \
       dtype,                                                             \
       bm,                                                                \
@@ -410,7 +410,7 @@ template <typename AccT, typename OutT>
 #define instantiate_dspark_splitk(                                      \
     tname, dtype, trans_b, aname, mn_aligned, kname, k_aligned)         \
   instantiate_kernel(                                                    \
-      "omlx_dspark_gemm_splitk_" #tname "_nt" #trans_b "_MN_" #aname \
+      "nmlx_dspark_gemm_splitk_" #tname "_nt" #trans_b "_MN_" #aname \
       "_K_" #kname,                                                     \
       dspark_gemm_splitk,                                                \
       dtype,                                                             \
@@ -440,21 +440,21 @@ instantiate_dspark_splitk_alignments(bfloat16, bfloat16_t, false);
 instantiate_dspark_splitk_alignments(bfloat16, bfloat16_t, true);
 
 instantiate_kernel(
-    "omlx_dspark_ring_scores_float16", dspark_ring_scores, float16_t);
+    "nmlx_dspark_ring_scores_float16", dspark_ring_scores, float16_t);
 instantiate_kernel(
-    "omlx_dspark_ring_scores_bfloat16", dspark_ring_scores, bfloat16_t);
+    "nmlx_dspark_ring_scores_bfloat16", dspark_ring_scores, bfloat16_t);
 instantiate_kernel(
-    "omlx_dspark_ring_values_float16", dspark_ring_values, float16_t);
+    "nmlx_dspark_ring_values_float16", dspark_ring_values, float16_t);
 instantiate_kernel(
-    "omlx_dspark_ring_values_bfloat16", dspark_ring_values, bfloat16_t);
+    "nmlx_dspark_ring_values_bfloat16", dspark_ring_values, bfloat16_t);
 
 instantiate_kernel(
-    "omlx_dspark_gemm_splitk_accum_float16_float32",
+    "nmlx_dspark_gemm_splitk_accum_float16_float32",
     dspark_gemm_splitk_accum,
     float,
     float16_t);
 instantiate_kernel(
-    "omlx_dspark_gemm_splitk_accum_bfloat16_float32",
+    "nmlx_dspark_gemm_splitk_accum_bfloat16_float32",
     dspark_gemm_splitk_accum,
     float,
     bfloat16_t);

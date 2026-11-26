@@ -97,7 +97,7 @@ enabled.
 ### Automatic Peer Discovery
 
 
-nMLX uses Bonjour/mDNS on the nMLX-specific `_omlx._tcp` service, plus an
+nMLX uses Bonjour/mDNS on the nMLX-specific `_nmlx._tcp` service, plus an
 IPv6 multicast fallback, to discover nearby Macs. The discovery is read-only
 and never implies trust; a Mac is trusted only after code-based pairing.
 

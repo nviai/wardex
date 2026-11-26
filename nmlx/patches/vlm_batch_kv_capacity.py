@@ -644,7 +644,7 @@ def _refill_order(keep):
 
 def _install_refill_order() -> None:
     """Let a finished row's slot take a later row instead of shifting every row."""
-    if getattr(GenerationBatch, "_omlx_refill_order", False):
+    if getattr(GenerationBatch, "_nmlx_refill_order", False):
         return
     original = GenerationBatch.filter
 
@@ -655,7 +655,7 @@ def _install_refill_order() -> None:
         return original(self, keep, *args, **kwargs)
 
     GenerationBatch.filter = filter
-    GenerationBatch._omlx_refill_order = True
+    GenerationBatch._nmlx_refill_order = True
 
 
 def install_capacity_methods(cls) -> None:
@@ -664,14 +664,14 @@ def install_capacity_methods(cls) -> None:
     Model packages that carry their own copy of the class (qwen4_exp) call
     this for it.
     """
-    if getattr(cls, "_omlx_capacity_managed", False):
+    if getattr(cls, "_nmlx_capacity_managed", False):
         return
     for name, member in vars(_CapacityMethods).items():
         if not name.startswith("__"):
             setattr(cls, name, member)
     if cls is LMBatchKVCache:
         cls.state = property(_lm_state, _set_lm_state)
-    cls._omlx_capacity_managed = True
+    cls._nmlx_capacity_managed = True
 
 
 def apply_batch_kv_capacity_patch() -> bool:

@@ -14,10 +14,10 @@ on the Mac:
 
 Ceiling = min(static_ceiling, dynamic_ceiling, metal_cap_effective):
   static_ceiling  = total_ram - tier_reserve
-  dynamic_ceiling = omlx_phys + free + inactive + active file cache
+  dynamic_ceiling = nmlx_phys + free + inactive + active file cache
                     + reclaim_ratio * other_apps_active - tier_reserve
                     (custom: the user-pinned ceiling)
-  metal_cap_effective = metal_cap + omlx_cpu_footprint
+  metal_cap_effective = metal_cap + nmlx_cpu_footprint
 
 The dynamic ceiling moves with other apps every poll, so the reserve stays
 free when they grow. The Metal cap limits GPU (wired) memory only, so
@@ -695,7 +695,7 @@ class ProcessMemoryEnforcer:
             `_get_hard_limit_bytes` so out-of-range input is panic safe.
 
         safe / balanced / aggressive:
-            omlx_phys + free + inactive + active file cache
+            nmlx_phys + free + inactive + active file cache
                 + other_apps_active * ratio - tier_reserve
 
             free / inactive / active come from `host_statistics64`
@@ -725,12 +725,12 @@ class ProcessMemoryEnforcer:
 
     def _dynamic_ceiling_terms(self) -> dict[str, int]:
         """Terms of the reserve-tier dynamic ceiling, for the guard and previews."""
-        omlx_usage = get_phys_footprint()
+        nmlx_usage = get_phys_footprint()
         reserve = self._tier_reserve_bytes()
         terms = {
             # Splash's wired memory is neither free nor reclaimable, so it
             # counts as nMLX's own: unloading the model frees it.
-            "nmlx": omlx_usage + self._external_process_bytes(),
+            "nmlx": nmlx_usage + self._external_process_bytes(),
             "free": 0,
             "inactive": 0,
             "other_apps": 0,
@@ -757,7 +757,7 @@ class ProcessMemoryEnforcer:
             terms["inactive"] = stats["inactive"] + file_active
             ratio = _OTHER_APP_RECLAIM_RATIO[self._memory_guard_tier]
             if ratio > 0:
-                own_cpu = max(0, omlx_usage - get_graphics_footprint())
+                own_cpu = max(0, nmlx_usage - get_graphics_footprint())
                 anon_active = stats["active"] - file_active - own_cpu
                 terms["other_apps"] = int(max(0, anon_active) * ratio)
         terms["released"] = self._release_credit(

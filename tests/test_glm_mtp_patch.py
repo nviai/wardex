@@ -296,16 +296,16 @@ class TestModelInit:
         args = glm.ModelArgs.from_dict(TINY_CFG)
         model = glm.Model(args)
         assert hasattr(model, "mtp") and len(model.mtp) == 1
-        assert model._omlx_mtp_decode_enabled
-        assert model._omlx_mtp_chain
-        assert model._omlx_mtp_head_clone is False
+        assert model._nmlx_mtp_decode_enabled
+        assert model._nmlx_mtp_chain
+        assert model._nmlx_mtp_head_clone is False
 
     def test_mtp_skipped_when_inactive(self, glm):
         set_mtp_active(False)
         args = glm.ModelArgs.from_dict(TINY_CFG)
         model = glm.Model(args)
         assert not hasattr(model, "mtp")
-        assert model._omlx_mtp_decode_enabled is False
+        assert model._nmlx_mtp_decode_enabled is False
 
 
 class TestSanitize:
@@ -368,7 +368,7 @@ class TestSanitize:
         model2 = glm.Model(args)
         out = model2.sanitize(stripped)
         assert not hasattr(model2, "mtp")
-        assert model2._omlx_mtp_decode_enabled is False
+        assert model2._nmlx_mtp_decode_enabled is False
         model2.load_weights(list(out.items()), strict=True)
 
 

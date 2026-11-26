@@ -1248,7 +1248,7 @@ def _hc_mix1_kernel():
 def _exact_bf16(owner, name: str) -> mx.array:
     """``getattr(owner, name)`` as BF16 when every fp32 value is a BF16
     value, else the fp32 array (decided once per array, cached on ``owner``)."""
-    key = f"_omlx_{name}_bf16"
+    key = f"_nmlx_{name}_bf16"
     wide = getattr(owner, name)
     cached = getattr(owner, key, None)
     if cached is None or cached[0] is not wide:

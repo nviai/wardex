@@ -562,7 +562,7 @@ class MiniMaxM3KVCache:
 class MiniMaxM3BatchKVCache:
     # LanguageModel.rollback_speculative_cache keeps each row's accepted
     # prefix in place, so a batch verify needs no per-row cache copies.
-    _omlx_mtp_batch_rollback_cache = True
+    _nmlx_mtp_batch_rollback_cache = True
     step = BatchKVCache.step
 
     def __init__(self, left_padding):
@@ -1026,10 +1026,10 @@ def _project(module, names, x: mx.array, unfused=None) -> dict:
     out = {}
     rows = x.size // x.shape[-1]
     if rows <= _FUSED_PROJECTION_MAX_ROWS:
-        fused = module.__dict__.get("_omlx_fused_projections")
+        fused = module.__dict__.get("_nmlx_fused_projections")
         if fused is None or not all(group.current(module) for group in fused):
             fused = _fuse_projections(module, names)
-            module.__dict__["_omlx_fused_projections"] = fused
+            module.__dict__["_nmlx_fused_projections"] = fused
         # A row-exact verify runs the MXFP8 group on the decode-exact rows
         # kernel and an affine group on the row-exact affine tile.
         exact = rows > 1 and is_row_exact_armed()
@@ -1773,7 +1773,7 @@ def cast_predicate(key: str) -> bool:
 class LanguageModel(nn.Module):
     # Single-row verify forwards reproduce one-token decode arithmetic, so
     # greedy speculative output equals plain decode output.
-    _omlx_mtp_row_exact_verify = True
+    _nmlx_mtp_row_exact_verify = True
 
     def __init__(self, args: TextConfig, config: Optional[ModelConfig] = None):
         super().__init__()
@@ -1993,7 +1993,7 @@ class LanguageModel(nn.Module):
         else:
             # A one-token decode step inside a block drafter's scope captures
             # the drafter layers so the committed token enters its context.
-            drafter = getattr(self, "_omlx_drafter", None)
+            drafter = getattr(self, "_nmlx_drafter", None)
             scope = getattr(drafter, "scope_uids", None)
             if (
                 scope

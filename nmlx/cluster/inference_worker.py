@@ -217,18 +217,18 @@ def _arm_cluster_mtp(model: Any, group: Any, rank: int, mx: Any) -> Any:
 
     host = getattr(model, "language_model", model)
     if rank == 0:
-        ready = bool(getattr(host, "_omlx_mtp_decode_enabled", False)) and (
+        ready = bool(getattr(host, "_nmlx_mtp_decode_enabled", False)) and (
             getattr(host, "mtp", None) is not None
         )
     else:
-        ready = bool(getattr(host, "_omlx_mtp_verify_only", False))
+        ready = bool(getattr(host, "_nmlx_mtp_verify_only", False))
     votes = mx.distributed.all_sum(mx.array(int(ready)), group=group, stream=mx.cpu)
     if int(votes.item()) != group.size():
         # configure_mtp also stops rank zero capturing prompts for the head.
         configure = getattr(host, "configure_mtp", None)
         if callable(configure):
             configure(False)
-        host._omlx_mtp_decode_enabled = False
+        host._nmlx_mtp_decode_enabled = False
         logger.warning(
             "Lightning MTP disabled for this deployment: rank %d %s its role",
             rank,
@@ -236,7 +236,7 @@ def _arm_cluster_mtp(model: Any, group: Any, rank: int, mx: Any) -> Any:
         )
         return None
     sync = ClusterMtpSync(rank=rank)
-    model._omlx_cluster_mtp = sync
+    model._nmlx_cluster_mtp = sync
     return sync
 
 
@@ -371,7 +371,7 @@ def _thinking_budget_token_to_piece(
 def _cache_only_prompt_prefill(mlx_generate: Any):
     """Mark MLX-LM's prompt loops as cache-only prefill for models that ask.
 
-    The single-Mac scheduler sends those chunks through ``_omlx_prefill`` and
+    The single-Mac scheduler sends those chunks through ``_nmlx_prefill`` and
     keeps the plain forward for every other call, such as Lightning MTP
     history rebuilds. Batched requests prefill in ``PromptProcessingBatch``,
     seeded ones in ``generate_step``. Its one-token decode steps are marked
@@ -383,7 +383,7 @@ def _cache_only_prompt_prefill(mlx_generate: Any):
     original_step = mlx_generate.generate_step
 
     def prompt(self: Any, tokens: Any) -> Any:
-        scope = getattr(self.model, "_omlx_prompt_scope", None)
+        scope = getattr(self.model, "_nmlx_prompt_scope", None)
         if scope is None:
             return original_prompt(self, tokens)
         with scope():
@@ -391,7 +391,7 @@ def _cache_only_prompt_prefill(mlx_generate: Any):
 
     def generate_step(prompt: Any, model: Any, *args: Any, **kwargs: Any) -> Any:
         steps = original_step(prompt, model, *args, **kwargs)
-        scope = getattr(model, "_omlx_prompt_scope", None)
+        scope = getattr(model, "_nmlx_prompt_scope", None)
         if scope is None:
             yield from steps
             return
@@ -476,7 +476,7 @@ def _install_thinking_budget_support(mlx_server: Any, tokenizer: Any):
                 getattr(request, "prompt", ""),
                 prompt,
             )
-        args._omlx_thinking_active = active
+        args._nmlx_thinking_active = active
         return result
 
     @wraps(original)
@@ -487,7 +487,7 @@ def _install_thinking_budget_support(mlx_server: Any, tokenizer: Any):
         if (
             budget is not None
             and kwargs.get("enable_thinking") is not False
-            and getattr(args, "_omlx_thinking_active", False)
+            and getattr(args, "_nmlx_thinking_active", False)
         ):
             processors = list(processors)
             processors.append(

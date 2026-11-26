@@ -23,7 +23,7 @@ def restore_hooks(monkeypatch):
     cls = language.Qwen3_5GatedDeltaNet
     monkeypatch.setattr(cls, "__call__", cls.__call__)
     monkeypatch.setattr(cls, "_normalize_qk", cls._normalize_qk)
-    monkeypatch.setattr(cls, "_omlx_gdn_prework_patched", False, raising=False)
+    monkeypatch.setattr(cls, "_nmlx_gdn_prework_patched", False, raising=False)
     verifier = Qwen3_5BatchInvariantForward
     monkeypatch.setattr(verifier, "_gated_delta", verifier._gated_delta)
     monkeypatch.setattr(

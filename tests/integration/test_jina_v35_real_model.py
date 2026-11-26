@@ -113,29 +113,29 @@ def _load_reference_reranker(model_path: Path, max_length: int):
         sys.path.remove(str(model_path))
 
 
-def _assert_parity(omlx_scores: list[float], reference_results: list[dict]):
+def _assert_parity(nmlx_scores: list[float], reference_results: list[dict]):
     """Align by original document index, then assert ranking and score
     parity between nMLX and the reference implementation."""
     reference_by_index = {r["index"]: r["relevance_score"] for r in reference_results}
-    assert set(reference_by_index) == set(range(len(omlx_scores))), (
+    assert set(reference_by_index) == set(range(len(nmlx_scores))), (
         "Reference did not return a score for every document: "
         f"got indices {sorted(reference_by_index)}, expected "
-        f"{list(range(len(omlx_scores)))}."
+        f"{list(range(len(nmlx_scores)))}."
     )
 
-    omlx_ranking = sorted(
-        range(len(omlx_scores)), key=lambda i: omlx_scores[i], reverse=True
+    nmlx_ranking = sorted(
+        range(len(nmlx_scores)), key=lambda i: nmlx_scores[i], reverse=True
     )
     reference_ranking = sorted(
         reference_by_index, key=lambda i: reference_by_index[i], reverse=True
     )
     assert (
-        omlx_ranking == reference_ranking
-    ), f"Ranking mismatch: nMLX={omlx_ranking}, reference={reference_ranking}"
+        nmlx_ranking == reference_ranking
+    ), f"Ranking mismatch: nMLX={nmlx_ranking}, reference={reference_ranking}"
 
-    for idx in range(len(omlx_scores)):
-        assert omlx_scores[idx] == pytest.approx(reference_by_index[idx], abs=1e-3), (
-            f"Score mismatch for doc {idx}: nMLX={omlx_scores[idx]}, "
+    for idx in range(len(nmlx_scores)):
+        assert nmlx_scores[idx] == pytest.approx(reference_by_index[idx], abs=1e-3), (
+            f"Score mismatch for doc {idx}: nMLX={nmlx_scores[idx]}, "
             f"reference={reference_by_index[idx]}"
         )
 
@@ -149,12 +149,12 @@ def test_jina_v35_matches_reference_single_chunk():
     model = MLXRerankerModel(str(model_path))
     model.load()
     assert model._is_jina_v35 is True
-    omlx_result = model.rerank(_QUERY, _DOCUMENTS, max_length=8192)
+    nmlx_result = model.rerank(_QUERY, _DOCUMENTS, max_length=8192)
 
     reference = _load_reference_reranker(model_path, max_length=131072)
     reference_results = reference.rerank(_QUERY, _DOCUMENTS)
 
-    _assert_parity(omlx_result.scores, reference_results)
+    _assert_parity(nmlx_result.scores, reference_results)
     model.close()
 
 
@@ -168,12 +168,12 @@ def test_jina_v35_matches_reference_forced_multi_chunk():
     model = MLXRerankerModel(str(model_path))
     model.load()
     assert model._is_jina_v35 is True
-    omlx_result = model.rerank(_QUERY, _DOCUMENTS, max_length=_FORCED_CHUNK_MAX_LENGTH)
+    nmlx_result = model.rerank(_QUERY, _DOCUMENTS, max_length=_FORCED_CHUNK_MAX_LENGTH)
 
     reference = _load_reference_reranker(
         model_path, max_length=_FORCED_CHUNK_MAX_LENGTH
     )
     reference_results = reference.rerank(_QUERY, _DOCUMENTS)
 
-    _assert_parity(omlx_result.scores, reference_results)
+    _assert_parity(nmlx_result.scores, reference_results)
     model.close()

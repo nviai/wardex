@@ -53,7 +53,7 @@ def _set_verify_qmm_armed(flag: bool, *, row_exact: bool = False) -> None:
 def _row_exact_verify(model: Any) -> bool:
     """Whether the target's verify rows must reproduce its one-row decode.
 
-    Models opt in with ``_omlx_mtp_row_exact_verify`` (Qwen4-Exp). Their
+    Models opt in with ``_nmlx_mtp_row_exact_verify`` (Qwen4-Exp). Their
     armed verify forwards then run every multi-row quantized projection,
     DeltaNet prework and attention row with the arithmetic of a serial
     decode step, so greedy MTP output equals MTP-off output byte for byte.
@@ -63,7 +63,7 @@ def _row_exact_verify(model: Any) -> bool:
         getattr(model, "_language_model", None),
         getattr(model, "language_model", None),
     ):
-        if getattr(candidate, "_omlx_mtp_row_exact_verify", False):
+        if getattr(candidate, "_nmlx_mtp_row_exact_verify", False):
             return True
     return False
 
@@ -88,7 +88,7 @@ def _exact_verify_host(model: Any) -> Optional[Any]:
         if inner is not None and inner is not model:
             candidates.append(inner)
     for candidate in candidates:
-        if not getattr(candidate, "_omlx_mtp_decode_enabled", False):
+        if not getattr(candidate, "_nmlx_mtp_decode_enabled", False):
             continue
         module = sys.modules.get(type(candidate).__module__)
         if getattr(module, "set_dspark_verify_armed", None) is not None:
@@ -130,7 +130,7 @@ def apply() -> bool:
         logger.debug("mlx_lm.generate GenerationBatch/BatchGenerator not importable")
         return False
 
-    if not hasattr(GenerationBatch, "_omlx_mtp_patched"):
+    if not hasattr(GenerationBatch, "_nmlx_mtp_patched"):
         original_init = GenerationBatch.__init__
         original_next = GenerationBatch.next
         original_filter = GenerationBatch.filter
@@ -193,7 +193,7 @@ def apply() -> bool:
                             "Lightning MTP could not restore the committed batch cache"
                         ) from exc
                     _drop_mtp_batch_state(self, "batch-step-fallback")
-            elif getattr(self, "_omlx_mtp_batch_state", None) is not None:
+            elif getattr(self, "_nmlx_mtp_batch_state", None) is not None:
                 if not _reconcile_mtp_batch_to_standard(self):
                     raise RuntimeError(
                         "Lightning MTP could not restore the committed batch cache"
@@ -206,7 +206,7 @@ def apply() -> bool:
                     # A prefill is waiting on this batch generator; hand the
                     # singleton back to the standard step at the drained-queue
                     # boundary so the late join merges this very call (#2515).
-                    handed_off = _handoff_mtp_for_late_join(self, self._omlx_mtp_state)
+                    handed_off = _handoff_mtp_for_late_join(self, self._nmlx_mtp_state)
                 if not handed_off:
                     try:
                         state = _prepare_mtp_state_for_next(self)
@@ -215,7 +215,7 @@ def apply() -> bool:
                                 return _mtp_next(self, state)
                     except _MtpStepFallback as exc:
                         logger.debug("MTP next() fallback to standard step: %s", exc)
-                        active = getattr(self, "_omlx_mtp_state", None)
+                        active = getattr(self, "_nmlx_mtp_state", None)
                         if active is not None:
                             if not _reconcile_mtp_to_standard(self, active):
                                 raise RuntimeError(
@@ -223,7 +223,7 @@ def apply() -> bool:
                                 ) from exc
                             if active.reentry_probe:
                                 try:
-                                    delattr(self, "_omlx_mtp_park_state")
+                                    delattr(self, "_nmlx_mtp_park_state")
                                 except AttributeError:
                                     pass
                         _drop_mtp_state(self, "step-fallback")
@@ -231,7 +231,7 @@ def apply() -> bool:
                 _drop_mtp_state(self, "non-singleton-or-ineligible")
             _log_multirow_mtp_inactive_once(self)
             _mark_standard_multirow_decode(self)
-            tax_probe = getattr(self, "_omlx_mtp_tax_probe", None)
+            tax_probe = getattr(self, "_nmlx_mtp_tax_probe", None)
             park_state = _mtp_park_state_for_batch(self)
             if tax_probe is not None or park_state is not None:
                 step_t0 = time.perf_counter()
@@ -255,7 +255,7 @@ def apply() -> bool:
             _drop_mtp_batch_state(self, "extend-reconciled")
             _drop_mtp_batch_state(batch, "donor-extended")
 
-            host_state = getattr(self, "_omlx_mtp_state", None)
+            host_state = getattr(self, "_nmlx_mtp_state", None)
             if host_state is not None and _mtp_state_valid_for_batch(self, host_state):
                 # A shared batch that a finishing row just filtered to this
                 # singleton sits at a drained frontier: hand it off with at
@@ -298,7 +298,7 @@ def apply() -> bool:
             return result
 
         def scoped_next(self, *args, **kwargs):
-            realign_rows = getattr(self, "_omlx_realign_rows", None)
+            realign_rows = getattr(self, "_nmlx_realign_rows", None)
             if callable(realign_rows):
                 realign_rows()
             _maybe_clear_multirow_marker(self)
@@ -311,9 +311,9 @@ def apply() -> bool:
         GenerationBatch.next = scoped_next
         GenerationBatch.filter = patched_filter
         GenerationBatch.extend = patched_extend
-        GenerationBatch._omlx_mtp_patched = True
+        GenerationBatch._nmlx_mtp_patched = True
 
-    if not hasattr(BatchGenerator, "_omlx_mtp_patched"):
+    if not hasattr(BatchGenerator, "_nmlx_mtp_patched"):
         original_bg_next = BatchGenerator._next
         original_bg_remove = BatchGenerator.remove
         original_bg_close = BatchGenerator.close
@@ -342,13 +342,13 @@ def apply() -> bool:
                 # Reconcile runs on GenerationBatch, which upstream creates
                 # without the owning generator's prefill configuration.
                 gen_batch.prefill_step_size = getattr(self, "prefill_step_size", 512)
-                gen_batch._omlx_mtp_activation_safe = (
+                gen_batch._nmlx_mtp_activation_safe = (
                     _batch_generator_allows_mtp_activation(self)
                 )
             if (
                 _generation_batch_has_active_mtp(gen_batch)
                 and not _singleton_mtp_handoff_ready(gen_batch)
-                and getattr(gen_batch, "_omlx_mtp_batch_state", None) is None
+                and getattr(gen_batch, "_nmlx_mtp_batch_state", None) is None
             ):
                 old_completion_batch_size = getattr(
                     self,
@@ -373,14 +373,14 @@ def apply() -> bool:
         BatchGenerator._next = patched_bg_next
         BatchGenerator.remove = patched_bg_remove
         BatchGenerator.close = patched_bg_close
-        BatchGenerator._omlx_mtp_patched = True
+        BatchGenerator._nmlx_mtp_patched = True
     return True
 
 
 def interrupt_batch_timing(generator: Any) -> None:
     """Exclude a prefill-interrupted interval from batch cost learning."""
     batch = getattr(generator, "_generation_batch", None)
-    policy = getattr(batch, "_omlx_mtp_batch_policy", None)
+    policy = getattr(batch, "_nmlx_mtp_batch_policy", None)
     if policy is not None:
         policy.interrupt_timing()
 
@@ -412,7 +412,7 @@ def _cluster_mtp(model: Any) -> Optional[Any]:
     for host in (model, getattr(model, "language_model", None)):
         if host is None:
             continue
-        sync = inspect.getattr_static(host, "_omlx_cluster_mtp", None)
+        sync = inspect.getattr_static(host, "_nmlx_cluster_mtp", None)
         if sync is not None:
             return sync
     return None
@@ -510,7 +510,7 @@ def _drafter_for(model: Any) -> Optional[Any]:
     """Return the external block drafter attached to the model, if any.
 
     A drafter replaces the embedded MTP head as the draft source. It is
-    stamped on the language model as ``_omlx_drafter`` at attach time and
+    stamped on the language model as ``_nmlx_drafter`` at attach time and
     exposes ``depth``, ``target_layer_ids``, ``draft``, ``observe``,
     ``release`` and ``decode_scope`` (see nmlx.speculative.dflash).
     """
@@ -522,7 +522,7 @@ def _drafter_for(model: Any) -> Optional[Any]:
     for candidate in candidates:
         # Only an attribute attach_drafter actually set counts; a dynamic
         # __getattr__ (mocks, adapters) must not look like a drafter.
-        drafter = inspect.getattr_static(candidate, "_omlx_drafter", None)
+        drafter = inspect.getattr_static(candidate, "_nmlx_drafter", None)
         if drafter is not None:
             return drafter
     return None
@@ -571,7 +571,7 @@ def _model_mtp_decode_enabled(model: Any) -> bool:
         if inner is not None and inner is not model:
             candidates.append(inner)
     return any(
-        bool(getattr(candidate, "_omlx_mtp_decode_enabled", False))
+        bool(getattr(candidate, "_nmlx_mtp_decode_enabled", False))
         for candidate in candidates
     )
 
@@ -598,8 +598,8 @@ def _generation_batch_has_active_mtp(gen_batch: Any) -> bool:
     except Exception:
         pass
     return (
-        getattr(gen_batch, "_omlx_mtp_state", None) is not None
-        or getattr(gen_batch, "_omlx_mtp_batch_state", None) is not None
+        getattr(gen_batch, "_nmlx_mtp_state", None) is not None
+        or getattr(gen_batch, "_nmlx_mtp_batch_state", None) is not None
     )
 
 
@@ -607,11 +607,11 @@ def _singleton_mtp_handoff_ready(gen_batch: Any) -> bool:
     """Allow a singleton handoff once at most one committed token is unstreamed."""
     if gen_batch is None:
         return False
-    if getattr(gen_batch, "_omlx_mtp_activation_safe", True):
+    if getattr(gen_batch, "_nmlx_mtp_activation_safe", True):
         return False
-    if getattr(gen_batch, "_omlx_mtp_batch_state", None) is not None:
+    if getattr(gen_batch, "_nmlx_mtp_batch_state", None) is not None:
         return False
-    state = getattr(gen_batch, "_omlx_mtp_state", None)
+    state = getattr(gen_batch, "_nmlx_mtp_state", None)
     if not _mtp_state_valid_for_batch(gen_batch, state):
         return False
     return len(state.queue) <= 1
@@ -620,7 +620,7 @@ def _singleton_mtp_handoff_ready(gen_batch: Any) -> bool:
 def _mtp_common_eligible(gen_batch: Any) -> bool:
     park_state = _mtp_park_state_for_batch(gen_batch)
     if park_state is not None and len(getattr(gen_batch, "uids", ()) or ()) == 1:
-        active = getattr(gen_batch, "_omlx_mtp_state", None)
+        active = getattr(gen_batch, "_nmlx_mtp_state", None)
         active_probe = bool(
             active is not None
             and getattr(active, "uid", None) == park_state.uid
@@ -658,11 +658,11 @@ def _allows_new_mtp_activation(gen_batch: Any, state_attr: str) -> bool:
     # multi-row decode is exactly the state it expects — blocking it here
     # would permanently lock batches out of MTP, because a batch's first
     # decode step is always standard.
-    if state_attr == "_omlx_mtp_state" and getattr(
-        gen_batch, "_omlx_mtp_saw_standard_multirow_decode", False
+    if state_attr == "_nmlx_mtp_state" and getattr(
+        gen_batch, "_nmlx_mtp_saw_standard_multirow_decode", False
     ):
         return False
-    return bool(getattr(gen_batch, "_omlx_mtp_activation_safe", True))
+    return bool(getattr(gen_batch, "_nmlx_mtp_activation_safe", True))
 
 
 def _mark_standard_multirow_decode(gen_batch: Any) -> None:
@@ -679,7 +679,7 @@ def _mark_standard_multirow_decode(gen_batch: Any) -> None:
     """
     try:
         if len(getattr(gen_batch, "uids", []) or []) > 1:
-            gen_batch._omlx_mtp_saw_standard_multirow_decode = True
+            gen_batch._nmlx_mtp_saw_standard_multirow_decode = True
     except Exception:
         pass
 
@@ -692,14 +692,14 @@ def _log_multirow_mtp_inactive_once(gen_batch: Any) -> None:
     line about MTP inactivity hides at DEBUG. One line per batch keeps the
     signal visible without per-step spam.
     """
-    if getattr(gen_batch, "_omlx_mtp_inactive_logged", False):
+    if getattr(gen_batch, "_nmlx_mtp_inactive_logged", False):
         return
     uids = getattr(gen_batch, "uids", None)
     if uids is None or len(uids) <= 1:
         return
     if not _mtp_common_eligible(gen_batch):
         return
-    gen_batch._omlx_mtp_inactive_logged = True
+    gen_batch._nmlx_mtp_inactive_logged = True
     logger.info(
         "MTP inactive for %d-row batch: %s",
         len(uids),
@@ -719,7 +719,7 @@ def _maybe_clear_multirow_marker(gen_batch: Any) -> None:
     with another request is locked out of MTP for the rest of its generation
     even once it is running alone (#2150).
     """
-    if not getattr(gen_batch, "_omlx_mtp_saw_standard_multirow_decode", False):
+    if not getattr(gen_batch, "_nmlx_mtp_saw_standard_multirow_decode", False):
         return
     uids = getattr(gen_batch, "uids", None)
     if uids is None or len(uids) != 1:
@@ -741,7 +741,7 @@ def _maybe_clear_multirow_marker(gen_batch: Any) -> None:
                 return
         except Exception:
             return
-    gen_batch._omlx_mtp_saw_standard_multirow_decode = False
+    gen_batch._nmlx_mtp_saw_standard_multirow_decode = False
     logger.info("MTP singleton recovery: multirow marker cleared (compact cache)")
 
 
@@ -754,7 +754,7 @@ def _is_mtp_eligible(gen_batch: Any) -> bool:
     runtime patches, which need it for weight-load matching even when
     inference-time MTP is off) — so head presence alone is not enough
     to decide whether to run the draft/verify cycle. The per-instance
-    ``_omlx_mtp_decode_enabled`` marker reflects the per-load
+    ``_nmlx_mtp_decode_enabled`` marker reflects the per-load
     ``model_settings.mtp_enabled`` choice without being affected by later
     model loads in the same process.
     """
@@ -763,7 +763,7 @@ def _is_mtp_eligible(gen_batch: Any) -> bool:
     uids = getattr(gen_batch, "uids", None)
     if uids is None or len(uids) != 1:
         return False
-    if not _allows_new_mtp_activation(gen_batch, "_omlx_mtp_state"):
+    if not _allows_new_mtp_activation(gen_batch, "_nmlx_mtp_state"):
         return False
     return True
 
@@ -775,7 +775,7 @@ def _model_supports_batch_mtp(model: Any) -> bool:
         if not any(callable(getattr(h, "mtp_cluster_batch_ok", None)) and h.mtp_cluster_batch_ok() for h in hosts):
             return False
     return any(
-        getattr(host, "_omlx_mtp_multi_request", False) is True
+        getattr(host, "_nmlx_mtp_multi_request", False) is True
         for host in (
             model,
             getattr(model, "_language_model", None),
@@ -793,7 +793,7 @@ def _is_mtp_batch_eligible(gen_batch: Any) -> bool:
     uids = getattr(gen_batch, "uids", None)
     if uids is None or len(uids) <= 1:
         return False
-    if not _allows_new_mtp_activation(gen_batch, "_omlx_mtp_batch_state"):
+    if not _allows_new_mtp_activation(gen_batch, "_nmlx_mtp_batch_state"):
         return False
     return True
 
@@ -826,10 +826,10 @@ def _ineligibility_reason(gen_batch: Any) -> str:
     if len(uids) != 1:
         if not _model_supports_batch_mtp(gen_batch.model):
             return "this model supports single-request Lightning MTP only"
-        if not _allows_new_mtp_activation(gen_batch, "_omlx_mtp_batch_state"):
+        if not _allows_new_mtp_activation(gen_batch, "_nmlx_mtp_batch_state"):
             return "pending prompt work may still merge into this batch"
         return ""
-    if not _allows_new_mtp_activation(gen_batch, "_omlx_mtp_state"):
+    if not _allows_new_mtp_activation(gen_batch, "_nmlx_mtp_state"):
         return "pending prompt work may still merge into this singleton batch"
     if _has_grammar_processors(gen_batch):
         return "grammar-constrained decoding uses GenerationBatch._step hooks"
@@ -1020,14 +1020,14 @@ class _MtpParkState:
 
 
 def _mtp_park_state_for_batch(gen_batch: Any) -> Optional[_MtpParkState]:
-    state = getattr(gen_batch, "_omlx_mtp_park_state", None)
+    state = getattr(gen_batch, "_nmlx_mtp_park_state", None)
     if state is None:
         return None
     uids = getattr(gen_batch, "uids", None) or ()
     if state.uid in uids:
         return state
     try:
-        delattr(gen_batch, "_omlx_mtp_park_state")
+        delattr(gen_batch, "_nmlx_mtp_park_state")
     except AttributeError:
         pass
     return None
@@ -1056,7 +1056,7 @@ def _maybe_finish_mtp_reentry_probe(
     ):
         return False
     try:
-        delattr(gen_batch, "_omlx_mtp_park_state")
+        delattr(gen_batch, "_nmlx_mtp_park_state")
     except AttributeError:
         pass
     state.reentry_probe = False
@@ -1143,7 +1143,7 @@ def _drop_mtp_state(
     released at activation (``take_primed``), on real multi-row merges
     (``patched_extend``), or with the cache itself at request end.
     """
-    state = getattr(gen_batch, "_omlx_mtp_state", None)
+    state = getattr(gen_batch, "_nmlx_mtp_state", None)
     if state is None:
         return None
     if log_stats:
@@ -1156,7 +1156,7 @@ def _drop_mtp_state(
         except Exception:
             pass
     try:
-        delattr(gen_batch, "_omlx_mtp_state")
+        delattr(gen_batch, "_nmlx_mtp_state")
     except AttributeError:
         pass
     logger.debug("MTP state dropped: %s", reason)
@@ -1170,7 +1170,7 @@ def _drop_invalid_mtp_state(
     log_empty: bool = False,
 ) -> Optional[_MtpState]:
     """Drop state after a batch reshape unless ownership still matches."""
-    state = getattr(gen_batch, "_omlx_mtp_state", None)
+    state = getattr(gen_batch, "_nmlx_mtp_state", None)
     if state is None:
         return None
     if _mtp_state_valid_for_batch(gen_batch, state):
@@ -1200,7 +1200,7 @@ def _drop_mtp_batch_state(
     *,
     log_stats: bool = False,
 ) -> Optional[_MtpBatchState]:
-    batch_state = getattr(gen_batch, "_omlx_mtp_batch_state", None)
+    batch_state = getattr(gen_batch, "_nmlx_mtp_batch_state", None)
     if batch_state is None:
         return None
     from . import batched_head
@@ -1217,7 +1217,7 @@ def _drop_mtp_batch_state(
             except Exception:
                 pass
     try:
-        delattr(gen_batch, "_omlx_mtp_batch_state")
+        delattr(gen_batch, "_nmlx_mtp_batch_state")
     except AttributeError:
         pass
     logger.debug("MTP batch state dropped: %s", reason)
@@ -1231,7 +1231,7 @@ def _drop_invalid_mtp_batch_state(
     old_uids: Optional[List[Any]] = None,
     log_empty: bool = False,
 ) -> Optional[_MtpBatchState]:
-    batch_state = getattr(gen_batch, "_omlx_mtp_batch_state", None)
+    batch_state = getattr(gen_batch, "_nmlx_mtp_batch_state", None)
     if batch_state is None:
         return None
     from . import batched_head
@@ -1259,7 +1259,7 @@ def _drop_invalid_mtp_batch_state(
     }
     if _mtp_batch_state_valid_for_batch(gen_batch, batch_state):
         if len(uids) == 1:
-            gen_batch._omlx_mtp_state = batch_state.states[uids[0]]
+            gen_batch._nmlx_mtp_state = batch_state.states[uids[0]]
             _drop_mtp_batch_state(gen_batch, "filter-to-singleton")
             return None
         return batch_state
@@ -1313,7 +1313,7 @@ def _make_row_batch(
         _matchers=[gen_batch._matchers[idx]],
     )
     if state is not None:
-        row._omlx_mtp_state = state
+        row._nmlx_mtp_state = state
     return row
 
 
@@ -1360,7 +1360,7 @@ def _initial_batch_forward(gen_batch):
         len(gen_batch.uids) > 1
         and chain
         and not head_clone
-        and getattr(host, "_omlx_mtp_batch_rollback", False)
+        and getattr(host, "_nmlx_mtp_batch_rollback", False)
         and gen_batch._next_tokens is not None
         and all(_supports_batch_rollback(c) for c in gen_batch.prompt_cache)
         and not any(
@@ -1392,7 +1392,7 @@ def _slice_captured(captured: Optional[List[Any]], idx: int) -> Optional[List[An
 
 def _prepare_mtp_batch_state_for_next(gen_batch: Any) -> Optional[_MtpBatchState]:
     """Return a valid row-wise MTP state, lazily initializing every row."""
-    batch_state = getattr(gen_batch, "_omlx_mtp_batch_state", None)
+    batch_state = getattr(gen_batch, "_nmlx_mtp_batch_state", None)
     if _mtp_batch_state_valid_for_batch(gen_batch, batch_state):
         return batch_state
 
@@ -1424,7 +1424,7 @@ def _prepare_mtp_batch_state_for_next(gen_batch: Any) -> Optional[_MtpBatchState
                 ),
                 priming_offset=offsets[idx],
             )
-        state = getattr(row, "_omlx_mtp_state", None)
+        state = getattr(row, "_nmlx_mtp_state", None)
         if not _mtp_state_valid_for_batch(row, state):
             _drop_mtp_batch_state(gen_batch, "batch-post-init-invalid")
             return None
@@ -1438,10 +1438,10 @@ def _prepare_mtp_batch_state_for_next(gen_batch: Any) -> Optional[_MtpBatchState
         gen_batch._token_context[idx] = token_context
 
     batch_state = _MtpBatchState(states=states)
-    gen_batch._omlx_mtp_batch_state = batch_state
-    if hasattr(gen_batch, "_omlx_mtp_park_state"):
+    gen_batch._nmlx_mtp_batch_state = batch_state
+    if hasattr(gen_batch, "_nmlx_mtp_park_state"):
         # A singleton timing decision does not describe shared verification.
-        del gen_batch._omlx_mtp_park_state
+        del gen_batch._nmlx_mtp_park_state
     logger.info(
         "Lightning MTP batch activated for %d sequences",
         len(gen_batch.uids),
@@ -1475,7 +1475,7 @@ def _shared_verify_width(model: Any) -> int:
 def _batch_policy_for_next(gen_batch: Any):
     from .batch_policy import BatchPolicy
 
-    policy = getattr(gen_batch, "_omlx_mtp_batch_policy", None)
+    policy = getattr(gen_batch, "_nmlx_mtp_batch_policy", None)
     if policy is None or policy.uids != tuple(gen_batch.uids):
         memory = _batch_park_memory(gen_batch.model)
         if policy is not None:
@@ -1491,12 +1491,12 @@ def _batch_policy_for_next(gen_batch: Any):
             fixed=_mtp_depth_fixed(gen_batch.model),
         )
         memory.seed(policy)
-        gen_batch._omlx_mtp_batch_policy = policy
+        gen_batch._nmlx_mtp_batch_policy = policy
     return policy
 
 
 def _reconcile_mtp_batch_to_standard(gen_batch: Any) -> bool:
-    batch_state = getattr(gen_batch, "_omlx_mtp_batch_state", None)
+    batch_state = getattr(gen_batch, "_nmlx_mtp_batch_state", None)
     if batch_state is None:
         return True
     from . import batched_head
@@ -1548,7 +1548,7 @@ def _reconcile_mtp_batch_to_standard(gen_batch: Any) -> bool:
 
 def _prepare_mtp_state_for_next(gen_batch: Any) -> Optional[_MtpState]:
     """Return a valid singleton MTP state, lazily initializing if needed."""
-    state = getattr(gen_batch, "_omlx_mtp_state", None)
+    state = getattr(gen_batch, "_nmlx_mtp_state", None)
     if _mtp_state_valid_for_batch(gen_batch, state):
         return state
     if state is not None:
@@ -1557,7 +1557,7 @@ def _prepare_mtp_state_for_next(gen_batch: Any) -> Optional[_MtpState]:
     park_state = _mtp_park_state_for_batch(gen_batch)
     _set_singleton_mrope_delta(gen_batch)
     _post_init_mtp(gen_batch)
-    state = getattr(gen_batch, "_omlx_mtp_state", None)
+    state = getattr(gen_batch, "_nmlx_mtp_state", None)
     if not _mtp_state_valid_for_batch(gen_batch, state):
         _drop_mtp_state(gen_batch, "post-init-invalid")
         return None
@@ -1951,7 +1951,7 @@ def _mtp_module(lang):
 
 def _drafts_before_commit(model) -> bool:
     forward = getattr(type(_mtp_language_model(model)), "mtp_forward", None)
-    return bool(getattr(forward, "_omlx_head_cache_only", False))
+    return bool(getattr(forward, "_nmlx_head_cache_only", False))
 
 
 def _chain_tail_caches(model, mtp_cache):
@@ -2032,7 +2032,7 @@ def _sample_candidates_fused(sampler, lp, top_k: int):
     global _CANDIDATE_SAMPLE_KERNEL
     if _CANDIDATE_SAMPLE_KERNEL is None:
         _CANDIDATE_SAMPLE_KERNEL = mx.fast.metal_kernel(
-            name="omlx_mtp_candidate_sample",
+            name="nmlx_mtp_candidate_sample",
             input_names=["lp", "params"],
             output_names=["token", "ids", "logq"],
             source=_CANDIDATE_SAMPLE_SOURCE,
@@ -2094,7 +2094,7 @@ def _coarse_draft_head(model) -> Optional[_CoarseDraftHead]:
     mtp = _mtp_module(lang)
     forward = getattr(type(lang), "mtp_forward", None)
     if (
-        not getattr(forward, "_omlx_lm_head_logits", False)
+        not getattr(forward, "_nmlx_lm_head_logits", False)
         or mtp is None
         or getattr(getattr(lang, "args", None), "tie_word_embeddings", True)
         or not (isinstance(head, nn.QuantizedLinear) or hasattr(head, "quantized_rows"))
@@ -2400,9 +2400,9 @@ def _resolve_mtp_chain_depth(model: Any) -> Tuple[bool, int, bool]:
         if inner is not None and inner is not model:
             candidates.append(inner)
     for candidate in candidates:
-        if getattr(candidate, "_omlx_mtp_chain", False):
-            depth = int(getattr(candidate, "_omlx_mtp_depth", 1) or 1)
-            head_clone = bool(getattr(candidate, "_omlx_mtp_head_clone", False))
+        if getattr(candidate, "_nmlx_mtp_chain", False):
+            depth = int(getattr(candidate, "_nmlx_mtp_depth", 1) or 1)
+            head_clone = bool(getattr(candidate, "_nmlx_mtp_head_clone", False))
             return True, max(1, min(8, depth)), head_clone
     return False, 1, False
 
@@ -2422,8 +2422,8 @@ def _mtp_depth_fixed(model: Any) -> bool:
         if inner is not None and inner is not model:
             candidates.append(inner)
     return any(
-        getattr(candidate, "_omlx_mtp_chain", False)
-        and bool(getattr(candidate, "_omlx_mtp_depth_fixed", False))
+        getattr(candidate, "_nmlx_mtp_chain", False)
+        and bool(getattr(candidate, "_nmlx_mtp_depth_fixed", False))
         for candidate in candidates
     )
 
@@ -2466,7 +2466,7 @@ def _trunk_norm_module(model: Any):
     and nMLX's ``VLMModelAdapter._language_model`` (mlx-vlm path).
 
     Models whose ``return_hidden`` output is already post-norm mark
-    ``_omlx_mtp_head_hidden_normed`` (instance or inner language model) and
+    ``_nmlx_mtp_head_hidden_normed`` (instance or inner language model) and
     get an identity here — applying the trunk norm again would double-norm
     the head inputs, and the ``inner.model.norm`` walk does not fit every
     backbone layout (e.g. ``backbone.norm_f``).
@@ -2477,8 +2477,8 @@ def _trunk_norm_module(model: Any):
         if candidate is not None:
             inner = candidate
             break
-    if getattr(model, "_omlx_mtp_head_hidden_normed", False) or getattr(
-        inner, "_omlx_mtp_head_hidden_normed", False
+    if getattr(model, "_nmlx_mtp_head_hidden_normed", False) or getattr(
+        inner, "_nmlx_mtp_head_hidden_normed", False
     ):
         return lambda x: x
     return inner.model.norm
@@ -2497,8 +2497,8 @@ def _head_input(model: Any, hidden: Any) -> Any:
     hidden_norm, Qwen4's raw hyper streams) mark themselves and receive the
     raw pre-norm trunk hidden.
     """
-    head_prenorm = getattr(model, "_omlx_mtp_head_prenorm", False) or getattr(
-        getattr(model, "_language_model", None), "_omlx_mtp_head_prenorm", False
+    head_prenorm = getattr(model, "_nmlx_mtp_head_prenorm", False) or getattr(
+        getattr(model, "_language_model", None), "_nmlx_mtp_head_prenorm", False
     )
     if _HEAD_HIDDEN_POST_NORM and not head_prenorm and hidden.ndim == 3:
         return _trunk_norm_module(model)(hidden)
@@ -2581,7 +2581,7 @@ def _arm_std_tax_probe(
             t0_ms,
         )
         return
-    gen_batch._omlx_mtp_tax_probe = {
+    gen_batch._nmlx_mtp_tax_probe = {
         "t0": float(t0_ms),
         "skip": _STD_TAX_SKIP,
         "samples": [],
@@ -2592,7 +2592,7 @@ def _arm_std_tax_probe(
 
 
 def _record_std_tax_sample(gen_batch: Any, duration_ms: float) -> None:
-    probe = getattr(gen_batch, "_omlx_mtp_tax_probe", None)
+    probe = getattr(gen_batch, "_nmlx_mtp_tax_probe", None)
     if probe is None:
         return
     uids = getattr(gen_batch, "uids", None)
@@ -2600,7 +2600,7 @@ def _record_std_tax_sample(gen_batch: Any, duration_ms: float) -> None:
         # The batch gained or swapped rows since the hand-off; multi-row
         # step timings would contaminate the singleton loop-tax ratio.
         try:
-            delattr(gen_batch, "_omlx_mtp_tax_probe")
+            delattr(gen_batch, "_nmlx_mtp_tax_probe")
         except AttributeError:
             pass
         return
@@ -2611,7 +2611,7 @@ def _record_std_tax_sample(gen_batch: Any, duration_ms: float) -> None:
     if len(probe["samples"]) < _STD_TAX_SAMPLES:
         return
     try:
-        delattr(gen_batch, "_omlx_mtp_tax_probe")
+        delattr(gen_batch, "_nmlx_mtp_tax_probe")
     except AttributeError:
         pass
     samples = sorted(probe["samples"])
@@ -2634,12 +2634,12 @@ def _record_std_tax_sample(gen_batch: Any, duration_ms: float) -> None:
     model = getattr(gen_batch, "model", None)
     if model is None:
         return
-    prev = getattr(model, "_omlx_mtp_loop_tax", None)
+    prev = getattr(model, "_nmlx_mtp_loop_tax", None)
     if prev:
         tax = (1.0 - _STD_TAX_EMA) * float(prev) + _STD_TAX_EMA * tax
     try:
-        model._omlx_mtp_loop_tax = tax
-        model._omlx_mtp_loop_tax_ts = time.monotonic()
+        model._nmlx_mtp_loop_tax = tax
+        model._nmlx_mtp_loop_tax_ts = time.monotonic()
     except Exception:
         return
     log = logger.info if tax >= _STD_TAX_WARN else logger.debug
@@ -2660,10 +2660,10 @@ def _effective_loop_tax(model: Any) -> Optional[float]:
     contention episode despite the arm/finalize guards — must not depress
     MTP until the next restart (#2622).
     """
-    tax = getattr(model, "_omlx_mtp_loop_tax", None)
+    tax = getattr(model, "_nmlx_mtp_loop_tax", None)
     if tax is None:
         return None
-    ts = getattr(model, "_omlx_mtp_loop_tax_ts", None)
+    ts = getattr(model, "_nmlx_mtp_loop_tax_ts", None)
     if ts is None:
         return float(tax)
     age = max(0.0, time.monotonic() - float(ts))
@@ -3139,7 +3139,7 @@ def _dspark_host(model: Any) -> Optional[Any]:
         if inner is not None and inner is not model:
             candidates.append(inner)
     for candidate in candidates:
-        if getattr(candidate, "_omlx_dspark_decode_enabled", False):
+        if getattr(candidate, "_nmlx_dspark_decode_enabled", False):
             return candidate
     return None
 
@@ -3550,7 +3550,7 @@ def _post_init_mtp(gen_batch: Any, *, verify_result=None, priming_offset=None) -
             state.queue.append(
                 (int(next_main_tok.tolist()[0]), next_main_lp.squeeze(0), "init")
             )
-            gen_batch._omlx_mtp_state = state
+            gen_batch._nmlx_mtp_state = state
             mx.random.seed(seed)
             return
         if depth > 1 and not _mtp_depth_fixed(gen_batch.model):
@@ -3562,13 +3562,13 @@ def _post_init_mtp(gen_batch: Any, *, verify_result=None, priming_offset=None) -
             else:
                 state.controller = _DepthController(
                     depth,
-                    marginal_ms=getattr(gen_batch.model, "_omlx_mtp_marginal_ms", None),
+                    marginal_ms=getattr(gen_batch.model, "_nmlx_mtp_marginal_ms", None),
                     exit_margin=_effective_loop_tax(gen_batch.model),
-                    seed=getattr(gen_batch.model, "_omlx_mtp_depth_seed", None),
+                    seed=getattr(gen_batch.model, "_nmlx_mtp_depth_seed", None),
                 )
                 try:
                     # The next sequence starts from this one's latest estimates.
-                    gen_batch.model._omlx_mtp_depth_seed = state.controller
+                    gen_batch.model._nmlx_mtp_depth_seed = state.controller
                 except Exception:
                     pass
         if drafter is not None:
@@ -3583,7 +3583,7 @@ def _post_init_mtp(gen_batch: Any, *, verify_result=None, priming_offset=None) -
                 (int(next_main_tok.tolist()[0]), next_main_lp.squeeze(0), "init")
             )
             drafter.draft([(gen_batch, state, captured, state.next_main, prev_buf)])
-            gen_batch._omlx_mtp_state = state
+            gen_batch._nmlx_mtp_state = state
             return
         primed = _prompt_priming.take_primed(
             gen_batch.model,
@@ -3609,7 +3609,7 @@ def _post_init_mtp(gen_batch: Any, *, verify_result=None, priming_offset=None) -
             state.next_main,
             prev_buf,
         )
-        gen_batch._omlx_mtp_state = state
+        gen_batch._nmlx_mtp_state = state
         if seed is not None:
             mx.random.seed(seed)
         return
@@ -3659,7 +3659,7 @@ def _post_init_mtp(gen_batch: Any, *, verify_result=None, priming_offset=None) -
         (int(next_main_tok.tolist()[0]), next_main_lp.squeeze(0), "init")
     )
 
-    gen_batch._omlx_mtp_state = state
+    gen_batch._nmlx_mtp_state = state
 
 
 # ---------------------------------------------------------------------------
@@ -3690,7 +3690,7 @@ def _run_verify_cycle_batched(gen_batch: Any, batch_state: _MtpBatchState) -> An
     from .fused_batch import advance
 
     states = [batch_state.states[uid] for uid in gen_batch.uids]
-    policy = getattr(gen_batch, "_omlx_mtp_batch_policy", None)
+    policy = getattr(gen_batch, "_nmlx_mtp_batch_policy", None)
     if policy is not None and policy.uids != tuple(gen_batch.uids):
         policy = None
     saved = [(state.controller, state.depth) for state in states]
@@ -3999,7 +3999,7 @@ def _park_mtp_to_standard(gen_batch: Any, state: _MtpState) -> bool:
         park_state.restart_after_failed_probe()
     else:
         park_state = _MtpParkState(uid=state.uid)
-        gen_batch._omlx_mtp_park_state = park_state
+        gen_batch._nmlx_mtp_park_state = park_state
     if state.controller is not None:
         describe = getattr(state.controller, "describe", None)
         if describe is not None and logger.isEnabledFor(logging.DEBUG):
@@ -4478,13 +4478,13 @@ def _predraft(gen_batch, state, drafter, captured, host_arr, m_arr, anchor) -> b
 
 
 def _max_verify_rows(model: Any) -> Optional[int]:
-    """The target's ``_omlx_mtp_max_verify_rows`` cap, or None without one."""
+    """The target's ``_nmlx_mtp_max_verify_rows`` cap, or None without one."""
     for candidate in (
         model,
         getattr(model, "_language_model", None),
         getattr(model, "language_model", None),
     ):
-        rows = getattr(candidate, "_omlx_mtp_max_verify_rows", None)
+        rows = getattr(candidate, "_nmlx_mtp_max_verify_rows", None)
         if rows is not None:
             return int(rows)
     return None
@@ -4776,7 +4776,7 @@ def _run_verify_cycle_chain(
     # Apply boundary alignment after the rollback clamp so its final accepted
     # count remains authoritative. If alignment itself requires more rollback,
     # re-run the model clamp against the shorter accepted prefix.
-    align = int(getattr(gen_batch.model, "_omlx_mtp_commit_align", 0) or 0)
+    align = int(getattr(gen_batch.model, "_nmlx_mtp_commit_align", 0) or 0)
     emitted = len(gen_batch.tokens[0])
     to_boundary = ((emitted // align) + 1) * align - emitted if align > 0 else 0
     if 0 < to_boundary < m:
@@ -5293,14 +5293,14 @@ def _step_mtp(
     """Run one MTP-head forward + sample. Returns ``(draft_tok, draft_lp)``.
 
     Side effect: caches the host-side int copy of the new draft on
-    ``gen_batch._omlx_mtp_state.draft_id`` so the next verify cycle's
+    ``gen_batch._nmlx_mtp_state.draft_id`` so the next verify cycle's
     accept check is sync-free.
     """
     import time
 
     import mlx.core as mx
 
-    state = gen_batch._omlx_mtp_state
+    state = gen_batch._nmlx_mtp_state
     sampler = _resolve_sampler(gen_batch)
     procs = _proc_list(gen_batch)
 
@@ -5400,9 +5400,9 @@ def _emit_response(
             _log_mtp_stats(gen_batch.uids[0], stats, finish_reason)
         # Drop state *before* filter([]) so the patched_filter epilogue
         # doesn't double-log when the standard finish path already logged.
-        if hasattr(gen_batch, "_omlx_mtp_state"):
+        if hasattr(gen_batch, "_nmlx_mtp_state"):
             try:
-                delattr(gen_batch, "_omlx_mtp_state")
+                delattr(gen_batch, "_nmlx_mtp_state")
             except AttributeError:
                 pass
         gen_batch.filter([])

@@ -31,7 +31,7 @@ def _convolve(conv, hidden: mx.array, dynamic: mx.array, which: int) -> mx.array
     global _CONV_KERNEL
     if _CONV_KERNEL is None:
         _CONV_KERNEL = mx.fast.metal_kernel(
-            name="omlx_dflash2_conv",
+            name="nmlx_dflash2_conv",
             input_names=["x", "dyn", "base"],
             output_names=["out"],
             source=_CONV_SOURCE,
@@ -166,7 +166,7 @@ def select_kernel():
     global _SELECT_KERNEL
     if _SELECT_KERNEL is None:
         _SELECT_KERNEL = mx.fast.metal_kernel(
-            name="omlx_dflash2_select",
+            name="nmlx_dflash2_select",
             input_names=[
                 "cand",
                 "unary",

@@ -11,8 +11,8 @@ logger = logging.getLogger(__name__)
 
 _PATCHED = False
 _PROBE_CACHE: dict[tuple[Any, ...], bool] = {}
-_PATCH_MARKER = "_omlx_qwen35_ragged_decode_patch"
-_ORIGINAL_ATTR = "_omlx_qwen35_ragged_decode_original"
+_PATCH_MARKER = "_nmlx_qwen35_ragged_decode_patch"
+_ORIGINAL_ATTR = "_nmlx_qwen35_ragged_decode_original"
 
 
 def _threadgroup_limit_error(exc: Exception) -> bool:

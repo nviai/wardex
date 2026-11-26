@@ -453,7 +453,7 @@ class BatchTurboQuantKVCache(TurboQuantKVCache):
         return n
 
     # Rows drop different counts in place; the mask hides columns past each end.
-    _omlx_ragged_trim = True
+    _nmlx_ragged_trim = True
 
     def _ends(self) -> list[int]:
         if self._row_ends is not None:

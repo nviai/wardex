@@ -45,6 +45,7 @@ from .pooling_delta import (
     POOLING_CACHE_DELTA_FORMAT_VERSION,
 )
 from .stats import PagedSSDCacheStats
+from nmlx.utils.legacy_keys import legacy_get
 
 logger = logging.getLogger(__name__)
 
@@ -407,13 +408,13 @@ def numerics_revision_for_model(model: Any) -> str | None:
     if yarn := _yarn_revision(modules):
         revisions.add(yarn)
     # Set by cast_bf16_params_to_fp16: KV computed before the recast is bf16.
-    if any(getattr(module, "_omlx_fp16_recast", False) for module in modules):
+    if any(getattr(module, "_nmlx_fp16_recast", False) for module in modules):
         revisions.add("fp16-recast")
     # Set by apply_adapter: KV depends on the LoRA weights.
     revisions.update(
         f"lora-{signature}"
         for module in modules
-        if (signature := getattr(module, "_omlx_lora_signature", None))
+        if (signature := getattr(module, "_nmlx_lora_signature", None))
     )
     # DeepSeek V4.1 CED prefill stores approximate decoder states.
     if any(
@@ -426,9 +427,9 @@ def numerics_revision_for_model(model: Any) -> str | None:
     # tags the modules of a model; DeepSeek V4.1 keeps the flag in its config.
     # MiniMax M3 tags its projections and expert banks (minimax_m3_compat.a8).
     if any(
-        getattr(module, "_omlx_oq_a8_config", None) is not None
-        or hasattr(module, "_omlx_a8_plan")
-        or hasattr(module, "_omlx_minimax_a8_min_tokens")
+        getattr(module, "_nmlx_oq_a8_config", None) is not None
+        or hasattr(module, "_nmlx_a8_plan")
+        or hasattr(module, "_nmlx_minimax_a8_min_tokens")
         or (
             type(module).__module__ == _DEEPSEEK_V41_LANGUAGE_MODULE
             and getattr(getattr(module, "_config", None), "a8_prefill", False)
@@ -3206,7 +3207,7 @@ class PagedSSDCacheManager(CacheManager):
             # V3 polyfills V2 blocks at read time so already-stored caches
             # stay valid after the N-tuple state refactor. Versions outside
             # _READABLE_CACHE_FORMAT_VERSIONS are still rejected.
-            cache_version = metadata.get("omlx_cache_format_version")
+            cache_version = legacy_get(metadata, "nmlx_cache_format_version")
             if cache_version not in _READABLE_CACHE_FORMAT_VERSIONS:
                 logger.debug(
                     "Skipping cache block with unsupported format version "
@@ -3804,7 +3805,7 @@ class PagedSSDCacheManager(CacheManager):
 
             # Prepare metadata
             metadata = {
-                "omlx_cache_format_version": (
+                "nmlx_cache_format_version": (
                     "5"
                     if self._gdn_ssd_split_enabled
                     else POOLING_CACHE_DELTA_FORMAT_VERSION
@@ -4327,7 +4328,7 @@ class PagedSSDCacheManager(CacheManager):
             # the hot cache or downstream merge logic.
             if (
                 file_metadata
-                and file_metadata.get("omlx_cache_format_version")
+                and legacy_get(file_metadata, "nmlx_cache_format_version")
                 not in _READABLE_CACHE_FORMAT_VERSIONS
             ):
                 self._index.remove(block_hash)
@@ -4511,7 +4512,7 @@ class PagedSSDCacheManager(CacheManager):
             # Defensive version check, mirrors load_block().
             if (
                 file_metadata
-                and file_metadata.get("omlx_cache_format_version")
+                and legacy_get(file_metadata, "nmlx_cache_format_version")
                 not in _READABLE_CACHE_FORMAT_VERSIONS
             ):
                 self._index.remove(block_hash)
@@ -4713,7 +4714,7 @@ class PagedSSDCacheManager(CacheManager):
                 arrays, file_metadata = mx.load(str(file_path), return_metadata=True)
                 if (
                     file_metadata
-                    and file_metadata.get("omlx_cache_format_version")
+                    and legacy_get(file_metadata, "nmlx_cache_format_version")
                     not in _READABLE_CACHE_FORMAT_VERSIONS
                 ):
                     return False

@@ -26,6 +26,8 @@ struct DeviceInfoDTO: Codable, Sendable {
     let memoryGb: Int?
     let gpuCores: Int?
     let ownerHash: String?
+    /// False unless the server opted in to the omlx.ai community site.
+    let communitySite: Bool?
 }
 
 // =============================================================================

@@ -7,7 +7,7 @@ w = rscale * (q - (2^bits - 1) / 2), or ``<p>.oqh_scales`` / ``<p>.oqh_biases``
 (affine groups). The weights live in the basis of a signed block
 Walsh-Hadamard transform of the input axis, so each input is rotated the same
 way: every block of b values times its signs, transformed, times 1 / sqrt(b).
-nMLX writes the format and records its version in ``config["omlx_oqh"]``.
+nMLX writes the format and records its version in ``config["nmlx_oqh"]``.
 
 The rotation kernels follow the host's butterfly order and round once, so a
 rotated bf16 input has the bits of the host's.

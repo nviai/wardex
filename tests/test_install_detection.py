@@ -61,7 +61,7 @@ class TestInstallDetection:
         ):
             assert get_cli_prefix() == "/Applications/nMLX.app/Contents/MacOS/nmlx-cli"
 
-    def test_app_bundle_uses_bare_omlx_when_path_resolves_user_shim(self, tmp_path):
+    def test_app_bundle_uses_bare_nmlx_when_path_resolves_user_shim(self, tmp_path):
         """Installed app should render the short command when PATH points at its shim."""
         fake = "/Applications/nMLX.app/Contents/Resources/nmlx/utils/install.py"
         shim = tmp_path / ".nmlx" / "bin" / "nmlx"
@@ -75,7 +75,7 @@ class TestInstallDetection:
         ):
             assert get_cli_prefix() == "nmlx"
 
-    def test_app_bundle_uses_bare_omlx_when_path_resolves_public_symlink(self, tmp_path):
+    def test_app_bundle_uses_bare_nmlx_when_path_resolves_public_symlink(self, tmp_path):
         """Public symlink to the user shim is app-managed."""
         fake = "/Applications/nMLX.app/Contents/Resources/nmlx/utils/install.py"
         shim = tmp_path / ".nmlx" / "bin" / "nmlx"

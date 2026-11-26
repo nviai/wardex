@@ -78,7 +78,7 @@ def _patch_infer_tool_parser() -> None:
     import mlx_lm.tokenizer_utils as tu
 
     original = tu._infer_tool_parser
-    if getattr(original, "_omlx_hy_v3", False):
+    if getattr(original, "_nmlx_hy_v3", False):
         return
 
     def _infer_tool_parser_with_hy_v3(tokenizer):
@@ -92,7 +92,7 @@ def _patch_infer_tool_parser() -> None:
             )
         return original(tokenizer)
 
-    _infer_tool_parser_with_hy_v3._omlx_hy_v3 = True
+    _infer_tool_parser_with_hy_v3._nmlx_hy_v3 = True
     tu._infer_tool_parser = _infer_tool_parser_with_hy_v3
 
 
@@ -101,7 +101,7 @@ def _patch_infer_thinking() -> None:
     import mlx_lm.tokenizer_utils as tu
 
     infer = getattr(tu, "_infer_thinking", None)
-    if infer is None or getattr(infer, "_omlx_hy_v3", False):
+    if infer is None or getattr(infer, "_nmlx_hy_v3", False):
         return
 
     def _infer_thinking_with_hy_v3(tokenizer):
@@ -114,7 +114,7 @@ def _patch_infer_thinking() -> None:
             return (start, end, (vocab[start],), (vocab[end],))
         return result
 
-    _infer_thinking_with_hy_v3._omlx_hy_v3 = True
+    _infer_thinking_with_hy_v3._nmlx_hy_v3 = True
     tu._infer_thinking = _infer_thinking_with_hy_v3
 
 

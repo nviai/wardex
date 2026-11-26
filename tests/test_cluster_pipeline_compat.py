@@ -298,7 +298,7 @@ def build():
     mx.eval(model.parameters())
     lm = model.language_model
     assert (getattr(lm, "mtp", None) is not None) == (rank == 0)
-    assert lm._omlx_mtp_decode_enabled and lm._omlx_mtp_chain
+    assert lm._nmlx_mtp_decode_enabled and lm._nmlx_mtp_chain
     return model
 
 mx.random.seed(7)
@@ -371,7 +371,7 @@ with (
     wait_for_pipeline_peers_on_host(model),
 ):
     assert optimizations["rank_zero_logits"]["active"] == rank_zero
-    model._omlx_cluster_mtp = ClusterMtpSync(rank=rank, control_plane=plane)
+    model._nmlx_cluster_mtp = ClusterMtpSync(rank=rank, control_plane=plane)
     gen = BatchGenerator(model, sampler=lambda lp: mx.argmax(lp, -1), max_tokens=limit)
     tokens = []
     try:

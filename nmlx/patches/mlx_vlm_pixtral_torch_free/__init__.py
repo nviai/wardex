@@ -6,7 +6,7 @@ from functools import wraps
 
 def _pin_tokenizer(processor):
     original = processor.from_pretrained.__func__
-    if getattr(original, "_omlx_pixtral_torch_free", False):
+    if getattr(original, "_nmlx_pixtral_torch_free", False):
         return
 
     @classmethod
@@ -15,7 +15,7 @@ def _pin_tokenizer(processor):
         kwargs.setdefault("fix_mistral_regex", True)
         return original(cls, path, **kwargs)
 
-    from_pretrained.__func__._omlx_pixtral_torch_free = True
+    from_pretrained.__func__._nmlx_pixtral_torch_free = True
     processor.from_pretrained = from_pretrained
 
 

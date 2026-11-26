@@ -115,7 +115,7 @@ def test_dspark_wins_over_legacy_nextn_discriminator(dsv4):
     finally:
         set_mtp_active(False)
 
-    assert model._omlx_dspark_decode_enabled is True
+    assert model._nmlx_dspark_decode_enabled is True
     assert len(model.mtp) == 3
     assert all(isinstance(stage, dsv4.DSparkBlock) for stage in model.mtp)
     assert not any(isinstance(stage, dsv4.MTPBlock) for stage in model.mtp)
@@ -226,8 +226,8 @@ def test_dspark_sanitize_keeps_direct_stage_layout(dsv4):
             o_lora_rank=4,
         ),
         mtp=[object(), object(), object()],
-        _omlx_dspark_decode_enabled=True,
-        _omlx_mtp_decode_enabled=True,
+        _nmlx_dspark_decode_enabled=True,
+        _nmlx_mtp_decode_enabled=True,
     )
     weights = {
         "mtp.0.main_proj.weight": mx.zeros((8, 24)),
@@ -947,19 +947,19 @@ def test_exact_verify_host_covers_lightning_deepseek_v4(dsv4):
     Host = type("Host", (), {})
     Host.__module__ = dsv4.__name__  # module ships set_dspark_verify_armed
     lightning = Host()
-    lightning._omlx_mtp_decode_enabled = True
+    lightning._nmlx_mtp_decode_enabled = True
     assert bg._exact_verify_host(lightning) is lightning
 
     off = Host()
-    off._omlx_mtp_decode_enabled = False
+    off._nmlx_mtp_decode_enabled = False
     assert bg._exact_verify_host(off) is None
 
     dspark = Host()
-    dspark._omlx_dspark_decode_enabled = True
+    dspark._nmlx_dspark_decode_enabled = True
     assert bg._exact_verify_host(dspark) is dspark
 
     class Other:  # this test module has no set_dspark_verify_armed
-        _omlx_mtp_decode_enabled = True
+        _nmlx_mtp_decode_enabled = True
 
     assert bg._exact_verify_host(Other()) is None
 

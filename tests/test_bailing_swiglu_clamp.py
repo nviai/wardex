@@ -65,7 +65,7 @@ def _shared_limit(mlp):
     The vendored copy takes ``swiglu_limit`` as a constructor argument; the
     installed path tags the module with a private attribute instead.
     """
-    for name in ("swiglu_limit", "_omlx_swiglu_limit"):
+    for name in ("swiglu_limit", "_nmlx_swiglu_limit"):
         value = getattr(mlp, name, None)
         if value:
             return value
@@ -163,9 +163,9 @@ class TestWiring:
         )
 
         assert bind_limits(module, model, config) == 2
-        assert not hasattr(dense, "_omlx_swiglu_limit")
+        assert not hasattr(dense, "_nmlx_swiglu_limit")
         assert routed.activation.limit == 4.0
-        assert shared._omlx_swiglu_limit == 5.0
+        assert shared._nmlx_swiglu_limit == 5.0
 
     def test_without_limits_model_is_unclamped(self):
         model = bh.Model(bh.ModelArgs.from_dict(dict(CFG)))

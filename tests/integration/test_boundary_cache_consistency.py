@@ -212,7 +212,7 @@ def _run_model_test(model_path: str, model_desc: str, expect_on_off_match: bool)
     # --- Test 1: Boundary ON vs OFF ---
     print("\n  [Test 1] Boundary cache ON vs OFF...")
 
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_test_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_test_")
     try:
         tokens_on, _ = _generate_tokens(
             model, tokenizer, prompt_token_ids,
@@ -261,7 +261,7 @@ def _run_model_test(model_path: str, model_desc: str, expect_on_off_match: bool)
     # --- Test 2: SSD cache hit vs fresh ---
     print("\n  [Test 2] SSD cache hit vs fresh prefill...")
 
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_test_ssd_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_test_ssd_")
     try:
         tokens_fresh, cached_fresh = _generate_tokens(
             model, tokenizer, prompt_token_ids,

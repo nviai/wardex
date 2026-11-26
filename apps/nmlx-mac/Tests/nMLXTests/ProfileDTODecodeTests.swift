@@ -25,7 +25,7 @@ final class ProfileDTODecodeTests: XCTestCase {
             "by_pp": [{"benchmark_id": "p5x3r8d2",
                        "benchmark_url": "https://omlx.ai/benchmarks/performance/p5x3r8d2",
                        "pp_tps": 1309.1, "tg_tps": 59.6, "quantization": "4bit",
-                       "omlx_version": "0.7.0", "created_at": "2026-09-10 01:02:03",
+                       "nmlx_version": "0.7.0", "created_at": "2026-09-10 01:02:03",
                        "context_profile": "code_python", "memory_gb": 64}],
             "by_tg": [],
             "search_url": "https://omlx.ai/benchmarks/performance?device=%5B%22M5%22%2C+%22Max%22%5D"

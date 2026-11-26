@@ -381,7 +381,7 @@ def test_unified_index_engram_and_mixed_shard_offload(tmp_path, monkeypatch):
     config = json.loads((output / "config.json").read_text())
     index = json.loads((output / "model.safetensors.index.json").read_text())
     mapping = index["weight_map"]
-    tables = config["omlx_deepseek_v41"]["engram_tables"]
+    tables = config["nmlx_deepseek_v41"]["engram_tables"]
     table_keys = {
         table[key]
         for table in tables.values()
@@ -390,7 +390,7 @@ def test_unified_index_engram_and_mixed_shard_offload(tmp_path, monkeypatch):
     assert table_keys <= set(mapping)
     assert all("/" not in name for name in mapping.values())
     before = deepseek_v41_residency_estimate(output)
-    report = config["omlx_deepseek_v41"]["quantization_report"]
+    report = config["nmlx_deepseek_v41"]["quantization_report"]
     assert before.engram_bytes == report["engram"]["tensor_bytes"]
     assert (
         before.mmap_bytes
@@ -465,7 +465,7 @@ def test_preserved_ngram_table_changes_only_engram_shards(tmp_path):
             preserve_ngram_table=preserve,
         )
     configs = {
-        preserve: json.loads((path / "config.json").read_text())["omlx_deepseek_v41"]
+        preserve: json.loads((path / "config.json").read_text())["nmlx_deepseek_v41"]
         for preserve, path in outputs.items()
     }
     maps = {
@@ -632,7 +632,7 @@ def test_official_oq3_streams_affine_weights_and_unified_engram(
         assert received["imatrix_cache_path"] == "selected-cache"
         assert received["sensitivity_model_path"] == "selected-proxy"
         config = json.loads((output / "config.json").read_text())
-        spec = config["omlx_deepseek_v41"]
+        spec = config["nmlx_deepseek_v41"]
         assert spec["quantized_modules"][name]["bits"] == 3
         assert spec["quantized_modules"][name]["quantize_input"] is False
         assert all(table["bits"] == 4 for table in spec["engram_tables"].values())
@@ -663,7 +663,7 @@ def test_ui_source_filter_excludes_converted_v41():
     }
     assert validate_quantizable(source)
     assert not validate_quantizable(
-        {"model_type": "deepseek_v41", "omlx_deepseek_v41": {"version": 1}}
+        {"model_type": "deepseek_v41", "nmlx_deepseek_v41": {"version": 1}}
     )
 
 
@@ -759,7 +759,7 @@ def test_official_oq3_reuses_signed_imatrix_and_applies_real_plan(
             report["remaining_weights"]["tensor_bytes"]
             == report["calibration"]["tensor_bytes"]
         )
-        saved = json.loads((output / "config.json").read_text())["omlx_deepseek_v41"]
+        saved = json.loads((output / "config.json").read_text())["nmlx_deepseek_v41"]
         assert saved["quantized_modules"][name]["bits"] in (2, 3, 4, 6, 8)
         assert all(table["bits"] == 4 for table in saved["engram_tables"].values())
 

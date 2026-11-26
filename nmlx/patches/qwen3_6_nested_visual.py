@@ -62,7 +62,7 @@ def _make_patched_sanitize(original_sanitize):
             )
         return out
 
-    patched_sanitize._omlx_nested_visual_wrapped = True
+    patched_sanitize._nmlx_nested_visual_wrapped = True
     return patched_sanitize
 
 
@@ -70,7 +70,7 @@ def apply_qwen3_6_nested_visual_patch() -> bool:
     """Install the sanitize wrapper on mlx-vlm's Qwen3_5MoE VLM Model class.
 
     Idempotent: skips if the current ``Model.sanitize`` already carries the
-    ``_omlx_nested_visual_wrapped`` marker. Uses a function-attribute marker
+    ``_nmlx_nested_visual_wrapped`` marker. Uses a function-attribute marker
     instead of a module-level flag so that if another patch replaces
     ``Model.sanitize`` (e.g. MTP runtime), this wrapper can re-apply.
     """
@@ -90,7 +90,7 @@ def apply_qwen3_6_nested_visual_patch() -> bool:
         logger.debug("qwen3_6_nested_visual: Model has no sanitize attr")
         return False
 
-    if getattr(original_sanitize, "_omlx_nested_visual_wrapped", False):
+    if getattr(original_sanitize, "_nmlx_nested_visual_wrapped", False):
         return False
 
     try:

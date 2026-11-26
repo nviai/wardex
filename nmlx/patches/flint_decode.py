@@ -127,7 +127,7 @@ _COMBINE_SOURCE = """
 @cache
 def _router_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_flint_router_topk",
+        name="nmlx_flint_router_topk",
         input_names=["logits", "bias"],
         output_names=["indices", "weights"],
         source=_ROUTER_SOURCE,
@@ -137,7 +137,7 @@ def _router_kernel():
 @cache
 def _combine_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_flint_moe_combine",
+        name="nmlx_flint_moe_combine",
         input_names=["routed", "weights", "shared", "residual"],
         output_names=["out"],
         source=_COMBINE_SOURCE,
@@ -205,7 +205,7 @@ def apply_flint_decode_patch() -> bool:
     except ImportError:
         return False
     cls = flint.DecoderLayer
-    if getattr(cls, "_omlx_flint_decode", False):
+    if getattr(cls, "_nmlx_flint_decode", False):
         return True
     moe_cls = flint.SparseMoeBlock
     orig_call = cls.__call__
@@ -223,7 +223,7 @@ def apply_flint_decode_patch() -> bool:
         return fused_combine(routed, weights, moe.shared_expert(y), h)
 
     cls.__call__ = patched_call
-    cls._omlx_flint_decode = True
-    cls._omlx_flint_original_call = orig_call
+    cls._nmlx_flint_decode = True
+    cls._nmlx_flint_original_call = orig_call
     logger.info("Flint fused MoE decode patch applied")
     return True

@@ -76,7 +76,7 @@ def apply_moondream2_compat_patch() -> bool:
     from mlx_vlm.models.moondream3.processing_moondream3 import NUM_VISION_TOKENS
 
     original_sanitize = Model.sanitize
-    if getattr(original_sanitize, "_omlx_moondream2_compat", False):
+    if getattr(original_sanitize, "_nmlx_moondream2_compat", False):
         return False
 
     @wraps(original_sanitize)
@@ -164,7 +164,7 @@ def apply_moondream2_compat_patch() -> bool:
             return LegacyMoondream2Processor(tokenizer=tokenizer)
         return cls(tokenizer=tokenizer)
 
-    sanitize._omlx_moondream2_compat = True
+    sanitize._nmlx_moondream2_compat = True
     Model.sanitize = sanitize
     Moondream2Processor.from_pretrained = from_pretrained
     return True

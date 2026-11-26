@@ -90,6 +90,7 @@ def _gdn_rht_sign_values(dim: int, seed: int) -> tuple[float, ...]:
         raise ValueError(
             f"GDN RHT requires a positive power-of-two last dimension, got {dim}"
         )
+    # Format constant from before the rename; changing it breaks existing data.
     prefix = f"omlx-gdn-rht-v1:{seed}:{dim}:".encode()
     return tuple(
         1.0

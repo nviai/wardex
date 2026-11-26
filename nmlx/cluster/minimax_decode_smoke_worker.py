@@ -35,7 +35,7 @@ _CONFIG = {
 class _RecordingModel:
     """Expose the real adapter while recording which rank requested logits."""
 
-    _omlx_supports_rank_zero_logits = True
+    _nmlx_supports_rank_zero_logits = True
 
     def __init__(self, model: Any) -> None:
         self._model = model
@@ -43,8 +43,8 @@ class _RecordingModel:
         self.skip_logits_calls: list[bool] = []
 
     @property
-    def _omlx_output_vocab_size(self) -> int:
-        return int(self._model._omlx_output_vocab_size)
+    def _nmlx_output_vocab_size(self) -> int:
+        return int(self._model._nmlx_output_vocab_size)
 
     def __call__(
         self,

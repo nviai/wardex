@@ -716,7 +716,7 @@ class BatchedEngine(BaseEngine):
                     _enable_ane_prefill,
                 )
                 if ane_count or getattr(
-                    self._model, "_omlx_ane_gdn_prefill_count", 0
+                    self._model, "_nmlx_ane_gdn_prefill_count", 0
                 ):
                     ane_prefill_sequence_length = requested_ane_sequence_length
             except Exception:
@@ -758,7 +758,7 @@ class BatchedEngine(BaseEngine):
             else SchedulerConfig()
         )
         scheduler_config.moe_offload_active = bool(moe_offload_wrapped)
-        signature = getattr(self._model, "_omlx_k2_ane_signature", None)
+        signature = getattr(self._model, "_nmlx_k2_ane_signature", None)
         if signature:
             scheduler_config.model_name = (
                 (scheduler_config.model_name or self._model_name) + ":" + signature

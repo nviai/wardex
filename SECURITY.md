@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities through [GitHub private vulnerability reporting](https://github.com/jundot/omlx/security/advisories/new), rather than public issues or pull requests.
+Please report vulnerabilities through [GitHub private vulnerability reporting](https://github.com/nviai/nmlx/security/advisories/new), rather than public issues or pull requests.
 
 Include the affected version or commit, relevant configuration, a reproducible example, and the demonstrated impact. Clearly state the access an attacker needs and any required operator actions. Scanner output alone is not sufficient.
 

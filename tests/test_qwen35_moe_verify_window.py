@@ -47,15 +47,15 @@ def _patched(monkeypatch):
     assert router.apply_qwen35_moe_router_patch()
     cls = vlm_moe.Qwen3_5MoeSparseMoeBlock
     call = cls.__call__
-    had_flag = "_omlx_routed_decode" in cls.__dict__
+    had_flag = "_nmlx_routed_decode" in cls.__dict__
     for name in ("_DISABLED", "_PROVEN", "_WINDOW_DISABLED", "_WINDOW_PROVEN"):
         monkeypatch.setattr(routed, name, False)
     assert routed.apply_qwen35_moe_routed_decode_patch()
     yield
     qwen35_verify_qmm.set_verify_qmm_armed(False)
     cls.__call__ = call
-    if not had_flag and "_omlx_routed_decode" in cls.__dict__:
-        delattr(cls, "_omlx_routed_decode")
+    if not had_flag and "_nmlx_routed_decode" in cls.__dict__:
+        delattr(cls, "_nmlx_routed_decode")
 
 
 _BLOCKS: dict = {}

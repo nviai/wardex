@@ -452,7 +452,7 @@ class RuntimeTelemetry:
 
         with self._lock:
             generator = self._batch_generator
-        drain = getattr(generator, "_omlx_drain_cancel_boundary", None)
+        drain = getattr(generator, "_nmlx_drain_cancel_boundary", None)
         if not callable(drain):
             raise RuntimeError("distributed cancel vote has no live batch generator")
         drain(epoch, uids)
@@ -462,7 +462,7 @@ class RuntimeTelemetry:
 
         with self._lock:
             generator = self._batch_generator
-        arm = getattr(generator, "_omlx_arm_cancel_boundary", None)
+        arm = getattr(generator, "_nmlx_arm_cancel_boundary", None)
         if not callable(arm):
             raise RuntimeError("distributed cancel vote has no live batch generator")
         arm(epoch, uids)
@@ -1335,20 +1335,20 @@ def install_server_telemetry(
                 if execution.max_kv_size is not None:
                     kwargs.setdefault("max_kv_size", execution.max_kv_size)
             model = args[0] if args else kwargs.get("model")
-            if getattr(model, "_omlx_one_prompt_prefill", False):
+            if getattr(model, "_nmlx_one_prompt_prefill", False):
                 # Prompts prefill one at a time, as on a single Mac.
                 kwargs["prefill_batch_size"] = 1
             super().__init__(*args, **kwargs)
             # Full token sequence per in-flight uid, so a boundary snapshot can
             # be keyed while the batched prefill is still running.
-            self._omlx_tokens: dict[Any, list[int]] = {}
-            self._omlx_prepared_cancel_vote: tuple[int, tuple[int, ...]] | None = None
+            self._nmlx_tokens: dict[Any, list[int]] = {}
+            self._nmlx_prepared_cancel_vote: tuple[int, tuple[int, ...]] | None = None
             telemetry.register_batch_generator(self)
 
-        def _omlx_drain_cancel_boundary(self, epoch: int, uids: Any) -> None:
+        def _nmlx_drain_cancel_boundary(self, epoch: int, uids: Any) -> None:
             """Finish scheduled Metal work before the cancel rendezvous."""
 
-            if self._omlx_prepared_cancel_vote is not None:
+            if self._nmlx_prepared_cancel_vote is not None:
                 raise RuntimeError("a distributed cancel vote is already armed")
             stream = getattr(self, "stream", None)
             if stream is None:
@@ -1356,11 +1356,11 @@ def install_server_telemetry(
             else:
                 mx.synchronize(stream)
 
-        def _omlx_arm_cancel_boundary(self, epoch: int, uids: Any) -> None:
+        def _nmlx_arm_cancel_boundary(self, epoch: int, uids: Any) -> None:
             normalized = tuple(int(uid) for uid in uids)
-            if self._omlx_prepared_cancel_vote is not None:
+            if self._nmlx_prepared_cancel_vote is not None:
                 raise RuntimeError("a distributed cancel vote is already armed")
-            self._omlx_prepared_cancel_vote = (int(epoch), normalized)
+            self._nmlx_prepared_cancel_vote = (int(epoch), normalized)
 
         def insert_segments(self, *args: Any, **kwargs: Any) -> Any:
             uids = super().insert_segments(*args, **kwargs)
@@ -1380,7 +1380,7 @@ def install_server_telemetry(
                         body = [
                             token for segment in segments[index] for token in segment
                         ]
-                        self._omlx_tokens[uid] = prefix + body
+                        self._nmlx_tokens[uid] = prefix + body
             return uids
 
         def remove(self, uids: Any, return_prompt_caches: bool = False) -> Any:
@@ -1389,13 +1389,13 @@ def install_server_telemetry(
             # the requests. Every rank decides that from the same tokens, as
             # with an EOS token, so that removal needs no cancel vote.
             if world_size > 1 and not return_prompt_caches:
-                prepared = self._omlx_prepared_cancel_vote
+                prepared = self._nmlx_prepared_cancel_vote
                 if prepared is None or prepared[1] != tuple(uid_values):
                     raise RuntimeError(
                         "distributed UID removal was not armed by the shared "
                         "cancel epoch"
                     )
-                self._omlx_prepared_cancel_vote = None
+                self._nmlx_prepared_cancel_vote = None
             # Mutate the MLX-LM batch first. Only then publish cancellation and
             # wake the HTTP collector; an exception during cache filtering must
             # not advertise a request as safely removed when its graph remains.
@@ -1403,11 +1403,11 @@ def install_server_telemetry(
                 uid_values, return_prompt_caches=return_prompt_caches
             )
             for uid in uid_values:
-                self._omlx_tokens.pop(uid, None)
+                self._nmlx_tokens.pop(uid, None)
             telemetry.cancel_uids(uid_values)
             return result
 
-        def _omlx_snapshot_boundary(self, response: Any) -> None:
+        def _nmlx_snapshot_boundary(self, response: Any) -> None:
             """Save the batched prompt cache when prefill crosses a boundary.
 
             The batched prefill advances by ``prefill_step_size``, so a report at
@@ -1416,7 +1416,7 @@ def install_server_telemetry(
             """
 
             uid = getattr(response, "uid", None)
-            full = self._omlx_tokens.get(uid)
+            full = self._nmlx_tokens.get(uid)
             progress = getattr(response, "progress", None)
             if (
                 full is None
@@ -1436,9 +1436,9 @@ def install_server_telemetry(
                     if extracted is not None:
                         ssd_store.put(model, full[:absolute], extracted[0])
             if getattr(response, "end_of_prompt", False):
-                self._omlx_tokens.pop(uid, None)
+                self._nmlx_tokens.pop(uid, None)
 
-        def _omlx_align_prefill_step(self, sequences) -> None:
+        def _nmlx_align_prefill_step(self, sequences) -> None:
             if ssd_store is None:
                 return
             step = min(self.prefill_step_size, snapshot_step)
@@ -1446,7 +1446,7 @@ def install_server_telemetry(
                 # MLX-LM moves these directly to generation before prefill.
                 if len(segments) == 1 and len(segments[0]) == 1:
                     continue
-                full = self._omlx_tokens.get(uid)
+                full = self._nmlx_tokens.get(uid)
                 if full is not None:
                     position = len(full) - sum(map(len, segments))
                     step = min(step, snapshot_step - position % snapshot_step)
@@ -1454,7 +1454,7 @@ def install_server_telemetry(
 
         def _make_batch(self, n):
             # Use the actual admission count, after generation frees capacity.
-            self._omlx_align_prefill_step(
+            self._nmlx_align_prefill_step(
                 (state[0], state[1]) for state in islice(self._unprocessed_sequences, n)
             )
             return super()._make_batch(n)
@@ -1467,7 +1467,7 @@ def install_server_telemetry(
                     getattr(getattr(self, "_prompt_batch", None), "uids", ()),
                     getattr(self, "_currently_processing", ()),
                 )
-                self._omlx_align_prefill_step((uid, state[0]) for uid, state in active)
+                self._nmlx_align_prefill_step((uid, state[0]) for uid, state in active)
             try:
                 prompt_responses, generation_responses = super().next()
             finally:
@@ -1491,7 +1491,7 @@ def install_server_telemetry(
                     total_tokens=progress[1],
                 )
                 if ssd_store is not None:
-                    self._omlx_snapshot_boundary(response)
+                    self._nmlx_snapshot_boundary(response)
             telemetry.observe_batch_step(
                 prompt_responses=len(prompt_responses),
                 generation_responses=len(generation_responses),
@@ -1504,7 +1504,7 @@ def install_server_telemetry(
             super().__init__(*args, **kwargs)
             prompt_cache_instances.append(self)
 
-        def _omlx_cache_inventory(self) -> tuple[int, int]:
+        def _nmlx_cache_inventory(self) -> tuple[int, int]:
             """Combined volatile LRU and durable rank-local snapshot tiers."""
 
             disk_entries = len(ssd_store) if ssd_store is not None else 0
@@ -1552,7 +1552,7 @@ def install_server_telemetry(
                     # A file may disappear or fail to restore after the vote.
                     # No rank may proceed until restored offsets agree too.
                     cache, rest = agree_prompt_cache_plan(cache, tokens, rest)
-            entries, nbytes = self._omlx_cache_inventory()
+            entries, nbytes = self._nmlx_cache_inventory()
             telemetry.observe_cache_lookup(
                 prompt_tokens=len(tokens),
                 remaining_tokens=len(rest) if cache is not None else len(tokens),
@@ -1565,11 +1565,11 @@ def install_server_telemetry(
             """Look up once during caught preflight, then hand it to MLX-LM."""
 
             result = self._lookup(model, tokens)
-            self._omlx_prefetched: Any = ((model, tuple(tokens)), result)
+            self._nmlx_prefetched: Any = ((model, tuple(tokens)), result)
             return result
 
         def discard_prefetched_cache(self) -> None:
-            self._omlx_prefetched = None
+            self._nmlx_prefetched = None
 
         def fetch_nearest_cache(self, model: Any, tokens: list[int]) -> Any:
             # This is the entry MLX-LM itself always calls, on both the batched
@@ -1578,15 +1578,15 @@ def install_server_telemetry(
             # context must live here too or a guardless deployment would
             # silently lose the whole feature.
             key = (model, tuple(tokens))
-            prefetched = getattr(self, "_omlx_prefetched", None)
-            self._omlx_prefetched = None
+            prefetched = getattr(self, "_nmlx_prefetched", None)
+            self._nmlx_prefetched = None
             if prefetched is not None and prefetched[0] == key:
                 return prefetched[1]
             return self._lookup(model, tokens)
 
         def insert_cache(self, *args: Any, **kwargs: Any) -> Any:
             result = super().insert_cache(*args, **kwargs)
-            entries, nbytes = self._omlx_cache_inventory()
+            entries, nbytes = self._nmlx_cache_inventory()
             telemetry.observe_cache_state(entries=entries, nbytes=nbytes)
             return result
 
@@ -1602,7 +1602,7 @@ def install_server_telemetry(
 
         @property
         def _should_stop(self) -> bool:
-            local_stop = bool(self.__dict__.get("_omlx_local_should_stop", False))
+            local_stop = bool(self.__dict__.get("_nmlx_local_should_stop", False))
             if not getattr(cancellation_state, "sequential", False):
                 return local_stop
             agreed = mx.distributed.all_sum(mx.array(int(local_stop))).item()
@@ -1610,7 +1610,7 @@ def install_server_telemetry(
 
         @_should_stop.setter
         def _should_stop(self, value: Any) -> None:
-            self.__dict__["_omlx_local_should_stop"] = bool(value)
+            self.__dict__["_nmlx_local_should_stop"] = bool(value)
 
     class PrefillCancellationTimeBudget(original_time_budget):
         """Expose one synchronized cancel/admission boundary per prompt chunk.
@@ -1675,7 +1675,7 @@ def install_server_telemetry(
             response_queue, *rest = shared
             transport_request_id = (
                 _transport_request_id(
-                    getattr(rest[0], "_omlx_transport_request_id", None)
+                    getattr(rest[0], "_nmlx_transport_request_id", None)
                 )
                 if rest
                 else None
@@ -1698,7 +1698,7 @@ def install_server_telemetry(
 
             prompt = tokenized[0]
             try:
-                self._omlx_admit_prefill(prompt)
+                self._nmlx_admit_prefill(prompt)
             except PrefillMemoryExceededError:
                 # The vote is shared, so every rank rejected. Drop the prompts
                 # each rank retains and measure once more before refusing.
@@ -1708,10 +1708,10 @@ def install_server_telemetry(
                 )
                 self.prompt_cache.trim_to(n_sequences=0, n_bytes=0)
                 mx.clear_cache()
-                self._omlx_admit_prefill(prompt)
+                self._nmlx_admit_prefill(prompt)
             return tokenized
 
-        def _omlx_admit_prefill(self, prompt: list[int]) -> None:
+        def _nmlx_admit_prefill(self, prompt: list[int]) -> None:
             _cache, rest = self.prompt_cache.prefetch_nearest_cache(
                 self.model_provider.model_key,
                 prompt,
@@ -1767,7 +1767,7 @@ def install_server_telemetry(
 
         request_id = _transport_request_id(handler.headers.get("X-nMLX-Request-ID"))
         if request_id is not None:
-            request._omlx_transport_request_id = request_id
+            request._nmlx_transport_request_id = request_id
         return original_handle_completion(handler, request, stop_words)
 
     def clear_rank_caches(*, clear_ssd: bool, clear_hot: bool) -> dict[str, Any]:

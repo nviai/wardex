@@ -95,24 +95,24 @@ class MiMoLanguageAdapter(nn.Module):
         return self.target.layers
 
     @property
-    def _omlx_mtp_decode_enabled(self):
-        return getattr(self.target, "_omlx_mtp_decode_enabled", False)
+    def _nmlx_mtp_decode_enabled(self):
+        return getattr(self.target, "_nmlx_mtp_decode_enabled", False)
 
     @property
-    def _omlx_mtp_chain(self):
-        return getattr(self.target, "_omlx_mtp_chain", False)
+    def _nmlx_mtp_chain(self):
+        return getattr(self.target, "_nmlx_mtp_chain", False)
 
     @property
-    def _omlx_mtp_depth(self):
-        return getattr(self.target, "_omlx_mtp_depth", 1)
+    def _nmlx_mtp_depth(self):
+        return getattr(self.target, "_nmlx_mtp_depth", 1)
 
     @property
-    def _omlx_mtp_head_clone(self):
-        return getattr(self.target, "_omlx_mtp_head_clone", False)
+    def _nmlx_mtp_head_clone(self):
+        return getattr(self.target, "_nmlx_mtp_head_clone", False)
 
     @property
-    def _omlx_mtp_head_prenorm(self):
-        return getattr(self.target, "_omlx_mtp_head_prenorm", False)
+    def _nmlx_mtp_head_prenorm(self):
+        return getattr(self.target, "_nmlx_mtp_head_prenorm", False)
 
     def make_cache(self):
         return self.target.make_cache()

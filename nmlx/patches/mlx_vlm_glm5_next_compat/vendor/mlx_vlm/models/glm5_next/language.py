@@ -158,7 +158,7 @@ def verify_qmm_routed(rows: int) -> bool:
     Fused kernels replay the reference qmm, so they decline then."""
     return (
         rows > 1
-        and getattr(nn.QuantizedLinear, "_omlx_verify_qmm_patched", False)
+        and getattr(nn.QuantizedLinear, "_nmlx_verify_qmm_patched", False)
         and (_verify_qmm_armed() or _row_exact_armed())
     )
 
@@ -2647,7 +2647,7 @@ def _dequantize_router_gates(weights, hidden_size):
 
 class LanguageModel(nn.Module):
     @property
-    def _omlx_mtp_row_exact_verify(self) -> bool:
+    def _nmlx_mtp_row_exact_verify(self) -> bool:
         """MTP verify rows run with their one-token decode step's arithmetic, so
         greedy MTP output equals MTP-off output (batch_generator._row_exact_verify).
         Not on NAX: there a block's HC comb product and sparse attention run

@@ -375,7 +375,7 @@ def _kernel(rope: bool = False):
         if rope:
             inputs += ["q_pe", "k_pe", "sinks"]
         _KERNELS[rope] = mx.fast.metal_kernel(
-            name="omlx_hy4_sparse_mla_nax" if rope else "omlx_glm_sparse_mla_nax_v2",
+            name="nmlx_hy4_sparse_mla_nax" if rope else "nmlx_glm_sparse_mla_nax_v2",
             input_names=inputs,
             output_names=["out"],
             header=_HEADER,

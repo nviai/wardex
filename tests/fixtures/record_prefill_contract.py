@@ -69,7 +69,7 @@ def _deepseek_v41_config(lm):
     return {
         "model_type": "deepseek_v41",
         "text_config": {_DEEPSEEK_V41_NAMES.get(k, k): v for k, v in text.items()},
-        "omlx_deepseek_v41": {
+        "nmlx_deepseek_v41": {
             "version": 1,
             "quantized_modules": {},
             "engram_tables": {},

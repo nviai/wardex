@@ -236,7 +236,7 @@ for (int n = 0; n < D / 8; ++n) {
 @functools.cache
 def _attention_kernel():
     return mx.fast.cuda_kernel(
-        name="omlx_inkling2_attention",
+        name="nmlx_inkling2_attention",
         input_names=["q", "k", "v", "rel", "sink", "dims", "scale"],
         output_names=["out"],
         source=_ATTENTION,
@@ -349,7 +349,7 @@ def _mix_kernel(sources: int, queries: int):
     names = [f"b{i}" for i in range(sources - 1)] + ["p"]
     loads = " ".join(f"s[{i}] = {n}[base + c];" for i, n in enumerate(names))
     return mx.fast.cuda_kernel(
-        name=f"omlx_inkling2_mix_{sources}_{queries}",
+        name=f"nmlx_inkling2_mix_{sources}_{queries}",
         input_names=[*names, "query", "scale"],
         output_names=["out"],
         source=_MIX.replace("LOADS", loads),
@@ -430,7 +430,7 @@ if (lane == 0) {
 @functools.cache
 def _route_kernel():
     return mx.fast.cuda_kernel(
-        name="omlx_inkling2_route",
+        name="nmlx_inkling2_route",
         input_names=["logits", "bias", "route_scale", "rows"],
         output_names=["inds", "weights"],
         source=_ROUTE,
@@ -495,7 +495,7 @@ _ROUTER_ROWS = 4
 @functools.cache
 def _router_kernel(shared: int):
     return mx.fast.cuda_kernel(
-        name="omlx_inkling2_router",
+        name="nmlx_inkling2_router",
         input_names=["x", "w", "runs"],
         output_names=["out"],
         source=_ROUTER,
@@ -551,7 +551,7 @@ act[id] = __float2bfloat16_rn(out);
 @functools.cache
 def _activation_kernel():
     return mx.fast.cuda_kernel(
-        name="omlx_inkling2_activation",
+        name="nmlx_inkling2_activation",
         input_names=["y", "experts", "post", "caps"],
         output_names=["act"],
         source=_ACTIVATION,
@@ -622,7 +622,7 @@ def static_conv(x, w, state, scale: float):
         # A kernel object compiles for the dtypes of its first call only.
         names = "_".join(str(d).rsplit(".", 1)[-1] for d in key)
         kernel = _CONV_KERNELS[key] = mx.fast.cuda_kernel(
-            name=f"omlx_inkling2_conv_{names}",
+            name=f"nmlx_inkling2_conv_{names}",
             input_names=["x", "w", "state", "scale"],
             output_names=["y", "window"],
             source=_CONV,

@@ -29,7 +29,8 @@ logger = logging.getLogger("nmlx_cuda_helper.pairing")
 PBKDF2_ITERATIONS = 210_000
 CODE_TTL_SECONDS = 600.0
 _POLL_SECONDS = 2.0
-_WRAP_TAG_DOMAIN = b"nmlx-cluster-key-v1"
+# Format constant from before the rename; changing it breaks existing data.
+_WRAP_TAG_DOMAIN = b"omlx-cluster-key-v1"
 _WRAP_KDF = "PBKDF2-HMAC-SHA256"
 
 
@@ -76,7 +77,8 @@ def identity_tag(cluster_key: bytes, coordinator: dict[str, Any]) -> str:
     """Binds the host identity it reported to the key only it could wrap."""
     payload = json.dumps(coordinator, sort_keys=True, separators=(",", ":")).encode()
     return hmac.new(
-        cluster_key, b"nmlx-coordinator-v1\0" + payload, hashlib.sha256
+        # Format constant from before the rename; changing it breaks existing data.
+        cluster_key, b"omlx-coordinator-v1\0" + payload, hashlib.sha256
     ).hexdigest()
 
 

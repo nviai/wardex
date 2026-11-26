@@ -34,7 +34,7 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-_LIMIT_ATTR = "_omlx_swiglu_limit"
+_LIMIT_ATTR = "_nmlx_swiglu_limit"
 
 
 def layer_swiglu_limit(limit_list: Any, layer_idx: int) -> float | None:
@@ -80,7 +80,7 @@ def _install(module: Any) -> None:
         module.ClampedSwiGLU = ClampedSwiGLU
 
     mlp_cls = module.MLP
-    if not getattr(mlp_cls.__dict__.get("__call__"), "_omlx_clamp", False):
+    if not getattr(mlp_cls.__dict__.get("__call__"), "_nmlx_clamp", False):
         stock_swiglu = module.swiglu
 
         def patched_call(self, x):
@@ -91,7 +91,7 @@ def _install(module: Any) -> None:
                 return self.down_proj(module.clamped_swiglu(gate, up, limit))
             return self.down_proj(stock_swiglu(gate, up))
 
-        patched_call._omlx_clamp = True
+        patched_call._nmlx_clamp = True
         mlp_cls.__call__ = patched_call
 
 
@@ -128,20 +128,20 @@ def ensure_swiglu_clamp(module: Any) -> bool:
     Returns True when the clamp had to be installed (i.e. the module did not
     already implement it natively).
     """
-    if getattr(module, "_omlx_swiglu_clamp_native", False):
+    if getattr(module, "_nmlx_swiglu_clamp_native", False):
         return False
     # The vendored copy implements the clamp in-source; nothing to do.
     if hasattr(module, "ClampedSwiGLU") and hasattr(module, "layer_swiglu_limit"):
-        module._omlx_swiglu_clamp_native = True
+        module._nmlx_swiglu_clamp_native = True
         return False
 
-    if getattr(module, "_omlx_swiglu_clamp_installed", False):
+    if getattr(module, "_nmlx_swiglu_clamp_installed", False):
         return False
 
     _install(module)
 
     args_cls = module.ModelArgs
-    if not getattr(args_cls, "_omlx_clamp_args", False):
+    if not getattr(args_cls, "_nmlx_clamp_args", False):
         original_from_dict = args_cls.from_dict.__func__
 
         def patched_from_dict(cls, params):
@@ -154,10 +154,10 @@ def ensure_swiglu_clamp(module: Any) -> bool:
             return args
 
         args_cls.from_dict = classmethod(patched_from_dict)
-        args_cls._omlx_clamp_args = True
+        args_cls._nmlx_clamp_args = True
 
     model_cls = module.Model
-    if not getattr(model_cls, "_omlx_clamp_init", False):
+    if not getattr(model_cls, "_nmlx_clamp_init", False):
         original_init = model_cls.__init__
 
         def patched_init(self, config):
@@ -172,9 +172,9 @@ def ensure_swiglu_clamp(module: Any) -> bool:
                 )
 
         model_cls.__init__ = patched_init
-        model_cls._omlx_clamp_init = True
+        model_cls._nmlx_clamp_init = True
 
-    module._omlx_swiglu_clamp_installed = True
+    module._nmlx_swiglu_clamp_installed = True
     return True
 
 

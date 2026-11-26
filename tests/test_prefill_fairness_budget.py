@@ -39,7 +39,7 @@ def clock(monkeypatch):
 
 def make_scheduler(**settings) -> Scheduler:
     model = MagicMock()
-    del model._omlx_prefill
+    del model._nmlx_prefill
     model.layers = []
     tokenizer = MagicMock()
     tokenizer.eos_token_id = 2
@@ -286,7 +286,7 @@ def test_short_external_prefills_share_admission_debt(clock, ane_prefill):
         def ane_forward(tokens, *, cache):
             forward(tokens)
 
-        scheduler.model._omlx_prefill = ane_forward
+        scheduler.model._nmlx_prefill = ane_forward
     with patch("nmlx.scheduler.make_prompt_cache", return_value=[]):
         scheduled, rejected = scheduler._schedule_waiting()
         assert scheduled == [requests[0]]

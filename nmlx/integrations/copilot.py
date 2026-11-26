@@ -31,7 +31,7 @@ def copilot_providers_config_path(env: Mapping[str, str] | None = None) -> Path:
     return config_dir / "providers.json"
 
 
-def _clobber_omlx_entries(entries: list, key: str, replacement: list) -> list:
+def _clobber_nmlx_entries(entries: list, key: str, replacement: list) -> list:
     """Replace nmlx-owned entries at their first slot, preserving foreign entries."""
     result: list = []
     inserted = False
@@ -138,12 +138,12 @@ class CopilotIntegration(Integration):
         doc = existing if isinstance(existing, dict) else {}
         providers = doc.get("providers")
         models = doc.get("models")
-        doc["providers"] = _clobber_omlx_entries(
+        doc["providers"] = _clobber_nmlx_entries(
             providers if isinstance(providers, list) else [],
             "name",
             registry["providers"],
         )
-        doc["models"] = _clobber_omlx_entries(
+        doc["models"] = _clobber_nmlx_entries(
             models if isinstance(models, list) else [],
             "provider",
             registry["models"],

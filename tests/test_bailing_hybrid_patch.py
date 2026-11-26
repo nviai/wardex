@@ -920,7 +920,7 @@ def test_mtp_head_loads_from_nextn_layer(mtp_active):
     }
     stripped.load_weights(list(stripped.sanitize(weights).items()), strict=True)
     assert not hasattr(stripped, "mtp")
-    assert stripped._omlx_mtp_decode_enabled is False
+    assert stripped._nmlx_mtp_decode_enabled is False
 
 
 def test_lightning_mtp_generation_matches_greedy_decoding(mtp_active, monkeypatch):

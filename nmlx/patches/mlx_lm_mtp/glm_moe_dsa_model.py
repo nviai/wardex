@@ -34,7 +34,7 @@ Convention notes (draft-quality critical):
 Rollback: every cache in play (latent KV + indexer KV, head and trunk)
 is a plain trimmable ``KVCache``, so draft rejection uses stock ``trim``
 — no rotating-cache undo, no clamp, and the chain runs directly on the
-persistent head cache (``_omlx_mtp_head_clone = False``).
+persistent head cache (``_nmlx_mtp_head_clone = False``).
 """
 
 from __future__ import annotations
@@ -68,8 +68,8 @@ def apply() -> bool:
     _patch_glm_model_call(glm)
     _patch_model(glm)
 
-    if not hasattr(glm.Model, "_omlx_mtp_patched"):
-        glm.Model._omlx_mtp_patched = "patch"
+    if not hasattr(glm.Model, "_nmlx_mtp_patched"):
+        glm.Model._nmlx_mtp_patched = "patch"
         logger.info("GLM-5.2 MTP model patch applied")
     return True
 
@@ -196,7 +196,7 @@ def _patch_model_args(glm: Any) -> None:
     layers using the same freq/offset formula as ``__post_init__``.
     """
     args_cls = glm.ModelArgs
-    if "_omlx_mtp_args_patched" in args_cls.__dict__:
+    if "_nmlx_mtp_args_patched" in args_cls.__dict__:
         return
 
     original_from_dict = args_cls.from_dict.__func__
@@ -223,7 +223,7 @@ def _patch_model_args(glm: Any) -> None:
         return args
 
     args_cls.from_dict = classmethod(patched_from_dict)
-    args_cls._omlx_mtp_args_patched = True
+    args_cls._nmlx_mtp_args_patched = True
 
 
 # ---------------------------------------------------------------------------
@@ -272,7 +272,7 @@ def _register_mtp_block(glm: Any) -> None:
 def _patch_glm_model_call(glm: Any) -> None:
     """Replace ``GlmMoeDsaModel.__call__`` to optionally return the raw hidden."""
     cls = glm.GlmMoeDsaModel
-    if _is_our_method(cls, "__call__", "_omlx_mtp_call_marker"):
+    if _is_our_method(cls, "__call__", "_nmlx_mtp_call_marker"):
         return
 
     import mlx.core as mx
@@ -312,7 +312,7 @@ def _patch_glm_model_call(glm: Any) -> None:
             return out, h
         return out
 
-    __call__._omlx_mtp_call_marker = True
+    __call__._nmlx_mtp_call_marker = True
     cls.__call__ = __call__
 
 
@@ -323,8 +323,8 @@ def _patch_glm_model_call(glm: Any) -> None:
 
 def _patch_model(glm: Any) -> None:
     cls = glm.Model
-    init_wrapped = getattr(cls, "_omlx_mtp_init_wrapped", False)
-    call_owned = _is_our_method(cls, "__call__", "_omlx_mtp_call_marker")
+    init_wrapped = getattr(cls, "_nmlx_mtp_init_wrapped", False)
+    call_owned = _is_our_method(cls, "__call__", "_nmlx_mtp_call_marker")
     if init_wrapped and call_owned:
         return
 
@@ -348,21 +348,21 @@ def _patch_model(glm: Any) -> None:
         from . import is_mtp_active
 
         mtp_decode_enabled = bool(n_mtp > 0 and is_mtp_active())
-        self._omlx_mtp_decode_enabled = mtp_decode_enabled
+        self._nmlx_mtp_decode_enabled = mtp_decode_enabled
         if mtp_decode_enabled:
             n_main = config.num_hidden_layers
             self.mtp = [glm.GlmMTPBlock(config, n_main + i) for i in range(n_mtp)]
             from . import get_mtp_depth, is_mtp_depth_fixed
 
-            self._omlx_mtp_chain = True
-            self._omlx_mtp_depth = get_mtp_depth()
-            self._omlx_mtp_depth_fixed = is_mtp_depth_fixed()
-            self._omlx_mtp_head_clone = False
+            self._nmlx_mtp_chain = True
+            self._nmlx_mtp_depth = get_mtp_depth()
+            self._nmlx_mtp_depth_fixed = is_mtp_depth_fixed()
+            self._nmlx_mtp_head_clone = False
             # Marginal cost prior for the adaptive depth controller: with
             # 8-of-256 routing each extra verify row pulls an almost
             # disjoint expert set (~55% of step bytes), measured ~35 ms
             # per row on GLM-5.2 vs the dense-backbone 7 ms default.
-            self._omlx_mtp_marginal_ms = 35.0
+            self._nmlx_mtp_marginal_ms = 35.0
 
     def __call__(
         self,
@@ -492,7 +492,7 @@ def _patch_model(glm: Any) -> None:
                 del self.mtp
             except AttributeError:
                 pass
-            self._omlx_mtp_decode_enabled = False
+            self._nmlx_mtp_decode_enabled = False
             has_mtp = False
             n_mtp = 0
 
@@ -572,8 +572,8 @@ def _patch_model(glm: Any) -> None:
 
     if not init_wrapped:
         cls.__init__ = __init__
-        cls._omlx_mtp_init_wrapped = True
-    __call__._omlx_mtp_call_marker = True
+        cls._nmlx_mtp_init_wrapped = True
+    __call__._nmlx_mtp_call_marker = True
     cls.__call__ = __call__
     cls.mtp_forward = mtp_forward
     cls.make_mtp_cache = make_mtp_cache

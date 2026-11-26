@@ -102,7 +102,7 @@ def test_decomposed_matches_stock_logits(step_len):
     # Stock reference: bypass the route by restoring the original call.
     original = None
     for klass in type(lm.model.layers[0].self_attn).__mro__:
-        if "_omlx_verify_attn_patched" in klass.__dict__:
+        if "_nmlx_verify_attn_patched" in klass.__dict__:
             original = klass
             break
     assert original is g4_lang.Attention

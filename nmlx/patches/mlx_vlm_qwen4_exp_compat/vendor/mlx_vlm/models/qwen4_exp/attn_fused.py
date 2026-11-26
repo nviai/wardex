@@ -425,7 +425,7 @@ def _kernel(name: str):
         return kernel
     if name == "prep":
         kernel = mx.fast.metal_kernel(
-            name="omlx_qwen4_attn_prep_qk",
+            name="nmlx_qwen4_attn_prep_qk",
             input_names=[
                 "q_proj",
                 "k_proj",
@@ -442,7 +442,7 @@ def _kernel(name: str):
         )
     elif name == "one_chains":
         kernel = mx.fast.metal_kernel(
-            name="omlx_qwen4_attn_sdpa1_chains",
+            name="nmlx_qwen4_attn_sdpa1_chains",
             input_names=["queries", "keys", "values", "n_keys", "scale"],
             output_names=["maxs", "sums", "outs"],
             header=_CHAIN_MACROS,
@@ -451,14 +451,14 @@ def _kernel(name: str):
         )
     elif name == "one_combine":
         kernel = mx.fast.metal_kernel(
-            name="omlx_qwen4_attn_sdpa1_gate",
+            name="nmlx_qwen4_attn_sdpa1_gate",
             input_names=["maxs", "sums", "outs", "gate"],
             output_names=["out"],
             source=_ONE_PASS_COMBINE,
         )
     elif name == "two_chains":
         kernel = mx.fast.metal_kernel(
-            name="omlx_qwen4_attn_sdpa2_chains",
+            name="nmlx_qwen4_attn_sdpa2_chains",
             input_names=["queries", "keys", "values", "n_keys", "scale"],
             output_names=["partials", "sums", "maxs"],
             header=_CHAIN_MACROS,
@@ -467,7 +467,7 @@ def _kernel(name: str):
         )
     else:
         kernel = mx.fast.metal_kernel(
-            name="omlx_qwen4_attn_sdpa2_gate",
+            name="nmlx_qwen4_attn_sdpa2_gate",
             input_names=["partials", "sums", "maxs", "gate"],
             output_names=["out"],
             source=_TWO_PASS_COMBINE,

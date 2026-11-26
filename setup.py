@@ -47,7 +47,7 @@ def _custom_kernel_build_kwargs() -> dict:
 
     quant_libraries = [
         extension.MetalLibrary(
-            "omlx_quant_matmul_kernels",
+            "nmlx_quant_matmul_kernels",
             sources=[
                 f"{quant}/affine_qmm.metal",
                 f"{quant}/gather_qmm.metal",
@@ -65,7 +65,7 @@ def _custom_kernel_build_kwargs() -> dict:
     if tuple(int(part) for part in sdk_version.split(".")) >= (26, 2):
         quant_libraries.append(
             extension.MetalLibrary(
-                "omlx_quant_matmul_kernels_nax",
+                "nmlx_quant_matmul_kernels_nax",
                 sources=[
                     f"{quant}/affine_qmm_nax.metal",
                     f"{quant}/oq_a8_nax.metal",
@@ -94,7 +94,7 @@ def _custom_kernel_build_kwargs() -> dict:
                 include_dirs=[attention, shared],
                 metal_libraries=[
                     extension.MetalLibrary(
-                        "omlx_attention_kernels",
+                        "nmlx_attention_kernels",
                         sources=[
                             f"{attention}/block_mask_attention.metal",
                             f"{attention}/compressed_sparse_attention.metal",
@@ -115,7 +115,7 @@ def _custom_kernel_build_kwargs() -> dict:
                 include_dirs=[lowbit, shared],
                 metal_libraries=[
                     extension.MetalLibrary(
-                        "omlx_lowbit_kernels",
+                        "nmlx_lowbit_kernels",
                         sources=[
                             f"{lowbit}/lowbit_qmv.metal",
                         ],
@@ -128,7 +128,7 @@ def _custom_kernel_build_kwargs() -> dict:
                 include_dirs=[oqh, shared],
                 metal_libraries=[
                     extension.MetalLibrary(
-                        "omlx_oqh_kernels",
+                        "nmlx_oqh_kernels",
                         sources=[f"{oqh}/oqh.metal"],
                     ),
                 ],
@@ -168,7 +168,7 @@ def _custom_kernel_build_kwargs() -> dict:
                 include_dirs=[sparse, shared],
                 metal_libraries=[
                     extension.MetalLibrary(
-                        "omlx_sparse_index_kernels",
+                        "nmlx_sparse_index_kernels",
                         sources=[
                             f"{sparse}/dsa_indexer.metal",
                             f"{sparse}/msa_block_topk.metal",

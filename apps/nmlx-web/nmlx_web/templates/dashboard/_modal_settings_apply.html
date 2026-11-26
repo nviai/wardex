@@ -30,7 +30,7 @@
                 <!-- Recipe input -->
                 <div x-show="settingsApply.phase === 'input'" class="space-y-3">
                     <p class="text-sm text-neutral-600">{{ t('modal.model_settings.actions.recipe_hint') }}</p>
-                    <a href="https://omlx.ai/benchmarks/performance" target="_blank" rel="noopener"
+                    <a x-show="benchDeviceInfo?.community_site" href="https://omlx.ai/benchmarks/performance" target="_blank" rel="noopener"
                        class="inline-block text-sm text-neutral-700 underline hover:text-neutral-900">{{ t('modal.model_settings.actions.none_link') }}</a>
                     <textarea x-model="settingsApply.recipeText" rows="5" spellcheck="false"
                               :placeholder="t('modal.model_settings.actions.recipe_placeholder')"

@@ -196,7 +196,7 @@ def serve_command(args):
 
     # Print version banner
     print("\033[33mnMLX - LLM inference, optimized for your Mac\033[0m")
-    print("\033[33m├─ https://github.com/jundot/omlx\033[0m")
+    print("\033[33m├─ https://github.com/nviai/nmlx\033[0m")
     if build_number:
         print(f"\033[33m├─ Version: {__version__}\033[0m")
         print(f"\033[33m└─ Build: {build_number}\033[0m")

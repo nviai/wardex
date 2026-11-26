@@ -2828,7 +2828,7 @@ class VLMBatchedEngine(BaseEngine):
             except Exception:
                 logger.debug("oQ A8 prefill patch not applied", exc_info=True)
 
-        if ane_count or getattr(self._vlm_model, "_omlx_ane_gdn_prefill_count", 0):
+        if ane_count or getattr(self._vlm_model, "_nmlx_ane_gdn_prefill_count", 0):
             try:
                 from ..patches.qwen35_ane_prefill import (
                     ane_prefill_transient_bytes,

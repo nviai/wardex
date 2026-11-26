@@ -159,7 +159,7 @@ def test_adapter_exposes_an_explicit_rank_zero_logits_contract():
         skip_logits=True,
     )
 
-    assert model_cls._omlx_supports_rank_zero_logits is True
+    assert model_cls._nmlx_supports_rank_zero_logits is True
     assert result is None
     assert calls == [
         {

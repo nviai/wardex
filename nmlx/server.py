@@ -1258,7 +1258,7 @@ def _streaming_error_payload(e: Exception, context: str) -> dict:
     """Error body for a failure inside an OpenAI SSE generator.
 
     A prefill-guard rejection raised during streaming must keep its
-    structured body (root ``type``, ``omlx_code``, byte fields) — the
+    structured body (root ``type``, ``nmlx_code``, byte fields) — the
     blanket ``except`` in the generators would otherwise flatten it to a
     generic ``server_error`` that clients cannot classify, and the correct
     handler in ``_with_sse_keepalive`` never sees the exception because the
@@ -1287,7 +1287,7 @@ def _prefill_memory_openai_error_body(
         code=code,
     )
     content["type"] = "error"
-    content["error"]["omlx_code"] = code
+    content["error"]["nmlx_code"] = code
     if exc.estimated_bytes is not None:
         content["error"]["estimated_bytes"] = exc.estimated_bytes
     if exc.limit_bytes is not None:
@@ -1336,7 +1336,7 @@ async def prefill_memory_exceeded_handler(
     else:
         content = {
             "detail": detail,
-            "omlx_code": "prefill_memory_exceeded",
+            "nmlx_code": "prefill_memory_exceeded",
         }
         if exc.estimated_bytes is not None:
             content["estimated_bytes"] = exc.estimated_bytes
@@ -9609,7 +9609,7 @@ async def stream_responses_api(
             logger.warning(f"Responses API streaming prefill rejected: {e}")
             guard_body = _prefill_memory_openai_error_body(e)["error"]
             failure_error = {
-                "code": guard_body.get("omlx_code", "prefill_memory_exceeded"),
+                "code": guard_body.get("nmlx_code", "prefill_memory_exceeded"),
                 "message": guard_body["message"],
             }
         else:

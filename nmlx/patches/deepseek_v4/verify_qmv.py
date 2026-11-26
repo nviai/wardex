@@ -47,22 +47,22 @@ struct NMLXFP8E8M0 {
     uint8_t bits;
 };
 
-inline float omlx_fp8_weight(uint8_t value) {
+inline float nmlx_fp8_weight(uint8_t value) {
     return float(*(thread NMLXFP8E4M3*)(&value));
 }
 
-inline float omlx_fp8_scale(uint8_t value) {
+inline float nmlx_fp8_scale(uint8_t value) {
     return float(*(thread NMLXFP8E8M0*)(&value));
 }
 
 template <int V>
-inline float omlx_mxfp8_dot(
+inline float nmlx_mxfp8_dot(
     const device uint8_t* weight,
     const thread float* input,
     float scale) {
     float accum = 0.0f;
     for (int idx = 0; idx < V; ++idx) {
-        accum += input[idx] * omlx_fp8_weight(weight[idx]);
+        accum += input[idx] * nmlx_fp8_weight(weight[idx]);
     }
     return scale * accum;
 }
@@ -113,14 +113,14 @@ _SOURCE = r"""
                 const device uint8_t* row_weight = weight_ptr + result * K;
                 const device uint8_t* row_scale =
                     scale_ptr + result * (K / GS);
-                const float scale = omlx_fp8_scale(row_scale[0]);
+                const float scale = nmlx_fp8_scale(row_scale[0]);
                 // One 8-byte load per lane, converted once for every row.
                 const uint2 packed = *(const device uint2*)row_weight;
                 float weights[VALUES_PER_THREAD];
                 for (int idx = 0; idx < 4; ++idx) {
-                    weights[idx] = omlx_fp8_weight(uint8_t(packed.x >> (8 * idx)));
+                    weights[idx] = nmlx_fp8_weight(uint8_t(packed.x >> (8 * idx)));
                     weights[4 + idx] =
-                        omlx_fp8_weight(uint8_t(packed.y >> (8 * idx)));
+                        nmlx_fp8_weight(uint8_t(packed.y >> (8 * idx)));
                 }
                 for (int row = 0; row < M; ++row) {
                     float dot = 0.0f;
@@ -229,9 +229,9 @@ _MULTI_SOURCE = r"""
             const device uint8_t* row_weight = weight_ptr + result * K;
             const device uint8_t* row_scale =
                 scale_ptr + result * (K / GS);
-            const float scale = omlx_fp8_scale(row_scale[0]);
+            const float scale = nmlx_fp8_scale(row_scale[0]);
             for (int row = 0; row < M; ++row) {
-                accum[row][result] += omlx_mxfp8_dot<VALUES_PER_THREAD>(
+                accum[row][result] += nmlx_mxfp8_dot<VALUES_PER_THREAD>(
                     row_weight, input_values[row], scale);
             }
         }
@@ -321,7 +321,7 @@ _DENSE_FP32_SOURCE = _DENSE_SOURCE.replace(
 @lru_cache(maxsize=1)
 def _kernel():
     return mx.fast.metal_kernel(
-        name="omlx_deepseek_verify_qmv_exact",
+        name="nmlx_deepseek_verify_qmv_exact",
         input_names=["input", "weight", "scales", "biases"],
         output_names=["output"],
         header=_HEADER,
@@ -333,7 +333,7 @@ def _kernel():
 @lru_cache(maxsize=1)
 def _dense_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_deepseek_verify_gemv_exact",
+        name="nmlx_deepseek_verify_gemv_exact",
         input_names=["input", "weight"],
         output_names=["output"],
         source=_DENSE_SOURCE,
@@ -344,7 +344,7 @@ def _dense_kernel():
 @lru_cache(maxsize=1)
 def _dense_fp32_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_deepseek_dspark_head_fp32",
+        name="nmlx_deepseek_dspark_head_fp32",
         input_names=["input", "weight"],
         output_names=["output"],
         source=_DENSE_FP32_SOURCE,
@@ -355,7 +355,7 @@ def _dense_fp32_kernel():
 @lru_cache(maxsize=1)
 def _multi_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_deepseek_verify_multi_qmv_exact",
+        name="nmlx_deepseek_verify_multi_qmv_exact",
         input_names=["input", "weight", "scales"],
         output_names=["output"],
         header=_HEADER,

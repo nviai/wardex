@@ -225,7 +225,7 @@ class Activation:
 @cache
 def _gate_up_kernel(activation: Activation):
     return mx.fast.metal_kernel(
-        name=f"omlx_fp4_gate_up_{activation.name}",
+        name=f"nmlx_fp4_gate_up_{activation.name}",
         input_names=["x", "inds", "wg", "sg", "wu", "su", *activation.inputs],
         output_names=["act"],
         header=_HEADER,
@@ -236,7 +236,7 @@ def _gate_up_kernel(activation: Activation):
 @cache
 def _down_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_fp4_down",
+        name="nmlx_fp4_down",
         input_names=["a", "inds", "w", "s"],
         output_names=["y"],
         header=_HEADER,

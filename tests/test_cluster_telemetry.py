@@ -331,7 +331,7 @@ def test_a_one_prompt_model_prefills_prompts_one_at_a_time(monkeypatch):
 
     monkeypatch.setattr(mlx_server, "BatchGenerator", FakeBatchGenerator)
     with install_server_telemetry(_Marker()):
-        ced = SimpleNamespace(_omlx_one_prompt_prefill=True)
+        ced = SimpleNamespace(_nmlx_one_prompt_prefill=True)
         one = mlx_server.BatchGenerator(ced, prefill_batch_size=4)
         other = mlx_server.BatchGenerator(SimpleNamespace(), prefill_batch_size=4)
 

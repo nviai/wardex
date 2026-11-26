@@ -424,10 +424,10 @@ def test_short_chunks_exit_before_the_tiling_planner(monkeypatch):
         lambda *args: pytest.fail("planner must not run for short chunks"),
     )
     mlp = SimpleNamespace(
-        _omlx_ane_prefill_config=ane_patch._AnePrefillConfig(2048, 0.5, 8)
+        _nmlx_ane_prefill_config=ane_patch._AnePrefillConfig(2048, 0.5, 8)
     )
     assert ane_patch._backend(mlp, mx.zeros((1, 64, 8), dtype=mx.float16)) is None
-    gdn = SimpleNamespace(_omlx_ane_gdn_config=ane_patch._AneGDNConfig(2048, 0.5, 8))
+    gdn = SimpleNamespace(_nmlx_ane_gdn_config=ane_patch._AneGDNConfig(2048, 0.5, 8))
     assert ane_patch._gdn_backend(gdn, mx.zeros((1, 64, 8), dtype=mx.float16)) is None
 
 
@@ -448,7 +448,7 @@ def test_wide_tile_tail_routes_native_qmm_from_min_tokens(monkeypatch):
         gate_proj=lambda value: value,
         up_proj=lambda value: value,
         down_proj=lambda value: value,
-        _omlx_ane_prefill_config=ane_patch._AnePrefillConfig(4096, 0.5, 8),
+        _nmlx_ane_prefill_config=ane_patch._AnePrefillConfig(4096, 0.5, 8),
     )
 
     result = ane_patch._backend(
@@ -497,7 +497,7 @@ def test_mlp_wide_call_tiles_full_blocks_and_keeps_gpu_tail(monkeypatch):
         gate_proj=linear("gate", 10),
         up_proj=linear("up", 20),
         down_proj=linear("down", 0),
-        _omlx_ane_prefill_config=ane_patch._AnePrefillConfig(2048, 0.53, 8),
+        _nmlx_ane_prefill_config=ane_patch._AnePrefillConfig(2048, 0.53, 8),
     )
 
     result = ane_patch._backend(
@@ -525,7 +525,7 @@ def test_mlp_profitable_tail_is_padded_and_sliced(monkeypatch):
 
     monkeypatch.setattr(ane_patch, "_backend_exact", exact)
     mlp = SimpleNamespace(
-        _omlx_ane_prefill_config=ane_patch._AnePrefillConfig(
+        _nmlx_ane_prefill_config=ane_patch._AnePrefillConfig(
             2048, 0.53, 8, tail_padding_min_tokens=1358
         )
     )
@@ -550,7 +550,7 @@ def test_profitable_short_prefill_uses_one_padded_tile(monkeypatch, rows, thresh
 
     monkeypatch.setattr(ane_patch, "_backend_exact", exact)
     mlp = SimpleNamespace(
-        _omlx_ane_prefill_config=ane_patch._AnePrefillConfig(
+        _nmlx_ane_prefill_config=ane_patch._AnePrefillConfig(
             2048, 0.53, 8, tail_padding_min_tokens=threshold
         )
     )
@@ -580,7 +580,7 @@ def test_low_fraction_wide_mlp_still_dispatches_complete_tile(monkeypatch):
         gate_proj=lambda value: value,
         up_proj=lambda value: value,
         down_proj=lambda value: value,
-        _omlx_ane_prefill_config=ane_patch._AnePrefillConfig(2048, 0.25, 8),
+        _nmlx_ane_prefill_config=ane_patch._AnePrefillConfig(2048, 0.25, 8),
     )
     result = ane_patch._backend(
         mlp, mx.zeros((1, 4095, 8), dtype=mx.float16)
@@ -620,7 +620,7 @@ def test_gdn_wide_call_tiles_only_tokenwise_projections(monkeypatch):
         in_proj_z=linears[1],
         in_proj_b=linears[2],
         in_proj_a=linears[3],
-        _omlx_ane_gdn_config=ane_patch._AneGDNConfig(2048, 0.50, 8),
+        _nmlx_ane_gdn_config=ane_patch._AneGDNConfig(2048, 0.50, 8),
     )
 
     result = ane_patch._gdn_backend(
@@ -657,7 +657,7 @@ def test_gdn_profitable_tail_is_padded_before_recurrence(monkeypatch):
 
     monkeypatch.setattr(ane_patch, "_gdn_backend_exact", exact)
     gdn = SimpleNamespace(
-        _omlx_ane_gdn_config=ane_patch._AneGDNConfig(
+        _nmlx_ane_gdn_config=ane_patch._AneGDNConfig(
             2048, 0.50, 8, tail_padding_min_tokens=1358
         )
     )
@@ -734,12 +734,12 @@ def test_enable_marks_only_requested_number_of_loaded_mlps(monkeypatch):
 
     assert count == 2
     assert len(compiled) == 2
-    marked = [hasattr(layer, "_omlx_ane_prefill_config") for layer in model.layers]
+    marked = [hasattr(layer, "_nmlx_ane_prefill_config") for layer in model.layers]
     assert sum(marked) == 2
     assert all(
-        hasattr(layer, "_omlx_ane_prefill_state")
+        hasattr(layer, "_nmlx_ane_prefill_state")
         for layer in model.layers
-        if hasattr(layer, "_omlx_ane_prefill_config")
+        if hasattr(layer, "_nmlx_ane_prefill_config")
     )
 
 
@@ -832,8 +832,8 @@ def test_enable_caps_dual_layers_at_resident_program_budget(monkeypatch):
     )
 
     assert count == 2
-    assert model._omlx_ane_dual_prefill_count == 2
-    assert model._omlx_ane_resident_program_count == 4
+    assert model._nmlx_ane_dual_prefill_count == 2
+    assert model._nmlx_ane_resident_program_count == 4
 
 
 def test_enable_logs_gdn_starvation_when_budget_exhausted(monkeypatch, caplog):
@@ -860,8 +860,8 @@ def test_enable_logs_gdn_starvation_when_budget_exhausted(monkeypatch, caplog):
         )
 
     assert count == 2
-    assert model._omlx_ane_gdn_prefill_count == 0
-    assert model._omlx_ane_procedure_count == 2
+    assert model._nmlx_ane_gdn_prefill_count == 0
+    assert model._nmlx_ane_procedure_count == 2
     messages = [record.getMessage() for record in caplog.records]
     assert any("budget exhausted before GDN" in message for message in messages)
     assert any("Stopped eager ANE preparation" in message for message in messages)
@@ -898,13 +898,13 @@ def test_enable_packs_all_dual_layers_into_two_procedure_banks(monkeypatch):
         (4, 2048, 1),
         (4, 2048, 2),
     ]
-    assert model._omlx_ane_dual_prefill_count == 4
-    assert model._omlx_ane_resident_program_count == 2
-    assert model._omlx_ane_procedure_count == 4
-    assert {id(layer._omlx_ane_prefill_state.model) for layer in model.layers} == {
+    assert model._nmlx_ane_dual_prefill_count == 4
+    assert model._nmlx_ane_resident_program_count == 2
+    assert model._nmlx_ane_procedure_count == 4
+    assert {id(layer._nmlx_ane_prefill_state.model) for layer in model.layers} == {
         id(value) for value in compiled[0][3]
     }
-    assert {id(layer._omlx_ane_prefill_state.model1) for layer in model.layers} == {
+    assert {id(layer._nmlx_ane_prefill_state.model1) for layer in model.layers} == {
         id(value) for value in compiled[1][3]
     }
 
@@ -1125,10 +1125,10 @@ def test_enable_splits_banks_when_monolithic_load_fails(monkeypatch):
         (1, 1),
         (1, 2),
     ]
-    assert model._omlx_ane_resident_program_count == 8
-    assert model._omlx_ane_procedure_count == 4
+    assert model._nmlx_ane_resident_program_count == 8
+    assert model._nmlx_ane_procedure_count == 4
     assert all(
-        layer._omlx_ane_prefill_state.model1 is not None for layer in model.layers
+        layer._nmlx_ane_prefill_state.model1 is not None for layer in model.layers
     )
 
 
@@ -1163,7 +1163,7 @@ def test_enable_first_retry_is_a_near_half_split(monkeypatch):
 
     assert count == 4
     assert compiled == [(4, 1), (3, 1), (3, 2), (1, 1), (1, 2)]
-    assert model._omlx_ane_resident_program_count == 4
+    assert model._nmlx_ane_resident_program_count == 4
 
 
 def test_enable_falls_back_to_per_layer_when_split_banks_fail(monkeypatch):
@@ -1204,7 +1204,7 @@ def test_enable_falls_back_to_per_layer_when_split_banks_fail(monkeypatch):
 
     assert count == 4
     assert len(per_layer) == 4
-    assert model._omlx_ane_dual_prefill_count == 4
+    assert model._nmlx_ane_dual_prefill_count == 4
     # Per-layer programs own their I/O surfaces; warming them at load puts
     # the surfaces in phys_footprint before admission prices a prefill.
     assert warmed == ["ane0", "ane1"] * 4
@@ -1380,10 +1380,10 @@ def test_q6_mlp_is_eligible_and_uses_generic_fused_swiglu(monkeypatch, dual):
     )
     mlp = SimpleNamespace(
         down_proj=object(),
-        _omlx_ane_prefill_config=ane_patch._AnePrefillConfig(
+        _nmlx_ane_prefill_config=ane_patch._AnePrefillConfig(
             1, 0.5, 8, dual_ane=dual
         ),
-        _omlx_ane_prefill_state=state,
+        _nmlx_ane_prefill_state=state,
     )
     x = mx.zeros((1, 1, 16), dtype=mx.bfloat16)
 
@@ -1433,7 +1433,7 @@ def test_compile_pair_cache_identity_includes_bits_and_group_size(monkeypatch):
     assert (second.bits, second.group_size) == (8, 128)
     assert first is not second
     assert len(compiled) == 2
-    assert len(mlp._omlx_ane_prefill_cache) == 2
+    assert len(mlp._nmlx_ane_prefill_cache) == 2
 
 
 def test_prepare_pair_tracks_q8_bits_and_packed_shape(monkeypatch):
@@ -1564,8 +1564,8 @@ def test_q6_gdn_packs_suffix_and_extracts_b_a(group_size, monkeypatch):
         "_linear_qmm",
         lambda *args: pytest.fail("packed Q6 GDN must not launch b/a qmm"),
     )
-    gdn._omlx_ane_gdn_config = config
-    gdn._omlx_ane_gdn_state = state
+    gdn._nmlx_ane_gdn_config = config
+    gdn._nmlx_ane_gdn_state = state
 
     x = mx.zeros((1, 1, 128), dtype=mx.bfloat16)
     mixed_qkv, z, b, a = ane_patch._gdn_backend(gdn, x)
@@ -1610,8 +1610,8 @@ def test_backend_dispatches_single_q8_swiglu_with_bits(monkeypatch):
     )
     mlp = SimpleNamespace(
         down_proj=object(),
-        _omlx_ane_prefill_config=ane_patch._AnePrefillConfig(1, 0.5, 8),
-        _omlx_ane_prefill_state=state,
+        _nmlx_ane_prefill_config=ane_patch._AnePrefillConfig(1, 0.5, 8),
+        _nmlx_ane_prefill_state=state,
     )
     x = mx.zeros((1, 1, 16), dtype=mx.bfloat16)
 
@@ -1667,8 +1667,8 @@ def test_backend_dispatches_dual_q8_swiglu_with_bits(monkeypatch):
     )
     mlp = SimpleNamespace(
         down_proj=object(),
-        _omlx_ane_prefill_config=ane_patch._AnePrefillConfig(1, 0.5, 8, dual_ane=True),
-        _omlx_ane_prefill_state=state,
+        _nmlx_ane_prefill_config=ane_patch._AnePrefillConfig(1, 0.5, 8, dual_ane=True),
+        _nmlx_ane_prefill_state=state,
     )
     x = mx.zeros((1, 1, 16), dtype=mx.bfloat16)
 
@@ -1721,8 +1721,8 @@ def test_split_suffix_keeps_gate_and_up_rows_in_place(monkeypatch):
 
     monkeypatch.setattr(fast, "ane_dual_affine_swiglu_t", fused, raising=False)
     monkeypatch.setattr(ane_patch, "_post_ane_down", lambda *args: args[1])
-    mlp._omlx_ane_prefill_config = config
-    mlp._omlx_ane_prefill_state = state
+    mlp._nmlx_ane_prefill_config = config
+    mlp._nmlx_ane_prefill_state = state
     mx.eval(ane_patch._backend(mlp, mx.zeros((1, 1, 128), dtype=mx.bfloat16)))
 
     assert captured["kwargs"] == {"up_suffix": state.up_suffix}
@@ -1991,10 +1991,10 @@ def test_gdn_backend_routes_cpu_split_through_three_way_native_merge(monkeypatch
         in_proj_z=object(),
         in_proj_b=object(),
         in_proj_a=object(),
-        _omlx_ane_gdn_config=ane_patch._AneGDNConfig(
+        _nmlx_ane_gdn_config=ane_patch._AneGDNConfig(
             1, 0.4, 8, True, 0.1, 6, True
         ),
-        _omlx_ane_gdn_state=state,
+        _nmlx_ane_gdn_state=state,
     )
     x = mx.zeros((1, 1, 128), dtype=mx.float16)
 
@@ -2040,10 +2040,10 @@ def test_gdn_backend_routes_single_ane_cpu_split(monkeypatch):
         in_proj_z=object(),
         in_proj_b=object(),
         in_proj_a=object(),
-        _omlx_ane_gdn_config=ane_patch._AneGDNConfig(
+        _nmlx_ane_gdn_config=ane_patch._AneGDNConfig(
             1, 0.4, 8, False, 0.1, 6, True
         ),
-        _omlx_ane_gdn_state=state,
+        _nmlx_ane_gdn_state=state,
     )
     x = mx.zeros((1, 1, 128), dtype=mx.float16)
 
@@ -2085,8 +2085,8 @@ def test_gdn_backend_restores_projection_order_and_keeps_b_a_exact(monkeypatch):
         in_proj_z=object(),
         in_proj_b=b_proj,
         in_proj_a=a_proj,
-        _omlx_ane_gdn_config=ane_patch._AneGDNConfig(1, 0.4, 8),
-        _omlx_ane_gdn_state=state,
+        _nmlx_ane_gdn_config=ane_patch._AneGDNConfig(1, 0.4, 8),
+        _nmlx_ane_gdn_state=state,
     )
     x = mx.zeros((1, 1, 64), dtype=mx.bfloat16)
 
@@ -2136,8 +2136,8 @@ def test_backend_reassembles_combined_gate_and_up_outputs(monkeypatch):
     )
     mlp = SimpleNamespace(
         down_proj=object(),
-        _omlx_ane_prefill_config=ane_patch._AnePrefillConfig(1, 0.5, 8),
-        _omlx_ane_prefill_state=state,
+        _nmlx_ane_prefill_config=ane_patch._AnePrefillConfig(1, 0.5, 8),
+        _nmlx_ane_prefill_state=state,
     )
 
     result = ane_patch._backend(mlp, mx.zeros((1, 1, 8), dtype=mx.bfloat16))
@@ -2187,8 +2187,8 @@ def test_backend_uses_fused_merge_swiglu_when_available(monkeypatch):
     down_proj = object()
     mlp = SimpleNamespace(
         down_proj=down_proj,
-        _omlx_ane_prefill_config=ane_patch._AnePrefillConfig(1, 0.5, 8),
-        _omlx_ane_prefill_state=state,
+        _nmlx_ane_prefill_config=ane_patch._AnePrefillConfig(1, 0.5, 8),
+        _nmlx_ane_prefill_state=state,
     )
     x = mx.zeros((1, 1, 8), dtype=mx.bfloat16)
 
@@ -2233,8 +2233,8 @@ def test_backend_uses_both_ane_models_for_one_prompt(monkeypatch):
     )
     mlp = SimpleNamespace(
         down_proj=object(),
-        _omlx_ane_prefill_config=ane_patch._AnePrefillConfig(1, 0.5, 8, dual_ane=True),
-        _omlx_ane_prefill_state=state,
+        _nmlx_ane_prefill_config=ane_patch._AnePrefillConfig(1, 0.5, 8, dual_ane=True),
+        _nmlx_ane_prefill_state=state,
     )
     x = mx.zeros((1, 1, 8), dtype=mx.bfloat16)
 
@@ -2289,8 +2289,8 @@ def test_fused_down_backend_runs_compatible_cpu_hidden_branch(monkeypatch):
         fused_down=True,
     )
     mlp = SimpleNamespace(
-        _omlx_ane_prefill_config=config,
-        _omlx_ane_fused_down_state=state,
+        _nmlx_ane_prefill_config=config,
+        _nmlx_ane_fused_down_state=state,
     )
     x = mx.zeros((1, 1, 8), dtype=mx.float16)
 
@@ -2373,8 +2373,8 @@ def test_cpu_gate_uses_bit_appropriate_fused_swiglu(
     )
     mlp = SimpleNamespace(
         down_proj=object(),
-        _omlx_ane_prefill_config=config,
-        _omlx_ane_prefill_state=state,
+        _nmlx_ane_prefill_config=config,
+        _nmlx_ane_prefill_state=state,
     )
     x = mx.zeros((1, 1, 128), dtype=mx.float16)
 
@@ -2452,8 +2452,8 @@ def test_single_ane_cpu_gate_uses_bit_appropriate_fused_swiglu(
     )
     mlp = SimpleNamespace(
         down_proj=object(),
-        _omlx_ane_prefill_config=config,
-        _omlx_ane_prefill_state=state,
+        _nmlx_ane_prefill_config=config,
+        _nmlx_ane_prefill_state=state,
     )
     x = mx.zeros((1, 1, 128), dtype=mx.float16)
 
@@ -2476,7 +2476,7 @@ def test_single_ane_cpu_gate_uses_bit_appropriate_fused_swiglu(
 
 def test_install_dispatch_wraps_outer_q4_mlp_dispatch(monkeypatch):
     class PatchedMLP:
-        _omlx_q4_mlp_patched = True
+        _nmlx_q4_mlp_patched = True
 
         def __call__(self, x):
             return x
@@ -2543,10 +2543,10 @@ def test_enable_uses_ane_on_nax_gpu_when_model_setting_enabled(monkeypatch):
 
 def test_prefill_status_reports_configured_layers():
     model = SimpleNamespace(
-        _omlx_ane_mlp_prefill_count=12,
-        _omlx_ane_gdn_prefill_count=4,
-        _omlx_ane_dual_prefill_count=8,
-        _omlx_ane_resident_program_count=24,
+        _nmlx_ane_mlp_prefill_count=12,
+        _nmlx_ane_gdn_prefill_count=4,
+        _nmlx_ane_dual_prefill_count=8,
+        _nmlx_ane_resident_program_count=24,
     )
     assert ane_patch.qwen35_ane_prefill_status(model) == {
         "attempted": True,
@@ -2562,10 +2562,10 @@ def test_prefill_status_reports_configured_layers():
 
 def test_prefill_status_flags_attempted_but_empty():
     model = SimpleNamespace(
-        _omlx_ane_mlp_prefill_count=0,
-        _omlx_ane_gdn_prefill_count=0,
-        _omlx_ane_dual_prefill_count=0,
-        _omlx_ane_resident_program_count=0,
+        _nmlx_ane_mlp_prefill_count=0,
+        _nmlx_ane_gdn_prefill_count=0,
+        _nmlx_ane_dual_prefill_count=0,
+        _nmlx_ane_resident_program_count=0,
     )
     status = ane_patch.qwen35_ane_prefill_status(model)
     assert status["attempted"] is True
@@ -2574,29 +2574,29 @@ def test_prefill_status_flags_attempted_but_empty():
 
 def test_release_qwen35_ane_prefill_drops_all_native_state_and_is_idempotent():
     """Unload releases ordinary, fused, and GDN ANE state exactly once."""
-    ordinary = SimpleNamespace(_omlx_ane_prefill_state=object())
-    fused = SimpleNamespace(_omlx_ane_fused_down_state=object())
-    gdn = SimpleNamespace(_omlx_ane_gdn_state=object())
+    ordinary = SimpleNamespace(_nmlx_ane_prefill_state=object())
+    fused = SimpleNamespace(_nmlx_ane_fused_down_state=object())
+    gdn = SimpleNamespace(_nmlx_ane_gdn_state=object())
     model = SimpleNamespace(
         modules=lambda: (ordinary, fused, gdn),
-        _omlx_ane_mlp_prefill_count=2,
-        _omlx_ane_gdn_prefill_count=1,
-        _omlx_ane_dual_prefill_count=3,
-        _omlx_ane_resident_program_count=7,
+        _nmlx_ane_mlp_prefill_count=2,
+        _nmlx_ane_gdn_prefill_count=1,
+        _nmlx_ane_dual_prefill_count=3,
+        _nmlx_ane_resident_program_count=7,
     )
 
     assert ane_patch.release_qwen35_ane_prefill(model) == (3, 7)
-    assert ordinary._omlx_ane_prefill_state is None
-    assert ordinary._omlx_ane_prefill_failed is True
-    assert fused._omlx_ane_fused_down_state is None
-    assert fused._omlx_ane_prefill_failed is True
-    assert gdn._omlx_ane_gdn_state is None
-    assert gdn._omlx_ane_gdn_failed is True
-    assert model._omlx_ane_prefill_shed is True
-    assert model._omlx_ane_mlp_prefill_count == 0
-    assert model._omlx_ane_gdn_prefill_count == 0
-    assert model._omlx_ane_dual_prefill_count == 0
-    assert model._omlx_ane_resident_program_count == 0
+    assert ordinary._nmlx_ane_prefill_state is None
+    assert ordinary._nmlx_ane_prefill_failed is True
+    assert fused._nmlx_ane_fused_down_state is None
+    assert fused._nmlx_ane_prefill_failed is True
+    assert gdn._nmlx_ane_gdn_state is None
+    assert gdn._nmlx_ane_gdn_failed is True
+    assert model._nmlx_ane_prefill_shed is True
+    assert model._nmlx_ane_mlp_prefill_count == 0
+    assert model._nmlx_ane_gdn_prefill_count == 0
+    assert model._nmlx_ane_dual_prefill_count == 0
+    assert model._nmlx_ane_resident_program_count == 0
 
     assert ane_patch.release_qwen35_ane_prefill(model) == (0, 0)
 
@@ -2753,12 +2753,12 @@ def test_ane_prefill_transient_bytes_sums_program_weights():
         )
 
     mlp = SimpleNamespace(
-        _omlx_ane_prefill_state=SimpleNamespace(
+        _nmlx_ane_prefill_state=SimpleNamespace(
             model=_ane_model(100), model1=_ane_model(200)
         )
     )
     gdn = SimpleNamespace(
-        _omlx_ane_gdn_state=SimpleNamespace(model=_ane_model(30), model1=None)
+        _nmlx_ane_gdn_state=SimpleNamespace(model=_ane_model(30), model1=None)
     )
     model = SimpleNamespace(modules=lambda: [mlp, gdn, SimpleNamespace()])
 
@@ -2781,12 +2781,12 @@ def test_ane_prefill_transient_bytes_prices_fused_and_down_states():
         )
 
     fused = SimpleNamespace(
-        _omlx_ane_fused_down_state=SimpleNamespace(
+        _nmlx_ane_fused_down_state=SimpleNamespace(
             model=_ane_model(5120, 5120), model1=_ane_model(5120, 5120)
         )
     )
     down = SimpleNamespace(
-        _omlx_ane_prefill_state=SimpleNamespace(
+        _nmlx_ane_prefill_state=SimpleNamespace(
             model=_ane_model(5120, 4608),
             model1=None,
             down_ane=SimpleNamespace(
@@ -2865,8 +2865,8 @@ def test_enable_streams_layers_through_the_bank_builder(monkeypatch):
     assert len(builder1.added) == 4
     assert builder0.compiled_spans == [(1, 0, 4)]
     assert builder1.compiled_spans == [(2, 0, 4)]
-    assert model._omlx_ane_resident_program_count == 2
-    states = [layer._omlx_ane_prefill_state for layer in model.layers]
+    assert model._nmlx_ane_resident_program_count == 2
+    states = [layer._nmlx_ane_prefill_state for layer in model.layers]
     assert all(s.model is not None and s.model1 is not None for s in states)
 
 
@@ -2892,7 +2892,7 @@ def test_builder_split_ladder_retries_without_restaging(monkeypatch):
     assert builder0.compiled_spans[0][1:] != (0, 4) or len(
         builder0.compiled_spans
     ) > 1
-    assert model._omlx_ane_resident_program_count == 4
+    assert model._nmlx_ane_resident_program_count == 4
 
 
 def test_warmup_failure_latches_only_the_owning_module(monkeypatch, caplog):
@@ -2932,9 +2932,9 @@ def test_warmup_failure_latches_only_the_owning_module(monkeypatch, caplog):
         )
 
     assert count == 3
-    assert getattr(model.layers[1], "_omlx_ane_prefill_failed", False)
-    assert not getattr(model.layers[0], "_omlx_ane_prefill_failed", False)
-    assert not getattr(model.layers[2], "_omlx_ane_prefill_failed", False)
+    assert getattr(model.layers[1], "_nmlx_ane_prefill_failed", False)
+    assert not getattr(model.layers[0], "_nmlx_ane_prefill_failed", False)
+    assert not getattr(model.layers[2], "_nmlx_ane_prefill_failed", False)
     assert sorted(warm_calls) == [0, 0, 2, 2]
     assert "disabling ANE" in caplog.text
 
@@ -3097,9 +3097,9 @@ def test_fused_bank_staging_streams_through_builder(monkeypatch):
     assert builders[0].compiled_spans == [(1, 0, 3)]
     assert builders[1].compiled_spans == [(2, 0, 3)]
     for module in modules:
-        assert module._omlx_ane_fused_down_state.model is not None
-        assert module._omlx_ane_fused_down_state.model1 is not None
-    assert model._omlx_ane_down_prefill_count == 3
+        assert module._nmlx_ane_fused_down_state.model is not None
+        assert module._nmlx_ane_fused_down_state.model1 is not None
+    assert model._nmlx_ane_down_prefill_count == 3
 
 
 def test_fused_bank_staging_falls_back_without_builder(monkeypatch):
@@ -3135,7 +3135,7 @@ def test_fused_bank_staging_falls_back_without_builder(monkeypatch):
     assert result == (2, 2)
     assert compiled == [(2, 2048, 1), (2, 2048, 2)]
     for module in modules:
-        assert module._omlx_ane_fused_down_state.model is not None
+        assert module._nmlx_ane_fused_down_state.model is not None
 
 
 def test_warm_cpu_sharing_path_dispatches_mlp_and_gdn(monkeypatch):
@@ -3293,24 +3293,24 @@ def test_release_latches_modules_drops_states_and_zeroes_counters():
     model = _ReleasableModel()
     handle = _NativeHandle()
     ref = weakref.ref(handle)
-    model.mlp._omlx_ane_prefill_state = SimpleNamespace(model=handle)
-    model.gdn._omlx_ane_gdn_state = SimpleNamespace(model=_NativeHandle())
-    model._omlx_ane_mlp_prefill_count = 1
-    model._omlx_ane_gdn_prefill_count = 1
-    model._omlx_ane_dual_prefill_count = 1
-    model._omlx_ane_resident_program_count = 2
+    model.mlp._nmlx_ane_prefill_state = SimpleNamespace(model=handle)
+    model.gdn._nmlx_ane_gdn_state = SimpleNamespace(model=_NativeHandle())
+    model._nmlx_ane_mlp_prefill_count = 1
+    model._nmlx_ane_gdn_prefill_count = 1
+    model._nmlx_ane_dual_prefill_count = 1
+    model._nmlx_ane_resident_program_count = 2
 
     released, programs = ane_patch.release_qwen35_ane_prefill(model)
     del handle
     gc.collect()
 
     assert (released, programs) == (2, 2)
-    assert model.mlp._omlx_ane_prefill_state is None
-    assert model.gdn._omlx_ane_gdn_state is None
+    assert model.mlp._nmlx_ane_prefill_state is None
+    assert model.gdn._nmlx_ane_gdn_state is None
     # The latch is what stops the dispatch sites from lazily recompiling a
     # missing state -- without it the release would be a slow no-op.
-    assert model.mlp._omlx_ane_prefill_failed is True
-    assert model.gdn._omlx_ane_gdn_failed is True
+    assert model.mlp._nmlx_ane_prefill_failed is True
+    assert model.gdn._nmlx_ane_gdn_failed is True
     # The dropped state held the last reference: the native handle dies with
     # it, which is what actually returns the mapped bank memory.
     assert ref() is None
@@ -3331,12 +3331,12 @@ def test_release_clears_the_state_cache_that_pins_the_same_states():
     gdn_ref = weakref.ref(gdn_handle)
     mlp_state = SimpleNamespace(model=mlp_handle)
     gdn_state = SimpleNamespace(model=gdn_handle)
-    model.mlp._omlx_ane_prefill_state = mlp_state
+    model.mlp._nmlx_ane_prefill_state = mlp_state
     # _compile_pair and _compile_gdn cache the state per module, so this is a
     # second reference to everything the release drops.
-    model.mlp._omlx_ane_prefill_cache = {("mlp-key",): mlp_state}
-    model.gdn._omlx_ane_gdn_state = gdn_state
-    model.gdn._omlx_ane_gdn_cache = {("gdn-key",): gdn_state}
+    model.mlp._nmlx_ane_prefill_cache = {("mlp-key",): mlp_state}
+    model.gdn._nmlx_ane_gdn_state = gdn_state
+    model.gdn._nmlx_ane_gdn_cache = {("gdn-key",): gdn_state}
 
     released, _ = ane_patch.release_qwen35_ane_prefill(model)
     del mlp_state, gdn_state, mlp_handle, gdn_handle
@@ -3345,8 +3345,8 @@ def test_release_clears_the_state_cache_that_pins_the_same_states():
     assert released == 2
     assert mlp_ref() is None
     assert gdn_ref() is None
-    assert model.mlp._omlx_ane_prefill_cache == {}
-    assert model.gdn._omlx_ane_gdn_cache == {}
+    assert model.mlp._nmlx_ane_prefill_cache == {}
+    assert model.gdn._nmlx_ane_gdn_cache == {}
 
 
 def test_release_clears_a_stale_state_cache_entry():
@@ -3357,7 +3357,7 @@ def test_release_clears_a_stale_state_cache_entry():
     ref = weakref.ref(handle)
     # An entry can outlive its state attribute -- an earlier release, or a
     # slice replaced at a different chunk width.
-    model.mlp._omlx_ane_prefill_cache = {("stale",): SimpleNamespace(model=handle)}
+    model.mlp._nmlx_ane_prefill_cache = {("stale",): SimpleNamespace(model=handle)}
 
     released, _ = ane_patch.release_qwen35_ane_prefill(model)
     del handle
@@ -3367,13 +3367,13 @@ def test_release_clears_a_stale_state_cache_entry():
     # pinned still has to be handed back.
     assert released == 0
     assert ref() is None
-    assert model.mlp._omlx_ane_prefill_cache == {}
+    assert model.mlp._nmlx_ane_prefill_cache == {}
 
 
 def test_release_is_idempotent_and_noop_without_slices():
     model = _ReleasableModel()
     assert ane_patch.release_qwen35_ane_prefill(model) == (0, 0)
-    model.mlp._omlx_ane_prefill_state = SimpleNamespace(model=_NativeHandle())
+    model.mlp._nmlx_ane_prefill_state = SimpleNamespace(model=_NativeHandle())
     ane_patch.release_qwen35_ane_prefill(model)
     assert ane_patch.release_qwen35_ane_prefill(model) == (0, 0)
 
@@ -3442,7 +3442,7 @@ def test_recurrent_safe_gdn_slice_rejects_unaligned_z():
 
 def test_recurrent_safe_gdn_cap_is_reported(caplog):
     gdn = _floor_gdn(512, 1536)
-    gdn._omlx_ane_gdn_state = object()
+    gdn._nmlx_ane_gdn_state = object()
     model = SimpleNamespace(modules=lambda: [gdn])
 
     with caplog.at_level(logging.INFO):

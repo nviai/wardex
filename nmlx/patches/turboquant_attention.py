@@ -181,7 +181,7 @@ def _fused_mse_multirow_2pass1_kernel(key_bits: int, val_bits: int, dim: int):
     """
 
     return mx.fast.metal_kernel(
-        name=f"omlx_tq_mse_multirow_2pass1_k{key_bits}_v{val_bits}_d{dim}",
+        name=f"nmlx_tq_mse_multirow_2pass1_k{key_bits}_v{val_bits}_d{dim}",
         input_names=[
             "queries",
             "key_norms",
@@ -457,7 +457,7 @@ _MMA_SOURCE = """
 @cache
 def _mma_mse_attention_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_tq_mse_mma_attention",
+        name="nmlx_tq_mse_mma_attention",
         input_names=[
             "queries",
             "key_norms",
@@ -541,7 +541,7 @@ _SINK_REDUCE_SOURCE = """
 @cache
 def _sink_reduce_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_tq_mse_sdpa_2pass2_sinks",
+        name="nmlx_tq_mse_sdpa_2pass2_sinks",
         input_names=["partials", "sums", "maxs", "sinks"],
         output_names=["out"],
         source=_SINK_REDUCE_SOURCE,
@@ -810,7 +810,7 @@ def _patch_update_eval_policy() -> None:
     from mlx_vlm import turboquant as _tq
 
     cls = _tq.TurboQuantKVCache
-    if getattr(cls, "_omlx_multirow_eval_patched", False):
+    if getattr(cls, "_nmlx_multirow_eval_patched", False):
         return
 
     def update_and_fetch(self, keys, values):
@@ -853,7 +853,7 @@ def _patch_update_eval_policy() -> None:
         )
 
     cls.update_and_fetch = update_and_fetch
-    cls._omlx_multirow_eval_patched = True
+    cls._nmlx_multirow_eval_patched = True
 
 
 def _left_padded_batch_attention(real_cache, queries, keys, values, scale, mask):
@@ -896,7 +896,7 @@ def _patch_vlm_target_verify_attention() -> None:
         from .mlx_vlm_mtp import qwen35_verify_attention
     except ImportError:
         return
-    if getattr(q35_lang, "_omlx_tq_target_verify_patched", False):
+    if getattr(q35_lang, "_nmlx_tq_target_verify_patched", False):
         return
     if getattr(q35_lang, "_qwen3_5_left_padded_attention", None) is None:
         return
@@ -963,8 +963,8 @@ def _patch_vlm_target_verify_attention() -> None:
         )
 
     q35_lang._qwen3_5_left_padded_attention = patched
-    q35_lang._omlx_tq_target_verify_original = original
-    q35_lang._omlx_tq_target_verify_patched = True
+    q35_lang._nmlx_tq_target_verify_original = original
+    q35_lang._nmlx_tq_target_verify_patched = True
 
 
 def apply_turboquant_attention_patch() -> bool:

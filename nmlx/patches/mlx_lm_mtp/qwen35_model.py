@@ -86,12 +86,12 @@ def apply() -> bool:
         logger.debug("mlx_lm.models.qwen3_5 not importable; skipping MTP patch")
         return False
 
-    q35.TextModel._omlx_mtp_multi_request = True
+    q35.TextModel._nmlx_mtp_multi_request = True
     # Skip if upstream already merged PR 990: TextModel already has mtp_forward.
     if hasattr(q35.TextModel, "mtp_forward") and not hasattr(
-        q35.TextModel, "_omlx_mtp_patched"
+        q35.TextModel, "_nmlx_mtp_patched"
     ):
-        q35.TextModel._omlx_mtp_patched = "upstream"
+        q35.TextModel._nmlx_mtp_patched = "upstream"
         return True
 
     _patch_text_model_args(q35)
@@ -103,8 +103,8 @@ def apply() -> bool:
     _patch_outer_model(q35)
     _patch_qwen3_5_moe()
 
-    if not hasattr(q35.TextModel, "_omlx_mtp_patched"):
-        q35.TextModel._omlx_mtp_patched = "patch"
+    if not hasattr(q35.TextModel, "_nmlx_mtp_patched"):
+        q35.TextModel._nmlx_mtp_patched = "patch"
         logger.info("Qwen3.5/3.6 MTP model patch applied (PR 990)")
     return True
 
@@ -123,7 +123,7 @@ def _patch_text_model_args(q35: Any) -> None:
     plain construction would discard the value otherwise.
     """
     args_cls = q35.TextModelArgs
-    if hasattr(args_cls, "_omlx_mtp_from_dict_patched"):
+    if hasattr(args_cls, "_nmlx_mtp_from_dict_patched"):
         return
 
     original_from_dict = args_cls.from_dict.__func__  # unwrap classmethod
@@ -137,7 +137,7 @@ def _patch_text_model_args(q35: Any) -> None:
         return instance
 
     args_cls.from_dict = classmethod(patched_from_dict)
-    args_cls._omlx_mtp_from_dict_patched = True
+    args_cls._nmlx_mtp_from_dict_patched = True
 
 
 # ---------------------------------------------------------------------------
@@ -238,7 +238,7 @@ def _patch_gated_delta_net(q35: Any) -> None:
     between for rollback on draft rejection.
     """
     cls = q35.GatedDeltaNet
-    if _is_our_method(cls, "__call__", "_omlx_mtp_call_marker"):
+    if _is_our_method(cls, "__call__", "_nmlx_mtp_call_marker"):
         return
 
     import mlx.core as mx
@@ -356,7 +356,7 @@ def _patch_gated_delta_net(q35: Any) -> None:
         return out
 
     cls._process_chunk = _process_chunk
-    __call__._omlx_mtp_call_marker = True
+    __call__._nmlx_mtp_call_marker = True
     cls.__call__ = __call__
 
 
@@ -366,7 +366,7 @@ def _patch_gated_delta_net(q35: Any) -> None:
 
 def _patch_decoder_layer(q35: Any) -> None:
     cls = q35.DecoderLayer
-    if _is_our_method(cls, "__call__", "_omlx_mtp_call_marker"):
+    if _is_our_method(cls, "__call__", "_nmlx_mtp_call_marker"):
         return
 
     def __call__(self, x, mask=None, cache=None, n_confirmed: int = 0):
@@ -386,7 +386,7 @@ def _patch_decoder_layer(q35: Any) -> None:
         out = h + self.mlp(self.post_attention_layernorm(h))
         return out
 
-    __call__._omlx_mtp_call_marker = True
+    __call__._nmlx_mtp_call_marker = True
     cls.__call__ = __call__
 
 
@@ -396,7 +396,7 @@ def _patch_decoder_layer(q35: Any) -> None:
 
 def _patch_qwen3_5_text_model(q35: Any) -> None:
     cls = q35.Qwen3_5TextModel
-    if _is_our_method(cls, "__call__", "_omlx_mtp_call_marker"):
+    if _is_our_method(cls, "__call__", "_nmlx_mtp_call_marker"):
         return
 
     create_attention_mask = q35.create_attention_mask
@@ -479,7 +479,7 @@ def _patch_qwen3_5_text_model(q35: Any) -> None:
         # to produce logits.
         return hidden_states
 
-    __call__._omlx_mtp_call_marker = True
+    __call__._nmlx_mtp_call_marker = True
     cls.__call__ = __call__
 
 
@@ -494,8 +494,8 @@ def _patch_text_model(q35: Any) -> None:
     # are all *replacements* — safe to self-heal. __init__ is a wrap (captures
     # original_init in a closure), so re-wrapping after another patch would
     # chain wraps and cause double-init. Gate them separately:
-    init_wrapped = getattr(cls, "_omlx_mtp_init_wrapped", False)
-    call_owned = _is_our_method(cls, "__call__", "_omlx_mtp_call_marker")
+    init_wrapped = getattr(cls, "_nmlx_mtp_init_wrapped", False)
+    call_owned = _is_our_method(cls, "__call__", "_nmlx_mtp_call_marker")
     if init_wrapped and call_owned:
         return
 
@@ -514,16 +514,16 @@ def _patch_text_model(q35: Any) -> None:
         from . import is_mtp_active
 
         mtp_decode_enabled = bool(n_mtp > 0 and is_mtp_active())
-        self._omlx_mtp_decode_enabled = mtp_decode_enabled
+        self._nmlx_mtp_decode_enabled = mtp_decode_enabled
         if mtp_decode_enabled:
             self.mtp = q35.MTPModule(args)
             # Depth-k chained drafting is available on this model: the qwen
             # patch supports return_hidden mtp_forward + partial rollback.
             from . import get_mtp_depth, is_mtp_depth_fixed
 
-            self._omlx_mtp_chain = True
-            self._omlx_mtp_depth = get_mtp_depth()
-            self._omlx_mtp_depth_fixed = is_mtp_depth_fixed()
+            self._nmlx_mtp_chain = True
+            self._nmlx_mtp_depth = get_mtp_depth()
+            self._nmlx_mtp_depth_fixed = is_mtp_depth_fixed()
 
     def __call__(
         self,
@@ -534,7 +534,7 @@ def _patch_text_model(q35: Any) -> None:
         n_confirmed: int = 0,
         capture_layer_ids=None,
     ):
-        drafter = getattr(self, "_omlx_drafter", None)
+        drafter = getattr(self, "_nmlx_drafter", None)
         scope = getattr(drafter, "scope_uids", None)
         # An ordinary decode step while a block drafter is attached keeps the
         # committed token in the drafter context.
@@ -767,12 +767,12 @@ def _patch_text_model(q35: Any) -> None:
 
     if not init_wrapped:
         cls.__init__ = __init__
-        cls._omlx_mtp_init_wrapped = True
-    __call__._omlx_mtp_call_marker = True
+        cls._nmlx_mtp_init_wrapped = True
+    __call__._nmlx_mtp_call_marker = True
     # Logits are lm_head(mtp(...)); draft chains may score candidates themselves.
-    mtp_forward._omlx_lm_head_logits = True
+    mtp_forward._nmlx_lm_head_logits = True
     # The head reads only its own cache, so it can draft before the backbone commit.
-    mtp_forward._omlx_head_cache_only = True
+    mtp_forward._nmlx_head_cache_only = True
     cls.__call__ = __call__
     cls.mtp_forward = mtp_forward
     cls.make_mtp_cache = make_mtp_cache
@@ -790,7 +790,7 @@ def _patch_text_model(q35: Any) -> None:
 
 def _patch_outer_model(q35: Any) -> None:
     cls = q35.Model
-    if _is_our_method(cls, "__call__", "_omlx_mtp_call_marker"):
+    if _is_our_method(cls, "__call__", "_nmlx_mtp_call_marker"):
         return
 
     def __call__(
@@ -833,17 +833,17 @@ def _patch_outer_model(q35: Any) -> None:
     def mtp_partial_rollback(self, cache, accepted: int, num_drafts: int) -> bool:
         return self.language_model.mtp_partial_rollback(cache, accepted, num_drafts)
 
-    __call__._omlx_mtp_call_marker = True
+    __call__._nmlx_mtp_call_marker = True
     cls.__call__ = __call__
     cls.mtp_forward = mtp_forward
     cls.make_mtp_cache = make_mtp_cache
     cls.mtp_partial_rollback = mtp_partial_rollback
     # Informational marker for external code that just wants to know "is
     # this class touched by the MTP patch". Idempotency itself uses the
-    # function-level _omlx_mtp_call_marker above.
-    cls._omlx_mtp_patched = True
+    # function-level _nmlx_mtp_call_marker above.
+    cls._nmlx_mtp_patched = True
 
-    if not getattr(cls, "_omlx_mtp_norm_repair_patched", False):
+    if not getattr(cls, "_nmlx_mtp_norm_repair_patched", False):
         original_load_weights = cls.load_weights
 
         def load_weights(self, weights, strict=True):
@@ -856,7 +856,7 @@ def _patch_outer_model(q35: Any) -> None:
             return original_load_weights(self, weights, strict=strict)
 
         cls.load_weights = load_weights
-        cls._omlx_mtp_norm_repair_patched = True
+        cls._nmlx_mtp_norm_repair_patched = True
 
 
 # ---------------------------------------------------------------------------
@@ -881,7 +881,7 @@ def _patch_qwen3_5_moe() -> None:
         return
 
     cls = moe.Model
-    if _is_our_method(cls, "sanitize", "_omlx_mtp_call_marker"):
+    if _is_our_method(cls, "sanitize", "_nmlx_mtp_call_marker"):
         return
 
     import mlx.core as mx
@@ -992,5 +992,5 @@ def _patch_qwen3_5_moe() -> None:
 
         return self.language_model.sanitize(new_weights)
 
-    sanitize._omlx_mtp_call_marker = True
+    sanitize._nmlx_mtp_call_marker = True
     cls.sanitize = sanitize

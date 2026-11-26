@@ -206,7 +206,7 @@ def test_route_passes_gate_with_suppress_only_processors(caplog):
     _language_model, so passing the gate surfaces as the later
     rollback-hook decline, not the processor one."""
     suppress = scheduler_mod._make_suppress_logits_processor({5})
-    assert getattr(suppress, "_omlx_suppress_processor", False)
+    assert getattr(suppress, "_nmlx_suppress_processor", False)
 
     sched = SimpleNamespace(
         _vlm_mtp_drafter=object(),

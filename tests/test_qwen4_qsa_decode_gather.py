@@ -118,8 +118,8 @@ def test_qwen4_decode_gathers_budget_and_tail_and_matches_official(monkeypatch):
         mx.argmax(expected, axis=-1),
     ).item()
     assert fast_cache.offset == reference_cache.offset == 11
-    assert fast_cache._omlx_last_prefill_gathered is True
-    assert reference_cache._omlx_last_prefill_gathered is True
+    assert fast_cache._nmlx_last_prefill_gathered is True
+    assert reference_cache._nmlx_last_prefill_gathered is True
     for fast_value, reference_value in zip(
         fast_cache.state,
         reference_cache.state,
@@ -834,9 +834,9 @@ def test_qwen4_prefill_memory_marker_tracks_query_width():
     cache = _crossover_cache(config, attention)
 
     mx.eval(attention(mx.zeros((1, 4, config.hidden_size)), cache=cache))
-    assert cache._omlx_last_prefill_gathered is False
+    assert cache._nmlx_last_prefill_gathered is False
     mx.eval(attention(mx.zeros((1, 16, config.hidden_size)), cache=cache))
-    assert cache._omlx_last_prefill_gathered is True
+    assert cache._nmlx_last_prefill_gathered is True
 
 
 # One-launch decode selection and selected-keys SDPA against MLX. The selection
@@ -1601,7 +1601,7 @@ def test_batch_gather_decode_verify_and_rollback_match_the_dense_path(
     pair.both(lambda cache: cache.filter(mx.array([1, 2])))
     for _ in range(2):
         pair.step(positions=positions)
-    assert pair.fast._omlx_last_prefill_gathered is True
+    assert pair.fast._nmlx_last_prefill_gathered is True
 
 
 @pytest.mark.parametrize("length", [1, 3])

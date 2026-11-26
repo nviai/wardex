@@ -6,6 +6,7 @@ import struct
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from nmlx.utils.legacy_keys import legacy_get
 
 
 @dataclass(frozen=True)
@@ -62,7 +63,7 @@ def deepseek_v41_residency_estimate(model_path):
 def _estimate(model_path, signature):
     path = Path(model_path)
     config = json.loads((path / "config.json").read_text())
-    spec = config.get("omlx_deepseek_v41")
+    spec = legacy_get(config, "nmlx_deepseek_v41")
     if spec is not None and spec.get("version") != 1:
         return EngramResidencyEstimate(False, 0, 0, 0)
     mapping = json.loads((path / "model.safetensors.index.json").read_text())[

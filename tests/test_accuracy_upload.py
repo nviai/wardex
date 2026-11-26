@@ -183,7 +183,7 @@ def _ctx(**overrides) -> dict:
         "chip_variant": "Max",
         "memory_gb": 128,
         "gpu_cores": 40,
-        "omlx_version": "0.9.9",
+        "nmlx_version": "0.9.9",
         "os_version": "macOS 15.5",
         "model_name": "Qwen3-4bit",
         "model_repo": "mlx-community/Qwen3-4bit",

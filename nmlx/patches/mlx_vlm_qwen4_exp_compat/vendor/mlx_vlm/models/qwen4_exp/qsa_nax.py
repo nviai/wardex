@@ -360,7 +360,7 @@ _ATTN_SOURCE = r"""
 @functools.lru_cache(maxsize=None)
 def _attn_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_qwen4_qsa_nax_query_attention",
+        name="nmlx_qwen4_qsa_nax_query_attention",
         input_names=["q", "k", "v", "sel", "params", "scale"],
         output_names=["out"],
         source=_ATTN_SOURCE,

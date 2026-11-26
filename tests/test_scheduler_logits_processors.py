@@ -107,7 +107,7 @@ class TestGrammarRowAdvance:
     Grammar rows used to be advanced immediately after the wrapped step
     dispatched the sampled tokens, which forced ``mx.eval`` on them before
     any of the host work that follows a step could overlap with the GPU.
-    ``_omlx_advance_grammar_rows`` moves the read to the top of the next
+    ``_nmlx_advance_grammar_rows`` moves the read to the top of the next
     step, where the ids are needed anyway; these tests pin the placement and
     the ``pending`` bookkeeping that makes it exact.
     """
@@ -120,7 +120,7 @@ class TestGrammarRowAdvance:
         proc = _bare_grammar_processor(pending=True)
         batch = _grammar_batch([[proc]], mx.array([7], dtype=mx.uint32))
 
-        scheduler._omlx_advance_grammar_rows(batch)
+        scheduler._nmlx_advance_grammar_rows(batch)
 
         assert proc._matcher.accepted == [7]
         assert proc.pending is False
@@ -137,7 +137,7 @@ class TestGrammarRowAdvance:
         proc = _bare_grammar_processor(pending=False)
         batch = _grammar_batch([[proc]], mx.array([7], dtype=mx.uint32))
 
-        scheduler._omlx_advance_grammar_rows(batch)
+        scheduler._nmlx_advance_grammar_rows(batch)
 
         assert proc._matcher.accepted == []
 
@@ -156,7 +156,7 @@ class TestGrammarRowAdvance:
             [[identity_processor], [proc]], mx.array([3, 9], dtype=mx.uint32)
         )
 
-        scheduler._omlx_advance_grammar_rows(batch)
+        scheduler._nmlx_advance_grammar_rows(batch)
 
         assert proc._matcher.accepted == [9]
 
@@ -167,7 +167,7 @@ class TestGrammarRowAdvance:
         proc = _bare_grammar_processor(pending=True)
         batch = _grammar_batch([[proc]], None)
 
-        scheduler._omlx_advance_grammar_rows(batch)
+        scheduler._nmlx_advance_grammar_rows(batch)
 
         assert proc._matcher.accepted == []
 
@@ -181,7 +181,7 @@ class TestGrammarRowAdvance:
         proc = _bare_grammar_processor(pending=True)
         batch = _grammar_batch([[proc]], mx.array([1, 2], dtype=mx.uint32))
 
-        scheduler._omlx_advance_grammar_rows(batch)
+        scheduler._nmlx_advance_grammar_rows(batch)
 
         assert proc._matcher.accepted == []
 
@@ -230,11 +230,11 @@ class TestGrammarRowAdvance:
         scheduler_src = (
             Path(__file__).resolve().parents[1] / "nmlx" / "scheduler.py"
         ).read_text()
-        realign = scheduler_src.index("    _omlx_realign_generation_batch_rows(self)")
-        advance = scheduler_src.index("    _omlx_advance_grammar_rows(self)")
+        realign = scheduler_src.index("    _nmlx_realign_generation_batch_rows(self)")
+        advance = scheduler_src.index("    _nmlx_advance_grammar_rows(self)")
         step = scheduler_src.index("return _original_generation_batch_step(self)")
         assert realign < advance < step, (
-            "_omlx_advance_grammar_rows must run after the row realignment "
+            "_nmlx_advance_grammar_rows must run after the row realignment "
             "(it indexes logits_processors by row) and before the wrapped "
             "step (which promotes _next_tokens to the model input)."
         )
@@ -578,7 +578,7 @@ class TestRowRealignment:
         batch.logits_processors = [[], []]
         batch.samplers = [None, expected_sampler]
 
-        scheduler._omlx_realign_generation_batch_rows(batch)
+        scheduler._nmlx_realign_generation_batch_rows(batch)
 
         assert batch.samplers == [expected_sampler]
         assert batch.logits_processors == [[]]

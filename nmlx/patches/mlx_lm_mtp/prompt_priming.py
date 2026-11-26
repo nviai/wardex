@@ -60,8 +60,8 @@ logger = logging.getLogger(__name__)
 # here.
 HEAD_HIDDEN_POST_NORM = True
 
-_CTX_ATTR = "_omlx_mtp_prime_ctx"
-_PLAN_ATTR = "_omlx_mtp_prime_plan"
+_CTX_ATTR = "_nmlx_mtp_prime_ctx"
+_PLAN_ATTR = "_nmlx_mtp_prime_plan"
 
 _SUPPRESS = threading.local()
 
@@ -285,10 +285,10 @@ def _host_eligible(host: Any) -> bool:
     mtp = get_mtp() if callable(get_mtp) else getattr(host, "mtp", None)
     # An attached block drafter replaces the head, which then never drafts.
     return (
-        getattr(host, "_omlx_mtp_decode_enabled", False) is True
-        and getattr(host, "_omlx_mtp_chain", False) is True
+        getattr(host, "_nmlx_mtp_decode_enabled", False) is True
+        and getattr(host, "_nmlx_mtp_chain", False) is True
         and mtp is not None
-        and getattr(host, "_omlx_drafter", None) is None
+        and getattr(host, "_nmlx_drafter", None) is None
     )
 
 
@@ -409,9 +409,9 @@ class _OwnedPriming:
     active: Optional[str] = None
 
 
-_OWNED_ATTR = "_omlx_mtp_owned_priming"
-_DECODE_SCOPE = ContextVar("omlx_mtp_priming_decode", default=None)
-_PREFILL_SCOPE = ContextVar("omlx_mtp_priming_prefill", default=None)
+_OWNED_ATTR = "_nmlx_mtp_owned_priming"
+_DECODE_SCOPE = ContextVar("nmlx_mtp_priming_decode", default=None)
+_PREFILL_SCOPE = ContextVar("nmlx_mtp_priming_prefill", default=None)
 
 
 def _owned(model, create=False):
@@ -429,7 +429,7 @@ def _owned(model, create=False):
 def _dspark(host):
     """DSpark keeps its own context type in the slot; it shares the request and
     UID transport but not generic capture or head-history retention."""
-    return bool(getattr(host, "_omlx_dspark_decode_enabled", False))
+    return bool(getattr(host, "_nmlx_dspark_decode_enabled", False))
 
 
 def _slot(host):
@@ -540,7 +540,7 @@ def clear_owned(model):
 def prefill_scope(model, uids, tokens, cache):
     """Identify each prompt row before the upstream loop adds right padding."""
     if len(uids) > 1 and not any(
-        getattr(host, "_omlx_mtp_multi_request", False) is True
+        getattr(host, "_nmlx_mtp_multi_request", False) is True
         for host in _host_candidates(model)
     ):
         yield
@@ -622,7 +622,7 @@ def _prepare_prefix_context(
     for the same request is idempotent and never double-primes a live suffix.
     """
     host = _eligible_host(model)
-    if host is not None and getattr(host, "_omlx_dspark_decode_enabled", False):
+    if host is not None and getattr(host, "_nmlx_dspark_decode_enabled", False):
         # DSpark owns a different context in the shared priming slot. Another
         # request may still need it at activation; generic sidecar preparation
         # must neither interpret it nor replace it with a generic plan.

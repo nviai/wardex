@@ -385,7 +385,7 @@ class TestCatalog:
             "Jundot/DeepSeek-V4.1-Flash-oQ4e-mtp": {
                 "config": {
                     **dense,
-                    "omlx_deepseek_v41": {"quantization_report": report},
+                    "nmlx_deepseek_v41": {"quantization_report": report},
                 },
                 "model_type": "deepseek_v41",
                 "table_bytes": 122883656000,

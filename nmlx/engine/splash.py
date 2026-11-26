@@ -50,6 +50,7 @@ from ..request import DecodeMarks, add_decode_mark, live_decode_rate
 from ..utils.hardware import get_chip_name, parse_chip_info
 from ..utils.proc_memory import get_phys_footprint, list_process_group_pids
 from .base import BaseEngine, GenerationOutput
+from nmlx.utils.legacy_keys import legacy_get
 
 logger = logging.getLogger(__name__)
 
@@ -713,7 +714,7 @@ def _nested_shards(model_path: Path) -> list[str]:
 
 def _gguf_source(config: dict) -> dict | None:
     """The GGUF a generated model folder links to (nmlx/gguf.py), or None."""
-    source = config.get("omlx_gguf")
+    source = legacy_get(config, "nmlx_gguf")
     return source if isinstance(source, dict) else None
 
 
@@ -782,14 +783,16 @@ def splash_memory_estimate(
 def splash_repo_id(model_id: str) -> str:
     """The Hub-style ID nMLX stages ``model_id`` under for Splash.
 
-    Splash takes ``owner/repo`` IDs only. The ``nmlx`` owner keeps staged
+    Splash takes ``owner/repo`` IDs only. The ``omlx`` owner (kept from before
+    the rename, so staged models stay valid) keeps staged
     models apart from the IDs a standalone Splash installs from the Hub, and
     the hash keeps model IDs that read alike (``a/b``, ``a-b``) apart.
     """
     slug = re.sub(r"[^A-Za-z0-9._]+", "-", model_id)
     slug = re.sub(r"\.{2,}", ".", slug).strip("-.")[:87].strip("-.")
     digest = hashlib.sha1(model_id.encode()).hexdigest()[:8]
-    return f"nmlx/{slug or 'model'}-{digest}"
+    # Format constant from before the rename; changing it breaks existing data.
+    return f"omlx/{slug or 'model'}-{digest}"
 
 
 def _model_files(model_path: Path) -> list[Path]:
@@ -1453,7 +1456,7 @@ class SplashEngine(BaseEngine):
         later = (data.get("chat_template") or {}).get("later_system")
         if self._tokenizer is not None:
             # Named templates report a dict, which leaves the local probe in charge.
-            self._tokenizer._omlx_supports_mid_system_messages = (
+            self._tokenizer._nmlx_supports_mid_system_messages = (
                 _LATER_SYSTEM_SUPPORT.get(later) if isinstance(later, str) else None
             )
 

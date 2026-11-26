@@ -549,7 +549,7 @@ def _test_9k_cache_consistency(model, tokenizer, label: str = "LLM"):
 
     # --- Boundary ON vs OFF ---
     print("    [1a] Boundary cache ON vs OFF...")
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_test_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_test_")
     try:
         tokens_on, _ = _generate_tokens(
             model, tokenizer, prompt_token_ids,
@@ -585,7 +585,7 @@ def _test_9k_cache_consistency(model, tokenizer, label: str = "LLM"):
 
     # --- SSD cache hit vs fresh ---
     print("    [1b] SSD cache hit vs fresh prefill...")
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_test_ssd_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_test_ssd_")
     try:
         tokens_fresh, cached_fresh = _generate_tokens(
             model, tokenizer, prompt_token_ids,
@@ -638,7 +638,7 @@ def _test_concurrent_batching(model, tokenizer, label: str = "LLM"):
 
     # --- Concurrent (all at once) ---
     print("    [2a] Concurrent (4 requests at once)...")
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_test_batch_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_test_batch_")
     try:
         results = _generate_batch(
             model, tokenizer, prompts,
@@ -655,7 +655,7 @@ def _test_concurrent_batching(model, tokenizer, label: str = "LLM"):
 
     # --- Sequential (1-second intervals) ---
     print("    [2b] Sequential (1-second intervals)...")
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_test_seq_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_test_seq_")
     try:
         results = _generate_batch(
             model, tokenizer, prompts,
@@ -685,7 +685,7 @@ def _test_turboquant(model, tokenizer, label: str = "LLM"):
 
     # --- TQ cache ON vs OFF (quality-only, TQ is lossy) ---
     print("    [3a] TQ boundary cache ON vs OFF (quality check)...")
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_test_tq_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_test_tq_")
     try:
         tokens_tq_on, _ = _generate_tokens(
             model, tokenizer, prompt_token_ids,
@@ -711,7 +711,7 @@ def _test_turboquant(model, tokenizer, label: str = "LLM"):
 
     # --- TQ SSD cache hit vs fresh ---
     print("    [3b] TQ SSD cache hit vs fresh...")
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_test_tq_ssd_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_test_tq_ssd_")
     try:
         tokens_tq_fresh, _ = _generate_tokens(
             model, tokenizer, prompt_token_ids,
@@ -753,7 +753,7 @@ def _test_turboquant(model, tokenizer, label: str = "LLM"):
     # --- TQ batching ---
     print("    [3c] TQ batching (4 concurrent requests)...")
     prompts = _build_short_prompts(tokenizer, 4)
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_test_tq_batch_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_test_tq_batch_")
     try:
         results = _generate_batch(
             model, tokenizer, prompts,
@@ -814,7 +814,7 @@ def _test_vlm_image_caching(vlm_model, processor, adapter):
     assert len(set(hashes)) == 3, "All 3 images must have different hashes"
 
     responses = []
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_test_vlm_cache_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_test_vlm_cache_")
     try:
         for turn in range(3):
             print(f"    [Turn {turn+1}] Preparing VLM inputs...")
@@ -901,7 +901,7 @@ def _test_vlm_multiturn_quality(vlm_model, processor, adapter):
     ]
 
     responses = []
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_test_vlm_quality_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_test_vlm_quality_")
     try:
         for turn in range(3):
             print(f"    [Turn {turn+1}] {color_names[turn]} image...")
@@ -992,7 +992,7 @@ def _test_vlm_image_batch(vlm_model, processor, adapter):
         vlm_embeds_list.append((embeds, extra_kwargs, image_hash))
 
     # Run concurrent batch
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_test_vlm_batch_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_test_vlm_batch_")
     try:
         results = _generate_batch(
             adapter, tokenizer, prompt_list,

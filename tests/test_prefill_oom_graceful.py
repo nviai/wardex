@@ -721,7 +721,7 @@ def test_qwen4_released_overhead_does_not_shrink_chunks_to_the_floor():
 def test_qwen4_actual_route_uses_cache_markers_or_prediction(
     markers, predicted, expected
 ):
-    cache = [SimpleNamespace(_omlx_last_prefill_gathered=value) for value in markers]
+    cache = [SimpleNamespace(_nmlx_last_prefill_gathered=value) for value in markers]
     assert Scheduler._qwen4_actual_gathered_pricing(cache, predicted) is expected
 
 
@@ -730,7 +730,7 @@ def test_qwen4_mask_dense_chunk_does_not_poison_gathered_admission():
     monitor = _qwen4_monitor()
     ns = _throttle_ctx(current=84.27 * _GB, hard=121.6 * _GB, monitor=monitor)
     actual = Scheduler._qwen4_actual_gathered_pricing(
-        [SimpleNamespace(_omlx_last_prefill_gathered=False)], True
+        [SimpleNamespace(_nmlx_last_prefill_gathered=False)], True
     )
 
     Scheduler._record_chunk_transient(
@@ -1341,7 +1341,7 @@ def test_step_prefill_reclaims_before_first_guard(monitor, expected_gathered):
     request = SimpleNamespace(request_id="req-prefill")
     state = _PrefillState(
         request=request,
-        cache=[SimpleNamespace(state=None, _omlx_last_prefill_gathered=True)],
+        cache=[SimpleNamespace(state=None, _nmlx_last_prefill_gathered=True)],
         tokens_remaining=sched_mod.mx.array([[1, 2, 3]]),
         last_token=[4],
         tokens_processed=0,

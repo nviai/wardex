@@ -30,13 +30,15 @@ class ProtocolError(RuntimeError):
 
 def control_key(cluster_key: bytes) -> bytes:
     """Key of the control channel, derived from the pairing key."""
-    return hmac.new(cluster_key, b"nmlx-prefill-control-v1", hashlib.sha256).digest()
+    # Format constant from before the rename; changing it breaks existing data.
+    return hmac.new(cluster_key, b"omlx-prefill-control-v1", hashlib.sha256).digest()
 
 
 def data_token(cluster_key: bytes, session: bytes) -> bytes:
     """Token of one prefill session; both ends derive it from the session id."""
     digest = hmac.new(
-        cluster_key, b"nmlx-prefill-data-v1\0" + session, hashlib.sha256
+        # Format constant from before the rename; changing it breaks existing data.
+        cluster_key, b"omlx-prefill-data-v1\0" + session, hashlib.sha256
     ).hexdigest()
     return digest.encode()
 

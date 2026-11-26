@@ -19,7 +19,7 @@ def patched():
     yield
     cls = lfm3.RotaryEmbedding
     cls.__call__ = _STOCK_ROPE
-    del cls._omlx_lfm3_fast_rope, cls._omlx_lfm3_original_call
+    del cls._nmlx_lfm3_fast_rope, cls._nmlx_lfm3_original_call
 
 
 @pytest.mark.parametrize(

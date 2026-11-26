@@ -30,7 +30,7 @@ from ..deepseek_v41.a8 import (
 from ..m5_gather_qmm_a8 import sorted_gather_qmm_a8
 
 # The min_tokens tag on each routed expert bank.
-_ROUTED = "_omlx_minimax_a8_min_tokens"
+_ROUTED = "_nmlx_minimax_a8_min_tokens"
 _INDEXER = ("index_q_proj", "index_k_proj")
 
 dense = dense_a8

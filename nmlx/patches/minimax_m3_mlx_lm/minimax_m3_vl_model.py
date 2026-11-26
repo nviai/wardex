@@ -82,7 +82,7 @@ class Model(nn.Module):
     # their local stage and KV cache without constructing vocabulary logits.
     # Keep this an explicit adapter contract: forwarding ``skip_logits`` through
     # an arbitrary model would otherwise be an unsafe, version-dependent guess.
-    _omlx_supports_rank_zero_logits = True
+    _nmlx_supports_rank_zero_logits = True
 
     def __init__(self, args: Any) -> None:
         super().__init__()
@@ -127,7 +127,7 @@ class Model(nn.Module):
         return getattr(out, "logits", out)
 
     @property
-    def _omlx_output_vocab_size(self) -> int:
+    def _nmlx_output_vocab_size(self) -> int:
         """Vocabulary width for rank-local placeholder log probabilities."""
 
         return int(self.args.vocab_size)

@@ -12,7 +12,7 @@ are compiled into MLX's metallib and are not reachable from
 ``mx.fast.metal_kernel``, so JIT kernels that reuse MLX's NAX kernel bodies
 include this header instead. It is the MLX code (same fragment layout and
 the same MPP matmul calls, so the arithmetic is identical) moved into the
-``omlx_nax`` namespace so it cannot collide with MLX's preamble.
+``nmlx_nax`` namespace so it cannot collide with MLX's preamble.
 """
 
 NAX_TILE_HEADER = r"""
@@ -29,7 +29,7 @@ NAX_TILE_HEADER = r"""
 #define NMLX_NAX_UNROLL _Pragma("clang loop unroll(full)")
 #define NMLX_NAX_NO_UNROLL _Pragma("clang loop unroll(disable)")
 
-namespace omlx_nax {
+namespace nmlx_nax {
 
 using namespace metal;
 
@@ -846,7 +846,7 @@ METAL_FUNC void tile_matmad_nax(
   }
 }
 
-} // namespace omlx_nax
+} // namespace nmlx_nax
 
 #endif // NMLX_NAX_TILES
 """

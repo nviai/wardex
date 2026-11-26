@@ -112,7 +112,7 @@ def test_quantized_expert_eviction_preserves_arithmetic(
     tensors = {prefix + "." + k: v for k, v in tree_flatten(reference.parameters())}
     mx.save_safetensors(str(tmp_path / "model.safetensors"), tensors)
     mapping = {k: "model.safetensors" for k in tensors}
-    raw = {"omlx_deepseek_v41": {"version": 1, "quantized_modules": specs}}
+    raw = {"nmlx_deepseek_v41": {"version": 1, "quantized_modules": specs}}
     plan = ExpertOffloadPlan(tmp_path, raw, mapping, config, 0.25)
     disk = OffloadedExpert(Expert(config, True), plan, prefix)
     try:
@@ -461,7 +461,7 @@ def _synthetic_affine_experts(tmp_path, fraction, seed=412):
     tensors = {prefix + "." + k: v for k, v in tree_flatten(reference.parameters())}
     mx.save_safetensors(str(tmp_path / "model.safetensors"), tensors)
     mapping = {k: "model.safetensors" for k in tensors}
-    raw = {"omlx_deepseek_v41": {"version": 1, "quantized_modules": specs}}
+    raw = {"nmlx_deepseek_v41": {"version": 1, "quantized_modules": specs}}
     plan = ExpertOffloadPlan(tmp_path, raw, mapping, config, fraction)
     return reference, OffloadedExpert(Expert(config, True), plan, prefix), plan
 
@@ -970,7 +970,7 @@ def test_converted_draft_head_stays_resident_with_offload_and_mtp(
     try:
         assert model.config.preserve_mtp
         assert model.language_model.mtp, "The draft head must stay resident"
-        assert model.language_model._omlx_dspark_decode_enabled
+        assert model.language_model._nmlx_dspark_decode_enabled
         plan = model._moe_offload_plan
         assert plan.mtp_resident and plan.draft_bytes > 0
         assert isinstance(model.language_model.layers[0].ffn.experts, OffloadedExpert)

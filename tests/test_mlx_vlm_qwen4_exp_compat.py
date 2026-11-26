@@ -836,7 +836,7 @@ def test_qwen4_quantization_sanitize_keeps_mmap_ple_shards(tmp_path):
     runtime_model = SimpleNamespace(config=config)
     quantization_proxy = SimpleNamespace(
         config=config,
-        _omlx_preserve_qwen4_ple_for_quantization=True,
+        _nmlx_preserve_qwen4_ple_for_quantization=True,
     )
 
     configure_ple_runtime(tmp_path, mode="mmap")
@@ -1527,7 +1527,7 @@ def test_qwen4_lightning_mtp_fusion_and_runtime_attachment(tmp_path):
         model = Model(config)
         assert isinstance(model.mtp, Qwen4ExpMTPModule)
         assert model.language_model.get_mtp_module() is model.mtp
-        assert model.language_model._omlx_mtp_decode_enabled is True
+        assert model.language_model._nmlx_mtp_decode_enabled is True
 
         head = model.mtp
         head.fc_embedding.weight = mx.eye(config.text_config.hidden_size)
@@ -2431,7 +2431,7 @@ def test_ple_depthwise_conv_one_pipeline_serves_every_length(_depthwise_conv_sta
     conv = _depthwise_conv(64)
     for rows in (5, 9, 100):
         mx.eval(language._depthwise_conv1d(conv, mx.ones((1, rows + 9, 64), mx.bfloat16)))
-    assert names == ["omlx_qwen4_depthwise_conv1d"]
+    assert names == ["nmlx_qwen4_depthwise_conv1d"]
 
 
 def test_ple_depthwise_conv_unsupported_layouts_use_conv1d(_depthwise_conv_state, monkeypatch):

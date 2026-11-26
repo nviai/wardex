@@ -201,7 +201,7 @@ def apply_external_mtp_runtime_patch() -> None:
     from mlx_vlm.speculative import mtp
 
     original = mtp._MTPVerifyResult.commit
-    if getattr(original, "_omlx_generation_stream", False):
+    if getattr(original, "_nmlx_generation_stream", False):
         return
 
     @wraps(original)
@@ -209,5 +209,5 @@ def apply_external_mtp_runtime_patch() -> None:
         with mx.stream(mtp.generation_stream):
             return original(*args, **kwargs)
 
-    commit._omlx_generation_stream = True
+    commit._nmlx_generation_stream = True
     mtp._MTPVerifyResult.commit = commit

@@ -270,7 +270,7 @@ def _patch_qwen35_model_class() -> None:
             logger.info("Bound %d exact-weight ModelOpt modules", count)
 
     model_class.__init__ = patched_init
-    model_class._omlx_qwen38_modelopt_mixed = True
+    model_class._nmlx_qwen38_modelopt_mixed = True
     _PATCHED_MODEL_CLASSES.add(model_class)
 
 

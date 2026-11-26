@@ -113,7 +113,8 @@ def compute_block_hash(
         hasher.update(parent_hash)
     else:
         # Use fixed seed for reproducibility
-        hasher.update(b"nmlx-root")
+        # Format constant from before the rename; changing it breaks existing data.
+        hasher.update(b"omlx-root")
 
     # Include token content
     hasher.update(bytes(str(tuple(token_ids)), "utf-8"))

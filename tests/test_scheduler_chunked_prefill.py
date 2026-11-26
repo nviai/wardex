@@ -164,7 +164,7 @@ def test_prefill_interrupts_mtp_cost_timing(chunked):
     scheduler, model = _make_recording_scheduler("qwen3_5_moe")
     policy = BatchPolicy([0, 1], 3)
     scheduler.batch_generator = SimpleNamespace(
-        _generation_batch=SimpleNamespace(_omlx_mtp_batch_policy=policy)
+        _generation_batch=SimpleNamespace(_nmlx_mtp_batch_policy=policy)
     )
     policy.cycle_time_ms("mtp", 1.0, 1.02)
     request = _make_request("timing", n_tokens=9)
@@ -2449,7 +2449,7 @@ def test_contended_head_keeps_its_chunk_when_its_companions_drop_out(monkeypatch
 def test_ane_prefill_on_the_wrapped_vlm_model_disables_packing():
     scheduler = _make_packed_scheduler()
     assert Scheduler._packed_prefill_ready(scheduler)
-    scheduler.model._vlm_model._omlx_ane_mlp_prefill_count = 1
+    scheduler.model._vlm_model._nmlx_ane_mlp_prefill_count = 1
     assert not Scheduler._packed_prefill_ready(scheduler)
 
 

@@ -40,8 +40,8 @@ def test_short_suffix_preserves_positions_and_window(suffix, monkeypatch):
     model = make_model().language_model
     prefix = mx.array([[5, 9, 3, 12, 20, 7]])
     cache, baseline = model.make_cache(), model.make_cache()
-    model._omlx_prefill(prefix, cache=cache)
-    model._omlx_prefill(prefix, cache=baseline)
+    model._nmlx_prefill(prefix, cache=cache)
+    model._nmlx_prefill(prefix, cache=baseline)
     ids = mx.array([[21 + i for i in range(suffix)]])
     expected = model(ids, cache=baseline)
     seen = []
@@ -52,7 +52,7 @@ def test_short_suffix_preserves_positions_and_window(suffix, monkeypatch):
         return original(self, x, cache, shared, start, **kwargs)
 
     monkeypatch.setattr(Attention, "__call__", observe)
-    actual = model._omlx_prefill(ids, cache=cache)
+    actual = model._nmlx_prefill(ids, cache=cache)
     np.testing.assert_array_equal(actual, expected)
     assert seen == [(i, 6, suffix) for i in range(6)]
     for a, b in zip(cache, baseline):
@@ -72,11 +72,11 @@ def test_skipped_decoder_tail_matches_running_it(follow):
     first = mx.array([[5, 9, 3, 12, 20, 7, 4]])
     nxt = mx.array([[8, 2, 11, 6, 13, 10, 1][:follow]])
     skipped, baseline = model.make_cache(), model.make_cache()
-    model._omlx_prefill(first, cache=skipped, next_prefill_tokens=7)
-    model._omlx_prefill(first, cache=baseline)
+    model._nmlx_prefill(first, cache=skipped, next_prefill_tokens=7)
+    model._nmlx_prefill(first, cache=baseline)
     assert skipped[3].has_pending() and not baseline[3].has_pending()
-    model._omlx_prefill(nxt, cache=skipped)
-    model._omlx_prefill(nxt, cache=baseline)
+    model._nmlx_prefill(nxt, cache=skipped)
+    model._nmlx_prefill(nxt, cache=baseline)
     assert not skipped[3].has_pending()
     token = mx.array([[30]])
     np.testing.assert_array_equal(
@@ -98,10 +98,10 @@ def test_skipped_decoder_tail_keeps_dspark_priming(follow):
     runs = []
     for announced in (7, 0):
         cache = model.make_cache()
-        model._omlx_prefill(first, cache=cache, next_prefill_tokens=announced)
+        model._nmlx_prefill(first, cache=cache, next_prefill_tokens=announced)
         assert cache[3].has_pending() == bool(announced)
-        model._omlx_prefill(nxt, cache=cache)
-        context = model._omlx_mtp_prime_ctx
+        model._nmlx_prefill(nxt, cache=cache)
+        context = model._nmlx_mtp_prime_ctx
         offset = context.expected_target_offset
         keys = [np.asarray(c.keys.astype(mx.float32)) for c in context.caches]
         logits = np.asarray(model(mx.array([[30]]), cache=cache))
@@ -151,7 +151,7 @@ def test_scoring_and_explicit_capture_are_full_depth():
     expected = adapter(ids, cache=adapter.make_cache())
     np.testing.assert_array_equal(baseline, expected)
     model.config.ced_prefill = True
-    tail = adapter._omlx_prefill(ids, cache=adapter.make_cache())
+    tail = adapter._nmlx_prefill(ids, cache=adapter.make_cache())
     assert tail.shape == (1, 4, 64)
     logits, hidden = model.language_model(
         ids, cache=adapter.make_cache(), return_hidden=True
@@ -159,7 +159,7 @@ def test_scoring_and_explicit_capture_are_full_depth():
     assert logits.shape[1] == hidden.shape[1] == 13
     cache = adapter.make_cache()
     with pytest.raises(ValueError, match="full hidden/verify"):
-        adapter._omlx_prefill(ids, cache=cache, return_hidden=True)
+        adapter._nmlx_prefill(ids, cache=cache, return_hidden=True)
     assert all(c.size() == 0 for c in cache)
 
 
@@ -167,8 +167,8 @@ def test_dspark_ring_and_rollback_after_ced_prefill():
     model = make_model(mtp=True).language_model
     cache = model.make_cache()
     for start, count in [(0, 13), (13, 9), (22, 2)]:
-        model._omlx_prefill(mx.array([[3 + i % 20 for i in range(count)]]), cache=cache)
-        context = model._omlx_mtp_prime_ctx
+        model._nmlx_prefill(mx.array([[3 + i % 20 for i in range(count)]]), cache=cache)
+        context = model._nmlx_mtp_prime_ctx
         assert context.expected_target_offset == start + count
         assert all(
             c.offset == start + count and c.keys.shape[2] == 4 for c in context.caches

@@ -1000,6 +1000,11 @@ class TestCommunityUpload:
     """Per-suite upload wiring: local runs upload after each result event,
     external runs never do, and an upload failure never fails the bench."""
 
+    @pytest.fixture(autouse=True)
+    def _community_site_on(self, monkeypatch):
+        # nMLX keeps omlx.ai off by default; these tests cover the opt-in path.
+        monkeypatch.setenv("NMLX_ENABLE_OMLX_AI", "1")
+
     def setup_method(self):
         reset_accumulated_results()
 

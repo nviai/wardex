@@ -239,7 +239,7 @@ def test_qwen4_mask_dense_seam_reaches_bounded_sdpa256(monkeypatch):
         assert len(masked) == 1
         assert masked[0]["force_fused"] is True
         assert 1 <= masked[0]["mask"].ndim <= 4
-        assert cache._omlx_last_prefill_gathered is False
+        assert cache._nmlx_last_prefill_gathered is False
     finally:
         for mod, fn in sdpa_snap.items():
             mod.scaled_dot_product_attention = fn

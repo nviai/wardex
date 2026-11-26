@@ -698,7 +698,7 @@ def test_deepseek_v41_tensor_plan_keeps_the_shared_kv_head_whole():
             "o_lora_rank": 1024,
             "moe_intermediate_size": 2304,
         },
-        "omlx_deepseek_v41": {
+        "nmlx_deepseek_v41": {
             "quantized_modules": {
                 "language_model.layers.0.attn.wo_b": affine,
                 "language_model.layers.0.ffn.experts.w2": affine,
@@ -809,8 +809,8 @@ def test_deepseek_v41_split_blocks_follow_the_checkpoint_format(modules, oqh, un
             "o_lora_rank": 1024,
             "moe_intermediate_size": 2304,
         },
-        "omlx_deepseek_v41": {"quantized_modules": scoped(modules)},
-        **({"omlx_oqh": {"version": 1, "tensors": scoped(oqh)}} if oqh else {}),
+        "nmlx_deepseek_v41": {"quantized_modules": scoped(modules)},
+        **({"nmlx_oqh": {"version": 1, "tensors": scoped(oqh)}} if oqh else {}),
     }
 
     assert _tensor_split_units(config) == units

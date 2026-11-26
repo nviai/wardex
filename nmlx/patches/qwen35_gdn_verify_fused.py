@@ -240,7 +240,7 @@ def _kernel(main: bool, replay: bool):
         inputs += ["q", "k", "v", "a", "b"]
         outputs.insert(0, "y")
         body += _MAIN
-    name = "omlx_gdn_verify" + ("_main" if main else "") + ("_replay" if replay else "")
+    name = "nmlx_gdn_verify" + ("_main" if main else "") + ("_replay" if replay else "")
     kernel = mx.fast.metal_kernel(
         name=name,
         input_names=inputs,
@@ -271,7 +271,7 @@ def _sigmoid_exp():
     expected = _precise_swiglu(gates, gates, mx.ones_like(gates))
     for expression in ("metal::exp", "metal::precise::exp"):
         kernel = mx.fast.metal_kernel(
-            name="omlx_gdn_sigmoid_probe",
+            name="nmlx_gdn_sigmoid_probe",
             input_names=["gates"],
             output_names=["out"],
             source="""
@@ -300,7 +300,7 @@ def _norm_gate_kernel(eps: float):
     kernel = _KERNELS.get(key)
     if kernel is None:
         kernel = mx.fast.metal_kernel(
-            name="omlx_gdn_norm_gate_eps" + f"{eps:.0e}".replace("-", "m"),
+            name="nmlx_gdn_norm_gate_eps" + f"{eps:.0e}".replace("-", "m"),
             input_names=["y", "z", "norm_w"],
             output_names=["out", "xs"],
             source=_NORM_GATE.replace("EPS", f"{float(eps)!r}f").replace(
@@ -386,7 +386,7 @@ def verify_block(layer, cache, q, k, v, a, b, z):
     state = cache[1]
     if state is None:
         state = mx.zeros((batch, geo["Hv"], geo["Dv"], geo["Dk"]), dtype=mx.float32)
-    pending = getattr(cache, "_omlx_gdn_pending", None)
+    pending = getattr(cache, "_nmlx_gdn_pending", None)
     replay = pending is not None and pending[0] is state
     a = a.reshape(batch, length, geo["Hv"])
     b = b.reshape(batch, length, geo["Hv"])
@@ -441,7 +441,7 @@ def record_block(cache, index, layer, start, rows, length):
     record = ("replay", start, rows, int(length), layer, final)
     cache._speculation["records"][int(index)] = record
     cache[index] = final
-    cache._omlx_gdn_pending = (final, start, rows, full)
+    cache._nmlx_gdn_pending = (final, start, rows, full)
 
 
 def record_replay(cache, index, layer, start, rows, length, final):
@@ -491,9 +491,9 @@ def _commit_replay(cache, index, record, lengths):
     state = replay_state(layer, start, rows, keep)
     cache[index] = state
     # Only the fused verify of the next block reads the pending replay.
-    pending = getattr(cache, "_omlx_gdn_pending", None)
+    pending = getattr(cache, "_nmlx_gdn_pending", None)
     if pending is not None and pending[1] is start:
-        cache._omlx_gdn_pending = (state, start, rows, keep)
+        cache._nmlx_gdn_pending = (state, start, rows, keep)
 
 
 def deferred_states_ready(cache, index, length) -> bool:

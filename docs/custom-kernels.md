@@ -42,7 +42,7 @@ Each package has:
 
 - `fast.py`: the Python functions to call.
 - `csrc/`: the C++ and Metal source.
-- `_ext*.so` and `omlx_<package>_kernels.metallib`: the build output.
+- `_ext*.so` and `nmlx_<package>_kernels.metallib`: the build output.
 
 ANE offload is off by default. See [Qwen ANE/GPU prefill](experimental/qwen35_ane_prefill.md).
 

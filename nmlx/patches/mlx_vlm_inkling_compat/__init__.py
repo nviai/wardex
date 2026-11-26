@@ -99,7 +99,7 @@ def _patch_prompt_utils(prompt_utils: Any) -> None:
                 model_config.setdefault(model_type, placeholder)
 
     original = getattr(prompt_utils, "get_message_json", None)
-    if original is None or getattr(original, "_omlx_inkling_compat", False):
+    if original is None or getattr(original, "_nmlx_inkling_compat", False):
         return
 
     def patched_get_message_json(
@@ -132,14 +132,14 @@ def _patch_prompt_utils(prompt_utils: Any) -> None:
             **kwargs,
         )
 
-    patched_get_message_json._omlx_inkling_compat = True
-    patched_get_message_json._omlx_original = original
+    patched_get_message_json._nmlx_inkling_compat = True
+    patched_get_message_json._nmlx_original = original
     prompt_utils.get_message_json = patched_get_message_json
 
 
 def _patch_load_config(vlm_utils: Any) -> None:
     original = getattr(vlm_utils, "load_config", None)
-    if original is None or getattr(original, "_omlx_inkling_compat", False):
+    if original is None or getattr(original, "_nmlx_inkling_compat", False):
         return
 
     def patched_load_config(model_path, **kwargs):
@@ -196,8 +196,8 @@ def _patch_load_config(vlm_utils: Any) -> None:
             logger.debug("Inkling hf_quant_config translation failed: %s", exc)
         return config
 
-    patched_load_config._omlx_inkling_compat = True
-    patched_load_config._omlx_original = original
+    patched_load_config._nmlx_inkling_compat = True
+    patched_load_config._nmlx_original = original
     vlm_utils.load_config = patched_load_config
 
 

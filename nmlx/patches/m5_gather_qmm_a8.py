@@ -131,7 +131,7 @@ constant constexpr ushort kE2M1x2[256] = {__E2M1_LUT__};
 // the activation operand quantized to INT8.
 //
 // Grid: x = column tiles * 32 lanes, y = tile index * WN, z = BM / 32.
-// tid.y indexes the tile list produced by omlx_gqmm_tile_scan. The activation
+// tid.y indexes the tile list produced by nmlx_gqmm_tile_scan. The activation
 // rows of a tile are sorted rows row_start .. row_start + rows - 1; the kernel
 // reads the token row rmap[r] of Qa/Sa/Ra in place, so no [M, K] copy of the
 // activation exists.
@@ -168,7 +168,7 @@ template <
     int ACT,
     int SPLIT,
     int RW>
-METAL_FUNC void omlx_a8_gather_nax(
+METAL_FUNC void nmlx_a8_gather_nax(
     const device int8_t* qa,
     const device float* sa,
     const device short* ra,
@@ -724,7 +724,7 @@ _A8_SOURCE = """
     threadgroup T meta_b[(STAGED && FMT == 0) ? SG * 64 : 1];
     // uint storage keeps the uchar4 scale reads aligned.
     threadgroup uint meta_e[(STAGED && FMT != 0) ? SG * 16 : 1];
-    omlx_a8_gather_nax<T, S, FMT, BITS, WM, WN, EPI, STAGED, SG, ACT, SPLIT, RW>(
+    nmlx_a8_gather_nax<T, S, FMT, BITS, WM, WN, EPI, STAGED, SG, ACT, SPLIT, RW>(
         qa, sa, ra, w, scales, biases, wu, su, bu, rw, gsc, usc, rmap, tiles,
         tile_count[0], params[0], params[1], params[2], limit[0], limit[1],
         limit[2], out, meta_s, meta_b, reinterpret_cast<threadgroup uchar*>(meta_e),
@@ -750,7 +750,7 @@ def _get_kernel():
             return None
         try:
             _kernel = mx.fast.metal_kernel(
-                name="omlx_a8_gather",
+                name="nmlx_a8_gather",
                 input_names=[
                     "qa",
                     "sa",
@@ -1266,7 +1266,7 @@ def mxfp8_to_int8(w, scales):
         with _lock:
             if _mx8_kernel is None:
                 _mx8_kernel = mx.fast.metal_kernel(
-                    name="omlx_mxfp8_to_int8",
+                    name="nmlx_mxfp8_to_int8",
                     input_names=["w", "scales", "params"],
                     output_names=["w8", "s8"],
                     source=_MXFP8_TO_INT8_SOURCE,
@@ -1488,7 +1488,7 @@ def _self_test_extended(key: tuple):
 # backbone SwitchGLU modules of one loaded model. Untagged modules, including
 # the MTP draft layer, keep the A16 path.
 
-_TAG = "_omlx_routed_a8_min_tokens"
+_TAG = "_nmlx_routed_a8_min_tokens"
 
 # Model families measured for speed and NLL on this path (matched on the
 # model class module path, as ``qwen35_moe_gate_up`` does).

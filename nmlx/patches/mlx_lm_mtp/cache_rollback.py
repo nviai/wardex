@@ -89,7 +89,7 @@ def stage_functional_rotating_update(self, keys, values) -> None:
 
 def _wrap_rotating(cls, fields) -> None:
     """Wrap update_and_fetch / is_trimmable / trim with the MTP undo log."""
-    if getattr(cls, "_omlx_mtp_undo_attached", False):
+    if getattr(cls, "_nmlx_mtp_undo_attached", False):
         return
 
     import mlx.core as mx
@@ -171,7 +171,7 @@ def _wrap_rotating(cls, fields) -> None:
     cls.is_trimmable = is_trimmable
     cls.trim = trim
     cls._mtp_undo = None
-    cls._omlx_mtp_undo_attached = True
+    cls._nmlx_mtp_undo_attached = True
 
 
 def _attach_rotating_undo() -> bool:
@@ -213,14 +213,14 @@ def apply() -> bool:
 
     _attach_rotating_undo()
 
-    if hasattr(ArraysCache, "_omlx_rollback_attached"):
+    if hasattr(ArraysCache, "_nmlx_rollback_attached"):
         return True
 
     if hasattr(ArraysCache, "rollback_state"):
         # Upstream may have added it natively (e.g. once PR 990 lands).
-        ArraysCache._omlx_rollback_attached = "upstream"
+        ArraysCache._nmlx_rollback_attached = "upstream"
         return True
 
     ArraysCache.rollback_state = None
-    ArraysCache._omlx_rollback_attached = "patch"
+    ArraysCache._nmlx_rollback_attached = "patch"
     return True

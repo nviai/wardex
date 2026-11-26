@@ -419,7 +419,7 @@ def nax_available() -> bool:
 @functools.lru_cache(maxsize=None)
 def _scores_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_minimax_msa_block_scores_nax",
+        name="nmlx_minimax_msa_block_scores_nax",
         input_names=["q", "k", "params", "sc"],
         output_names=["out"],
         source=_SCORES_SOURCE,
@@ -431,7 +431,7 @@ def _scores_kernel():
 @functools.lru_cache(maxsize=None)
 def _attn_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_minimax_msa_attention_nax",
+        name="nmlx_minimax_msa_attention_nax",
         input_names=["q", "k", "v", "sel", "params", "scale"],
         output_names=["out"],
         source=_ATTN_SOURCE,

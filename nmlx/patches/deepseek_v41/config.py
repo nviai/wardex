@@ -3,6 +3,7 @@
 
 from dataclasses import dataclass, fields, replace
 from typing import Any, Literal
+from nmlx.utils.legacy_keys import legacy_get
 
 
 @dataclass(frozen=True)
@@ -206,7 +207,7 @@ class ModelConfig:
         }
         values = {aliases.get(k, k): v for k, v in text.items()}
         values["preserve_mtp"] = bool(
-            config.get("omlx_deepseek_v41", {}).get("preserve_mtp", False)
+            legacy_get(config, "nmlx_deepseek_v41", {}).get("preserve_mtp", False)
         )
         rope = text.get("rope_scaling") or {}
         values.update(

@@ -190,12 +190,12 @@ def _cache_padding_mask(cache, length):
 
 def _record_conv_stash(cache, conv_idx, state, inputs):
     """Preserve the virtual padded input used by nMLX MTP rewinds."""
-    stash = getattr(cache, "_omlx_verify_xp", None)
+    stash = getattr(cache, "_nmlx_verify_xp", None)
     if stash is None:
         stash = {}
-        cache._omlx_verify_xp = stash
+        cache._nmlx_verify_xp = stash
     xp = mx.concatenate([state, inputs], axis=1)
-    rows = getattr(cache, "_omlx_stash_rows", 0)
+    rows = getattr(cache, "_nmlx_stash_rows", 0)
     if rows:
         prev = stash.get(conv_idx)
         roll = xp if prev is None else mx.concatenate([prev, inputs], axis=1)
@@ -241,7 +241,7 @@ _SCONV_SRC = r"""
     }
 """
 _sconv_kernel = mx.fast.metal_kernel(
-    name="omlx_inkling_sconv_decode",
+    name="nmlx_inkling_sconv_decode",
     input_names=["x", "state", "w", "res"],
     output_names=["out", "nstate"],
     source=_SCONV_SRC,
@@ -611,7 +611,7 @@ _ROUTE_SRC = r"""
     for (uint t = lane; t < SH * I; t += 32u) gp[t] = gv[t / I];
 """
 _route_kernel = mx.fast.metal_kernel(
-    name="omlx_inkling_moe_route",
+    name="nmlx_inkling_moe_route",
     input_names=["logits", "corr", "wscale"],
     output_names=["idx", "wk", "gamma"],
     source=_ROUTE_SRC,
@@ -661,7 +661,7 @@ _DOWN_COMBINE_SRC = r"""
     }
 """
 _down_combine_kernel = mx.fast.metal_kernel(
-    name="omlx_inkling_moe_down_combine",
+    name="nmlx_inkling_moe_down_combine",
     input_names=["xin", "wq", "sc", "bi", "idx", "wk"],
     output_names=["out"],
     source=_DOWN_COMBINE_SRC,

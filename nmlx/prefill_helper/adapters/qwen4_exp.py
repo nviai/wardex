@@ -389,7 +389,7 @@ class Qwen4ExpAdapter(StageAdapter):
         **kwargs: Any,
     ) -> Any:
         h = _run_layers(lm, boundary["h"], tokens, _layers(lm)[k:], cache[k:])
-        host_ref = getattr(lm.model, "_omlx_mtp_prime_host", None)
+        host_ref = getattr(lm.model, "_nmlx_mtp_prime_host", None)
         host = host_ref() if host_ref is not None else None
         if host is None or not prompt_priming.capture_eligible(host, cache):
             return None

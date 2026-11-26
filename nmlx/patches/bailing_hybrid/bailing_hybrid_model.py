@@ -130,7 +130,7 @@ class GroupRMSNorm(nn.Module):
 
 # Marks this build as implementing Ling's SwiGLU clamp in-source, so
 # nmlx.patches.bailing_hybrid.swiglu_clamp leaves it alone.
-_omlx_swiglu_clamp_native = True
+_nmlx_swiglu_clamp_native = True
 
 
 def layer_swiglu_limit(limit_list, layer_idx: int) -> Optional[float]:
@@ -792,14 +792,14 @@ class Model(nn.Module):
             self.lm_head = nn.Linear(args.hidden_size, args.vocab_size, bias=False)
 
         n_mtp = int(args.num_nextn_predict_layers or 0)
-        self._omlx_mtp_decode_enabled = bool(n_mtp and is_mtp_active())
-        if self._omlx_mtp_decode_enabled:
+        self._nmlx_mtp_decode_enabled = bool(n_mtp and is_mtp_active())
+        if self._nmlx_mtp_decode_enabled:
             # Ling ships one nextn layer; deeper drafts chain on it.
             self.mtp = [MTPLayer(args)]
-            self._omlx_mtp_chain = True
-            self._omlx_mtp_depth = get_mtp_depth()
-            self._omlx_mtp_depth_fixed = is_mtp_depth_fixed()
-            self._omlx_mtp_head_hidden_normed = True
+            self._nmlx_mtp_chain = True
+            self._nmlx_mtp_depth = get_mtp_depth()
+            self._nmlx_mtp_depth_fixed = is_mtp_depth_fixed()
+            self._nmlx_mtp_head_hidden_normed = True
 
     def _logits(self, hidden: mx.array) -> mx.array:
         if self.args.tie_word_embeddings:
@@ -890,7 +890,7 @@ class Model(nn.Module):
         ):
             # Some exports declare the nextn layer but ship no weights for it.
             del self.mtp
-            self._omlx_mtp_decode_enabled = False
+            self._nmlx_mtp_decode_enabled = False
         if not hasattr(self, "mtp"):
             weights = {k: v for k, v in weights.items() if not k.startswith("mtp.")}
             return self._sanitize_layers(weights, n_layers)

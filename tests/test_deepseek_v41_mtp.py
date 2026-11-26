@@ -181,10 +181,10 @@ def test_mtp_load_flag_is_instance_owned(monkeypatch):
     enabled = LanguageModel(mtp_config())
     monkeypatch.setattr(mlx_lm_mtp, "_MTP_ACTIVE", False)
     disabled = LanguageModel(mtp_config())
-    assert enabled._omlx_dspark_decode_enabled
-    assert not disabled._omlx_dspark_decode_enabled
+    assert enabled._nmlx_dspark_decode_enabled
+    assert not disabled._nmlx_dspark_decode_enabled
     assert disabled.mtp  # Weight preservation is independent of execution.
-    assert enabled._omlx_mtp_rowwise_unsupported
+    assert enabled._nmlx_mtp_rowwise_unsupported
 
 
 def test_v41_dspark_config_is_eligible():
@@ -235,7 +235,7 @@ def test_second_request_prefix_preparation_preserves_dspark_owner(
     first_cache = model.make_cache()
     if has_active_prompt:
         model(mx.array([[3, 4, 5]]), cache=first_cache)
-    before = getattr(model, "_omlx_mtp_prime_ctx", None)
+    before = getattr(model, "_nmlx_mtp_prime_ctx", None)
     sidecar = Mock(block_size=8)
     assert not prompt_priming.prepare_prefix_context(
         adapter,
@@ -244,8 +244,8 @@ def test_second_request_prefix_preparation_preserves_dspark_owner(
         cached_tokens=cached_tokens,
         prefix_cache=sidecar,
     )
-    assert getattr(model, "_omlx_mtp_prime_ctx", None) is before
-    assert getattr(model, "_omlx_mtp_prime_plan", None) is None
+    assert getattr(model, "_nmlx_mtp_prime_ctx", None) is before
+    assert getattr(model, "_nmlx_mtp_prime_plan", None) is None
     sidecar.restore_mtp_prefix_snapshot.assert_not_called()
     if has_active_prompt:
         model(mx.array([[6]]), cache=first_cache, return_hidden=True)

@@ -73,7 +73,7 @@ class ModelArgs(BaseModelArgs):
     attention_bias: bool = False
     tie_word_embeddings: bool = False
     num_nextn_predict_layers: int = 0
-    omlx_mtp_sidecar: Optional[str] = None
+    nmlx_mtp_sidecar: Optional[str] = None
     n_shared_experts: Optional[int] = None
     scoring_func: str = "sigmoid"
 
@@ -508,14 +508,14 @@ class Model(nn.Module):
         )
 
         n_mtp = int(config.num_nextn_predict_layers or 0)
-        self._omlx_mtp_decode_enabled = bool(n_mtp and is_mtp_active())
-        if self._omlx_mtp_decode_enabled:
+        self._nmlx_mtp_decode_enabled = bool(n_mtp and is_mtp_active())
+        if self._nmlx_mtp_decode_enabled:
             self.model.mtp = MiMoV2MultiTokenPredictor(config)
-            self._omlx_mtp_chain = True
-            self._omlx_mtp_depth = min(int(get_mtp_depth()), n_mtp)
-            self._omlx_mtp_depth_fixed = is_mtp_depth_fixed()
-            self._omlx_mtp_head_clone = True
-            self._omlx_mtp_head_prenorm = True
+            self._nmlx_mtp_chain = True
+            self._nmlx_mtp_depth = min(int(get_mtp_depth()), n_mtp)
+            self._nmlx_mtp_depth_fixed = is_mtp_depth_fixed()
+            self._nmlx_mtp_head_clone = True
+            self._nmlx_mtp_head_prenorm = True
 
     @property
     def mtp(self):
@@ -596,8 +596,8 @@ class Model(nn.Module):
         return True
 
     def sanitize(self, weights):
-        if hasattr(self.model, "mtp") and self.args.omlx_mtp_sidecar:
-            weights = {**weights, **mx.load(self.args.omlx_mtp_sidecar)}
+        if hasattr(self.model, "mtp") and self.args.nmlx_mtp_sidecar:
+            weights = {**weights, **mx.load(self.args.nmlx_mtp_sidecar)}
 
         skip_prefixes = (
             "visual.",

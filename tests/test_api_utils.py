@@ -2424,11 +2424,11 @@ class TestPrepareSystemMessagesForTemplate:
             return super().apply_chat_template(messages, **kwargs)
 
     class ExplicitlyUnsupportedTokenizer(PreserveTokenizer):
-        _omlx_supports_mid_system_messages = False
+        _nmlx_supports_mid_system_messages = False
 
     class RelocatingTokenizer(ExplicitlyUnsupportedTokenizer):
         @staticmethod
-        def _omlx_relocate_mid_system_messages(messages):
+        def _nmlx_relocate_mid_system_messages(messages):
             return [
                 {"role": "latest_reminder", "content": messages[1]["content"]},
                 messages[0],
@@ -2449,7 +2449,7 @@ class TestPrepareSystemMessagesForTemplate:
 
     def test_declared_support_keeps_later_system_messages_in_place(self):
         tokenizer = self.ErrorTokenizer()
-        tokenizer._omlx_supports_mid_system_messages = True
+        tokenizer._nmlx_supports_mid_system_messages = True
         messages = [
             {"role": "system", "content": "Leading"},
             {"role": "user", "content": "fix the bug"},

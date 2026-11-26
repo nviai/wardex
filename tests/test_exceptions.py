@@ -218,7 +218,7 @@ class TestConfigurationError:
 class TestMemoryExceptions:
     """Test cases for memory-related exceptions."""
 
-    def test_omlx_memory_error_inheritance(self):
+    def test_nmlx_memory_error_inheritance(self):
         """Test NMLXMemoryError inherits from NMLXError."""
         error = NMLXMemoryError("Memory error")
         assert isinstance(error, NMLXError)
@@ -422,7 +422,7 @@ class TestCacheCorruptionPatterns:
 class TestExceptionHierarchy:
     """Test the full exception hierarchy."""
 
-    def test_all_exceptions_inherit_from_omlx_error(self):
+    def test_all_exceptions_inherit_from_nmlx_error(self):
         """Test that all custom exceptions inherit from NMLXError."""
         exceptions_to_test = [
             CacheError("test"),

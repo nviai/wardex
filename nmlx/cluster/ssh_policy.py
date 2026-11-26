@@ -18,7 +18,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-_MANAGED_IDENTITY = "~/.ssh/omlx_cluster"
+_MANAGED_IDENTITY = "~/.ssh/nmlx_cluster"
+# Created by oMLX / nMLX before the rename; OpenSSH skips a missing file.
+_LEGACY_IDENTITY = "~/.ssh/omlx_cluster"
 
 
 def cluster_ssh_options(
@@ -44,6 +46,7 @@ def cluster_ssh_options(
         # makes the exchanged key usable without ssh-agent or ~/.ssh/config,
         # while OpenSSH can still fall back to an operator's existing keys.
         f"IdentityFile={_MANAGED_IDENTITY}",
+        f"IdentityFile={_LEGACY_IDENTITY}",
         # Suppress the benign "permanently added" / "known by other names"
         # chatter. Changed-key failures are errors and remain visible.
         "LogLevel=ERROR",

@@ -212,7 +212,7 @@ def _verify_switch_glu(original):
         out = experts(rows, indices.reshape(batch * length, -1))
         return out.squeeze(-2).reshape(batch, length, indices.shape[-1], -1)
 
-    switch_glu._omlx_oqh = True
+    switch_glu._nmlx_oqh = True
     return switch_glu
 
 
@@ -228,7 +228,7 @@ def _exact_forward(original):
         with exact_rows():
             return original(self, *args, **kwargs)
 
-    call._omlx_oqh = True
+    call._nmlx_oqh = True
     return call
 
 
@@ -244,7 +244,7 @@ def _verify_feed_forward(original):
             return module(x)
         return original(self, module, x)
 
-    feed_forward._omlx_oqh = True
+    feed_forward._nmlx_oqh = True
     return feed_forward
 
 
@@ -375,7 +375,7 @@ def install(model: nn.Module) -> int:
             ("_feed_forward", _verify_feed_forward),
         ):
             original = getattr(verifier, name)
-            if not getattr(original, "_omlx_oqh", False):
+            if not getattr(original, "_nmlx_oqh", False):
                 setattr(verifier, name, wrap(original))
     return count
 

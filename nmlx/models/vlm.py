@@ -211,7 +211,7 @@ class VLMModelAdapter(nn.Module):
 
     # Runtime family patches use this marker to avoid installing an older,
     # model-specific copy of the same adapter plumbing.
-    _omlx_mtp_adapter_patched = True
+    _nmlx_mtp_adapter_patched = True
 
     @property
     def layers(self):
@@ -615,7 +615,7 @@ class VLMModelAdapter(nn.Module):
             np.asarray(prompt_ids) if first_chunk and prompt_ids is not None else None
         )
 
-    def _omlx_prefill(self, input_ids, cache=None, next_prefill_tokens=0, **kwargs):
+    def _nmlx_prefill(self, input_ids, cache=None, next_prefill_tokens=0, **kwargs):
         """Forward the scheduler's cache-only contract to DeepSeek V4.1.
 
         ``next_prefill_tokens`` is the size of the request's next prefill chunk

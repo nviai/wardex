@@ -2,7 +2,7 @@
 //
 // Same buffer ABI as affine_qmm.metal, but the inner loop runs on the M5
 // tensor units through MLX's qmm_t_nax_tgp_impl (quantized_nax.h). This file
-// is compiled into a separate metallib (omlx_quant_matmul_kernels_nax) with
+// is compiled into a separate metallib (nmlx_quant_matmul_kernels_nax) with
 // -mmacosx-version-min=26.2 so the classic metallib keeps its deployment
 // target; the C++ op only loads it when the runtime reports NAX support.
 

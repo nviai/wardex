@@ -371,7 +371,7 @@ _ROUTER_GEMV_SOURCE = r"""
 @lru_cache(maxsize=None)
 def _router_gemv_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_mimo_router_gemv",
+        name="nmlx_mimo_router_gemv",
         input_names=["vec", "mat"],
         output_names=["out"],
         source=_ROUTER_GEMV_SOURCE,
@@ -412,7 +412,7 @@ def router_logits(x, weight):
 @lru_cache(maxsize=None)
 def _add_rms_kernel(want_f32: bool):
     return mx.fast.metal_kernel(
-        name="omlx_mimo_add_rms" + ("_f32" if want_f32 else ""),
+        name="nmlx_mimo_add_rms" + ("_f32" if want_f32 else ""),
         input_names=["x", "y", "w", "eps_in"],
         output_names=["h_out", "n_out", "f_out"] if want_f32 else ["h_out", "n_out"],
         source=_ADD_RMS_SOURCE.replace(
@@ -425,7 +425,7 @@ def _add_rms_kernel(want_f32: bool):
 @lru_cache(maxsize=None)
 def _combine_rms_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_mimo_combine_rms",
+        name="nmlx_mimo_combine_rms",
         input_names=["h", "y", "scores", "w", "eps_in"],
         output_names=["h_out", "n_out"],
         source=_COMBINE_RMS_SOURCE,
@@ -435,7 +435,7 @@ def _combine_rms_kernel():
 @lru_cache(maxsize=None)
 def _select_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_mimo_router_select",
+        name="nmlx_mimo_router_select",
         input_names=["logits", "bias", "rsf"],
         output_names=["inds", "scores"],
         source=_SELECT_SOURCE,
@@ -445,7 +445,7 @@ def _select_kernel():
 @lru_cache(maxsize=None)
 def _rope_split_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_mimo_qkv_rope_split",
+        name="nmlx_mimo_qkv_rope_split",
         input_names=["qkv", "offsets", "base_log2", "rope_scale", "vscale"],
         output_names=["q_out", "k_out", "v_out"],
         source=_ROPE_SPLIT_SOURCE,
@@ -645,9 +645,9 @@ class _GateCache:
 
 
 def _gate_cache(gate) -> _GateCache:
-    gc = gate.__dict__.get("_omlx_gate")
+    gc = gate.__dict__.get("_nmlx_gate")
     if gc is None or gc.source is not gate.get("e_score_correction_bias"):
-        gc = gate.__dict__["_omlx_gate"] = _GateCache(gate)
+        gc = gate.__dict__["_nmlx_gate"] = _GateCache(gate)
     return gc
 
 
@@ -742,9 +742,9 @@ def _expert_layout(mlp) -> Optional[str]:
         if get is not None
         else (id(sw),)
     )
-    cached = mlp.__dict__.get("_omlx_experts")
+    cached = mlp.__dict__.get("_nmlx_experts")
     if cached is None or cached[1] != key:
-        cached = mlp.__dict__["_omlx_experts"] = (_expert_kind(sw), key)
+        cached = mlp.__dict__["_nmlx_experts"] = (_expert_kind(sw), key)
     return cached[0]
 
 
@@ -768,7 +768,7 @@ def _experts(switch_mlp, kind, x, inds):
 def _prepare(model) -> bool:
     """One-time per model: fuse q/k/v weights, check the RoPE / router /
     expert layouts the fast path supports and cache the float32 router bias."""
-    state = model.__dict__.get("_omlx_decode_fast_state")
+    state = model.__dict__.get("_nmlx_decode_fast_state")
     if state is not None:
         return state
     ok = True
@@ -779,8 +779,8 @@ def _prepare(model) -> bool:
             if type(rope) is not nn.RoPE or rope.traditional:
                 ok = False
                 break
-            if attn.__dict__.get("_omlx_qkv") is None:
-                attn.__dict__["_omlx_qkv"] = _fuse_qkv(attn) or False
+            if attn.__dict__.get("_nmlx_qkv") is None:
+                attn.__dict__["_nmlx_qkv"] = _fuse_qkv(attn) or False
             mlp = layer.mlp
             gate = getattr(mlp, "gate", None)
             if gate is None:
@@ -800,7 +800,7 @@ def _prepare(model) -> bool:
     except Exception:  # noqa: BLE001 - never break the reference forward
         logger.warning("MiMo decode fast path disabled", exc_info=True)
         ok = False
-    model.__dict__["_omlx_decode_fast_state"] = ok
+    model.__dict__["_nmlx_decode_fast_state"] = ok
     if ok:
         logger.info("MiMo decode fast path armed (fused qkv, fused norms, router, experts)")
     return ok
@@ -874,9 +874,9 @@ def _vector_attention(q, k, v, cache, scale, mask, sinks):
 
 def _attention(attn, x, mask, cache, sdpa, offsets_memo, flash=False):
     B, L, _ = x.shape
-    fused = attn.__dict__.get("_omlx_qkv")
+    fused = attn.__dict__.get("_nmlx_qkv")
     if fused and not fused.current(attn):
-        fused = attn.__dict__["_omlx_qkv"] = _fuse_qkv(attn) or False
+        fused = attn.__dict__["_nmlx_qkv"] = _fuse_qkv(attn) or False
     offset = cache.offset
     if fused:
         # Full-attention and sliding-window caches share offsets per step:
@@ -954,7 +954,7 @@ def _attention(attn, x, mask, cache, sdpa, offsets_memo, flash=False):
 
 
 def _max_rows(model) -> int:
-    rows = model.__dict__.get("_omlx_decode_fast_rows")
+    rows = model.__dict__.get("_nmlx_decode_fast_rows")
     if rows is None:
         top_k = max(
             (
@@ -967,7 +967,7 @@ def _max_rows(model) -> int:
         # Keep SwitchGLU on its unsorted path (indices.size < 64), whose
         # expert rows the combine kernel sums in the reference order.
         rows = max(0, min(MAX_ROWS, (64 - 1) // max(1, top_k)))
-        model.__dict__["_omlx_decode_fast_rows"] = rows
+        model.__dict__["_nmlx_decode_fast_rows"] = rows
     return rows
 
 

@@ -35,7 +35,7 @@ E, N, K = 4, 64, 128
 @pytest.fixture(autouse=True)
 def _fresh_reroute():
     """Leave ``mx.gather_qmm`` as this test found it."""
-    was_installed = getattr(mx.gather_qmm, "_omlx_m5_reroute", False)
+    was_installed = getattr(mx.gather_qmm, "_nmlx_m5_reroute", False)
     raw = m5._original_gather_qmm if was_installed else mx.gather_qmm
     yield
     mx.gather_qmm = m5._gather_qmm_rerouted if was_installed else raw

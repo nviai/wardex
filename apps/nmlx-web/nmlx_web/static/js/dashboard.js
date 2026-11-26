@@ -257,12 +257,12 @@
             loadingModels: false,
             reloading: false,
             // Sort state persists across refreshes/restarts via localStorage.
-            sortBy: localStorage.getItem('omlx_models_sort_by') || MODELS_SORT_DEFAULT.by,
-            sortOrder: localStorage.getItem('omlx_models_sort_order') || MODELS_SORT_DEFAULT.order,
+            sortBy: localStorage.getItem('nmlx_models_sort_by') || MODELS_SORT_DEFAULT.by,
+            sortOrder: localStorage.getItem('nmlx_models_sort_order') || MODELS_SORT_DEFAULT.order,
             modelSearch: '',
             // Manager tab (Browse Models > Local) sort + search state.
-            managerSortBy: localStorage.getItem('omlx_manager_sort_by') || MANAGER_SORT_DEFAULT.by,
-            managerSortOrder: localStorage.getItem('omlx_manager_sort_order') || MANAGER_SORT_DEFAULT.order,
+            managerSortBy: localStorage.getItem('nmlx_manager_sort_by') || MANAGER_SORT_DEFAULT.by,
+            managerSortOrder: localStorage.getItem('nmlx_manager_sort_order') || MANAGER_SORT_DEFAULT.order,
             managerSearch: '',
 
             // Auth UI state
@@ -679,9 +679,9 @@
             benchExternalEnabled: false,
             // Shared external endpoint settings (persisted in localStorage,
             // used by both the throughput and accuracy bench tabs)
-            externalBaseUrl: localStorage.getItem('omlx_bench_external_base_url') || '',
-            externalApiKey: localStorage.getItem('omlx_bench_external_api_key') || '',
-            externalModel: localStorage.getItem('omlx_bench_external_model') || '',
+            externalBaseUrl: localStorage.getItem('nmlx_bench_external_base_url') || '',
+            externalApiKey: localStorage.getItem('nmlx_bench_external_api_key') || '',
+            externalModel: localStorage.getItem('nmlx_bench_external_model') || '',
             // { base_url, model } snapshot of the current run when external
             // (no API key — used for the text export header)
             benchRunExternal: null,
@@ -789,7 +789,7 @@
             // Accuracy-only max_tokens floor; persisted like the shared
             // endpoint settings because it is a simple number the user sets
             // once per endpoint (thinking models need a larger budget).
-            accExternalMaxTokens: localStorage.getItem('omlx_acc_external_max_tokens') || '',
+            accExternalMaxTokens: localStorage.getItem('nmlx_acc_external_max_tokens') || '',
             // Local runs: session-only, since a larger limit makes runs much longer.
             accMaxTokens: '',
             accRunning: false,
@@ -1994,7 +1994,7 @@
 
             async loadPresets() {
                 // Use localStorage cache if present, otherwise fall back to the bundled file.
-                const cached = localStorage.getItem('omlx_preset_cache');
+                const cached = localStorage.getItem('nmlx_preset_cache');
                 if (cached) {
                     try {
                         const parsed = JSON.parse(cached);
@@ -2003,7 +2003,7 @@
                     } catch (e) { /* corrupted, fall through */ }
                 }
                 try {
-                    const r = await fetch('/admin/static/omlx_preset.json');
+                    const r = await fetch('/admin/static/nmlx_preset.json');
                     if (r.ok) {
                         const data = await r.json();
                         this.presets = data.presets || [];
@@ -2021,7 +2021,7 @@
                     if (r.ok) {
                         const data = await r.json();
                         this.presets = data.presets || [];
-                        localStorage.setItem('omlx_preset_cache', JSON.stringify(data));
+                        localStorage.setItem('nmlx_preset_cache', JSON.stringify(data));
                     } else if (r.status === 401) {
                         window.location.href = '/admin';
                     }
@@ -2506,7 +2506,7 @@
 
             setScope(scope) {
                 this.profileScope = scope;
-                try { localStorage.setItem('omlx_profile_scope', scope); } catch (e) {}
+                try { localStorage.setItem('nmlx_profile_scope', scope); } catch (e) {}
             },
 
             isValidProfileName(name) {
@@ -3092,6 +3092,8 @@
                 if (model) await this.openModelSettings(model, true);
             },
             async openModelSettings(model, preservingEdits = false) {
+                // community_site gates the omlx.ai actions (optimal settings, preset refresh).
+                if (!this.benchDeviceInfo) this.loadBenchDeviceInfo();
                 const baseline = JSON.stringify(this.modelSettings);
                 const seq = ++this._applySeq;
                 this.profileError = '';
@@ -3111,7 +3113,7 @@
                     this.profilesDrift = false;
                 } else {
                     try {
-                        const saved = localStorage.getItem('omlx_profile_scope');
+                        const saved = localStorage.getItem('nmlx_profile_scope');
                         if (saved === 'preset' || saved === 'global' || saved === 'model') {
                             this.profileScope = saved;
                         }
@@ -4014,7 +4016,7 @@
                 if (item.tg_tps != null) parts.push(`TG ${Number(item.tg_tps).toFixed(1)} tok/s`);
                 if (item.memory_gb != null) parts.push(`${item.memory_gb} GB`);
                 if (item.quantization) parts.push(item.quantization);
-                if (item.omlx_version) parts.push(`nMLX ${item.omlx_version}`);
+                if (item.nmlx_version) parts.push(`nMLX ${item.nmlx_version}`);
                 if (item.created_at) parts.push(String(item.created_at).slice(0, 10));
                 return parts.join(' · ');
             },
@@ -5357,9 +5359,9 @@
 
             // Shared external endpoint settings (both bench tabs)
             saveExternalEndpoint() {
-                localStorage.setItem('omlx_bench_external_base_url', this.externalBaseUrl.trim());
-                localStorage.setItem('omlx_bench_external_api_key', this.externalApiKey);
-                localStorage.setItem('omlx_bench_external_model', this.externalModel.trim());
+                localStorage.setItem('nmlx_bench_external_base_url', this.externalBaseUrl.trim());
+                localStorage.setItem('nmlx_bench_external_api_key', this.externalApiKey);
+                localStorage.setItem('nmlx_bench_external_model', this.externalModel.trim());
             },
 
             externalConfigValid() {
@@ -5405,7 +5407,7 @@
             },
 
             saveAccExternalMaxTokens() {
-                localStorage.setItem('omlx_acc_external_max_tokens', this.accExternalMaxTokens.trim());
+                localStorage.setItem('nmlx_acc_external_max_tokens', this.accExternalMaxTokens.trim());
             },
 
             // Optional accuracy-only floor for per-question max_tokens.
@@ -5892,7 +5894,7 @@
                     window.t('bench.results.text_export.title')
                         .replace('{tagline}', window.t('app.tagline'))
                 );
-                lines.push('https://github.com/jundot/omlx');
+                lines.push('https://github.com/nviai/nmlx');
                 if (this.benchRunExternal) {
                     lines.push(
                         window.t('bench.results.text_export.benchmark_model_endpoint')
@@ -6107,6 +6109,7 @@
                     ane_aligned_prompt: 'bench.upload_skipped.reason_ane_aligned_prompt',
                     custom_generation_length: 'bench.upload_skipped.reason_custom_generation_length',
                     lora_adapter: 'bench.upload_skipped.reason_lora_adapter',
+                    community_disabled: 'bench.upload_skipped.reason_community_disabled',
                 };
                 return window.t(keys[reason] || 'bench.upload_skipped.reason_default');
             },
@@ -7062,7 +7065,7 @@
             // Memory guard tier → live hard ceiling (GB) for the selected tier.
             // Mirrors ProcessMemoryEnforcer._get_hard_limit_bytes:
             //   static_ceiling  = total - tier.static_reserve
-            //   dynamic_ceiling = omlx_phys + free + inactive + active * ratio
+            //   dynamic_ceiling = nmlx_phys + free + inactive + active * ratio
             //   final = min(static, dynamic, metal_cap)
             // The static / dynamic inputs come from the global-settings
             // response and reflect the moment that response was fetched.
@@ -7076,7 +7079,7 @@
             get memoryGuardShowWiredLimitWarning() {
                 const sys = this.globalSettings.system || {};
                 const kernelBytes = sys.iogpu_wired_limit_bytes || 0;
-                const requestedBytes = sys.omlx_wired_limit_request_bytes || 0;
+                const requestedBytes = sys.nmlx_wired_limit_request_bytes || 0;
                 if (kernelBytes <= 0 || requestedBytes <= 0) return false;
                 return kernelBytes < requestedBytes;
             },
@@ -7097,7 +7100,7 @@
             // The sysctl command rendered in the dark bold <code> chip.
             get memoryGuardWiredLimitCommand() {
                 if (!this.memoryGuardShowWiredLimitWarning) return '';
-                const requested = this.globalSettings.system.omlx_wired_limit_request_bytes;
+                const requested = this.globalSettings.system.nmlx_wired_limit_request_bytes;
                 const requestedMB = Math.ceil(requested / (1024 ** 2));
                 return `sudo sysctl iogpu.wired_limit_mb=${requestedMB}`;
             },
@@ -7349,15 +7352,15 @@
                     this.sortBy = column;
                     this.sortOrder = 'asc';
                 }
-                this.persistSort('omlx_models_sort_by', this.sortBy, 'omlx_models_sort_order', this.sortOrder);
+                this.persistSort('nmlx_models_sort_by', this.sortBy, 'nmlx_models_sort_order', this.sortOrder);
             },
 
             resetSort() {
                 this.sortBy = MODELS_SORT_DEFAULT.by;
                 this.sortOrder = MODELS_SORT_DEFAULT.order;
                 try {
-                    localStorage.removeItem('omlx_models_sort_by');
-                    localStorage.removeItem('omlx_models_sort_order');
+                    localStorage.removeItem('nmlx_models_sort_by');
+                    localStorage.removeItem('nmlx_models_sort_order');
                 } catch (e) { /* storage disabled */ }
             },
 
@@ -7453,15 +7456,15 @@
                     this.managerSortBy = column;
                     this.managerSortOrder = 'asc';
                 }
-                this.persistSort('omlx_manager_sort_by', this.managerSortBy, 'omlx_manager_sort_order', this.managerSortOrder);
+                this.persistSort('nmlx_manager_sort_by', this.managerSortBy, 'nmlx_manager_sort_order', this.managerSortOrder);
             },
 
             resetManagerSort() {
                 this.managerSortBy = MANAGER_SORT_DEFAULT.by;
                 this.managerSortOrder = MANAGER_SORT_DEFAULT.order;
                 try {
-                    localStorage.removeItem('omlx_manager_sort_by');
-                    localStorage.removeItem('omlx_manager_sort_order');
+                    localStorage.removeItem('nmlx_manager_sort_by');
+                    localStorage.removeItem('nmlx_manager_sort_order');
                 } catch (e) { /* storage disabled */ }
             },
 

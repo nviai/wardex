@@ -235,7 +235,7 @@ def apply_minimax_m3_pipeline_patch() -> bool:
         logger.warning("Cannot pipeline MiniMax-M3: %s", exc)
         return False
 
-    if getattr(MiniMaxM3Model, "_omlx_pipelined", False):
+    if getattr(MiniMaxM3Model, "_nmlx_pipelined", False):
         return True
 
     def pipeline(self: Any, group: Any) -> None:
@@ -266,7 +266,7 @@ def apply_minimax_m3_pipeline_patch() -> bool:
     # Architecture capability contract consumed by the worker's pre-load
     # guard. This method reads assigned_stage() itself, so an uneven plan is
     # the range the loader will actually construct.
-    pipeline._omlx_honors_pipeline_assignment = True
+    pipeline._nmlx_honors_pipeline_assignment = True
     MiniMaxM3Model.pipeline = pipeline
     MiniMaxM3Model.pipeline_layers = PipelineMixin.pipeline_layers
     MiniMaxM3Model.__call__ = _pipelined_call
@@ -281,6 +281,6 @@ def apply_minimax_m3_pipeline_patch() -> bool:
     MiniMaxM3Model.start_idx = 0
     MiniMaxM3Model.end_idx = None
     MiniMaxM3Model.num_layers = None
-    MiniMaxM3Model._omlx_pipelined = True
+    MiniMaxM3Model._nmlx_pipelined = True
     logger.info("MiniMax-M3 pipelining installed")
     return True

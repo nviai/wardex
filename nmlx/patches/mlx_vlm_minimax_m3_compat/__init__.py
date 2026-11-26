@@ -102,20 +102,20 @@ def _patch_utils(vlm_utils: Any) -> None:
 
 def _patch_skip_multimodal_module(vlm_utils: Any) -> None:
     original = getattr(vlm_utils, "skip_multimodal_module", None)
-    if original is None or getattr(original, "_omlx_minimax_m3_compat", False):
+    if original is None or getattr(original, "_nmlx_minimax_m3_compat", False):
         return
 
     def patched_skip_multimodal_module(path: str) -> bool:
         return "patch_merge_mlp" in path or original(path)
 
-    patched_skip_multimodal_module._omlx_minimax_m3_compat = True
-    patched_skip_multimodal_module._omlx_original = original
+    patched_skip_multimodal_module._nmlx_minimax_m3_compat = True
+    patched_skip_multimodal_module._nmlx_original = original
     vlm_utils.skip_multimodal_module = patched_skip_multimodal_module
 
 
 def _patch_get_model_and_args(vlm_utils: Any) -> None:
     original = getattr(vlm_utils, "get_model_and_args", None)
-    if original is None or getattr(original, "_omlx_minimax_m3_compat", False):
+    if original is None or getattr(original, "_nmlx_minimax_m3_compat", False):
         return
 
     def patched_get_model_and_args(config: dict, model_path=None):
@@ -139,8 +139,8 @@ def _patch_get_model_and_args(vlm_utils: Any) -> None:
             return original(patched_config, model_path=model_path)
         return original(config, model_path=model_path)
 
-    patched_get_model_and_args._omlx_minimax_m3_compat = True
-    patched_get_model_and_args._omlx_original = original
+    patched_get_model_and_args._nmlx_minimax_m3_compat = True
+    patched_get_model_and_args._nmlx_original = original
     vlm_utils.get_model_and_args = patched_get_model_and_args
 
 
@@ -158,7 +158,7 @@ def _has_minimax_architecture(config: dict[str, Any]) -> bool:
 
 def _patch_process_inputs(vlm_utils: Any) -> None:
     original = getattr(vlm_utils, "process_inputs", None)
-    if original is None or getattr(original, "_omlx_minimax_m3_compat", False):
+    if original is None or getattr(original, "_nmlx_minimax_m3_compat", False):
         return
 
     def patched_process_inputs(
@@ -210,14 +210,14 @@ def _patch_process_inputs(vlm_utils: Any) -> None:
 
         return process_method(**args)
 
-    patched_process_inputs._omlx_minimax_m3_compat = True
-    patched_process_inputs._omlx_original = original
+    patched_process_inputs._nmlx_minimax_m3_compat = True
+    patched_process_inputs._nmlx_original = original
     vlm_utils.process_inputs = patched_process_inputs
 
 
 def _patch_stopping_criteria(vlm_utils: Any) -> None:
     original_cls = vlm_utils.StoppingCriteria
-    if getattr(original_cls, "_omlx_minimax_m3_compat", False):
+    if getattr(original_cls, "_nmlx_minimax_m3_compat", False):
         return
 
     class PatchedStoppingCriteria(original_cls):
@@ -230,15 +230,15 @@ def _patch_stopping_criteria(vlm_utils: Any) -> None:
 
     PatchedStoppingCriteria.__name__ = original_cls.__name__
     PatchedStoppingCriteria.__qualname__ = original_cls.__qualname__
-    PatchedStoppingCriteria._omlx_minimax_m3_compat = True
-    PatchedStoppingCriteria._omlx_original = original_cls
+    PatchedStoppingCriteria._nmlx_minimax_m3_compat = True
+    PatchedStoppingCriteria._nmlx_original = original_cls
     vlm_utils.StoppingCriteria = PatchedStoppingCriteria
 
 
 def _patch_load_config_and_model(vlm_utils: Any) -> None:
     original_load_config = getattr(vlm_utils, "load_config", None)
     if original_load_config is not None and not getattr(
-        original_load_config, "_omlx_minimax_m3_compat", False
+        original_load_config, "_nmlx_minimax_m3_compat", False
     ):
 
         def patched_load_config(model_path, **kwargs):
@@ -247,15 +247,15 @@ def _patch_load_config_and_model(vlm_utils: Any) -> None:
                 _normalize_quantization_config(config)
             return config
 
-        patched_load_config._omlx_minimax_m3_compat = True
-        patched_load_config._omlx_original = original_load_config
+        patched_load_config._nmlx_minimax_m3_compat = True
+        patched_load_config._nmlx_original = original_load_config
         vlm_utils.load_config = patched_load_config
 
     _patch_nn_quantize_for_ignored_layers()
 
     original_load_model = getattr(vlm_utils, "load_model", None)
     if original_load_model is None or getattr(
-        original_load_model, "_omlx_minimax_m3_compat", False
+        original_load_model, "_nmlx_minimax_m3_compat", False
     ):
         return
 
@@ -272,8 +272,8 @@ def _patch_load_config_and_model(vlm_utils: Any) -> None:
         with _ignored_layers_context(ignored_layers):
             return original_load_model(model_path, lazy=lazy, **kwargs)
 
-    patched_load_model._omlx_minimax_m3_compat = True
-    patched_load_model._omlx_original = original_load_model
+    patched_load_model._nmlx_minimax_m3_compat = True
+    patched_load_model._nmlx_original = original_load_model
     vlm_utils.load_model = patched_load_model
 
 
@@ -365,7 +365,7 @@ def _patch_nn_quantize_for_ignored_layers() -> None:
     import mlx.nn as nn
 
     original = nn.quantize
-    if getattr(original, "_omlx_minimax_m3_compat", False):
+    if getattr(original, "_nmlx_minimax_m3_compat", False):
         return
 
     def patched_quantize(module, *args, **kwargs):
@@ -381,8 +381,8 @@ def _patch_nn_quantize_for_ignored_layers() -> None:
             kwargs["class_predicate"] = combined_predicate
         return original(module, *args, **kwargs)
 
-    patched_quantize._omlx_minimax_m3_compat = True
-    patched_quantize._omlx_original = original
+    patched_quantize._nmlx_minimax_m3_compat = True
+    patched_quantize._nmlx_original = original
     nn.quantize = patched_quantize
 
 
@@ -402,7 +402,7 @@ def _ignored_layers_context(ignored_layers: tuple[str, ...]):
 def _patch_prompt_utils(prompt_utils: Any) -> None:
     original_get_message_json = getattr(prompt_utils, "get_message_json", None)
     if original_get_message_json is not None and not getattr(
-        original_get_message_json, "_omlx_minimax_m3_compat", False
+        original_get_message_json, "_nmlx_minimax_m3_compat", False
     ):
 
         def patched_get_message_json(
@@ -437,13 +437,13 @@ def _patch_prompt_utils(prompt_utils: Any) -> None:
                 **kwargs,
             )
 
-        patched_get_message_json._omlx_minimax_m3_compat = True
-        patched_get_message_json._omlx_original = original_get_message_json
+        patched_get_message_json._nmlx_minimax_m3_compat = True
+        patched_get_message_json._nmlx_original = original_get_message_json
         prompt_utils.get_message_json = patched_get_message_json
 
     original_apply_chat_template = getattr(prompt_utils, "apply_chat_template", None)
     if original_apply_chat_template is None or getattr(
-        original_apply_chat_template, "_omlx_minimax_m3_compat", False
+        original_apply_chat_template, "_nmlx_minimax_m3_compat", False
     ):
         return
 
@@ -482,8 +482,8 @@ def _patch_prompt_utils(prompt_utils: Any) -> None:
             **template_kwargs,
         )
 
-    patched_apply_chat_template._omlx_minimax_m3_compat = True
-    patched_apply_chat_template._omlx_original = original_apply_chat_template
+    patched_apply_chat_template._nmlx_minimax_m3_compat = True
+    patched_apply_chat_template._nmlx_original = original_apply_chat_template
     prompt_utils.apply_chat_template = patched_apply_chat_template
 
 

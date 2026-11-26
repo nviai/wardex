@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="mailto:junkim.dot@gmail.com">junkim.dot@gmail.com</a> · <a href="https://omlx.ai/me">https://omlx.ai/me</a>
+  Un fork de <a href="https://github.com/jundot/omlx">oMLX</a> par jundot, sous la même licence Apache 2.0.
 </p>
 
 <p align="center">
@@ -24,9 +24,7 @@
   <a href="#démarrage-rapide">Démarrage rapide</a> ·
   <a href="#fonctionnalités">Fonctionnalités</a> ·
   <a href="#modèles">Modèles</a> ·
-  <a href="#configuration-cli">Configuration CLI</a> ·
-  <a href="https://omlx.ai/benchmarks">Benchmarks</a> ·
-  <a href="https://omlx.ai">nMLX.ai</a>
+  <a href="#configuration-cli">Configuration CLI</a>
 </p>
 
 <p align="center">
@@ -41,7 +39,7 @@
 ---
 
 <p align="center">
-  <img src="docs/images/omlx_dashboard.png" alt="nMLX Admin Dashboard" width="800">
+  <img src="docs/images/nmlx_dashboard.png" alt="nMLX Admin Dashboard" width="800">
 </p>
 
 > *Chaque serveur LLM que j'ai essayé m'obligeait à choisir entre commodité et contrôle. Je voulais garder des modèles du quotidien en mémoire, permuter automatiquement les plus lourds à la demande, définir des limites de contexte — et tout gérer depuis la barre de menus.*
@@ -52,12 +50,12 @@
 
 ### Application macOS
 
-Téléchargez le `.dmg` depuis les [Releases](https://github.com/jundot/omlx/releases), glissez-le dans Applications, c'est tout. L'application inclut une mise à jour automatique intégrée, les futures mises à jour se font en un clic. L'application macOS installe aussi un shim CLI léger dans `~/.nmlx/bin/nmlx`, ce qui permet de contrôler le serveur géré par l'app depuis le terminal ou Apple Shortcuts.
+Téléchargez le `.dmg` depuis les [Releases](https://github.com/nviai/nmlx/releases), glissez-le dans Applications, c'est tout. L'application inclut une mise à jour automatique intégrée, les futures mises à jour se font en un clic. L'application macOS installe aussi un shim CLI léger dans `~/.nmlx/bin/nmlx`, ce qui permet de contrôler le serveur géré par l'app depuis le terminal ou Apple Shortcuts.
 
 ### Homebrew
 
 ```bash
-brew tap jundot/omlx https://github.com/jundot/omlx
+brew tap nviai/nmlx https://github.com/nviai/nmlx
 brew install nmlx --with-custom-kernel   # Avec les kernels natifs (Xcode complet requis)
 # Sans Xcode complet : brew install nmlx installe sans les kernels
 
@@ -75,7 +73,7 @@ nmlx restart
 ### Depuis les sources
 
 ```bash
-git clone https://github.com/jundot/omlx.git
+git clone https://github.com/nviai/nmlx.git
 cd nmlx
 make install                # Installation editable avec l'interface web et les kernels natifs
 # Sans Xcode complet : make install-no-kernels installe sans les kernels
@@ -150,7 +148,7 @@ Gestion de cache KV par blocs inspirée de vLLM, avec partage de préfixe et Cop
 - **Niveau froid (SSD)** : Quand le cache chaud se remplit, les blocs sont déversés sur SSD au format safetensors. À la prochaine requête avec un préfixe correspondant, ils sont restaurés depuis le disque plutôt que recalculés — même après un redémarrage du serveur.
 
 <p align="center">
-  <img src="docs/images/omlx_hot_cold_cache.png" alt="nMLX Hot & Cold Cache" width="720">
+  <img src="docs/images/nmlx_hot_cold_cache.png" alt="nMLX Hot & Cold Cache" width="720">
 </p>
 
 ### Batching continu
@@ -180,7 +178,7 @@ Configurez les paramètres d'échantillonnage, les kwargs du template de chat, l
 - **Profils** : enregistrez des ensembles nommés de paramètres par modèle et basculez entre eux depuis le panneau d'admin. Un profil peut éventuellement être exposé comme son propre modèle : `/v1/models` liste alors aussi `<modèle>:<profil>` (par ex. `qwen3-8b:thinking`), qui s'exécute sur le même moteur que le modèle de base avec les paramètres du profil appliqués à chaque requête — sans mémoire supplémentaire ni rechargement. Lorsque le modèle de base possède un alias, l'identifiant exposé est annoncé sous la forme `<alias>:<profil>` ; la forme avec le nom du répertoire continue de fonctionner, comme pour le modèle de base.
 
 <p align="center">
-  <img src="docs/images/omlx_ChatTemplateKwargs.png" alt="nMLX Chat Template Kwargs" width="480">
+  <img src="docs/images/nmlx_ChatTemplateKwargs.png" alt="nMLX Chat Template Kwargs" width="480">
 </p>
 
 ### Chat intégré
@@ -196,7 +194,7 @@ Chattez directement avec n'importe quel modèle chargé depuis le panneau d'admi
 Recherchez et téléchargez des modèles depuis HuggingFace directement dans le tableau de bord, en MLX, en GGUF ou dans tous les formats. Parcourez les fiches modèles, puis choisissez les fichiers à télécharger : un checkpoint MLX garde les fichiers nécessaires, et un GGUF entraîne son projecteur de vision.
 
 <p align="center">
-  <img src="docs/images/downloader_omlx.png" alt="nMLX Model Downloader" width="720">
+  <img src="docs/images/downloader_nmlx.png" alt="nMLX Model Downloader" width="720">
 </p>
 
 ### Intégrations
@@ -204,7 +202,7 @@ Recherchez et téléchargez des modèles depuis HuggingFace directement dans le 
 Configurez OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, Pi et DeepSeek Harness directement depuis le tableau de bord en un clic. Aucune édition manuelle de config requise.
 
 <p align="center">
-  <img src="docs/images/omlx_integrations.png" alt="nMLX Integrations" width="720">
+  <img src="docs/images/nmlx_integrations.png" alt="nMLX Integrations" width="720">
 </p>
 
 ### Benchmark de performance
@@ -212,7 +210,7 @@ Configurez OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, Pi et DeepSeek Harn
 Benchmarking en un clic depuis le panneau d'admin. Mesure le prefill (PP) et la génération de tokens (TG) en tokens par seconde, avec des tests de hit partiel sur le cache de préfixe pour des chiffres réalistes.
 
 <p align="center">
-  <img src="docs/images/benchmark_omlx.png" alt="nMLX Benchmark Tool" width="720">
+  <img src="docs/images/benchmark_nmlx.png" alt="nMLX Benchmark Tool" width="720">
 </p>
 
 ### Application barre de menus macOS
@@ -360,7 +358,7 @@ Les kernels natifs demandent Xcode complet avec la toolchain Metal (`xcodebuild 
 ### Serveur CLI
 
 ```bash
-git clone https://github.com/jundot/omlx.git
+git clone https://github.com/nviai/nmlx.git
 cd nmlx
 make dev
 pytest -m "not slow"

@@ -135,7 +135,7 @@ class Fa256AttentionPrimitive : public Primitive {
     std::string base_name;
     concatenate(
         base_name,
-        "omlx_qwen35_fa256_attention_",
+        "nmlx_qwen35_fa256_attention_",
         type_to_name(q),
         "_bq",
         bq,
@@ -153,7 +153,7 @@ class Fa256AttentionPrimitive : public Primitive {
     std::string hash_name;
     concatenate(
         hash_name,
-        "omlx_qwen35_fa256_",
+        "nmlx_qwen35_fa256_",
         type_to_name(q),
         "_bq",
         bq,
@@ -184,7 +184,7 @@ class Fa256AttentionPrimitive : public Primitive {
         {str_oB, str_oH, str_oL, str_oD},
         flags);
 
-    auto lib = d.get_library("omlx_attention_kernels", binary_dir());
+    auto lib = d.get_library("nmlx_attention_kernels", binary_dir());
     auto& compute_encoder = metal::get_command_encoder(s);
 
     const int NQ = (qL + bq - 1) / bq;
@@ -300,7 +300,7 @@ class Fa256AttentionPrimitive : public Primitive {
       std::string chunk_hash;
       concatenate(
           chunk_hash,
-          "omlx_qwen35_fa256_part_",
+          "nmlx_qwen35_fa256_part_",
           type_to_name(q),
           "_bq",
           bq,
@@ -361,7 +361,7 @@ class Fa256AttentionPrimitive : public Primitive {
 
     std::string reduce_name;
     concatenate(
-        reduce_name, "omlx_qwen35_fa256_chunk_reduce_", type_to_name(q));
+        reduce_name, "nmlx_qwen35_fa256_chunk_reduce_", type_to_name(q));
     auto reduce_kernel = d.get_kernel(reduce_name, lib);
     compute_encoder.set_compute_pipeline_state(reduce_kernel);
 

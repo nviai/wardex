@@ -73,7 +73,8 @@ LOCKOUT_SECONDS = 10 * 60
 PBKDF2_ITERATIONS = 210_000
 CLUSTER_KEY_BYTES = 32
 WRAP_KDF = "PBKDF2-HMAC-SHA256"
-_WRAP_TAG_DOMAIN = b"nmlx-cluster-key-v1"
+# Format constant from before the rename; changing it breaks existing data.
+_WRAP_TAG_DOMAIN = b"omlx-cluster-key-v1"
 MAX_PENDING_REQUESTS = 32
 
 DEFAULT_BASE_PATH = Path.home() / ".nmlx"
@@ -221,7 +222,8 @@ def coordinator_identity_tag(
         separators=(",", ":"),
     ).encode("utf-8")
     return hmac.new(
-        cluster_key, b"nmlx-coordinator-v1\0" + payload, hashlib.sha256
+        # Format constant from before the rename; changing it breaks existing data.
+        cluster_key, b"omlx-coordinator-v1\0" + payload, hashlib.sha256
     ).hexdigest()
 
 
@@ -642,7 +644,7 @@ def default_enrollment_driver(peer: dict[str, Any]) -> dict[str, Any]:
     reinventing trust stores:
 
     * ``ssh_keys.get_or_create_ssh_key`` — the coordinator's dedicated
-      ``~/.ssh/omlx_cluster`` identity must exist;
+      ``~/.ssh/nmlx_cluster`` identity must exist;
     * ``ssh_keys.install_authorized_key`` — the joiner's user key (sent in
       the join request) is authorized locally so the joiner can be a client;
     * ``ssh_keys.pin_enrolled_host_key`` — pin the code-authenticated daemon

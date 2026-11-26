@@ -300,7 +300,7 @@ def test_sanitize_loads_and_splits_quantized_mtp_sidecar(monkeypatch):
     sidecar_path = "/models/mimo/mtp/model_mtp.safetensors"
     config = _minimal_config(
         num_nextn_predict_layers=1,
-        omlx_mtp_sidecar=sidecar_path,
+        nmlx_mtp_sidecar=sidecar_path,
     )
     set_mtp_active(True)
     try:
@@ -357,8 +357,8 @@ def test_lightning_mtp_heads_forward_and_adapter_contract():
         set_mtp_depth(1)
 
     assert len(model.mtp.layers) == 3
-    assert model._omlx_mtp_decode_enabled is True
-    assert model._omlx_mtp_depth == 3
+    assert model._nmlx_mtp_decode_enabled is True
+    assert model._nmlx_mtp_depth == 3
 
     cache = model.make_cache()
     logits, hidden = model(mx.array([[1, 2]]), cache=cache, return_hidden=True)
@@ -394,8 +394,8 @@ def test_lightning_mtp_heads_forward_and_adapter_contract():
     assert mx.allclose(original_logits[:, :1], changed_logits[:, :1]).item()
 
     adapter = MiMoLanguageAdapter(model)
-    assert adapter._omlx_mtp_decode_enabled is True
-    assert adapter._omlx_mtp_chain is True
+    assert adapter._nmlx_mtp_decode_enabled is True
+    assert adapter._nmlx_mtp_chain is True
     adapter.mtp_begin_cycle(mtp_cache, 3)
     assert mtp_cache.layer_idx == 0
     adapter_logits, adapter_hidden = adapter(
@@ -455,7 +455,7 @@ def test_load_text_model_injects_mtp_sidecar(tmp_path, monkeypatch):
     ml.load_text_model(str(tmp_path))
 
     assert captured["model_name"] == str(tmp_path)
-    assert captured["model_config"] == {"omlx_mtp_sidecar": str(sidecar)}
+    assert captured["model_config"] == {"nmlx_mtp_sidecar": str(sidecar)}
 
 
 def test_batched_engine_load_kwargs_carry_mtp_sidecar(tmp_path):
@@ -465,7 +465,7 @@ def test_batched_engine_load_kwargs_carry_mtp_sidecar(tmp_path):
     sidecar.touch()
 
     assert batched_engine._mtp_sidecar_load_kwargs(str(tmp_path)) == {
-        "model_config": {"omlx_mtp_sidecar": str(sidecar)}
+        "model_config": {"nmlx_mtp_sidecar": str(sidecar)}
     }
 
 
@@ -1409,7 +1409,7 @@ def test_decode_fast_runs_the_reference_under_wrapped_rope(monkeypatch):
         )
     h = inner.embed_tokens(step)
     assert df.run_layers(inner, h, _clone(cache), None, None) is None
-    assert "_omlx_decode_fast_state" not in inner.__dict__  # not latched off
+    assert "_nmlx_decode_fast_state" not in inner.__dict__  # not latched off
     for layer, rope in zip(inner.layers, originals):
         layer.self_attn.rope = _OffsetAdjustedRoPE(rope, 1000)
     ref = _forward(model, step, _clone(cache), False, monkeypatch)
@@ -1439,14 +1439,14 @@ def test_decode_fast_follows_weight_and_module_changes(monkeypatch):
 
     check(tokens[:, 30:31])  # arms the fast path
     attn = inner.layers[1].self_attn
-    old_fused = attn.__dict__["_omlx_qkv"]
+    old_fused = attn.__dict__["_nmlx_qkv"]
     attn.q_proj.weight = mx.array(np.array(attn.q_proj.weight)[::-1].copy())
     check(tokens[:, 31:33])
-    assert attn.__dict__["_omlx_qkv"] is not old_fused
+    assert attn.__dict__["_nmlx_qkv"] is not old_fused
     gate = inner.layers[1].mlp.gate
     gate.e_score_correction_bias = gate.e_score_correction_bias + 0.05
     check(tokens[:, 33:34])
-    assert gate.__dict__["_omlx_gate"].source is gate.e_score_correction_bias
+    assert gate.__dict__["_nmlx_gate"].source is gate.e_score_correction_bias
 
 
 def _mxfp4(e, n, k, seed):
@@ -1654,7 +1654,7 @@ def _sanitized_qkv_rows(sidecar, monkeypatch):
 
     config = _minimal_config(
         num_nextn_predict_layers=1,
-        omlx_mtp_sidecar="/models/mimo/mtp/model_mtp.safetensors",
+        nmlx_mtp_sidecar="/models/mimo/mtp/model_mtp.safetensors",
     )
     set_mtp_active(True)
     try:

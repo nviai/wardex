@@ -78,7 +78,7 @@ _SOURCE = r"""
 @cache
 def _kernel():
     return mx.fast.metal_kernel(
-        name="omlx_hy4_hc_pre",
+        name="nmlx_hy4_hc_pre",
         input_names=["x", "fnT", "base", "scale", "params"],
         output_names=["collapsed", "post"],
         source=_SOURCE,

@@ -825,7 +825,7 @@ async def test_v41_source_metadata_and_converted_filter(tmp_path, layer_key):
                 "quantization_config": {"quant_method": "fp8", "expert_dtype": "fp4"},
             },
         ),
-        ("converted", {**base, "omlx_deepseek_v41": {"version": 1}}),
+        ("converted", {**base, "nmlx_deepseek_v41": {"version": 1}}),
     ):
         folder = root / name
         folder.mkdir()

@@ -30,7 +30,7 @@ def flush(batch_state):
 def eligible(batch, rows):
     host = getattr(batch.model, "_language_model", None)
     states = tuple(state for _, _, state in rows)
-    owner = getattr(batch, "_omlx_mtp_batch_state", None)
+    owner = getattr(batch, "_nmlx_mtp_batch_state", None)
     owned = getattr(owner, "head", None)
     same = (
         owned is not None
@@ -42,8 +42,8 @@ def eligible(batch, rows):
     return (
         owner is not None
         and len(rows) > 1
-        and getattr(host, "_omlx_mtp_batch_rollback", False)
-        and not getattr(batch.model, "_omlx_mtp_commit_align", 0)
+        and getattr(host, "_nmlx_mtp_batch_rollback", False)
+        and not getattr(batch.model, "_nmlx_mtp_commit_align", 0)
         and len({state.depth for state in states}) == 1
         and all(
             state.depth > 0
@@ -56,7 +56,7 @@ def eligible(batch, rows):
                     state.mtp_cache
                     and all(
                         type(c) is KVCache
-                        or getattr(type(c), "_omlx_mtp_batched_head_cache", False)
+                        or getattr(type(c), "_nmlx_mtp_batched_head_cache", False)
                         for c in state.mtp_cache
                     )
                 )
@@ -89,7 +89,7 @@ def _sample_rows(samplers, lp):
 
 def draft(batch, jobs):
     """Fold ragged accepted histories, then draft on the intact batch cache."""
-    owner = batch._omlx_mtp_batch_state
+    owner = batch._nmlx_mtp_batch_state
     states = tuple(job[1] for job in jobs)
     depth = states[0].depth
     head_clone = states[0].head_clone
@@ -103,7 +103,7 @@ def draft(batch, jobs):
         ]
     )
     host = batch.model._language_model
-    head_prenorm = getattr(host, "_omlx_mtp_head_prenorm", False)
+    head_prenorm = getattr(host, "_nmlx_mtp_head_prenorm", False)
     if bg._HEAD_HIDDEN_POST_NORM and not head_prenorm:
         hidden = bg._trunk_norm_module(batch.model)(hidden)
     tokens = mx.stack(

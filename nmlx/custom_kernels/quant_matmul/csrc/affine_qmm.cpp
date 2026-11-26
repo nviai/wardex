@@ -65,7 +65,7 @@ bool affine_qmm_packed_shape_matches(int packed_dim, int K, int bits) {
       static_cast<int64_t>(packed_dim) * 32 == static_cast<int64_t>(K) * bits;
 }
 
-constexpr const char* kNaxMetallibName = "omlx_quant_matmul_kernels_nax";
+constexpr const char* kNaxMetallibName = "nmlx_quant_matmul_kernels_nax";
 
 // Set to false once loading the NAX metallib (or one of its pipelines) fails
 // so every later call degrades to the classic kernels without re-probing.
@@ -305,7 +305,7 @@ class AffineQmmTPrimitive : public Primitive {
         "_bn_",
         cfg.bn);
 
-    auto lib = d.get_library("omlx_quant_matmul_kernels", binary_dir());
+    auto lib = d.get_library("nmlx_quant_matmul_kernels", binary_dir());
     auto kernel = d.get_kernel(kname, lib);
     encode(kernel, cfg.bm, cfg.bn, 2, 2);
   }

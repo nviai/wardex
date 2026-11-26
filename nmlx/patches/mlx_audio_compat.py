@@ -26,7 +26,7 @@ def ensure_qwen3_asr_audio_quantization() -> bool:
         return False
 
     original = Qwen3ASRModel.model_quant_predicate
-    if getattr(original, "_omlx_audio_quantization", False):
+    if getattr(original, "_nmlx_audio_quantization", False):
         return True
 
     @wraps(original)
@@ -36,7 +36,7 @@ def ensure_qwen3_asr_audio_quantization() -> bool:
             return True
         return original(self, path, module)
 
-    model_quant_predicate._omlx_audio_quantization = True
+    model_quant_predicate._nmlx_audio_quantization = True
     Qwen3ASRModel.model_quant_predicate = model_quant_predicate
     return True
 
@@ -81,7 +81,7 @@ def ensure_ming_post_load_skips_campplus_conversion() -> bool:
     """
     if BailingMMModel is None:
         return False
-    if getattr(BailingMMModel.post_load_hook, "_omlx_skip_campplus", False):
+    if getattr(BailingMMModel.post_load_hook, "_nmlx_skip_campplus", False):
         return True
 
     def post_load_hook(cls, model, model_path):
@@ -90,6 +90,6 @@ def ensure_ming_post_load_skips_campplus_conversion() -> bool:
         )
         return model
 
-    post_load_hook._omlx_skip_campplus = True
+    post_load_hook._nmlx_skip_campplus = True
     BailingMMModel.post_load_hook = classmethod(post_load_hook)
     return True

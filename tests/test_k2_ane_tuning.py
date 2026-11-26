@@ -191,7 +191,7 @@ async def test_long_prefill_measurement_requires_native_execution(
     engine = SimpleNamespace(
         tokenizer=object(),
         stream_generate=stream,
-        _model=SimpleNamespace(_omlx_k2_ane_prefill_count=2),
+        _model=SimpleNamespace(_nmlx_k2_ane_prefill_count=2),
     )
     validate = Mock()
     monkeypatch.setattr(ane_tuning, "_validate_k2_tuning_model", validate)

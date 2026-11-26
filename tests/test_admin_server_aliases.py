@@ -760,12 +760,12 @@ class TestGetGlobalSettingsGdnSplit:
             "total_formatted": "16GB",
             "auto_limit_formatted": "10GB",
             "available_bytes": 8 * 1024**3,
-            "omlx_phys_footprint_bytes": 2 * 1024**3,
+            "nmlx_phys_footprint_bytes": 2 * 1024**3,
             "free_memory_bytes": 4 * 1024**3,
             "inactive_memory_bytes": 2 * 1024**3,
             "active_memory_bytes": 2 * 1024**3,
             "iogpu_wired_limit_bytes": 0,
-            "omlx_wired_limit_request_bytes": 0,
+            "nmlx_wired_limit_request_bytes": 0,
             "memory_guard_preview": {},
         }
         disk_info = {"total_bytes": 100 * 1024**3, "total_formatted": "100GB"}

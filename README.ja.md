@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="mailto:junkim.dot@gmail.com">junkim.dot@gmail.com</a> · <a href="https://omlx.ai/me">https://omlx.ai/me</a>
+  jundot による <a href="https://github.com/jundot/omlx">oMLX</a> のフォークです（同じ Apache 2.0 ライセンス）。
 </p>
 
 <p align="center">
@@ -24,9 +24,7 @@
   <a href="#クイックスタート">クイックスタート</a> ·
   <a href="#機能">機能</a> ·
   <a href="#モデル">モデル</a> ·
-  <a href="#cli-設定">CLI 設定</a> ·
-  <a href="https://omlx.ai/benchmarks">ベンチマーク</a> ·
-  <a href="https://omlx.ai">nMLX.ai</a>
+  <a href="#cli-設定">CLI 設定</a>
 </p>
 
 <p align="center">
@@ -40,7 +38,7 @@
 ---
 
 <p align="center">
-  <img src="docs/images/omlx_dashboard.png" alt="nMLX 管理画面" width="800">
+  <img src="docs/images/nmlx_dashboard.png" alt="nMLX 管理画面" width="800">
 </p>
 
 > *これまで試したLLMサーバーは、利便性とコントロールのどちらかを選ばせるものでした。よく使うモデルをメモリにピン留めし、重いモデルは必要に応じて自動スワップし、コンテキスト制限を設定して、すべてをメニューバーから管理したかったのです。*
@@ -51,12 +49,12 @@
 
 ### macOSアプリ
 
-[Releases](https://github.com/jundot/omlx/releases)から`.dmg`をダウンロードし、Applicationsにドラッグするだけです。アプリ内自動アップデートに対応しているので、以降のアップグレードはワンクリックで完了します。macOSアプリは軽量な`~/.nmlx/bin/nmlx` CLI shimもインストールするため、ターミナルコマンドやApple Shortcutsからアプリ管理のサーバーを制御できます。
+[Releases](https://github.com/nviai/nmlx/releases)から`.dmg`をダウンロードし、Applicationsにドラッグするだけです。アプリ内自動アップデートに対応しているので、以降のアップグレードはワンクリックで完了します。macOSアプリは軽量な`~/.nmlx/bin/nmlx` CLI shimもインストールするため、ターミナルコマンドやApple Shortcutsからアプリ管理のサーバーを制御できます。
 
 ### Homebrew
 
 ```bash
-brew tap jundot/omlx https://github.com/jundot/omlx
+brew tap nviai/nmlx https://github.com/nviai/nmlx
 brew install nmlx --with-custom-kernel   # ネイティブカスタムカーネル込み（フルXcodeが必要）
 # フルXcodeがない場合は brew install nmlx でカーネルなしでインストール
 
@@ -74,7 +72,7 @@ nmlx restart
 ### ソースからインストール
 
 ```bash
-git clone https://github.com/jundot/omlx.git
+git clone https://github.com/nviai/nmlx.git
 cd nmlx
 make install                # Web UIとネイティブカスタムカーネルを含むeditableインストール
 # フルXcodeがない場合は make install-no-kernels でカーネルなしでインストール
@@ -149,7 +147,7 @@ vLLMにインスパイアされたブロックベースのKVキャッシュ管�
 - **コールドキャッシュ（SSD）**: ホットキャッシュが満杯になると、ブロックがsafetensors形式でSSDにオフロードされます。次のリクエストで一致するプレフィックスがあれば、最初から再計算する代わりにディスクから復元されます — サーバー再起動後も維持されます。
 
 <p align="center">
-  <img src="docs/images/omlx_hot_cold_cache.png" alt="nMLX ホット＆コールドキャッシュ" width="720">
+  <img src="docs/images/nmlx_hot_cold_cache.png" alt="nMLX ホット＆コールドキャッシュ" width="720">
 </p>
 
 ### 連続バッチング
@@ -179,7 +177,7 @@ Claude Codeで小さなコンテキストモデルを実行するため、トー
 - **プロファイル**: モデルごとの設定に名前を付けて保存し、管理画面から切り替えられます。プロファイルは任意で独立したモデルとして公開できます：`/v1/models` に `<モデル>:<プロファイル>`（例：`qwen3-8b:thinking`）も表示され、ベースモデルと同じエンジン上でプロファイルの設定をリクエストごとに上書きして動作します — 追加のメモリやリロードは不要です。ベースモデルにエイリアスがある場合、公開IDは `<エイリアス>:<プロファイル>` として表示されます。ディレクトリ名の形式もベースモデルと同様に引き続き使用できます。
 
 <p align="center">
-  <img src="docs/images/omlx_ChatTemplateKwargs.png" alt="nMLX チャットテンプレート引数" width="480">
+  <img src="docs/images/nmlx_ChatTemplateKwargs.png" alt="nMLX チャットテンプレート引数" width="480">
 </p>
 
 ### 内蔵チャット
@@ -196,7 +194,7 @@ Claude Codeで小さなコンテキストモデルを実行するため、トー
 管理画面からHuggingFaceのモデルをMLX、GGUF、またはすべての形式で直接検索してダウンロードします。モデルカードを確認してからダウンロードするファイルを選べます。MLXチェックポイントは必要なファイルを常にダウンロードし、GGUFはvision projectorも一緒にダウンロードします。
 
 <p align="center">
-  <img src="docs/images/downloader_omlx.png" alt="nMLX モデルダウンロード" width="720">
+  <img src="docs/images/downloader_nmlx.png" alt="nMLX モデルダウンロード" width="720">
 </p>
 
 ### 統合
@@ -204,7 +202,7 @@ Claude Codeで小さなコンテキストモデルを実行するため、トー
 管理画面からOpenClaw、OpenCode、Codex、Hermes Agent、Copilot、Pi、DeepSeek Harnessをワンクリックで設定できます。設定ファイルを手動で編集する必要はありません。
 
 <p align="center">
-  <img src="docs/images/omlx_integrations.png" alt="nMLX 統合" width="720">
+  <img src="docs/images/nmlx_integrations.png" alt="nMLX 統合" width="720">
 </p>
 
 ### パフォーマンスベンチマーク
@@ -212,7 +210,7 @@ Claude Codeで小さなコンテキストモデルを実行するため、トー
 管理画面からワンクリックでベンチマークを実行します。プリフィル（PP）とトークン生成（TG）の毎秒トークン数を測定し、現実的なパフォーマンス数値のための部分的プレフィックスキャッシュヒットテストも含まれます。
 
 <p align="center">
-  <img src="docs/images/benchmark_omlx.png" alt="nMLX ベンチマークツール" width="720">
+  <img src="docs/images/benchmark_nmlx.png" alt="nMLX ベンチマークツール" width="720">
 </p>
 
 ### macOSメニューバーアプリ
@@ -357,7 +355,7 @@ FastAPI Server (OpenAI / Anthropic API)
 ### CLIサーバー
 
 ```bash
-git clone https://github.com/jundot/omlx.git
+git clone https://github.com/nviai/nmlx.git
 cd nmlx
 make dev
 pytest -m "not slow"

@@ -344,7 +344,7 @@ def collect_cluster_status(
         physical_memory_bytes=int(detected.total_memory_gb * 1024**3),
         recommended_working_set_bytes=detected.max_working_set_bytes,
         runtime=RuntimeCapability(
-            omlx_version=__version__,
+            nmlx_version=__version__,
             mlx_version=hardware.get_mlx_version(),
             mlx_lm_version=hardware.get_mlx_lm_version(),
             python_version=platform.python_version(),
@@ -379,7 +379,7 @@ def format_cluster_status(status: ClusterStatus) -> str:
         ),
         (
             "Runtime:     "
-            f"nMLX {status.runtime.omlx_version} / "
+            f"nMLX {status.runtime.nmlx_version} / "
             f"MLX {status.runtime.mlx_version} / "
             f"MLX-LM {status.runtime.mlx_lm_version}"
         ),

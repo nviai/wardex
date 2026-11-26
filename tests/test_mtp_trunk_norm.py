@@ -23,7 +23,7 @@ class TestTrunkNormModule:
 
     def test_marked_instance_returns_identity(self):
         model = SimpleNamespace(
-            _omlx_mtp_head_hidden_normed=True,
+            _nmlx_mtp_head_hidden_normed=True,
             model=SimpleNamespace(norm=_norm()),
         )
         fn = _trunk_norm_module(model)
@@ -32,7 +32,7 @@ class TestTrunkNormModule:
 
     def test_marked_inner_language_model_returns_identity(self):
         inner = SimpleNamespace(
-            _omlx_mtp_head_hidden_normed=True,
+            _nmlx_mtp_head_hidden_normed=True,
             model=SimpleNamespace(norm=_norm()),
         )
         model = SimpleNamespace(language_model=inner)

@@ -543,7 +543,7 @@ def test_sanitize_and_oq_keep_sensitive_parameters_in_fp32():
         "language_model.model.layers.1.self_attn.unembed_out.weight"
     ].shape == (2, 8, 8)
     assert not any("mtp" in key for key in sanitized)
-    assert sanitizer._omlx_cast_predicate(a_log) is False
+    assert sanitizer._nmlx_cast_predicate(a_log) is False
     assert universal_quant_predicate(
         "model.layers.1.self_attn.indexer.wk",
         None,
@@ -1528,7 +1528,7 @@ def test_kda_fused_prefill_survives_mtp_runtime_patch(monkeypatch):
     from nmlx.patches.mlx_vlm_mtp import glm5_next_vlm_runtime
 
     assert glm5_next_vlm_runtime.apply()
-    assert getattr(language.Glm5NextLinearAttention, "_omlx_mtp_capture_patched", False)
+    assert getattr(language.Glm5NextLinearAttention, "_nmlx_mtp_capture_patched", False)
 
     model = _kda_model(80)[0]
     prompt = mx.arange(70, dtype=mx.int32)[None] + 1
@@ -4481,8 +4481,8 @@ def test_small_model_mtp_runtime_loop_defers_hc_bitwise():
         "from nmlx.patches.mlx_vlm_mtp import glm5_next_vlm_runtime as rt\n"
         "assert rt.apply()\n"
         "from mlx_vlm.models.glm5_next import language as g5\n"
-        "assert g5.Glm5NextModel._omlx_mtp_call_patched\n"
-        "assert g5.Glm5NextLinearAttention._omlx_mtp_capture_patched\n"
+        "assert g5.Glm5NextModel._nmlx_mtp_call_patched\n"
+        "assert g5.Glm5NextLinearAttention._nmlx_mtp_capture_patched\n"
         "from nmlx.patches.mlx_vlm_glm5_next_compat import decode_kernels as dk\n"
         "used = t._check_small_model(43, 300) | t._check_small_model()\n"
         "print(dk.hc_comb_product() is not None, sorted(used))\n"

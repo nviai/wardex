@@ -24,7 +24,15 @@ _SSH_KEY_BITS = 256
 
 # Default SSH directory
 _SSH_DIR = Path.home() / ".ssh"
-_SSH_KEY_PATH = _SSH_DIR / "omlx_cluster"
+_NEW_SSH_KEY_PATH = _SSH_DIR / "nmlx_cluster"
+# Paired before the oMLX -> nMLX rename: keep using that key, since its public
+# half is what the other nodes already trust.
+_LEGACY_SSH_KEY_PATH = _SSH_DIR / "omlx_cluster"
+_SSH_KEY_PATH = (
+    _LEGACY_SSH_KEY_PATH
+    if not _NEW_SSH_KEY_PATH.exists() and _LEGACY_SSH_KEY_PATH.exists()
+    else _NEW_SSH_KEY_PATH
+)
 
 
 @dataclass(frozen=True)

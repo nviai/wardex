@@ -42,7 +42,7 @@ _GATHER_ROWS_PER_EXPERT = 4
 _EXACT_MOE_FAMILIES = {"glm5_next", "hy_v3"}
 
 _active_batch: contextvars.ContextVar[PackedBatch | None] = contextvars.ContextVar(
-    "omlx_packed_batch", default=None
+    "nmlx_packed_batch", default=None
 )
 
 
@@ -127,7 +127,7 @@ def _wrap_mixer(
     token_args: tuple[str, ...] = (),
 ) -> None:
     current = cls.__call__
-    if getattr(current, "_omlx_packed_mixer", False):
+    if getattr(current, "_nmlx_packed_mixer", False):
         return
     signature = inspect.signature(current)
     var_kwargs = [
@@ -179,14 +179,14 @@ def _wrap_mixer(
             outputs.append(original(self, **row_args, **extra))
         return mx.concatenate(outputs, axis=1)
 
-    packed_call._omlx_packed_mixer = True
+    packed_call._nmlx_packed_mixer = True
     packed_call.__wrapped__ = current
     cls.__call__ = packed_call
 
 
 def _wrap_row_op(cls: type) -> None:
     current = cls.__call__
-    if getattr(current, "_omlx_packed_row_op", False):
+    if getattr(current, "_nmlx_packed_row_op", False):
         return
 
     def row_call(self, x, *args, **kwargs):
@@ -201,7 +201,7 @@ def _wrap_row_op(cls: type) -> None:
             return tuple(mx.concatenate(parts, axis=1) for parts in zip(*outputs))
         return mx.concatenate(outputs, axis=1)
 
-    row_call._omlx_packed_row_op = True
+    row_call._nmlx_packed_row_op = True
     row_call.__wrapped__ = current
     cls.__call__ = row_call
 

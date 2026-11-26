@@ -213,7 +213,7 @@ def load_dflash_drafter(
     block = resolve_block_size(
         model,
         block_size,
-        getattr(language_model, "_omlx_mtp_max_verify_rows", None),
+        getattr(language_model, "_nmlx_mtp_max_verify_rows", None),
     )
     mx.eval(model.parameters())
     if qwen35_packed_linear.enabled(target_model):
@@ -241,24 +241,24 @@ def load_dflash_drafter(
 
 def attach_drafter(language_model: Any, drafter: DFlashDrafter) -> None:
     """Expose the drafter to Lightning MTP through the language model markers."""
-    language_model._omlx_drafter = drafter
-    language_model._omlx_mtp_decode_enabled = True
-    language_model._omlx_mtp_multi_request = not getattr(
-        language_model, "_omlx_drafter_single_row", False
+    language_model._nmlx_drafter = drafter
+    language_model._nmlx_mtp_decode_enabled = True
+    language_model._nmlx_mtp_multi_request = not getattr(
+        language_model, "_nmlx_drafter_single_row", False
     )
-    language_model._omlx_mtp_batch_rollback = True
-    language_model._omlx_mtp_chain = True
-    language_model._omlx_mtp_depth = drafter.depth
-    language_model._omlx_mtp_head_clone = False
+    language_model._nmlx_mtp_batch_rollback = True
+    language_model._nmlx_mtp_chain = True
+    language_model._nmlx_mtp_depth = drafter.depth
+    language_model._nmlx_mtp_head_clone = False
 
 
 def detach_drafter(language_model: Any) -> DFlashDrafter | None:
-    drafter = getattr(language_model, "_omlx_drafter", None)
+    drafter = getattr(language_model, "_nmlx_drafter", None)
     if drafter is None:
         return None
     drafter.clear()
-    language_model._omlx_drafter = None
-    language_model._omlx_mtp_decode_enabled = False
+    language_model._nmlx_drafter = None
+    language_model._nmlx_mtp_decode_enabled = False
     return drafter
 
 

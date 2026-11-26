@@ -147,7 +147,7 @@ class MSABlockTopKPrimitive : public Primitive {
         "_wn",
         wn);
 
-    auto lib = d.get_library("omlx_sparse_index_kernels", binary_dir());
+    auto lib = d.get_library("nmlx_sparse_index_kernels", binary_dir());
     auto block_kernel = d.get_kernel(block_kernel_name, lib);
     compute_encoder.set_compute_pipeline_state(block_kernel);
     compute_encoder.set_input_array(q, 0);

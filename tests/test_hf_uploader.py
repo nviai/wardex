@@ -257,7 +257,7 @@ class TestGenerateModelCard:
         )
         config = {
             "model_type": "deepseek_v41",
-            "omlx_deepseek_v41": {
+            "nmlx_deepseek_v41": {
                 "quantized_modules": {},
                 "engram_tables": {
                     engram: {

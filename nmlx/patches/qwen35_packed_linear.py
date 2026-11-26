@@ -329,26 +329,26 @@ def _steel_header() -> str:
 def _kernels():
     if not _KERNELS:
         _KERNELS["small"] = mx.fast.metal_kernel(
-            name="omlx_qwen35_packed_small",
+            name="nmlx_qwen35_packed_small",
             input_names=["x", "w", "sc", "bi"],
             output_names=["y"],
             header=_SMALL_HEADER,
             source=_SMALL_SOURCE,
         )
         _KERNELS["matvec"] = mx.fast.metal_kernel(
-            name="omlx_qwen35_packed_matvec",
+            name="nmlx_qwen35_packed_matvec",
             input_names=["x", "w", "sc", "bi"],
             output_names=["y"],
             source=_MATVEC_SOURCE,
         )
         _KERNELS["reduce"] = mx.fast.metal_kernel(
-            name="omlx_qwen35_packed_reduce",
+            name="nmlx_qwen35_packed_reduce",
             input_names=["p"],
             output_names=["out"],
             source=_REDUCE_SOURCE,
         )
         _KERNELS["gemm"] = mx.fast.metal_kernel(
-            name="omlx_qwen35_packed_gemm",
+            name="nmlx_qwen35_packed_gemm",
             input_names=["x", "w", "sc", "bi"],
             output_names=["y"],
             header=_steel_header(),
@@ -771,7 +771,7 @@ def enabled(model: Any) -> bool:
 
 def apply(verifier_cls) -> bool:
     """Serve same-store projection tuples of the verifier in one dispatch."""
-    if getattr(verifier_cls, "_omlx_packed_linear", False):
+    if getattr(verifier_cls, "_nmlx_packed_linear", False):
         return True
     original_linears = verifier_cls._linears
 
@@ -789,5 +789,5 @@ def apply(verifier_cls) -> bool:
         return head + tuple(original_linears(self, linears[len(packed) :], x))
 
     verifier_cls._linears = _linears
-    verifier_cls._omlx_packed_linear = True
+    verifier_cls._nmlx_packed_linear = True
     return True

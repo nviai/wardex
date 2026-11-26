@@ -373,6 +373,10 @@ final class ModelSettingsScreenVM {
 
     // Header snapshot actions: reset / optimal (omlx.ai) / custom recipe.
     var isApplyingSettings: Bool = false
+    /// omlx.ai actions (optimal settings, preset refresh) show only when the
+    /// server has the community site turned on (`NMLX_ENABLE_OMLX_AI`).
+    var communitySite: Bool = false
+    private var communitySiteChecked = false
     var isLoadingGenerationDefaults: Bool = false
     var pendingReset: Bool = false
     var applyOutcome: SettingsApplyOutcome?
@@ -708,6 +712,13 @@ final class ModelSettingsScreenVM {
 
     func load(modelID: String, client: NMLXClient, preservingEdits: Bool = false) async {
         autoSaveClient = client
+        if !communitySiteChecked {
+            communitySiteChecked = true
+            Task { [weak self] in
+                let info = try? await client.getDeviceInfo()
+                self?.communitySite = info?.communitySite ?? false
+            }
+        }
         if preservingEdits && profileDirty { return }
         loadSequence += 1
         let sequence = loadSequence

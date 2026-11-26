@@ -195,7 +195,7 @@ def test_v4_delta_blocks_restore_full_and_partial_prefix(tmp_path):
         hot_entry = ssd._hot_cache_get(block.block_hash)
         assert hot_entry is not None
         assert (
-            hot_entry["file_metadata"]["omlx_cache_format_version"]
+            hot_entry["file_metadata"]["nmlx_cache_format_version"]
             == POOLING_CACHE_DELTA_FORMAT_VERSION
         )
         marker = block_data[0][0]
@@ -285,7 +285,7 @@ def test_legacy_full_block_can_anchor_v4_delta_chain(tmp_path):
     assert first_metadata is not None
     first_entry = ssd._hot_cache_get(first_block.block_hash)
     assert first_entry is not None
-    assert first_entry["file_metadata"]["omlx_cache_format_version"] == "3"
+    assert first_entry["file_metadata"]["nmlx_cache_format_version"] == "3"
 
     tokens = list(range(3 * BLOCK_SIZE))
     snapshots = {

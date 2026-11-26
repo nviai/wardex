@@ -36,10 +36,10 @@ All cycle bookkeeping lives on the ``_InklingMTPCacheList`` instance the
 batch generator threads through the cycle, so request switches isolate
 naturally. ``mtp_begin_cycle`` (called by the generator before the fold)
 resets the pass counter; there is no per-cycle head clone
-(``_omlx_mtp_head_clone`` False) — provisional draft rows append to the
+(``_nmlx_mtp_head_clone`` False) — provisional draft rows append to the
 persistent per-block caches and the next fold's trim removes whatever
 verify rejected. Head-block conv caches keep a ROLLING input stash
-(``_omlx_stash_rows``) so those rewinds can reach across cycles.
+(``_nmlx_stash_rows``) so those rewinds can reach across cycles.
 
 Backbone verify rollback is unchanged: the vendored conv stashes its
 padded input every forward and ``rollback_speculative_cache`` reslices
@@ -47,7 +47,7 @@ the state at the accepted boundary while trimming the KV subs.
 
 The head consumes PRE-norm trunk hidden (per-block ``hidden_norm``,
 ``chain_hidden_post_norm: false``), signalled to the fold via
-``_omlx_mtp_head_prenorm``.
+``_nmlx_mtp_head_prenorm``.
 
 Prompt priming captures (token, pre-norm hidden) pairs into a sliding
 window ring during prefill (no head forwards), then ``mtp_take_primed``
@@ -292,7 +292,7 @@ def _patch_model_config(inkling_pkg: Any) -> None:
     same object update_module_configs reads), and the TextConfig wrap
     lifts them onto every rebuilt instance."""
     cls = inkling_pkg.ModelConfig
-    if not getattr(cls, "_omlx_mtp_from_dict_patched", False):
+    if not getattr(cls, "_nmlx_mtp_from_dict_patched", False):
         original_from_dict = cls.from_dict.__func__
 
         def patched_from_dict(cls_inner, params):
@@ -310,10 +310,10 @@ def _patch_model_config(inkling_pkg: Any) -> None:
             return original_from_dict(cls_inner, params)
 
         cls.from_dict = classmethod(patched_from_dict)
-        cls._omlx_mtp_from_dict_patched = True
+        cls._nmlx_mtp_from_dict_patched = True
 
     text_cls = inkling_pkg.TextConfig
-    if not getattr(text_cls, "_omlx_mtp_from_dict_patched", False):
+    if not getattr(text_cls, "_nmlx_mtp_from_dict_patched", False):
         original_text_from_dict = text_cls.from_dict.__func__
 
         def patched_text_from_dict(cls_inner, params):
@@ -326,7 +326,7 @@ def _patch_model_config(inkling_pkg: Any) -> None:
             return instance
 
         text_cls.from_dict = classmethod(patched_text_from_dict)
-        text_cls._omlx_mtp_from_dict_patched = True
+        text_cls._nmlx_mtp_from_dict_patched = True
 
 
 def _register_mtp_classes(inkling_lang: Any) -> None:
@@ -402,7 +402,7 @@ def _register_mtp_classes(inkling_lang: Any) -> None:
 
 def _patch_language_model(inkling_lang: Any) -> None:
     cls = inkling_lang.LanguageModel
-    if "_omlx_mtp_runtime_patched" in cls.__dict__:
+    if "_nmlx_mtp_runtime_patched" in cls.__dict__:
         return
 
     from mlx_lm.models.cache import ArraysCache, CacheList, KVCache
@@ -417,48 +417,48 @@ def _patch_language_model(inkling_lang: Any) -> None:
         original_init(self, config)
         n_mtp = int(getattr(config, "mtp_num_hidden_layers", 0) or 0)
         attach_enabled = bool(is_mtp_attach_enabled())
-        self._omlx_mtp_decode_enabled = bool(
+        self._nmlx_mtp_decode_enabled = bool(
             n_mtp > 0 and attach_enabled and is_mtp_active()
         )
         if n_mtp > 0 and attach_enabled:
             self.mtp = inkling_lang.InklingMTPModule(config)
-        if self._omlx_mtp_decode_enabled:
+        if self._nmlx_mtp_decode_enabled:
             import weakref
 
             from ..mlx_lm_mtp import get_mtp_depth, is_mtp_depth_fixed
 
-            self._omlx_mtp_chain = True
-            self._omlx_mtp_depth = min(int(get_mtp_depth()), n_mtp)
-            self._omlx_mtp_depth_fixed = is_mtp_depth_fixed()
+            self._nmlx_mtp_chain = True
+            self._nmlx_mtp_depth = min(int(get_mtp_depth()), n_mtp)
+            self._nmlx_mtp_depth_fixed = is_mtp_depth_fixed()
             # No per-cycle clone: provisional draft rows append to the
             # persistent per-block caches and the next fold trims them
             # (vLLM re-prefill equivalent). The generator's
             # _mtp_head_trim_to no-ops on CacheList entries (no .offset).
-            self._omlx_mtp_head_clone = False
+            self._nmlx_mtp_head_clone = False
             # Row-wise batch MTP threads per-row extract/merge state the
             # multi-block window bookkeeping does not model.
-            self._omlx_mtp_rowwise_unsupported = True
+            self._nmlx_mtp_rowwise_unsupported = True
             # The head normalizes its hidden input per block
             # (chain_hidden_post_norm=false) — fold must NOT trunk-norm.
-            self._omlx_mtp_head_prenorm = True
+            self._nmlx_mtp_head_prenorm = True
             # Prompt-priming capture runs inside InklingModel.__call__,
             # which has no reference back to this LanguageModel; without
             # priming the head enters decode cold (its block-0 cache never
             # saw the prompt) and the adaptive controller parks the
             # request at depth 0 before the fold can warm it up.
-            self.model._omlx_mtp_prime_host = weakref.ref(self)
+            self.model._nmlx_mtp_prime_host = weakref.ref(self)
 
     def __call__(self, inputs=None, cache=None, **kwargs):
         # Prompt-priming capture must only see prefill forwards. Verify /
         # activation forwards pass return_hidden=True; capturing those
         # breaks the ctx offset-contiguity chain (the v1 primed=0 bug),
         # so gate the inner-model capture hook on this flag.
-        self.model._omlx_prime_capture_ok = not kwargs.get("return_hidden", False)
+        self.model._nmlx_prime_capture_ok = not kwargs.get("return_hidden", False)
         out = original_call(self, inputs, cache=cache, **kwargs)
         if (
             kwargs.get("return_hidden")
             and cache is not None
-            and getattr(self, "_omlx_mtp_decode_enabled", False)
+            and getattr(self, "_nmlx_mtp_decode_enabled", False)
             and inputs is not None
             and getattr(out, "gdn_states", None) is None
         ):
@@ -515,7 +515,7 @@ def _patch_language_model(inkling_lang: Any) -> None:
             kv, conv = cache[j][0], cache[j][1]
             end_j = cache.base[j] + kv.offset
             r = end_j - w0
-            stash = getattr(conv, "_omlx_verify_xp", None)
+            stash = getattr(conv, "_nmlx_verify_xp", None)
             cap = 0
             if stash:
                 cap = min(int(x.shape[1]) for x in stash.values()) - (k - 1)
@@ -589,7 +589,7 @@ def _patch_language_model(inkling_lang: Any) -> None:
         for j in range(active):
             kv, conv = cache[j][0], cache[j][1]
             w0 = min(w0, cache.valid_rows[j])
-            stash = getattr(conv, "_omlx_verify_xp", None)
+            stash = getattr(conv, "_nmlx_verify_xp", None)
             if kv.offset:
                 cap = 0
                 if stash:
@@ -610,7 +610,7 @@ def _patch_language_model(inkling_lang: Any) -> None:
             r = cache.base[j] + kv.offset - w0
             if r <= 0:
                 continue
-            stash = conv._omlx_verify_xp
+            stash = conv._nmlx_verify_xp
             for idx, roll in stash.items():
                 trimmed = roll[:, : roll.shape[1] - r, :]
                 conv[idx] = trimmed[:, -(k - 1) :, :]
@@ -645,7 +645,7 @@ def _patch_language_model(inkling_lang: Any) -> None:
             slots = getattr(conv, "cache", None)
             if isinstance(slots, list):
                 evals.extend(a for a in slots if a is not None)
-            stash = getattr(conv, "_omlx_verify_xp", None)
+            stash = getattr(conv, "_nmlx_verify_xp", None)
             if stash:
                 evals.extend(stash.values())
         mx.async_eval(evals)
@@ -697,12 +697,12 @@ def _patch_language_model(inkling_lang: Any) -> None:
         cache.base = [0] * len(cache)
         # Keepalive reach: the deepest block the controller can ever use.
         cache.active_max = max(
-            1, min(int(getattr(self, "_omlx_mtp_depth", 1)), len(cache))
+            1, min(int(getattr(self, "_nmlx_mtp_depth", 1)), len(cache))
         )
         for cl in cache:
             # Rolling conv-input stash (vendored conv honors this) so the
             # fold prologue can rewind provisional rows across cycles.
-            cl[1]._omlx_stash_rows = _STASH_ROWS + k - 1
+            cl[1]._nmlx_stash_rows = _STASH_ROWS + k - 1
         return cache
 
     def rollback_speculative_cache(self, caches, gdn_states, accepted, block_size):
@@ -728,7 +728,7 @@ def _patch_language_model(inkling_lang: Any) -> None:
             kv, conv = c[0], c[1]
             if trim_n > 0 and hasattr(kv, "trim"):
                 kv.trim(trim_n)
-            stash = getattr(conv, "_omlx_verify_xp", None)
+            stash = getattr(conv, "_nmlx_verify_xp", None)
             if not stash:
                 continue
             for idx, xp in stash.items():
@@ -807,7 +807,7 @@ def _patch_language_model(inkling_lang: Any) -> None:
     cls.make_mtp_cache = make_mtp_cache
     cls.mtp_take_primed = mtp_take_primed
     cls.rollback_speculative_cache = rollback_speculative_cache
-    cls._omlx_mtp_runtime_patched = True
+    cls._nmlx_mtp_runtime_patched = True
 
 
 def _inkling_prime_capture(host, inputs, hidden, cache) -> None:
@@ -888,7 +888,7 @@ def _patch_inner_model_capture(inkling_lang: Any) -> None:
     unprimed entry.
     """
     cls = inkling_lang.InklingModel
-    if getattr(cls, "_omlx_mtp_prime_capture_patched", False):
+    if getattr(cls, "_nmlx_mtp_prime_capture_patched", False):
         return
 
     original_call = cls.__call__
@@ -914,9 +914,9 @@ def _patch_inner_model_capture(inkling_lang: Any) -> None:
             and cache is not None
             and skip_final_norm
             and inputs is not None
-            and getattr(self, "_omlx_prime_capture_ok", False)
+            and getattr(self, "_nmlx_prime_capture_ok", False)
         ):
-            host_ref = getattr(self, "_omlx_mtp_prime_host", None)
+            host_ref = getattr(self, "_nmlx_mtp_prime_host", None)
             host = host_ref() if host_ref is not None else None
             if host is not None:
                 try:
@@ -928,7 +928,7 @@ def _patch_inner_model_capture(inkling_lang: Any) -> None:
         return out
 
     cls.__call__ = __call__
-    cls._omlx_mtp_prime_capture_patched = True
+    cls._nmlx_mtp_prime_capture_patched = True
 
 
 __all__ = ["apply", "apply_sanitize"]

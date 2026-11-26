@@ -56,7 +56,7 @@ def apply() -> bool:
     import mlx.nn as nn
 
     cls = nn.Linear
-    marker = "_omlx_deepseek_verify_rowwise"
+    marker = "_nmlx_deepseek_verify_rowwise"
     if not getattr(cls, marker, False):
         linear_call = cls.__call__
 
@@ -83,7 +83,7 @@ def apply() -> bool:
         cls.__call__ = patched_linear_call
         setattr(cls, marker, True)
     cls = nn.QuantizedLinear
-    marker = "_omlx_deepseek_verify_rowwise"
+    marker = "_nmlx_deepseek_verify_rowwise"
     if not getattr(cls, marker, False):
         quantized_call = cls.__call__
 

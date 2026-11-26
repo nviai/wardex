@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 from nmlx.integrations.base import Integration, IntegrationContext
-from nmlx.integrations.claude_desktop import configure_omlx_gateway
+from nmlx.integrations.claude_desktop import configure_nmlx_gateway
 from nmlx.integrations.macapp import find_mac_app
 from nmlx.utils.install import get_cli_command_prefix
 
@@ -79,7 +79,7 @@ class ClaudeDesktopAppIntegration(Integration):
         return f"{get_cli_command_prefix()} launch claude_desktop"
 
     def configure(self, ctx: IntegrationContext) -> None:
-        configure_omlx_gateway(port=ctx.port, api_key=ctx.api_key or "nmlx")
+        configure_nmlx_gateway(port=ctx.port, api_key=ctx.api_key or "nmlx")
 
     def launch(self, ctx: IntegrationContext) -> None:
         if sys.platform != "darwin":

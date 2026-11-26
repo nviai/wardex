@@ -42,7 +42,7 @@ def apply_lfm3_rope_patch() -> bool:
     except ImportError:
         return False
     cls = lfm3.RotaryEmbedding
-    if getattr(cls, "_omlx_lfm3_fast_rope", False):
+    if getattr(cls, "_nmlx_lfm3_fast_rope", False):
         return True
     orig_call = cls.__call__
 
@@ -60,7 +60,7 @@ def apply_lfm3_rope_patch() -> bool:
         )
 
     cls.__call__ = patched_call
-    cls._omlx_lfm3_fast_rope = True
-    cls._omlx_lfm3_original_call = orig_call
+    cls._nmlx_lfm3_fast_rope = True
+    cls._nmlx_lfm3_original_call = orig_call
     logger.info("LFM3 fast RoPE patch applied")
     return True

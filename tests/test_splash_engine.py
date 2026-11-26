@@ -481,7 +481,7 @@ class TestCompatibility:
         assert resolve_splash_target(model, None, [str(draft)])[0] is not None
         # The oQh variant of the same level keeps its rotated tensors out of Splash.
         config = json.loads((model / "config.json").read_text())
-        config["omlx_oqh"] = {"version": 1, "tensors": {}}
+        config["nmlx_oqh"] = {"version": 1, "tensors": {}}
         (model / "config.json").write_text(json.dumps(config))
         target, reason = resolve_splash_target(model, None, [str(draft)])
         assert target is None and "oQh" in reason
@@ -700,7 +700,7 @@ class TestGguf:
         )
         assert tokenizer.decode(tokenizer.encode(prompt)) == prompt
         staged = stage_model(folder, "nmlx/Flash-Next", tmp_path / "hub")
-        for part in config["omlx_gguf"]["parts"]:
+        for part in config["nmlx_gguf"]["parts"]:
             assert (staged / part).resolve() == (
                 source_folder / Path(part).name
             ).resolve()
@@ -910,7 +910,7 @@ class TestStaging:
         assert SPLASH_REPO_ID.fullmatch(repo_id)
         assert "--" not in repo_id and ".." not in repo_id
         assert not repo_id.endswith(".git")
-        assert repo_id.startswith("nmlx/")
+        assert repo_id.startswith("omlx/")
 
     def test_stage_model_links_files_and_points_refs_main(self, tmp_path):
         model = _write_model(tmp_path / "models" / "Qwen3.8-27B-4bit")
@@ -1035,7 +1035,7 @@ class TestRequestTranslation:
             "/bin",
         ]
 
-    def test_serve_command_maps_omlx_settings(self, tmp_path):
+    def test_serve_command_maps_nmlx_settings(self, tmp_path):
         engine = _engine(
             tmp_path,
             max_context=10**6,
@@ -1103,7 +1103,7 @@ class TestRequestTranslation:
         ):
             assert flag not in command
 
-    def test_serve_command_turns_ssd_cache_off_without_omlx_ssd_cache(self, tmp_path):
+    def test_serve_command_turns_ssd_cache_off_without_nmlx_ssd_cache(self, tmp_path):
         # Cache disabled, hot cache only and a Splash SSD size of 0 all reach
         # Splash as cache_disk_bytes == 0.
         command = _engine(tmp_path)._serve_command(9000)
@@ -1670,7 +1670,7 @@ class TestEnginePool:
         with pytest.raises(ModelLoadingError, match="DFlash2 draft"):
             await pool.get_engine(entry.model_id)
 
-    def test_options_follow_omlx_settings(self, tmp_path, launchers, global_settings):
+    def test_options_follow_nmlx_settings(self, tmp_path, launchers, global_settings):
         launchers("splash")
         pool, entry = _pool(tmp_path)
         pool._get_final_ceiling = lambda: 200 * GIB
@@ -2635,7 +2635,7 @@ class TestLaterSystem:
 
         await engine._refresh_status()
 
-        assert engine._tokenizer._omlx_supports_mid_system_messages is expected
+        assert engine._tokenizer._nmlx_supports_mid_system_messages is expected
 
     def test_token_count_folds_later_system_messages(self, tmp_path):
         class StrictTemplate:

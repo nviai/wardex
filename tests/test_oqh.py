@@ -494,7 +494,7 @@ def test_load_hook_serves_the_checkpoint_with_fusion(tmp_path, moe, group_size):
 
     from nmlx.oqh.modules import exact_rows
 
-    assert getattr(Qwen3_5BatchInvariantForward.__call__, "_omlx_oqh", False)
+    assert getattr(Qwen3_5BatchInvariantForward.__call__, "_nmlx_oqh", False)
     mlp = layer.mlp.shared_expert if moe else layer.mlp
     with exact_rows():
         rows = Qwen3_5BatchInvariantForward._feed_forward(None, mlp, h)
@@ -973,7 +973,7 @@ def test_deepseek_v41_oqh_experts_export_and_load(tmp_path, monkeypatch):
     # Only the routed experts; the trunk and shared expert keep their oQ format.
     assert {n.rsplit(".", 1)[-1] for n in entries} == {"w1", "w2", "w3"}
     assert all(".ffn.experts." in n for n in entries)
-    assert not set(entries) & set(config["omlx_deepseek_v41"]["quantized_modules"])
+    assert not set(entries) & set(config["nmlx_deepseek_v41"]["quantized_modules"])
 
     # Twin: the same export with the experts stored as dequantized BF16.
     twin = tmp_path / "twin"

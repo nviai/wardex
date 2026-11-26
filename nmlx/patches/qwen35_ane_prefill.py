@@ -602,10 +602,10 @@ def _compile_pair(mlp: Any, config: _AnePrefillConfig) -> _CombinedMLPState | No
     if not _eligible_pair(mlp):
         return None
 
-    cache = getattr(mlp, "_omlx_ane_prefill_cache", None)
+    cache = getattr(mlp, "_nmlx_ane_prefill_cache", None)
     if cache is None:
         cache = {}
-        mlp._omlx_ane_prefill_cache = cache
+        mlp._nmlx_ane_prefill_cache = cache
 
     output_dim = int(gate.weight.shape[0])
     bits = int(gate.bits)
@@ -1115,10 +1115,10 @@ def _compile_gdn(gdn: Any, config: _AneGDNConfig) -> _CombinedGDNState | None:
     if not _eligible_gdn(gdn) or not fast.has_symbol("ane_affine_qmm_t"):
         return None
     qkv, z, b, a = _gdn_linears(gdn)
-    cache = getattr(gdn, "_omlx_ane_gdn_cache", None)
+    cache = getattr(gdn, "_nmlx_ane_gdn_cache", None)
     if cache is None:
         cache = {}
-        gdn._omlx_ane_gdn_cache = cache
+        gdn._nmlx_ane_gdn_cache = cache
 
     # Put z first so the approximate ANE slice can stop at the token-local
     # gate boundary. Recurrent q/k/v channels remain on the source-precision
@@ -1308,7 +1308,7 @@ def _log_gdn_recurrent_safe_cap(
         (
             module
             for module in (model.modules() if hasattr(model, "modules") else ())
-            if getattr(module, "_omlx_ane_gdn_state", None) is not None
+            if getattr(module, "_nmlx_ane_gdn_state", None) is not None
         ),
         None,
     )
@@ -1583,18 +1583,18 @@ def _raise_if_latched(*models: Any) -> None:
 def _gdn_backend_exact(
     gdn: Any, x: mx.array, target_verify: bool = False
 ) -> tuple[mx.array, mx.array, mx.array, mx.array] | None:
-    config = getattr(gdn, "_omlx_ane_gdn_config", None)
+    config = getattr(gdn, "_nmlx_ane_gdn_config", None)
     if config is None or target_verify or not _eligible_input(x, config):
         return None
-    if getattr(gdn, "_omlx_ane_gdn_failed", False):
+    if getattr(gdn, "_nmlx_ane_gdn_failed", False):
         return None
-    state = getattr(gdn, "_omlx_ane_gdn_state", None)
+    state = getattr(gdn, "_nmlx_ane_gdn_state", None)
     if state is None:
         try:
             state = _compile_gdn(gdn, config)
-            gdn._omlx_ane_gdn_state = state
+            gdn._nmlx_ane_gdn_state = state
         except Exception:
-            gdn._omlx_ane_gdn_failed = True
+            gdn._nmlx_ane_gdn_failed = True
             logger.warning(
                 "Disabling ANE GDN prefill after a runtime failure", exc_info=True
             )
@@ -1674,7 +1674,7 @@ def _gdn_backend_exact(
             a = _post_ane_qmm_or_linear(a_proj, x, config.variant)
         return mixed_qkv, z, b, a
     except Exception:
-        gdn._omlx_ane_gdn_failed = True
+        gdn._nmlx_ane_gdn_failed = True
         logger.warning(
             "Disabling ANE GDN prefill after a runtime failure", exc_info=True
         )
@@ -1691,7 +1691,7 @@ def _gdn_backend(
     projection. Inputs without a complete fixed-shape tile fall through to the
     original GPU operation.
     """
-    config = getattr(gdn, "_omlx_ane_gdn_config", None)
+    config = getattr(gdn, "_nmlx_ane_gdn_config", None)
     if config is None or target_verify:
         return None
     input_dim = int(x.shape[-1]) if x.ndim else 0
@@ -1767,13 +1767,13 @@ def _backend_exact(
     x: mx.array,
     target_verify: bool = False,
 ) -> mx.array | None:
-    config = getattr(mlp, "_omlx_ane_prefill_config", None)
+    config = getattr(mlp, "_nmlx_ane_prefill_config", None)
     if config is None or target_verify or not _eligible_input(x, config):
         return None
-    if getattr(mlp, "_omlx_ane_prefill_failed", False):
+    if getattr(mlp, "_nmlx_ane_prefill_failed", False):
         return None
 
-    fused_down_state = getattr(mlp, "_omlx_ane_fused_down_state", None)
+    fused_down_state = getattr(mlp, "_nmlx_ane_fused_down_state", None)
     if fused_down_state is not None:
         try:
             from nmlx.custom_kernels.quant_matmul import ane as fast
@@ -1813,7 +1813,7 @@ def _backend_exact(
                 128,
             )
         except Exception:
-            mlp._omlx_ane_prefill_failed = True
+            mlp._nmlx_ane_prefill_failed = True
             logger.warning(
                 "Disabling fused ANE down prefill for one Qwen MLP after a "
                 "runtime failure",
@@ -1821,13 +1821,13 @@ def _backend_exact(
             )
             return None
 
-    state = getattr(mlp, "_omlx_ane_prefill_state", None)
+    state = getattr(mlp, "_nmlx_ane_prefill_state", None)
     if state is None:
         try:
             state = _compile_pair(mlp, config)
-            mlp._omlx_ane_prefill_state = state
+            mlp._nmlx_ane_prefill_state = state
         except Exception:
-            mlp._omlx_ane_prefill_failed = True
+            mlp._nmlx_ane_prefill_failed = True
             logger.warning(
                 "Disabling ANE prefill for one Qwen MLP after a runtime failure",
                 exc_info=True,
@@ -2025,7 +2025,7 @@ def _backend_exact(
             state.down_cpu,
         )
     except Exception:
-        mlp._omlx_ane_prefill_failed = True
+        mlp._nmlx_ane_prefill_failed = True
         logger.warning(
             "Disabling ANE prefill for one Qwen MLP after a runtime failure",
             exc_info=True,
@@ -2044,7 +2044,7 @@ def _backend(
     residual tail stays on the ordinary quantized linears. Inputs without a
     complete fixed-shape tile fall through to the original wide GPU operation.
     """
-    config = getattr(mlp, "_omlx_ane_prefill_config", None)
+    config = getattr(mlp, "_nmlx_ane_prefill_config", None)
     if config is None or target_verify:
         return None
     input_dim = int(x.shape[-1]) if x.ndim else 0
@@ -2115,7 +2115,7 @@ def _wrap_class(cls: type) -> None:
         return original(self, x, *args, **kwargs)
 
     cls.__call__ = patched
-    cls._omlx_ane_prefill_original_call = original
+    cls._nmlx_ane_prefill_original_call = original
     _PATCHED_CLASSES.add(cls)
 
 
@@ -2686,13 +2686,13 @@ def _enable_dual_procedure_banks(
         for (module, _), state in zip(
             prepared_mlps, assigned_mlp_states, strict=True
         ):
-            module._omlx_ane_prefill_config = config
-            module._omlx_ane_prefill_state = state
+            module._nmlx_ane_prefill_config = config
+            module._nmlx_ane_prefill_state = state
         for (module, _), state in zip(
             prepared_gdns, assigned_gdn_states, strict=True
         ):
-            module._omlx_ane_gdn_config = gdn_config
-            module._omlx_ane_gdn_state = state
+            module._nmlx_ane_gdn_config = gdn_config
+            module._nmlx_ane_gdn_state = state
             _register_gdn_module(module)
 
         # Pay every procedure's first-evaluation cost now, while the model is
@@ -2725,9 +2725,9 @@ def _enable_dual_procedure_banks(
                     warmed += 1
             except Exception:
                 if kind == "gdn":
-                    module._omlx_ane_gdn_failed = True
+                    module._nmlx_ane_gdn_failed = True
                 else:
-                    module._omlx_ane_prefill_failed = True
+                    module._nmlx_ane_prefill_failed = True
                 disabled += 1
                 logger.warning(
                     "ANE warmup failed for procedure %d; disabling ANE for "
@@ -2749,7 +2749,7 @@ def _enable_dual_procedure_banks(
                     warmup()
                     warmed += 1
             except Exception:
-                module._omlx_ane_prefill_failed = True
+                module._nmlx_ane_prefill_failed = True
                 disabled += 1
                 logger.warning(
                     "ANE down warmup failed for procedure %d; disabling ANE "
@@ -2790,7 +2790,7 @@ def _enable_dual_procedure_banks(
         ]
         _warm_cpu_sharing_path(config.sequence_length, cpu_mlps, cpu_gdns)
 
-    model._omlx_ane_down_prefill_count = sum(
+    model._nmlx_ane_down_prefill_count = sum(
         state.down_ane is not None for state in assigned_mlp_states
     )
 
@@ -2877,8 +2877,8 @@ def _enable_fused_down_banks(
             )
         _warm_ane_models([*models0, *models1])
         for index, (module, state) in enumerate(staged):
-            module._omlx_ane_prefill_config = config
-            module._omlx_ane_fused_down_state = replace(
+            module._nmlx_ane_prefill_config = config
+            module._nmlx_ane_fused_down_state = replace(
                 state, model=models0[index], model1=models1[index]
             )
         count += len(staged)
@@ -2887,7 +2887,7 @@ def _enable_fused_down_banks(
         mx.clear_cache()
     if not count:
         return None
-    model._omlx_ane_down_prefill_count = count
+    model._nmlx_ane_down_prefill_count = count
     return count, resident_programs
 
 
@@ -3064,8 +3064,8 @@ def _enable_fused_gdn_banks(
             raise RuntimeError("ANE GDN bank returned an incomplete model list")
         _warm_ane_models([*models0, *models1])
         for index, (module, state, _, _) in enumerate(prepared):
-            module._omlx_ane_gdn_config = gdn_config
-            module._omlx_ane_gdn_state = replace(
+            module._nmlx_ane_gdn_config = gdn_config
+            module._nmlx_ane_gdn_state = replace(
                 state,
                 model=models0[index],
                 model1=models1[index],
@@ -3121,9 +3121,9 @@ def enable_qwen35_ane_prefill(
         raise ValueError("ANE prefill max_layers must be positive")
     if not 0.05 <= gdn_fraction <= 0.90:
         raise ValueError("ANE GDN prefill fraction must be between 0.05 and 0.90")
-    if getattr(model, "_omlx_ane_prefill_shed", False):
+    if getattr(model, "_nmlx_ane_prefill_shed", False):
         # A fresh enable supersedes a runtime shed on this object.
-        model._omlx_ane_prefill_shed = False
+        model._nmlx_ane_prefill_shed = False
     if gdn_max_layers < 0:
         raise ValueError("ANE GDN prefill max_layers must be non-negative")
     if not 0.0 <= cpu_fraction <= 0.25:
@@ -3170,7 +3170,7 @@ def enable_qwen35_ane_prefill(
         fused_down=fused_down and dual_ane,
         tail_padding_min_tokens=tail_padding_min_tokens,
     )
-    model._omlx_ane_tail_padding_min_tokens = tail_padding_min_tokens
+    model._nmlx_ane_tail_padding_min_tokens = tail_padding_min_tokens
     if ane_down_fraction > 0 and not dual_ane:
         logger.warning(
             "Experimental ANE down projection currently requires dual ANE; "
@@ -3262,11 +3262,11 @@ def enable_qwen35_ane_prefill(
                 else:
                     gdn_count, gdn_programs = fused_gdn
                     resident_programs += gdn_programs
-            model._omlx_ane_mlp_prefill_count = count
-            model._omlx_ane_gdn_prefill_count = gdn_count
-            model._omlx_ane_dual_prefill_count = count
-            model._omlx_ane_resident_program_count = resident_programs
-            model._omlx_ane_procedure_count = count + gdn_count
+            model._nmlx_ane_mlp_prefill_count = count
+            model._nmlx_ane_gdn_prefill_count = gdn_count
+            model._nmlx_ane_dual_prefill_count = count
+            model._nmlx_ane_resident_program_count = resident_programs
+            model._nmlx_ane_procedure_count = count + gdn_count
             _warn_gdn_below_floor(
                 model,
                 bool(gdn and gdn_max_layers),
@@ -3295,7 +3295,7 @@ def enable_qwen35_ane_prefill(
             cpu_mlps = []
             for module in candidates:
                 fused_state = getattr(
-                    module, "_omlx_ane_fused_down_state", None
+                    module, "_nmlx_ane_fused_down_state", None
                 )
                 if (
                     fused_state is not None
@@ -3308,7 +3308,7 @@ def enable_qwen35_ane_prefill(
                     model.modules() if hasattr(model, "modules") else ()
                 )
                 if getattr(
-                    getattr(module, "_omlx_ane_gdn_state", None),
+                    getattr(module, "_nmlx_ane_gdn_state", None),
                     "cpu_outputs",
                     0,
                 )
@@ -3332,12 +3332,12 @@ def enable_qwen35_ane_prefill(
     )
     if banked is not None:
         count, dual_count, gdn_count, resident_programs = banked
-        model._omlx_ane_mlp_prefill_count = count
-        model._omlx_ane_gdn_prefill_count = gdn_count
-        model._omlx_ane_dual_prefill_count = dual_count
-        model._omlx_ane_resident_program_count = resident_programs
-        down_count = int(getattr(model, "_omlx_ane_down_prefill_count", 0))
-        model._omlx_ane_procedure_count = count + gdn_count + down_count
+        model._nmlx_ane_mlp_prefill_count = count
+        model._nmlx_ane_gdn_prefill_count = gdn_count
+        model._nmlx_ane_dual_prefill_count = dual_count
+        model._nmlx_ane_resident_program_count = resident_programs
+        down_count = int(getattr(model, "_nmlx_ane_down_prefill_count", 0))
+        model._nmlx_ane_procedure_count = count + gdn_count + down_count
         _warn_gdn_below_floor(
             model, bool(gdn and gdn_max_layers), gdn_count, gdn_fraction, dual_ane
         )
@@ -3371,7 +3371,7 @@ def enable_qwen35_ane_prefill(
         try:
             state = _compile_pair(module, config)
         except Exception:
-            module._omlx_ane_prefill_failed = True
+            module._nmlx_ane_prefill_failed = True
             logger.warning(
                 "Skipping one Qwen MLP after eager ANE compilation failed",
                 exc_info=True,
@@ -3379,8 +3379,8 @@ def enable_qwen35_ane_prefill(
             continue
         if state is None:
             continue
-        module._omlx_ane_prefill_config = config
-        module._omlx_ane_prefill_state = state
+        module._nmlx_ane_prefill_config = config
+        module._nmlx_ane_prefill_state = state
         compiled_models.extend(
             (getattr(state, "model", None), getattr(state, "model1", None))
         )
@@ -3414,7 +3414,7 @@ def enable_qwen35_ane_prefill(
             try:
                 state = _compile_gdn(module, gdn_config)
             except Exception:
-                module._omlx_ane_gdn_failed = True
+                module._nmlx_ane_gdn_failed = True
                 logger.warning(
                     "Skipping one Qwen GDN after eager ANE compilation failed",
                     exc_info=True,
@@ -3422,8 +3422,8 @@ def enable_qwen35_ane_prefill(
                 continue
             if state is None:
                 continue
-            module._omlx_ane_gdn_config = gdn_config
-            module._omlx_ane_gdn_state = state
+            module._nmlx_ane_gdn_config = gdn_config
+            module._nmlx_ane_gdn_state = state
             _register_gdn_module(module)
             compiled_models.extend(
                 (getattr(state, "model", None), getattr(state, "model1", None))
@@ -3436,12 +3436,12 @@ def enable_qwen35_ane_prefill(
     mx.synchronize()
     mx.clear_cache()
     proc_memory.release_free_malloc_memory()
-    model._omlx_ane_mlp_prefill_count = count
-    model._omlx_ane_gdn_prefill_count = gdn_count
-    model._omlx_ane_dual_prefill_count = dual_count
-    model._omlx_ane_down_prefill_count = 0
-    model._omlx_ane_resident_program_count = resident_programs
-    model._omlx_ane_procedure_count = count + gdn_count
+    model._nmlx_ane_mlp_prefill_count = count
+    model._nmlx_ane_gdn_prefill_count = gdn_count
+    model._nmlx_ane_dual_prefill_count = dual_count
+    model._nmlx_ane_down_prefill_count = 0
+    model._nmlx_ane_resident_program_count = resident_programs
+    model._nmlx_ane_procedure_count = count + gdn_count
     _warn_gdn_below_floor(
         model, bool(gdn and gdn_max_layers), gdn_count, gdn_fraction, dual_ane
     )
@@ -3499,9 +3499,9 @@ def ane_prefill_transient_bytes(model: Any) -> int:
     for module in model.modules() if hasattr(model, "modules") else ():
         states = []
         for state_attr in (
-            "_omlx_ane_prefill_state",
-            "_omlx_ane_gdn_state",
-            "_omlx_ane_fused_down_state",
+            "_nmlx_ane_prefill_state",
+            "_nmlx_ane_gdn_state",
+            "_nmlx_ane_fused_down_state",
         ):
             state = getattr(module, state_attr, None)
             if state is None:
@@ -3529,23 +3529,23 @@ def ane_prefill_transient_bytes(model: Any) -> int:
 
 def qwen35_ane_prefill_status(model: Any) -> dict:
     """Return JSON-serialisable ANE prefill configuration counters."""
-    attempted = hasattr(model, "_omlx_ane_mlp_prefill_count")
-    mlp = int(getattr(model, "_omlx_ane_mlp_prefill_count", 0) or 0)
-    gdn = int(getattr(model, "_omlx_ane_gdn_prefill_count", 0) or 0)
+    attempted = hasattr(model, "_nmlx_ane_mlp_prefill_count")
+    mlp = int(getattr(model, "_nmlx_ane_mlp_prefill_count", 0) or 0)
+    gdn = int(getattr(model, "_nmlx_ane_gdn_prefill_count", 0) or 0)
     return {
         "attempted": attempted,
         "configured": bool(mlp or gdn),
-        "shed": bool(getattr(model, "_omlx_ane_prefill_shed", False)),
+        "shed": bool(getattr(model, "_nmlx_ane_prefill_shed", False)),
         "mlp_layers": mlp,
         "gdn_layers": gdn,
         "dual_ane_layers": int(
-            getattr(model, "_omlx_ane_dual_prefill_count", 0) or 0
+            getattr(model, "_nmlx_ane_dual_prefill_count", 0) or 0
         ),
         "resident_programs": int(
-            getattr(model, "_omlx_ane_resident_program_count", 0) or 0
+            getattr(model, "_nmlx_ane_resident_program_count", 0) or 0
         ),
         "tail_padding_min_tokens": int(
-            getattr(model, "_omlx_ane_tail_padding_min_tokens", 0) or 0
+            getattr(model, "_nmlx_ane_tail_padding_min_tokens", 0) or 0
         ),
     }
 
@@ -3568,13 +3568,13 @@ def release_qwen35_ane_prefill(model: Any) -> tuple[int, int]:
     """
     modules_released = 0
     programs_before = int(
-        getattr(model, "_omlx_ane_resident_program_count", 0) or 0
+        getattr(model, "_nmlx_ane_resident_program_count", 0) or 0
     )
     for module in model.modules() if hasattr(model, "modules") else ():
         for state_attr, failed_attr in (
-            ("_omlx_ane_prefill_state", "_omlx_ane_prefill_failed"),
-            ("_omlx_ane_fused_down_state", "_omlx_ane_prefill_failed"),
-            ("_omlx_ane_gdn_state", "_omlx_ane_gdn_failed"),
+            ("_nmlx_ane_prefill_state", "_nmlx_ane_prefill_failed"),
+            ("_nmlx_ane_fused_down_state", "_nmlx_ane_prefill_failed"),
+            ("_nmlx_ane_gdn_state", "_nmlx_ane_gdn_failed"),
         ):
             if getattr(module, state_attr, None) is None:
                 continue
@@ -3586,7 +3586,7 @@ def release_qwen35_ane_prefill(model: Any) -> tuple[int, int]:
             modules_released += 1
         # Clear cached references too, including states no longer attached.
         # Loading has finished and the engine step loop is paused for release.
-        for cache_attr in ("_omlx_ane_prefill_cache", "_omlx_ane_gdn_cache"):
+        for cache_attr in ("_nmlx_ane_prefill_cache", "_nmlx_ane_gdn_cache"):
             cache = getattr(module, cache_attr, None)
             if cache:
                 cache.clear()
@@ -3595,12 +3595,12 @@ def release_qwen35_ane_prefill(model: Any) -> tuple[int, int]:
         # attempted=True/configured=False alone is indistinguishable from a
         # load-time compile failure, and a shed changes serving behavior
         # until the next load.
-        model._omlx_ane_prefill_shed = True
+        model._nmlx_ane_prefill_shed = True
         for counter in (
-            "_omlx_ane_mlp_prefill_count",
-            "_omlx_ane_gdn_prefill_count",
-            "_omlx_ane_dual_prefill_count",
-            "_omlx_ane_resident_program_count",
+            "_nmlx_ane_mlp_prefill_count",
+            "_nmlx_ane_gdn_prefill_count",
+            "_nmlx_ane_dual_prefill_count",
+            "_nmlx_ane_resident_program_count",
         ):
             if hasattr(model, counter):
                 setattr(model, counter, 0)

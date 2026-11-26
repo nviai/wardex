@@ -4,7 +4,7 @@
 // Bonsai t5 (base-3 ternary) Metal kernel dispatch.
 //
 // Metal kernel sources live in lowbit_qmv.metal (qmv_fast / qmv_wide / qmm),
-// compiled into omlx_lowbit_kernels.metallib.
+// compiled into nmlx_lowbit_kernels.metallib.
 // The metallib is loaded lazily on the first dispatch call and cached.
 //
 // MLX 0.32+ requires Metal dispatch to occur inside Primitive::eval_gpu.
@@ -39,7 +39,7 @@ using namespace mlx::core::metal;
 // Metallib loader
 // ---------------------------------------------------------------------------
 
-constexpr const char* kMetallibName = "omlx_lowbit_kernels";
+constexpr const char* kMetallibName = "nmlx_lowbit_kernels";
 
 MTL::ComputePipelineState* get_lowbit_kernel(
     metal::Device& d,

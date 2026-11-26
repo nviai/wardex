@@ -60,7 +60,7 @@ class TestAutoLogin:
             assert result.headers["location"] == "/admin/dashboard"
             # Check that session cookie is set
             cookie_header = result.headers.get("set-cookie", "")
-            assert "omlx_admin_session" in cookie_header
+            assert "nmlx_admin_session" in cookie_header
         finally:
             _restore_getter(original)
 
@@ -92,7 +92,7 @@ class TestAutoLogin:
             assert result.status_code == 302
             assert result.headers["location"] == "/admin"
             cookie_header = result.headers.get("set-cookie", "")
-            assert "omlx_admin_session" not in cookie_header
+            assert "nmlx_admin_session" not in cookie_header
         finally:
             _restore_getter(original)
 
@@ -379,7 +379,7 @@ class TestCheckUpdate:
             200,
             [{
                 "tag_name": "v99.0.0.dev1",
-                "html_url": "https://github.com/jundot/omlx/releases/tag/v99.0.0.dev1",
+                "html_url": "https://github.com/nviai/nmlx/releases/tag/v99.0.0.dev1",
             }],
         )
         with patch("nmlx.admin.routes.asyncio") as mock_asyncio:
@@ -396,7 +396,7 @@ class TestCheckUpdate:
             200,
             [{
                 "tag_name": "v99.0.0",
-                "html_url": "https://github.com/jundot/omlx/releases/tag/v99.0.0",
+                "html_url": "https://github.com/nviai/nmlx/releases/tag/v99.0.0",
             }],
         )
         with patch("nmlx.admin.routes.asyncio") as mock_asyncio:
@@ -413,7 +413,7 @@ class TestCheckUpdate:
             200,
             [{
                 "tag_name": "v99.0.0rc1",
-                "html_url": "https://github.com/jundot/omlx/releases/tag/v99.0.0rc1",
+                "html_url": "https://github.com/nviai/nmlx/releases/tag/v99.0.0rc1",
             }],
         )
         with patch("nmlx.admin.routes.asyncio") as mock_asyncio:

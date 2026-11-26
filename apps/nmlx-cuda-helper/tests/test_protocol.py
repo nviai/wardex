@@ -189,7 +189,7 @@ def test_an_integrated_gpu_holds_its_layers_in_system_ram(monkeypatch):
     assert gpus.memory_limit(spark) == spark["free"]
 
 
-def test_omlx_drives_the_helper_over_its_control_channel(monkeypatch):
+def test_nmlx_drives_the_helper_over_its_control_channel(monkeypatch):
     pytest.importorskip("nmlx")
     from nmlx.prefill_helper import agent, launcher
 

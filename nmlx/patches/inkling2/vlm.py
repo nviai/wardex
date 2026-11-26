@@ -45,7 +45,7 @@ class _LanguageModel:
         self._model = model
 
     def __call__(self, inputs, cache=None, inputs_embeds=None, **kwargs):
-        drafter = self.__dict__.get("_omlx_drafter")
+        drafter = self.__dict__.get("_nmlx_drafter")
         return self._model.forward(
             inputs, cache, inputs_embeds, drafter=drafter, **kwargs
         )

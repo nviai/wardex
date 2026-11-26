@@ -33,6 +33,7 @@ from .residency import (
     header_with_offset,
 )
 from .storage import SAFETENSORS_NUMPY_DTYPES, decode_array
+from nmlx.utils.legacy_keys import legacy_get
 
 _PROJECTIONS = ("w1", "w3", "w2")
 _FLOAT_BYTES = {"BF16": 2, "F16": 2, "F32": 4}
@@ -88,7 +89,7 @@ class ExpertOffloadPlan:
             raise ValueError("MoE resident fraction must be in (0, 1]")
         self.path = Path(path)
         self.mapping = mapping
-        self.converted = raw.get("omlx_deepseek_v41")
+        self.converted = legacy_get(raw, "nmlx_deepseek_v41")
         self.config = raw
         self.count = config.n_routed_experts
         self.floor = config.n_activated_experts

@@ -27,6 +27,7 @@ from typing import Literal
 from transformers.utils.chat_template_utils import render_jinja_template
 
 from . import gguf
+from nmlx.utils.legacy_keys import legacy_get
 
 logger = logging.getLogger(__name__)
 
@@ -1625,7 +1626,7 @@ def _is_deepseek_v41_loadable_config(config) -> bool:
     """
     if not isinstance(config, dict) or config.get("model_type") != "deepseek_v41":
         return False
-    spec = config.get("omlx_deepseek_v41")
+    spec = legacy_get(config, "nmlx_deepseek_v41")
     if isinstance(spec, dict):
         return spec.get("version") == 1
     if spec is not None:

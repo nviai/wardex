@@ -48,8 +48,8 @@ def _fresh_moe_patch(monkeypatch):
     for cls, original in originals:
         cls.__call__ = original
         for name in (
-            "_omlx_qwen_moe_weighted_sum_patched",
-            "_omlx_qwen_moe_weighted_sum_original_call",
+            "_nmlx_qwen_moe_weighted_sum_patched",
+            "_nmlx_qwen_moe_weighted_sum_original_call",
         ):
             if hasattr(cls, name):
                 delattr(cls, name)

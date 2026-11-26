@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any, Callable, NamedTuple, Optional, Union
 
 import numpy as np
+from nmlx.utils.legacy_keys import legacy_has
 
 try:
     import mlx.core as mx
@@ -4039,7 +4040,7 @@ def validate_quantizable(config: dict) -> bool:
     quantization_config records training-time settings but whose weights are
     stored in full precision (bfloat16/float16).
     """
-    if config.get("model_type") == "deepseek_v41" and "omlx_deepseek_v41" in config:
+    if config.get("model_type") == "deepseek_v41" and legacy_has(config, "nmlx_deepseek_v41"):
         return False
     if "quantization" in config:
         return False
@@ -4083,7 +4084,7 @@ def _sensitivity_lm_config_override(
     }:
         sidecar = Path(model_path) / "mtp" / "model_mtp.safetensors"
         if sidecar.is_file():
-            return {"omlx_mtp_sidecar": str(sidecar)}
+            return {"nmlx_mtp_sidecar": str(sidecar)}
     for qc in (
         config.get("quantization_config"),
         config.get("text_config", {}).get("quantization_config"),
@@ -4150,7 +4151,7 @@ def estimate_bpw_and_size(
         from .patches.deepseek_v41.oq import source_budget
 
         _validate_v41_oq_settings(oq_level, group_size=group_size)
-        if "omlx_deepseek_v41" in config:
+        if legacy_has(config, "nmlx_deepseek_v41"):
             raise ValueError("V4.1 quantization requires the original checkpoint")
         mapping = json.loads((source / "model.safetensors.index.json").read_text())[
             "weight_map"
@@ -5070,7 +5071,7 @@ def _build_model_sanitizer(
                     # directly. The streaming quantizer still needs those
                     # tensors in the sanitize plan so it can write the compact
                     # affine PLE artifact.
-                    _omlx_preserve_qwen4_ple_for_quantization = True
+                    _nmlx_preserve_qwen4_ple_for_quantization = True
 
                     # Some sanitizes call sibling instance methods (inkling's
                     # ``self._map_llm_layer`` / ``self._map_experts``) or read
@@ -5163,9 +5164,9 @@ def _build_model_sanitizer(
                     glm5_next_cast_predicate,
                 )
 
-                _vlm_sanitize._omlx_cast_predicate = glm5_next_cast_predicate
+                _vlm_sanitize._nmlx_cast_predicate = glm5_next_cast_predicate
             if model_type in _HY_V4_MODEL_TYPES:
-                _vlm_sanitize._omlx_cast_predicate = model_module.cast_predicate
+                _vlm_sanitize._nmlx_cast_predicate = model_module.cast_predicate
             if model_type in ("minimax_m3", "minimax_m3_vl"):
                 # Take the predicate from the language module the config
                 # resolved to. Importing it by name could load upstream
@@ -5174,7 +5175,7 @@ def _build_model_sanitizer(
                 language = sys.modules.get(getattr(language_cls, "__module__", ""))
                 predicate = getattr(language, "cast_predicate", None)
                 if predicate is not None:
-                    _vlm_sanitize._omlx_cast_predicate = predicate
+                    _vlm_sanitize._nmlx_cast_predicate = predicate
 
             logger.info(
                 f"Using mlx-vlm full sanitize chain for "
@@ -5296,7 +5297,7 @@ def _build_model_sanitizer(
             # the source dtype) so the streaming loop can skip the target
             # dtype cast for tensors the model declares non-castable
             # (e.g. DeepSeek V4 attn_sink / hyper-connection tables).
-            _sanitize._omlx_cast_predicate = getattr(model, "cast_predicate", None)
+            _sanitize._nmlx_cast_predicate = getattr(model, "cast_predicate", None)
             return _sanitize
     except Exception as e:
         logger.warning(f"Could not build model sanitizer: {e}")
@@ -7928,7 +7929,7 @@ def quantize_oq_streaming(
             f"no model sanitizer for {source_model_type}: refusing to quantize on raw "
             "checkpoint keys (the recipe's tensor rules would not match)"
         )
-    cast_predicate = getattr(sanitize_fn, "_omlx_cast_predicate", None)
+    cast_predicate = getattr(sanitize_fn, "_nmlx_cast_predicate", None)
     # When preserve_mtp is True, the patched sanitize functions
     # (mlx_lm_mtp/qwen35_model.py and mlx_vlm_mtp/qwen35_vlm_model.py)
     # keep mtp.* in the output and apply the +1 RMSNorm shift to MTP
@@ -10105,7 +10106,7 @@ def _collect_mtp_head_imatrix(
     try:
         dspark_calibration = getattr(inner, "dspark_calibration_forward", None)
         if (
-            getattr(inner, "_omlx_dspark_decode_enabled", False)
+            getattr(inner, "_nmlx_dspark_decode_enabled", False)
             and callable(dspark_calibration)
             and dspark_hiddens
         ):
@@ -10160,7 +10161,7 @@ def _collect_mtp_head_imatrix(
 
             mtp_cache = [KVCache() for _ in mtp.layers]
         h = hidden[:, :-1, :]
-        if not getattr(inner, "_omlx_mtp_head_prenorm", False):
+        if not getattr(inner, "_nmlx_mtp_head_prenorm", False):
             h = norm(h)
         out = mtp(h, batch[:, 1:], embed, mtp_cache)
         mx.eval(out)
@@ -13135,7 +13136,7 @@ def _build_proxy_for_sensitivity(
     The caller is responsible for deleting the returned directory.
     """
     # Reserve a unique temp name and let the streaming writer create it.
-    proxy_dir = Path(tempfile.mkdtemp(prefix="omlx_oq_proxy_", dir=working_dir))
+    proxy_dir = Path(tempfile.mkdtemp(prefix="nmlx_oq_proxy_", dir=working_dir))
     shutil.rmtree(proxy_dir)
     _build_streaming_proxy_for_sensitivity(
         model_path,
@@ -13186,7 +13187,7 @@ def _build_streaming_proxy_for_sensitivity(
         model_path=source,
         preserve_mtp=preserve_mtp,
     )
-    cast_predicate = getattr(sanitize_fn, "_omlx_cast_predicate", None)
+    cast_predicate = getattr(sanitize_fn, "_nmlx_cast_predicate", None)
     if sanitize_fn is not None:
         try:
             plan = _discover_sanitize_plan(sanitize_fn, all_weights)

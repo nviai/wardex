@@ -282,7 +282,7 @@ def test_cluster_mtp_runs_only_with_every_rank_in_its_role():
     def rank_zero(calls):
         return SimpleNamespace(
             language_model=SimpleNamespace(
-                _omlx_mtp_decode_enabled=True,
+                _nmlx_mtp_decode_enabled=True,
                 mtp=object(),
                 configure_mtp=calls.append,
             )
@@ -292,13 +292,13 @@ def test_cluster_mtp_runs_only_with_every_rank_in_its_role():
     calls = []
     ready = rank_zero(calls)
     sync = inference_worker._arm_cluster_mtp(ready, group, 0, fake_mx(2))
-    assert sync.is_leader and ready._omlx_cluster_mtp is sync
+    assert sync.is_leader and ready._nmlx_cluster_mtp is sync
     # A peer short of its role turns MTP off on every rank.
     lost = rank_zero(calls)
     assert inference_worker._arm_cluster_mtp(lost, group, 0, fake_mx(1)) is None
     assert calls == [False]
-    assert not lost.language_model._omlx_mtp_decode_enabled
-    assert not hasattr(lost, "_omlx_cluster_mtp")
+    assert not lost.language_model._nmlx_mtp_decode_enabled
+    assert not hasattr(lost, "_nmlx_cluster_mtp")
 
 
 def test_cluster_mtp_sees_the_sampling_a_request_asked_for():

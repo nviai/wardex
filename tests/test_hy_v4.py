@@ -469,7 +469,7 @@ def _generate(model, prompts, count, use_mtp):
 
     lm = model.language_model
     lm.configure_mtp(use_mtp, 3)
-    lm._omlx_mtp_depth_fixed = True
+    lm._nmlx_mtp_depth_fixed = True
     adapter = VLMModelAdapter(
         SimpleNamespace(
             config=SimpleNamespace(model_type=lm.model_type), language_model=lm

@@ -95,7 +95,7 @@ _VERIFY_REJECT_DIAG = 0
 # for BF16 (rounded once by the caller) and natively in half for FP16.
 _L2_SUM_HEADER = """
     template <typename T>
-    inline float omlx_l2_row_sum(T partial) {
+    inline float nmlx_l2_row_sum(T partial) {
         if constexpr (metal::is_same_v<T, half>) {
             return float(simd_sum(partial));
         } else {
@@ -157,9 +157,9 @@ _SOURCE = """
             // with dk^-0.5 applied to q only.  mx.square rounds per
             // element; mx.sum accumulates each lane's four contiguous
             // values sequentially in T, reduces the lanes as
-            // omlx_l2_row_sum does and rounds once.  Mirror every rounding
+            // nmlx_l2_row_sum does and rounds once.  Mirror every rounding
             // site exactly.
-            float tv = omlx_l2_row_sum(l2acc);
+            float tv = nmlx_l2_row_sum(l2acc);
             const T eps = T(float(T(tv)) + float(T(1e-6f)));
             const T inv = T(metal::precise::rsqrt(float(eps)));
             for (uint i = 0; i < 4; ++i) {
@@ -246,7 +246,7 @@ _SOURCE = """
 # normalization is the verify kernel's L2 arm (stock ``_normalize_qk``), so a
 # decode step and a speculative verify row produce the same bits.
 _QWEN4_DECODE_HEADER = """
-    inline float omlx_log1p(float x) {
+    inline float nmlx_log1p(float x) {
         float xp1 = 1.0f + x;
         if (xp1 == metal::numeric_limits<float>::max()) {
             return metal::numeric_limits<float>::max();
@@ -261,14 +261,14 @@ _QWEN4_DECODE_HEADER = """
     // BF16 rounds exp and log1p to T, while FP16 takes the native half exp
     // and adds MLX's float log1p unrounded.
     template <typename T>
-    inline T omlx_softplus(T x) {
+    inline T nmlx_softplus(T x) {
         const T neg_abs = -metal::abs(x);
         const T positive = metal::max(x, T(0));
         if constexpr (metal::is_same_v<T, half>) {
-            return T(float(positive) + omlx_log1p(float(metal::exp(neg_abs))));
+            return T(float(positive) + nmlx_log1p(float(metal::exp(neg_abs))));
         } else {
             const T exp_term = T(metal::precise::exp(float(neg_abs)));
-            const T log_term = T(omlx_log1p(float(exp_term)));
+            const T log_term = T(nmlx_log1p(float(exp_term)));
             return T(float(positive) + float(log_term));
         }
     }
@@ -318,7 +318,7 @@ _QWEN4_DECODE_SOURCE = """
     if (is_q || is_k) {
         // Stock Qwen4 L2 chain, rounding for rounding as the verify kernel's
         // L2 arm: x * rsqrt(sum(square(x), -1) + 1e-6), dk^-0.5 on q only.
-        float tv = omlx_l2_row_sum(l2acc);
+        float tv = nmlx_l2_row_sum(l2acc);
         const T eps = T(float(T(tv)) + float(T(1e-6f)));
         const T inv = T(metal::precise::rsqrt(float(eps)));
         uint out_base = head * uint(DK) + lane * 4;
@@ -344,7 +344,7 @@ _QWEN4_DECODE_SOURCE = """
             // compute_g casts A_log to FP32 but keeps softplus(a+dt_bias)
             // in T before the FP32 multiply and outer exp.
             const T apd = T(float(a_in[head]) + float(dt_bias[head]));
-            const T sp = omlx_softplus(apd);
+            const T sp = nmlx_softplus(apd);
             float ea = metal::precise::exp(float(A_log[head]));
             g_out[head] = metal::precise::exp(-(ea * float(sp)));
         }
@@ -453,7 +453,7 @@ _QWEN4_DECODE_STEP_SOURCE = """
         }
 
         if (is_q || is_k) {
-            float tv_sum = omlx_l2_row_sum(l2acc);
+            float tv_sum = nmlx_l2_row_sum(l2acc);
             const T eps_l2 = T(float(T(tv_sum)) + float(T(1e-6f)));
             const T inv = T(metal::precise::rsqrt(float(eps_l2)));
             for (uint i = 0; i < 4; ++i) {
@@ -477,7 +477,7 @@ _QWEN4_DECODE_STEP_SOURCE = """
         tg_beta[0] = T((bv < T(0)) ? by : 1 - by);
 
         const T apd = T(float(a_in[head]) + float(dt_bias[head]));
-        const T sp = omlx_softplus(apd);
+        const T sp = nmlx_softplus(apd);
         float ea = metal::precise::exp(float(A_log[head]));
         tg_g[0] = metal::precise::exp(-(ea * float(sp)));
     }
@@ -648,7 +648,7 @@ _QWEN4_VERIFY_STEP_SOURCE = """
         }
 
         if (is_q || is_k) {
-            float tv_sum = omlx_l2_row_sum(l2acc);
+            float tv_sum = nmlx_l2_row_sum(l2acc);
             const T eps_l2 = T(float(T(tv_sum)) + float(T(1e-6f)));
             const T inv = T(metal::precise::rsqrt(float(eps_l2)));
             for (uint i = 0; i < 4; ++i) {
@@ -674,7 +674,7 @@ _QWEN4_VERIFY_STEP_SOURCE = """
         tg_beta[t] = T((bv < T(0)) ? by : 1 - by);
 
         const T apd = T(float(proj[t * P + a_off + head]) + float(dt_bias[head]));
-        const T sp = omlx_softplus(apd);
+        const T sp = nmlx_softplus(apd);
         float ea = metal::precise::exp(float(A_log[head]));
         tg_g[t] = metal::precise::exp(-(ea * float(sp)));
     }
@@ -766,7 +766,7 @@ def _kernel():
     global _KERNEL
     if _KERNEL is None:
         _KERNEL = mx.fast.metal_kernel(
-            name="omlx_qwen35_gdn_prework",
+            name="nmlx_qwen35_gdn_prework",
             input_names=["qkv", "conv_state", "conv_w", "q_scale", "k_scale"],
             output_names=["q_out", "k_out", "v_out", "conv_out"],
             header=_L2_SUM_HEADER,
@@ -816,7 +816,7 @@ def _qwen4_decode_kernel():
     global _QWEN4_DECODE_KERNEL
     if _QWEN4_DECODE_KERNEL is None:
         _QWEN4_DECODE_KERNEL = mx.fast.metal_kernel(
-            name="omlx_qwen4_gdn_decode_prework",
+            name="nmlx_qwen4_gdn_decode_prework",
             input_names=[
                 "qkv",
                 "conv_state",
@@ -932,7 +932,7 @@ def _qwen4_prefill_kernels():
     if _QWEN4_PREFILL_KERNELS is None:
         _QWEN4_PREFILL_KERNELS = (
             mx.fast.metal_kernel(
-                name="omlx_qwen4_gdn_prefill_prework",
+                name="nmlx_qwen4_gdn_prefill_prework",
                 input_names=[
                     "qkv",
                     "conv_state",
@@ -946,7 +946,7 @@ def _qwen4_prefill_kernels():
                 source=_qwen4_prefill_prework_source(),
             ),
             mx.fast.metal_kernel(
-                name="omlx_qwen4_gdn_prefill_norm_gate",
+                name="nmlx_qwen4_gdn_prefill_norm_gate",
                 input_names=["y", "z", "norm_w", "eps"],
                 output_names=["out"],
                 source=_qwen4_prefill_norm_gate_source(),
@@ -1064,7 +1064,7 @@ def _qwen4_norm_gate_kernel():
     global _QWEN4_NORM_GATE_KERNEL
     if _QWEN4_NORM_GATE_KERNEL is None:
         _QWEN4_NORM_GATE_KERNEL = mx.fast.metal_kernel(
-            name="omlx_qwen4_gdn_decode_norm_gate",
+            name="nmlx_qwen4_gdn_decode_norm_gate",
             input_names=["y", "z", "norm_w", "eps"],
             output_names=["out"],
             source=_QWEN4_NORM_GATE_SOURCE,
@@ -1105,7 +1105,7 @@ def _qwen4_decode_step_kernel():
     global _QWEN4_DECODE_STEP_KERNEL
     if _QWEN4_DECODE_STEP_KERNEL is None:
         _QWEN4_DECODE_STEP_KERNEL = mx.fast.metal_kernel(
-            name="omlx_qwen4_gdn_decode_step",
+            name="nmlx_qwen4_gdn_decode_step",
             input_names=[
                 "qkv",
                 "z",
@@ -1200,7 +1200,7 @@ def qwen4_batch_decode_step_fused(
     global _QWEN4_BATCH_DECODE_STEP_KERNEL
     if _QWEN4_BATCH_DECODE_STEP_KERNEL is None:
         _QWEN4_BATCH_DECODE_STEP_KERNEL = mx.fast.metal_kernel(
-            name="omlx_qwen4_gdn_batch_decode_step",
+            name="nmlx_qwen4_gdn_batch_decode_step",
             input_names=[
                 "qkv", "z", "b_in", "a_in", "conv_state", "conv_w", "q_scale",
                 "A_log", "dt_bias", "state_in", "norm_w", "eps",
@@ -1232,7 +1232,7 @@ def _qwen4_verify_step_kernel(states: bool):
     kernel = _QWEN4_VERIFY_STEP_KERNELS.get(states)
     if kernel is None:
         kernel = _QWEN4_VERIFY_STEP_KERNELS[states] = mx.fast.metal_kernel(
-            name="omlx_qwen4_gdn_verify_step" + ("_states" if states else ""),
+            name="nmlx_qwen4_gdn_verify_step" + ("_states" if states else ""),
             input_names=[
                 "proj",
                 "conv_state",
@@ -1317,7 +1317,7 @@ def configure_qwen4_decode(model, *, wide_projections: bool) -> None:
             type(module).__name__ == "Qwen4ExpGatedDeltaNet"
             and type(module).__module__ == "mlx_vlm.models.qwen4_exp.language"
         ):
-            module._omlx_qwen4_wide_projections = wide_projections
+            module._nmlx_qwen4_wide_projections = wide_projections
 
 
 _ALLOWED_BITS = frozenset({2, 3, 4, 5, 6, 8})
@@ -1401,7 +1401,7 @@ def _qwen4_decode_static_check(module) -> bool:
     # all four happen to share layer 0's q6/g64 allocation (the re-quantized
     # oQ4e keeps all four at 8-bit/g64).  ``wide`` lifts the
     # recipe allow-list only; every shape/dtype/bias check above still applies.
-    wide = getattr(module, "_omlx_qwen4_wide_projections", False)
+    wide = getattr(module, "_nmlx_qwen4_wide_projections", False)
     qkv_signatures = None if wide else {(4, 64), (5, 64), (6, 64), (8, 64)}
     aux_signatures = None if wide else {(5, 128), (6, 64), (8, 64)}
     if not _canonical_projection(
@@ -1563,9 +1563,9 @@ def _qwen4_decode_plan(module):
         return None
     return cached_per_module(
         module,
-        "_omlx_qwen4_decode_plan",
+        "_nmlx_qwen4_decode_plan",
         _build_qwen4_decode_plan,
-        flags=(module.__dict__.get("_omlx_qwen4_wide_projections", False),),
+        flags=(module.__dict__.get("_nmlx_qwen4_wide_projections", False),),
     )
 
 
@@ -1706,7 +1706,7 @@ def _qwen4_verify_plan(module):
     """The cached verify plan of an ``nn.Module`` Qwen4 GDN layer, else None."""
     if not _is_qwen4_gdn(module):
         return None
-    return cached_per_module(module, "_omlx_qwen4_verify_plan", _build_qwen4_verify_plan)
+    return cached_per_module(module, "_nmlx_qwen4_verify_plan", _build_qwen4_verify_plan)
 
 
 def _qwen4_verify_state_eligible(inputs, cache, dtype) -> bool:
@@ -2365,7 +2365,7 @@ def apply_qwen35_gdn_prework_patch() -> bool:
         return result
 
     cls.__call__ = decode
-    cls._omlx_gdn_prework_patched = True
+    cls._nmlx_gdn_prework_patched = True
     Qwen3_5BatchInvariantForward._gated_delta = verify
     qwen35_gdn_verify_fused.apply_arrays_cache_replay_patch()
     _PATCHED = True

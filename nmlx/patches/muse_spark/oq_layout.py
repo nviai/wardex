@@ -381,7 +381,7 @@ def sanitizer(config: dict, *, text_only: bool = False):
             out = read_upstream_vision(out, "vision_tower.layers.", head_dim)
         return out
 
-    sanitize._omlx_cast_predicate = cast_predicate
+    sanitize._nmlx_cast_predicate = cast_predicate
     return sanitize
 
 

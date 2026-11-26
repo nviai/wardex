@@ -184,7 +184,7 @@ class DeepseekV41Adapter(StageAdapter):
                 layer.engram.embed.put(inputs, i)
         before = [{slot: _rows(item, slot) for slot in _GROWING} for item in cache]
         capture: dict[str, Any] = {}
-        lm._omlx_prefill(
+        lm._nmlx_prefill(
             tokens,
             cache=cache,
             next_prefill_tokens=next_tokens,

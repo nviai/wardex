@@ -10,13 +10,13 @@ See `docs/experimental/prefill-accelerator.md` for the feature as a whole.
 
 ## Run with Docker
 
-`jundot/omlx-cuda-helper` has images for linux/amd64 (Linux, and Docker Desktop on Windows) and linux/arm64 (DGX Spark); Docker picks the one for the machine. They need an NVIDIA driver of version 580 or later (CUDA 13) and GPU access for containers: the NVIDIA Container Toolkit on Linux (DGX OS has it), the WSL 2 backend on Windows.
+`nviai/nmlx-cuda-helper` has images for linux/amd64 (Linux, and Docker Desktop on Windows) and linux/arm64 (DGX Spark); Docker picks the one for the machine. They need an NVIDIA driver of version 580 or later (CUDA 13) and GPU access for containers: the NVIDIA Container Toolkit on Linux (DGX OS has it), the WSL 2 backend on Windows.
 
 Linux and DGX Spark:
 
 ```bash
 docker run -d --name nmlx-helper --restart unless-stopped --gpus all --network host \
-  -v nmlx-helper:/data jundot/omlx-cuda-helper
+  -v nmlx-helper:/data nviai/nmlx-cuda-helper
 docker logs -f nmlx-helper
 ```
 
@@ -26,7 +26,7 @@ Windows (Docker Desktop):
 
 ```powershell
 docker run -d --name nmlx-helper --restart unless-stopped --gpus all `
-  -p 8850-8852:8850-8852 -v nmlx-helper:/data jundot/omlx-cuda-helper `
+  -p 8850-8852:8850-8852 -v nmlx-helper:/data nviai/nmlx-cuda-helper `
   --name gpu-box --no-mdns --pair MAC_ADDRESS
 ```
 
@@ -34,7 +34,7 @@ Docker Desktop does not pass discovery through to the container, so the helper a
 
 The volume holds the helper's identity, its pairings, the model files nMLX copies to it and the compiled kernels. To use model folders already on the machine, mount them at `/data/models`. Other commands run in the container, for example `docker exec nmlx-helper nmlx-cuda-helper --state-dir /data status`.
 
-To update, run `docker pull jundot/omlx-cuda-helper`, then `docker rm -f nmlx-helper` and the same `docker run` command. The volume keeps the pairing and the model files. The Prefill Accelerator checks warn when the helper is older than the one the Mac's nMLX comes with.
+To update, run `docker pull nviai/nmlx-cuda-helper`, then `docker rm -f nmlx-helper` and the same `docker run` command. The volume keeps the pairing and the model files. The Prefill Accelerator checks warn when the helper is older than the one the Mac's nMLX comes with.
 
 The amd64 image runs on GPUs from the Ampere generation on (RTX 30, 40 and 50, RTX A and Ada, A100, H100), the arm64 image on GB10. Only 2x RTX A6000 on Linux has been tested so far, not Windows or DGX Spark.
 

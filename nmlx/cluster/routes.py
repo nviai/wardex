@@ -2586,7 +2586,7 @@ async def _activate_and_report(
                     "engine pool did not activate the approved distributed plan"
                 )
             canary = await engine.generate(
-                "__omlx_cluster_readiness__",
+                "__nmlx_cluster_readiness__",
                 # A one-token GenerationBatch still pipelines and then
                 # discards a successor graph. That terminal-only boundary can
                 # leave a peer inside its final JACCL all-reduce even though
@@ -3087,7 +3087,7 @@ async def load_cluster_deployment(deployment_id: str):
                 "engine pool did not load the configured distributed plan"
             )
         canary = await engine.generate(
-            "__omlx_cluster_readiness__",
+            "__nmlx_cluster_readiness__",
             max_tokens=4,
             temperature=0.0,
             top_p=1.0,

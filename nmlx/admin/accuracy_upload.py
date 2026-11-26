@@ -130,7 +130,7 @@ def build_upload_context(request: Any, engine_pool: Any) -> dict:
         "chip_variant": chip_variant,
         "memory_gb": memory_gb,
         "gpu_cores": gpu_cores,
-        "omlx_version": __version__,
+        "nmlx_version": __version__,
         "os_version": get_os_version(),
         "model_name": _upload_model_name(
             model_repo if model_repo else request.model_id
@@ -269,7 +269,7 @@ async def _do_upload(ctx: dict, result_data: dict) -> dict:
         "chip_variant": ctx["chip_variant"],
         "memory_gb": ctx["memory_gb"],
         "gpu_cores": ctx["gpu_cores"],
-        "omlx_version": ctx["omlx_version"],
+        "nmlx_version": ctx["nmlx_version"],
         "os_version": ctx["os_version"],
         "model_name": ctx["model_name"],
         "model_repo": ctx.get("model_repo"),

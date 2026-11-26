@@ -153,13 +153,13 @@ def _kernels():
     if _KERNELS is None:
         _KERNELS = (
             mx.fast.metal_kernel(
-                name="omlx_glm53_kda_prefill_prework",
+                name="nmlx_glm53_kda_prefill_prework",
                 input_names=["qkv", "conv_state", "conv_w", "q_scale", "s_len"],
                 output_names=["q_out", "k_out", "v_out", "conv_out"],
                 source=_PREWORK_SOURCE,
             ),
             mx.fast.metal_kernel(
-                name="omlx_glm53_kda_prefill_norm_gate",
+                name="nmlx_glm53_kda_prefill_norm_gate",
                 input_names=["y", "z", "norm_w", "eps"],
                 output_names=["out"],
                 source=_NORM_GATE_SOURCE,

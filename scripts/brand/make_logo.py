@@ -133,8 +133,8 @@ def main() -> None:
         path.write_text(text)
         print("wrote", path.relative_to(ROOT))
     icon_dir = MAC / "AppIcon.icon/Assets"
-    glyph_png(icon_dir / "omlx_glyph_1024.png")
-    print("wrote", (icon_dir / "omlx_glyph_1024.png").relative_to(ROOT))
+    glyph_png(icon_dir / "nmlx_glyph_1024.png")
+    print("wrote", (icon_dir / "nmlx_glyph_1024.png").relative_to(ROOT))
 
 
 if __name__ == "__main__":

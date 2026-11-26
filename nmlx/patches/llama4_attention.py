@@ -10,7 +10,7 @@ import mlx.core as mx
 
 logger = logging.getLogger(__name__)
 
-_PATCH_MARKER = "_omlx_llama4_attention_offset_patch"
+_PATCH_MARKER = "_nmlx_llama4_attention_offset_patch"
 
 
 def _llama4_attn_scales(
@@ -88,7 +88,7 @@ def _make_patched_attention_call(llama4_module):
         output = output.transpose(0, 2, 1, 3).reshape(batch_size, seq_len, -1)
         return self.o_proj(output)
 
-    patched_attention_call._omlx_llama4_attention_offset_patch = True
+    patched_attention_call._nmlx_llama4_attention_offset_patch = True
     return patched_attention_call
 
 

@@ -315,14 +315,14 @@ def _get_kernels():
     global _kernel_a, _kernel_b
     if _kernel_a is None:
         _kernel_a = mx.fast.metal_kernel(
-            name="omlx_gdn_chunk_intra",
+            name="nmlx_gdn_chunk_intra",
             input_names=["q", "k", "v", "g", "beta", "T"],
             output_names=["Kt", "U0", "MU0", "Qeff", "lcg"],
             source=_KERNEL_A_SRC,
             header=_HEADER,
         )
         _kernel_b = mx.fast.metal_kernel(
-            name="omlx_gdn_chunk_scan",
+            name="nmlx_gdn_chunk_scan",
             input_names=["k", "Kt", "U0", "MU0", "Qeff", "lcg", "state_in", "T"],
             output_names=["y", "state_out"],
             source=_KERNEL_B_SRC,
@@ -551,7 +551,7 @@ def _get_kernel_s(block_t: int | str | None = None, input_dtype=None):
             "constexpr int TB = 32;", f"constexpr int TB = {block_t};"
         )
         kernel = mx.fast.metal_kernel(
-            name=f"omlx_gdn_blocked_seq_tb{block_t}",
+            name=f"nmlx_gdn_blocked_seq_tb{block_t}",
             input_names=["q", "k", "v", "g", "beta", "state_in", "T"],
             output_names=["y", "state_out"],
             source=source,
@@ -866,7 +866,7 @@ def _get_kernel_p():
     global _kernel_p
     if _kernel_p is None:
         _kernel_p = mx.fast.metal_kernel(
-            name=f"omlx_gdn_pipelined_tb{_PIPE_TB}",
+            name=f"nmlx_gdn_pipelined_tb{_PIPE_TB}",
             input_names=["q", "k", "v", "g", "beta", "state_in", "T"],
             output_names=["y", "state_out"],
             source=_pipelined_source(_PIPE_TB),

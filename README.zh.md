@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="mailto:junkim.dot@gmail.com">junkim.dot@gmail.com</a> · <a href="https://omlx.ai/me">https://omlx.ai/me</a>
+  基于 jundot 的 <a href="https://github.com/jundot/omlx">oMLX</a> 的分支，沿用 Apache 2.0 许可证。
 </p>
 
 <p align="center">
@@ -24,9 +24,7 @@
   <a href="#快速开始">快速开始</a> ·
   <a href="#功能">功能</a> ·
   <a href="#模型">模型</a> ·
-  <a href="#cli-配置">CLI 配置</a> ·
-  <a href="https://omlx.ai/benchmarks">基准测试</a> ·
-  <a href="https://omlx.ai">nMLX.ai</a>
+  <a href="#cli-配置">CLI 配置</a>
 </p>
 
 <p align="center">
@@ -40,7 +38,7 @@
 ---
 
 <p align="center">
-  <img src="docs/images/omlx_dashboard.png" alt="nMLX 管理后台" width="800">
+  <img src="docs/images/nmlx_dashboard.png" alt="nMLX 管理后台" width="800">
 </p>
 
 > *我试过的每个 LLM 服务器都让我在便利性和可控性之间做选择。我想把常用模型固定在内存中，按需自动切换较重的模型，设置上下文限制，并从菜单栏管理这一切。*
@@ -51,12 +49,12 @@
 
 ### macOS 应用
 
-从 [Releases](https://github.com/jundot/omlx/releases) 下载 `.dmg`，拖到 Applications 即可。应用支持自动更新，后续升级只需一键完成。macOS 应用也会安装轻量的 `~/.nmlx/bin/nmlx` CLI shim，因此可以从终端命令或 Apple Shortcuts 控制由应用管理的服务器。
+从 [Releases](https://github.com/nviai/nmlx/releases) 下载 `.dmg`，拖到 Applications 即可。应用支持自动更新，后续升级只需一键完成。macOS 应用也会安装轻量的 `~/.nmlx/bin/nmlx` CLI shim，因此可以从终端命令或 Apple Shortcuts 控制由应用管理的服务器。
 
 ### Homebrew
 
 ```bash
-brew tap jundot/omlx https://github.com/jundot/omlx
+brew tap nviai/nmlx https://github.com/nviai/nmlx
 brew install nmlx --with-custom-kernel   # 包含原生自定义内核（需要完整 Xcode）
 # 没有完整 Xcode 时，用 brew install nmlx 安装不含内核的版本
 
@@ -74,7 +72,7 @@ nmlx restart
 ### 从源码安装
 
 ```bash
-git clone https://github.com/jundot/omlx.git
+git clone https://github.com/nviai/nmlx.git
 cd nmlx
 make install                # 以 editable 模式安装（含 Web UI 和原生自定义内核）
 # 没有完整 Xcode 时，用 make install-no-kernels 安装不含内核的版本
@@ -153,7 +151,7 @@ brew services info nmlx     # 查看状态
 - **冷缓存（SSD）**: 热缓存满时，块会以 safetensors 格式转存到 SSD。下次请求命中相同前缀时，直接从磁盘恢复，无需重新计算 — 即使服务器重启也不会丢失。
 
 <p align="center">
-  <img src="docs/images/omlx_hot_cold_cache.png" alt="nMLX 热缓存与冷缓存" width="720">
+  <img src="docs/images/nmlx_hot_cold_cache.png" alt="nMLX 热缓存与冷缓存" width="720">
 </p>
 
 ### 连续批处理
@@ -183,7 +181,7 @@ brew services info nmlx     # 查看状态
 - **配置文件**: 保存每个模型的命名设置组合，并在管理后台中切换。配置文件可以选择性地作为独立模型公开：`/v1/models` 随后也会列出 `<模型>:<配置文件>`（例如 `qwen3-8b:thinking`），它在与基础模型相同的引擎上运行，并按请求叠加该配置文件的设置 — 无需额外内存，无需重新加载。当基础模型有别名时，公开的 ID 以 `<别名>:<配置文件>` 形式呈现；目录名形式仍然有效，与基础模型一样。
 
 <p align="center">
-  <img src="docs/images/omlx_ChatTemplateKwargs.png" alt="nMLX 聊天模板参数" width="480">
+  <img src="docs/images/nmlx_ChatTemplateKwargs.png" alt="nMLX 聊天模板参数" width="480">
 </p>
 
 ### 内置聊天
@@ -200,7 +198,7 @@ brew services info nmlx     # 查看状态
 在管理后台中直接搜索和下载 HuggingFace 上的 MLX、GGUF 或所有格式的模型。浏览模型卡片后选择要下载的文件：MLX 检查点始终下载所需文件，GGUF 会一并下载其视觉投影器。
 
 <p align="center">
-  <img src="docs/images/downloader_omlx.png" alt="nMLX 模型下载器" width="720">
+  <img src="docs/images/downloader_nmlx.png" alt="nMLX 模型下载器" width="720">
 </p>
 
 ### 集成
@@ -208,7 +206,7 @@ brew services info nmlx     # 查看状态
 在管理后台中一键设置 OpenClaw、OpenCode、Codex、Hermes Agent、Copilot、Pi 和 DeepSeek Harness。无需手动编辑配置文件。
 
 <p align="center">
-  <img src="docs/images/omlx_integrations.png" alt="nMLX 集成" width="720">
+  <img src="docs/images/nmlx_integrations.png" alt="nMLX 集成" width="720">
 </p>
 
 ### 性能基准测试
@@ -216,7 +214,7 @@ brew services info nmlx     # 查看状态
 从管理后台一键运行基准测试。测量预填充（PP）和 Token 生成（TG）的每秒 Token 数，包含部分前缀缓存命中测试以获得真实的性能数据。
 
 <p align="center">
-  <img src="docs/images/benchmark_omlx.png" alt="nMLX 基准测试工具" width="720">
+  <img src="docs/images/benchmark_nmlx.png" alt="nMLX 基准测试工具" width="720">
 </p>
 
 ### macOS 菜单栏应用
@@ -366,7 +364,7 @@ FastAPI Server (OpenAI / Anthropic API)
 ### CLI 服务器
 
 ```bash
-git clone https://github.com/jundot/omlx.git
+git clone https://github.com/nviai/nmlx.git
 cd nmlx
 make dev
 pytest -m "not slow"

@@ -17,7 +17,7 @@ from .planner import (
 )
 
 _MISSING = object()
-_ASSIGNMENT_CONTRACT = "_omlx_honors_pipeline_assignment"
+_ASSIGNMENT_CONTRACT = "_nmlx_honors_pipeline_assignment"
 
 
 def _mark_assignment_contract(method: Any) -> Any:

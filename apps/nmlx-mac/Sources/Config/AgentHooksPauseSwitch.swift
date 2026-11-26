@@ -72,7 +72,7 @@ enum AgentHooksPauseSwitch {
     }
 
     /// True when any agent config holds an nMLX hook handler. Same test as
-    /// install.py `is_omlx_handler`: a command running `nmlx … hook … --agent`
+    /// install.py `is_nmlx_handler`: a command running `nmlx … hook … --agent`
     /// or an HTTP hook pointing at `/v1/hooks/`.
     static func hooksInstalled(home: URL) -> Bool {
         agentConfigURLs(home: home).contains { url in

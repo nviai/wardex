@@ -252,7 +252,7 @@ class SparseMlaAttentionPrimitive : public Primitive {
         "_sinks_",
         (has_sinks ? 't' : 'n'));
 
-    auto lib = d.get_library("omlx_attention_kernels", binary_dir());
+    auto lib = d.get_library("nmlx_attention_kernels", binary_dir());
     auto& compute_encoder = metal::get_command_encoder(s);
     auto kernel = d.get_kernel(base_name, lib, hash_name, func_consts);
     compute_encoder.set_compute_pipeline_state(kernel);

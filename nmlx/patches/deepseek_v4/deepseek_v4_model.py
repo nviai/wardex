@@ -140,10 +140,10 @@ def _local_padding_free(local_cache: Any) -> bool:
     left_padding = getattr(local_cache, "left_padding", None)
     if not isinstance(left_padding, mx.array):
         return True
-    if getattr(local_cache, "_omlx_padding_free", False):
+    if getattr(local_cache, "_nmlx_padding_free", False):
         return True
     free = bool(mx.all(left_padding <= 0).item())
-    local_cache._omlx_padding_free = free
+    local_cache._nmlx_padding_free = free
     return free
 
 
@@ -165,17 +165,17 @@ def _single_row_decode_mask(mask: Optional[mx.array], local_cache: Any, B: int, 
 def _track_batch_rotating_padding() -> None:
     from mlx_lm.models.cache import BatchRotatingKVCache
 
-    if getattr(BatchRotatingKVCache, "_omlx_padding_tracked", False):
+    if getattr(BatchRotatingKVCache, "_nmlx_padding_tracked", False):
         return
     for name in ("filter", "extend"):
         original = getattr(BatchRotatingKVCache, name)
 
         def wrapped(self, *args, _original=original, **kwargs):
-            self._omlx_padding_free = False
+            self._nmlx_padding_free = False
             return _original(self, *args, **kwargs)
 
         setattr(BatchRotatingKVCache, name, wrapped)
-    BatchRotatingKVCache._omlx_padding_tracked = True
+    BatchRotatingKVCache._nmlx_padding_tracked = True
 
 
 _track_batch_rotating_padding()

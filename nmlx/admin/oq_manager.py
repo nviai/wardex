@@ -26,6 +26,7 @@ except ImportError:
     HAS_MLX = False
 
 from ..model_discovery import _decode_hf_cache_model_id, _has_vision_subconfig
+from nmlx.utils.legacy_keys import legacy_has
 
 logger = logging.getLogger(__name__)
 
@@ -276,7 +277,7 @@ class OQManager:
                                 "model_type": config.get("model_type", "")
                                 or tc.get("model_type", ""),
                                 "is_quantized": "quantization" in config
-                                or "omlx_deepseek_v41" in config,
+                                or legacy_has(config, "nmlx_deepseek_v41"),
                                 # Treat vision_config / vit_config / mm_vision_tower as VLM
                                 # evidence (Molmo / Molmo2 use vit_config; FastVLM uses
                                 # mm_vision_tower). Same predicate as model_discovery.

@@ -20,7 +20,7 @@ from .state import State
 
 logger = logging.getLogger("nmlx_cuda_helper.discovery")
 
-SERVICE_TYPE = "_omlx._tcp.local."
+SERVICE_TYPE = "_nmlx._tcp.local."
 _MAX_BODY = 4096
 
 Invite = Callable[[str, str, int | None], None]

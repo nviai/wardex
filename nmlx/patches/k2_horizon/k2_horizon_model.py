@@ -350,7 +350,7 @@ class MLP(nn.Module):
         self.down_proj = nn.Linear(hidden_dims, dims, bias=False)
 
     def __call__(self, x: mx.array) -> mx.array:
-        ane = getattr(self, "_omlx_ane_prefill", None)
+        ane = getattr(self, "_nmlx_ane_prefill", None)
         if ane is not None and ane.active:
             return ane(x)
         h = swiglu(self.gate_proj(x), self.up_proj(x))
@@ -383,7 +383,7 @@ class SparseMoeBlock(nn.Module):
             self.scaling_factor,
             partitions=self.router_partitions,
         )
-        ane = getattr(self.shared_experts, "_omlx_ane_prefill", None)
+        ane = getattr(self.shared_experts, "_nmlx_ane_prefill", None)
         prepared = ane.prepare(x) if ane is not None and ane.active else None
         routed = (self.experts(x, inds) * weights.astype(x.dtype)[..., None]).sum(
             axis=-2

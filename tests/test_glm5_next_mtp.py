@@ -469,7 +469,7 @@ def test_chain_depth_stays_inside_the_pooling_undo_window(applied, config):
         mlx_lm_mtp.set_mtp_depth(prev_depth)
         mlx_lm_mtp.set_mtp_active(prev_active)
 
-    assert model._omlx_mtp_depth == 7
+    assert model._nmlx_mtp_depth == 7
 
 
 def test_head_cache_is_committed_only(applied, config):
@@ -490,7 +490,7 @@ def test_head_cache_is_committed_only(applied, config):
     finally:
         mlx_lm_mtp.set_mtp_active(prev_active)
 
-    assert model._omlx_mtp_head_clone is True
+    assert model._nmlx_mtp_head_clone is True
     assert _resolve_mtp_chain_depth(model)[2] is True
 
     head_cache = model.make_mtp_cache()
@@ -524,8 +524,8 @@ def test_priming_captures_ordinary_text_but_not_verify_or_embedded_inputs(
         model=Trunk(),
         lm_head=lambda value: value,
         mtp=object(),
-        _omlx_mtp_decode_enabled=True,
-        _omlx_mtp_chain=True,
+        _nmlx_mtp_decode_enabled=True,
+        _nmlx_mtp_chain=True,
     )
     monkeypatch.setattr(
         prompt_priming, "maybe_capture", lambda *args: captures.append(args)
@@ -976,7 +976,7 @@ def test_history_and_clone_match_independent_heads(size, stochastic, quantized):
             norm=nn.RMSNorm(config.hidden_size),
         ),
         lm_head=nn.Linear(config.hidden_size, config.vocab_size, bias=False),
-        _omlx_mtp_batch_rollback=True,
+        _nmlx_mtp_batch_rollback=True,
     )
     host.mtp_forward = MethodType(language.LanguageModel.mtp_forward, host)
     host.make_mtp_cache = MethodType(language.LanguageModel.make_mtp_cache, host)
@@ -1010,7 +1010,7 @@ def test_history_and_clone_match_independent_heads(size, stochastic, quantized):
             state.draft_sampler = ref.draft_sampler = sampler
             row.samplers = [sampler]
     owner = bg._MtpBatchState(states=dict(enumerate(states)))
-    batch = SimpleNamespace(model=model, _omlx_mtp_batch_state=owner)
+    batch = SimpleNamespace(model=model, _nmlx_mtp_batch_state=owner)
     for cycle, depth in enumerate([2, 4, 1, 3]):
         jobs = []
         for index, (state, ref, row) in enumerate(zip(states, refs, rows)):
@@ -1622,7 +1622,7 @@ def _generate(model, prompt, count, fused, use_mtp):
     _, language = _runtime()
     saved = language._DECODE_FUSION
     language._DECODE_FUSION = fused
-    model._omlx_mtp_decode_enabled = use_mtp
+    model._nmlx_mtp_decode_enabled = use_mtp
     adapter = VLMModelAdapter(
         SimpleNamespace(
             config=SimpleNamespace(model_type="glm5_next"), language_model=model
@@ -1816,7 +1816,7 @@ def test_drafter_captures_are_layer_outputs_in_requested_order(monkeypatch):
         prefill = model(prompt, cache=cache, **kwargs)
         verify = model(block, cache=cache, return_hidden=True, **kwargs)
         model.rollback_speculative_cache(cache, verify.gdn_states, 3, 4)
-        model._omlx_drafter = (
+        model._nmlx_drafter = (
             SimpleNamespace(
                 scope_uids=(7,),
                 target_layer_ids=wanted,
@@ -1828,7 +1828,7 @@ def test_drafter_captures_are_layer_outputs_in_requested_order(monkeypatch):
         try:
             decode = model(step, cache=cache)
         finally:
-            model._omlx_drafter = None
+            model._nmlx_drafter = None
         mx.eval(prefill.logits, verify.logits, decode.logits)
         return prefill, verify, decode
 

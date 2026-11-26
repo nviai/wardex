@@ -90,7 +90,7 @@ def patch_qwen3_vl_processor_for_torch_free_image_loading() -> None:
     image_processor_cls = _build_contract_compliant_processor(Qwen3VLImageProcessor)
 
     class TorchFreeQwen3VLAutoImageProcessor:
-        _omlx_original_auto_image_processor = original_auto_image_processor
+        _nmlx_original_auto_image_processor = original_auto_image_processor
 
         @classmethod
         def from_pretrained(cls, pretrained_model_name_or_path, **kwargs):
@@ -108,14 +108,14 @@ def patch_qwen3_vl_processor_for_torch_free_image_loading() -> None:
     if (
         processor_cls is not None
         and original_build_processor is not None
-        and not getattr(original_build_processor, "_omlx_patched", False)
+        and not getattr(original_build_processor, "_nmlx_patched", False)
     ):
 
         def build_processor_with_mm_token_ids(tokenizer, image_processor):
             processor = original_build_processor(tokenizer, image_processor)
             return _ensure_qwen3_vl_mm_token_ids(processor)
 
-        build_processor_with_mm_token_ids._omlx_patched = True
+        build_processor_with_mm_token_ids._nmlx_patched = True
         processor_cls._build_processor = staticmethod(build_processor_with_mm_token_ids)
 
     _QWEN3_VL_PROCESSOR_PATCHED = True
@@ -147,7 +147,7 @@ def patch_qwen3_vl_position_ids_recompute() -> None:
         return
 
     original = getattr(qwen3_vl_model, "compute_qwen3_vl_hidden_states", None)
-    if original is None or getattr(original, "_omlx_patched", False):
+    if original is None or getattr(original, "_nmlx_patched", False):
         _QWEN3_VL_POSIDS_PATCHED = True
         return
 
@@ -159,7 +159,7 @@ def patch_qwen3_vl_position_ids_recompute() -> None:
             language_model._position_ids = None
         return original(*args, **kwargs)
 
-    compute_recomputing_position_ids._omlx_patched = True
+    compute_recomputing_position_ids._nmlx_patched = True
     qwen3_vl_model.compute_qwen3_vl_hidden_states = compute_recomputing_position_ids
     _QWEN3_VL_POSIDS_PATCHED = True
     logger.debug("Applied position-ids recompute patch for mlx-embeddings Qwen3-VL")
@@ -187,7 +187,7 @@ def patch_siglip_single_tower_forward() -> None:
         return
 
     original = siglip.Model.__call__
-    if getattr(original, "_omlx_patched", False):
+    if getattr(original, "_nmlx_patched", False):
         _SIGLIP_SINGLE_TOWER_PATCHED = True
         return
 
@@ -201,7 +201,7 @@ def patch_siglip_single_tower_forward() -> None:
             return ViTModelOutput(image_embeds=normalize_embeddings(image_embeds))
         return original(self, input_ids=input_ids, pixel_values=pixel_values, **kwargs)
 
-    call_single_tower._omlx_patched = True
+    call_single_tower._nmlx_patched = True
     siglip.Model.__call__ = call_single_tower
     _SIGLIP_SINGLE_TOWER_PATCHED = True
     logger.debug("Applied single-tower forward patch for mlx-embeddings SigLIP")

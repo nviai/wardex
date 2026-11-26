@@ -69,7 +69,7 @@ _SOFTMAX_TOPK_KERNEL = None
 # vals[s * 4 + i] is the probability rounded to T, as a float.
 _SOFTMAX_ROW_HEADER = """
 template <typename T, int NE>
-METAL_FUNC void omlx_router_softmax_row(
+METAL_FUNC void nmlx_router_softmax_row(
     const device T* logits, uint lane, thread float* vals) {
   constexpr int S = NE / 128;
   float ld[S][4];
@@ -127,7 +127,7 @@ METAL_FUNC void omlx_router_softmax_row(
 # left.
 _TOPK_SELECT_HEADER = _SOFTMAX_ROW_HEADER + """
 template <typename T, int NE>
-struct omlx_router_topk {
+struct nmlx_router_topk {
   enum : uint { PER = uint(NE) / 32 };
 
   static METAL_FUNC void select(
@@ -154,7 +154,7 @@ struct omlx_router_topk {
 
   static METAL_FUNC uint nth(const device T* logits, uint lane, int n) {
     float vals[PER];
-    omlx_router_softmax_row<T, NE>(logits, lane, vals);
+    nmlx_router_softmax_row<T, NE>(logits, lane, vals);
     bool taken[PER];
     for (uint k = 0; k < PER; ++k) {
       taken[k] = false;
@@ -171,7 +171,7 @@ struct omlx_router_topk {
   static METAL_FUNC void write(
       const device T* logits, uint lane, device uint32_t* indices, device T* scores) {
     float vals[PER];
-    omlx_router_softmax_row<T, NE>(logits, lane, vals);
+    nmlx_router_softmax_row<T, NE>(logits, lane, vals);
     bool taken[PER];
     for (uint k = 0; k < PER; ++k) {
       taken[k] = false;
@@ -181,17 +181,17 @@ struct omlx_router_topk {
     for (int j = 0; j < K; ++j) {
       select(vals, taken, lane, sel_p[j], sel_i[j]);
     }
-    omlx_router_topk_store<T, K>(sel_p, sel_i, lane, indices, scores);
+    nmlx_router_topk_store<T, K>(sel_p, sel_i, lane, indices, scores);
   }
 };
 
 template <int NE>
-struct omlx_router_topk<bfloat16_t, NE> {
+struct nmlx_router_topk<bfloat16_t, NE> {
   enum : uint { PER = uint(NE) / 32 };
 
   static METAL_FUNC void keys(const device bfloat16_t* logits, uint lane, thread uint* key) {
     float vals[PER];
-    omlx_router_softmax_row<bfloat16_t, NE>(logits, lane, vals);
+    nmlx_router_softmax_row<bfloat16_t, NE>(logits, lane, vals);
     for (uint k = 0; k < PER; ++k) {
       const uint expert = ((k / 4) * 32 + lane) * 4 + (k % 4);
       key[k] = metal::isnan(vals[k])
@@ -262,7 +262,7 @@ struct omlx_router_topk<bfloat16_t, NE> {
       sel_p[j] = sel == 0u ? -INFINITY : as_type<float>(((sel >> 16) - 1u) << 16);
       sel_i[j] = sel == 0u ? uint(NE) : (sel & 0xffffu);
     }
-    omlx_router_topk_store<bfloat16_t, K>(sel_p, sel_i, lane, indices, scores);
+    nmlx_router_topk_store<bfloat16_t, K>(sel_p, sel_i, lane, indices, scores);
   }
 };
 """
@@ -270,7 +270,7 @@ struct omlx_router_topk<bfloat16_t, NE> {
 # Lane 0 renormalizes the selection over its own sum and stores it.
 _TOPK_STORE_HEADER = """
 template <typename T, int K>
-METAL_FUNC void omlx_router_topk_store(
+METAL_FUNC void nmlx_router_topk_store(
     thread const float* sel_p, thread const uint* sel_i, uint lane,
     device uint32_t* indices, device T* scores) {
   if (lane == 0) {
@@ -292,7 +292,7 @@ TOPK_HEADER = _TOPK_STORE_HEADER + _TOPK_SELECT_HEADER
 
 _SOFTMAX_TOPK_SOURCE = """
     const uint lane = thread_position_in_threadgroup.x;
-    omlx_router_topk<T, NE>::template write<K>(logits, lane, indices, scores);
+    nmlx_router_topk<T, NE>::template write<K>(logits, lane, indices, scores);
 """
 
 _SOURCE = """
@@ -359,7 +359,7 @@ def _kernel():
     global _KERNEL
     if _KERNEL is None:
         _KERNEL = mx.fast.metal_kernel(
-            name="omlx_qwen35_moe_router_topk",
+            name="nmlx_qwen35_moe_router_topk",
             input_names=["probs"],
             output_names=["indices", "scores"],
             source=_SOURCE,
@@ -406,7 +406,7 @@ _GEMV_SIMDGROUPS = 4
 # of rows per simdgroup gives the same bits.
 _GEMV_ROWS_HEADER = """
 template <typename T, int K, int R>
-METAL_FUNC void omlx_router_gemv_rows(
+METAL_FUNC void nmlx_router_gemv_rows(
     const device T* mat, const device T* x, uint lane, thread float* result) {
   for (int r = 0; r < R; r++) {
     result[r] = 0;
@@ -447,7 +447,7 @@ _GEMV_SOURCE = """
     const int expert = s / M;
     const int m = s % M;
     float result[1];
-    omlx_router_gemv_rows<T, K, 1>(w + size_t(expert) * K, x + m * K, lane, result);
+    nmlx_router_gemv_rows<T, K, 1>(w + size_t(expert) * K, x + m * K, lane, result);
     if (lane == 0) {
       y[m * N + expert] = static_cast<T>(result[0]);
     }
@@ -473,7 +473,7 @@ def router_gemv(weight):
         return None
     if _GEMV_KERNEL is None:
         _GEMV_KERNEL = mx.fast.metal_kernel(
-            name="omlx_qwen35_moe_router_gemv",
+            name="nmlx_qwen35_moe_router_gemv",
             input_names=["x", "w"],
             output_names=["y"],
             header=_GEMV_ROWS_HEADER,
@@ -540,7 +540,7 @@ def softmax_topk_row(logits, top_k: int):
         return None
     if _SOFTMAX_TOPK_KERNEL is None:
         _SOFTMAX_TOPK_KERNEL = mx.fast.metal_kernel(
-            name="omlx_qwen35_moe_router_softmax_topk_row",
+            name="nmlx_qwen35_moe_router_softmax_topk_row",
             input_names=["logits"],
             output_names=["indices", "scores"],
             header=TOPK_HEADER,
@@ -591,7 +591,7 @@ def softmax_topk_rows(logits, top_k: int, max_rows: int = _MAX_ROWS):
         return None
     if _SOFTMAX_TOPK_ROWS_KERNEL is None:
         _SOFTMAX_TOPK_ROWS_KERNEL = mx.fast.metal_kernel(
-            name="omlx_qwen35_moe_router_softmax_topk_rows",
+            name="nmlx_qwen35_moe_router_softmax_topk_rows",
             input_names=["logits"],
             output_names=["indices", "scores"],
             header=TOPK_HEADER,
@@ -672,7 +672,7 @@ def fused_moe_combine(routed, scores, shared, gate):
         return None
     if _COMBINE_KERNEL is None:
         _COMBINE_KERNEL = mx.fast.metal_kernel(
-            name="omlx_qwen35_moe_combine_row",
+            name="nmlx_qwen35_moe_combine_row",
             input_names=["routed", "scores", "shared", "gate"],
             output_names=["out"],
             source=_COMBINE_SOURCE,
@@ -703,7 +703,7 @@ def _ensure_vlm_verify_patch() -> None:
     from mlx_vlm.models.qwen3_5_moe.language import Qwen3_5MoeSparseMoeBlock
 
     original = Qwen3_5BatchInvariantForward._feed_forward
-    if getattr(original, "_omlx_router_fused", False):
+    if getattr(original, "_nmlx_router_fused", False):
         return
 
     @wraps(original)
@@ -721,7 +721,7 @@ def _ensure_vlm_verify_patch() -> None:
         routed = self._switch_glu(feed_forward.switch_mlp, x, indices)
         return (routed * scores[..., None]).sum(axis=-2) + shared
 
-    verify._omlx_router_fused = True
+    verify._nmlx_router_fused = True
     Qwen3_5BatchInvariantForward._feed_forward = verify
 
 
@@ -741,7 +741,7 @@ def apply_qwen35_moe_router_patch() -> bool:
     except ImportError:
         return False
     cls = getattr(q3n, "Qwen3NextSparseMoeBlock", None)
-    if cls is None or getattr(cls, "_omlx_router_fused", False):
+    if cls is None or getattr(cls, "_nmlx_router_fused", False):
         return cls is not None
 
     orig_call = cls.__call__
@@ -770,14 +770,14 @@ def apply_qwen35_moe_router_patch() -> bool:
             return orig_call(self, x)
 
     cls.__call__ = patched_call
-    cls._omlx_router_fused = True
+    cls._nmlx_router_fused = True
 
     try:
         from mlx_vlm.models.qwen3_5_moe import language as vlm_moe
     except ImportError:
         vlm_moe = None
     vcls = getattr(vlm_moe, "Qwen3_5MoeSparseMoeBlock", None) if vlm_moe else None
-    if vcls is not None and not getattr(vcls, "_omlx_router_fused", False):
+    if vcls is not None and not getattr(vcls, "_nmlx_router_fused", False):
         vlm_orig = vcls.__call__
 
         def vlm_patched_call(self, x):
@@ -797,7 +797,7 @@ def apply_qwen35_moe_router_patch() -> bool:
             return y + shared_y
 
         vcls.__call__ = vlm_patched_call
-        vcls._omlx_router_fused = True
+        vcls._nmlx_router_fused = True
 
     if not _ENGAGED_LOGGED:
         _ENGAGED_LOGGED = True

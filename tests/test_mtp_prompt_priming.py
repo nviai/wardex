@@ -244,8 +244,8 @@ POOL_TOKENS = list(range(100, 140))
 class PooledHead:
     """glm5_next-shaped head: a ``[KVCache, PoolingCache(4)]`` pair."""
 
-    _omlx_mtp_decode_enabled = True
-    _omlx_mtp_chain = True
+    _nmlx_mtp_decode_enabled = True
+    _nmlx_mtp_chain = True
     mtp = object()
 
     def make_mtp_cache(self):
@@ -612,9 +612,9 @@ class TestCaptureSkips:
         first real-server smokes: primed=0 with turboquant_kv / DeepSeek)."""
         cache = _make_cache(model)
         _chunked_prefill(model, cache, _tokens(6, seed=20), [6])
-        assert getattr(model, "_omlx_mtp_prime_ctx", None) is not None
+        assert getattr(model, "_nmlx_mtp_prime_ctx", None) is not None
         assert all(
-            getattr(c, "_omlx_mtp_prime_ctx", None) is None for c in cache
+            getattr(c, "_nmlx_mtp_prime_ctx", None) is None for c in cache
         )
 
     def test_interleaved_request_restarts_slot(self, model):
@@ -820,7 +820,7 @@ class TestActivationHandoff:
         gen_batch._next_logprobs = [lp]
 
         bg._post_init_mtp(gen_batch)
-        state = getattr(gen_batch, "_omlx_mtp_state", None)
+        state = getattr(gen_batch, "_nmlx_mtp_state", None)
         assert state is not None
         # n prompt-pair folds via capture+seam, +1 from _chain_next_drafts.
         assert state.hist_offset == n + 1
@@ -844,7 +844,7 @@ class TestActivationHandoff:
         gen_batch._next_logprobs = [lp]
 
         bg._post_init_mtp(gen_batch)
-        state = getattr(gen_batch, "_omlx_mtp_state", None)
+        state = getattr(gen_batch, "_nmlx_mtp_state", None)
         assert state is not None
         assert state.hist_offset == 1
 
@@ -892,8 +892,8 @@ def test_owned_batch_calibration_history_matches_full_prompt_fold(strict_model):
 
 
 class RecordingHead:
-    _omlx_mtp_decode_enabled = True
-    _omlx_mtp_chain = True
+    _nmlx_mtp_decode_enabled = True
+    _nmlx_mtp_chain = True
     mtp = object()
 
     def mtp_forward(self, hidden, tokens, cache, logits_keep=1):
@@ -1103,9 +1103,9 @@ def test_non_drained_handoff_does_not_start_history_retention(frontier, monkeypa
 
 
 class HeadHost:
-    _omlx_mtp_decode_enabled = True
-    _omlx_mtp_chain = True
-    _omlx_mtp_multi_request = True
+    _nmlx_mtp_decode_enabled = True
+    _nmlx_mtp_chain = True
+    _nmlx_mtp_multi_request = True
     mtp = object()
 
     def make_mtp_cache(self):
@@ -1172,7 +1172,7 @@ def test_prefill_scope_restores_after_exception_and_skips_empty_batches():
 
 def test_single_stream_model_does_not_start_batched_head_prefill():
     host = HeadHost()
-    host._omlx_mtp_multi_request = False
+    host._nmlx_mtp_multi_request = False
     with prompt_priming.prefill_scope(
         host, [11, 12], [[1, 2], [3, 4]], [SimpleNamespace(offset=mx.array([0, 0]))]
     ):
@@ -1381,7 +1381,7 @@ def test_decode_scope_restores_after_exception_and_models_do_not_share_state():
 
 def test_dspark_contexts_move_with_their_requests():
     host = HeadHost()
-    host._omlx_dspark_decode_enabled = True
+    host._nmlx_dspark_decode_enabled = True
     first, second = object(), object()
     setattr(host, prompt_priming._CTX_ATTR, first)
     # Registration leaves the slot to the request that is still prefilling.
@@ -1410,8 +1410,8 @@ def test_scheduler_teardown_releases_owned_histories(
     from nmlx.scheduler import Scheduler
 
     scheduler = Scheduler(model=mock_model, tokenizer=mock_tokenizer)
-    mock_model._omlx_mtp_decode_enabled = True
-    mock_model._omlx_mtp_chain = True
+    mock_model._nmlx_mtp_decode_enabled = True
+    mock_model._nmlx_mtp_chain = True
     mock_model.mtp = object()
     prepare(mock_model, "waiting", [1, 2])
     prepare(mock_model, "inserted", [3, 4])
@@ -1427,8 +1427,8 @@ def test_scheduler_abort_releases_only_cancelled_request(mock_model, mock_tokeni
     from nmlx.scheduler import Scheduler
 
     scheduler = Scheduler(model=mock_model, tokenizer=mock_tokenizer)
-    mock_model._omlx_mtp_decode_enabled = True
-    mock_model._omlx_mtp_chain = True
+    mock_model._nmlx_mtp_decode_enabled = True
+    mock_model._nmlx_mtp_chain = True
     mock_model.mtp = object()
     scheduler.add_request(
         Request(request_id="waiting", prompt="Hello", sampling_params=SamplingParams())
@@ -1447,8 +1447,8 @@ def test_scheduler_completion_releases_unused_priming(mock_model, mock_tokenizer
     from nmlx.scheduler import Scheduler
 
     scheduler = Scheduler(model=mock_model, tokenizer=mock_tokenizer)
-    mock_model._omlx_mtp_decode_enabled = True
-    mock_model._omlx_mtp_chain = True
+    mock_model._nmlx_mtp_decode_enabled = True
+    mock_model._nmlx_mtp_chain = True
     mock_model.mtp = object()
     prepare(mock_model, "finished", [1, 2])
     prompt_priming.bind_uid(mock_model, "finished", 11)
@@ -1466,7 +1466,7 @@ def test_generation_scope_uses_uids_after_realignment(monkeypatch):
 
     bg.apply()
     batch = SimpleNamespace(model=HeadHost(), uids=[11, 12])
-    batch._omlx_realign_rows = lambda: setattr(batch, "uids", [12, 11])
+    batch._nmlx_realign_rows = lambda: setattr(batch, "uids", [12, 11])
 
     class ScopeReachedError(Exception):
         pass

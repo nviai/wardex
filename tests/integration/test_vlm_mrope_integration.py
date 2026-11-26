@@ -417,7 +417,7 @@ def _test_vlm_image_cache_consistency(vlm_model, processor, adapter):
     # Clear stale state before test
     adapter.clear_vlm_position_state()
 
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_mrope_vlm_cache_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_mrope_vlm_cache_")
     try:
         # Fresh (cache miss)
         tokens_fresh, _ = _generate_tokens(
@@ -492,7 +492,7 @@ def _test_text_only_cache_consistency(adapter, tokenizer):
     token_ids = _apply_chat_template_as_ids(tokenizer, messages)
     print(f"    Prompt: {len(token_ids)} tokens")
 
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_mrope_text_cache_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_mrope_text_cache_")
     try:
         tokens_fresh, _ = _generate_tokens(
             adapter, tokenizer, token_ids,
@@ -659,7 +659,7 @@ def _test_mixed_batch_cache(vlm_model, processor, adapter):
         (None, None, None),
     ]
 
-    tmp_dir = tempfile.mkdtemp(prefix="omlx_mrope_mixed_cache_")
+    tmp_dir = tempfile.mkdtemp(prefix="nmlx_mrope_mixed_cache_")
     try:
         # Run 1: fresh (cache miss)
         results_fresh = _generate_batch(

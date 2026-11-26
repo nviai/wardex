@@ -639,10 +639,10 @@ def decode_block_nb(blk, h, pre, caches, shareds, starts, c, together=True):
     hf = h.reshape(b_n, hc * dim)
     coef_a, x, xq, _ = mix_nb(blk, "attn", c, hf, pre.reshape(b_n, hc))
     ap, ao, ac = coef_a[:, :hc], coef_a[:, hc:2 * hc], coef_a[:, 2 * hc:]
-    tiles = DM.use_mma(b_n) or getattr(blk, "_omlx_verify_exact", False)
+    tiles = DM.use_mma(b_n) or getattr(blk, "_nmlx_verify_exact", False)
     # Below MMA_MIN_BATCH, MXFP8 projections take matrix tiles only where requests verify
     # together (their shared verify runs on tiles); the rows kernels are faster there.
-    mx_tiles = DM.use_mma(b_n) or (together and getattr(blk, "_omlx_verify_exact", False))
+    mx_tiles = DM.use_mma(b_n) or (together and getattr(blk, "_nmlx_verify_exact", False))
     qa, kv_in = gemv_fp8_nb(xq, att.wq_a, att.wkv, mma=mx_tiles)
     cos, sin = _cos_sin_nb(c, bool(ratio), starts)
     qr, qrq, packed = attn_mid_nb(att, qa, kv_in, cos, sin, c)
@@ -764,7 +764,7 @@ def decode_block_verify_nb(blk, h, pre, caches, shareds, starts, c):
     hf = h.reshape(t_n, hc * dim)
     coef_a, x, xq, _ = mix_nb(blk, "attn", c, hf, pre.reshape(t_n, hc))
     ap, ao, ac = coef_a[:, :hc], coef_a[:, hc:2 * hc], coef_a[:, 2 * hc:]
-    tiles = getattr(blk, "_omlx_verify_exact", False)
+    tiles = getattr(blk, "_nmlx_verify_exact", False)
     # One request keeps one-token decode's MXFP8 row kernels; several requests run on matrix
     # tiles, as their batched decode does.
     mx_tiles = tiles and b_n > 1
@@ -830,7 +830,7 @@ def decode_block(blk, h, pre, cache, shared, start, c):
     hf = h.reshape(-1)
     coef_a, x, xq, _ = mix(blk, "attn", c, hf, pre.reshape(-1))
     ap, ao, ac = coef_a[:hc], coef_a[hc:2 * hc], coef_a[2 * hc:]
-    tiles = getattr(blk, "_omlx_verify_exact", False)
+    tiles = getattr(blk, "_nmlx_verify_exact", False)
     a = blk.sum_ranks(decode_attention(blk.attn, x, xq, cache, shared, start, c, tiles))
     coef_f, x2, _, h2 = mix(blk, "ffn", c, hf, ap, sub=a, post=ao, comb=ac)
     fp, fo, fc = coef_f[:hc], coef_f[hc:2 * hc], coef_f[2 * hc:]

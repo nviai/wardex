@@ -163,7 +163,7 @@ def test_source_affine_convert_round_trip_matches_direct_load(tmp_path):
     target = tmp_path / "converted"
     convert(source, target)
 
-    specs = json.loads((target / "config.json").read_text())["omlx_deepseek_v41"][
+    specs = json.loads((target / "config.json").read_text())["nmlx_deepseek_v41"][
         "quantized_modules"
     ]
     for name in (

@@ -450,10 +450,10 @@ def test_supports_declines_unsupported_layouts(kwargs):
 @pytest.fixture(autouse=True)
 def _restore_call_patch(monkeypatch):
     monkeypatch.setattr(a8, "_warned", set())
-    orig = getattr(SwitchGLU, "_omlx_gate_up_original_call", SwitchGLU.__call__)
+    orig = getattr(SwitchGLU, "_nmlx_gate_up_original_call", SwitchGLU.__call__)
     yield
     SwitchGLU.__call__ = orig
-    for attr in ("_omlx_gate_up_fused_call", "_omlx_gate_up_original_call"):
+    for attr in ("_nmlx_gate_up_fused_call", "_nmlx_gate_up_original_call"):
         if hasattr(SwitchGLU, attr):
             delattr(SwitchGLU, attr)
     gate_up._CALL_PATCHED = False

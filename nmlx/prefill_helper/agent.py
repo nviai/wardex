@@ -82,12 +82,14 @@ class AgentTarget:
 
 
 def _control_key(cluster_key: bytes) -> bytes:
-    return hmac.new(cluster_key, b"nmlx-prefill-control-v1", hashlib.sha256).digest()
+    # Format constant from before the rename; changing it breaks existing data.
+    return hmac.new(cluster_key, b"omlx-prefill-control-v1", hashlib.sha256).digest()
 
 
 def _data_token(cluster_key: bytes, session: bytes) -> bytes:
     digest = hmac.new(
-        cluster_key, b"nmlx-prefill-data-v1\0" + session, hashlib.sha256
+        # Format constant from before the rename; changing it breaks existing data.
+        cluster_key, b"omlx-prefill-data-v1\0" + session, hashlib.sha256
     ).hexdigest()
     return digest.encode()
 
@@ -387,7 +389,7 @@ def outdated(info: dict) -> str | None:
         pass
     return (
         f"This nMLX comes with helper {MIN_HELPER_VERSION}; this helper runs "
-        f"{version}. To update, run docker pull jundot/omlx-cuda-helper, then "
+        f"{version}. To update, run docker pull nviai/nmlx-cuda-helper, then "
         "remove the nmlx-helper container and start it again with the same "
         "docker run command."
     )

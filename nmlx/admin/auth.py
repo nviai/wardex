@@ -27,7 +27,7 @@ from ..utils.network import is_loopback_bind_host
 logger = logging.getLogger(__name__)
 
 # Session configuration
-SESSION_COOKIE_NAME = "omlx_admin_session"
+SESSION_COOKIE_NAME = "nmlx_admin_session"
 SESSION_MAX_AGE = 86400  # 24 hours in seconds
 REMEMBER_ME_MAX_AGE = 2592000  # 30 days in seconds
 

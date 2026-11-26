@@ -1781,7 +1781,7 @@ def test_a_peer_with_neither_installer_gets_a_command_that_still_works(tmp_path)
     assert "-m ensurepip" in issues[0].remediation
 
 
-def test_the_command_installs_the_version_omlx_pins(tmp_path):
+def test_the_command_installs_the_version_nmlx_pins(tmp_path):
     """A peer on a different mlx-vlm fails differently, not less."""
 
     from nmlx.cluster.autoconfigure import _declared_requirements, peer_import_issues

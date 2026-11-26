@@ -26,7 +26,7 @@ ROUTES = ("local", "claude", "auto")
 # Credentials that would replace Claude Code's own login if left in the env.
 _LOGIN_OVERRIDES = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
 _MANAGED = (("env", "ANTHROPIC_BASE_URL"), ("env", "ANTHROPIC_CUSTOM_HEADERS"))
-_MISSING = "__omlx_missing__"
+_MISSING = "__nmlx_missing__"
 
 
 # --------------------------------------------------------------------- shared

@@ -347,7 +347,7 @@ final class WelcomeViewModel: ObservableObject {
                 break
             case .portConflict(let conflict):
                 lastError = conflict.isNMLX
-                    ? String(localized: "welcome.error.port_in_use_omlx",
+                    ? String(localized: "welcome.error.port_in_use_nmlx",
                              defaultValue: "Port \(String(config.port)) is already in use (nMLX server already running).",
                              comment: "Welcome wizard: bind() failed because another nMLX instance owns the port")
                     : String(localized: "welcome.error.port_in_use",

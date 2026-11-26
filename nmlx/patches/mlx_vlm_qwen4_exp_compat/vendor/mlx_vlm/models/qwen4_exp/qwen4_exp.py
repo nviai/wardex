@@ -149,7 +149,7 @@ class Model(Qwen3_5Model):
 
     def sanitize(self, weights):
         if get_ple_runtime_mode() == "mmap" and not getattr(
-            self, "_omlx_preserve_qwen4_ple_for_quantization", False
+            self, "_nmlx_preserve_qwen4_ple_for_quantization", False
         ):
             for key in [key for key in weights if _NGRAM_STORAGE_RE.search(key)]:
                 weights.pop(key)

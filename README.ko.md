@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="mailto:junkim.dot@gmail.com">junkim.dot@gmail.com</a> · <a href="https://omlx.ai/me">https://omlx.ai/me</a>
+  jundot의 <a href="https://github.com/jundot/omlx">oMLX</a>를 포크한 프로젝트입니다 (동일한 Apache 2.0 라이선스).
 </p>
 
 <p align="center">
@@ -24,9 +24,7 @@
   <a href="#빠른-시작">빠른 시작</a> ·
   <a href="#기능">기능</a> ·
   <a href="#모델">모델</a> ·
-  <a href="#cli-설정">CLI 설정</a> ·
-  <a href="https://omlx.ai/benchmarks">벤치마크</a> ·
-  <a href="https://omlx.ai">nMLX.ai</a>
+  <a href="#cli-설정">CLI 설정</a>
 </p>
 
 <p align="center">
@@ -40,7 +38,7 @@
 ---
 
 <p align="center">
-  <img src="docs/images/omlx_dashboard.png" alt="nMLX 관리자 대시보드" width="800">
+  <img src="docs/images/nmlx_dashboard.png" alt="nMLX 관리자 대시보드" width="800">
 </p>
 
 > *맥에서 LLM서버 많이 써보셨나요? 다들 많은 불편함을 겪으셨을 겁니다. 어떤 서버는 터미널에서 온갖 명령어를 입력해야 해서 불편하고, 어떤 서버는 GUI인데 이게 편리한가? 싶을만큼 너무 복잡하죠. 저는 그냥 자주 쓰는 모델을 고정 로딩하고, 무거운 모델은 필요할 때 자동으로 교체하고, 컨텍스트 제한을 설정하고, 모든 걸 그냥 쉽고 빠르게 사용하고 싶었습니다.*
@@ -51,14 +49,14 @@
 
 ### macOS 앱
 
-[Releases](https://github.com/jundot/omlx/releases)에서 `.dmg`를 다운로드하고, Applications에 드래그하면 끝입니다. 앱 내 자동 업데이트를 지원하므로 이후 업그레이드는 클릭 한 번이면 됩니다. macOS 앱은 `~/.nmlx/bin/nmlx` CLI shim도 설치하므로 터미널 명령이나 Apple Shortcuts에서 앱이 관리하는 서버를 제어할 수 있습니다.
+[Releases](https://github.com/nviai/nmlx/releases)에서 `.dmg`를 다운로드하고, Applications에 드래그하면 끝입니다. 앱 내 자동 업데이트를 지원하므로 이후 업그레이드는 클릭 한 번이면 됩니다. macOS 앱은 `~/.nmlx/bin/nmlx` CLI shim도 설치하므로 터미널 명령이나 Apple Shortcuts에서 앱이 관리하는 서버를 제어할 수 있습니다.
 
 ### Homebrew
 
 ```bash
-brew tap jundot/omlx https://github.com/jundot/omlx
-brew install jundot/omlx/nmlx --with-custom-kernel   # 네이티브 커스텀 커널 포함 (전체 Xcode 필요)
-# 전체 Xcode가 없다면 brew install jundot/omlx/nmlx 로 커널 없이 설치
+brew tap nviai/nmlx https://github.com/nviai/nmlx
+brew install nviai/nmlx/nmlx --with-custom-kernel   # 네이티브 커스텀 커널 포함 (전체 Xcode 필요)
+# 전체 Xcode가 없다면 brew install nviai/nmlx/nmlx 로 커널 없이 설치
 
 # 최신 버전으로 업그레이드
 brew update && brew upgrade nmlx
@@ -74,7 +72,7 @@ nmlx restart
 ### 소스에서 설치
 
 ```bash
-git clone https://github.com/jundot/omlx.git
+git clone https://github.com/nviai/nmlx.git
 cd nmlx
 make install                # 웹 UI와 네이티브 커스텀 커널까지 editable 설치
 # 전체 Xcode가 없다면 make install-no-kernels 로 커널 없이 설치
@@ -182,7 +180,7 @@ vLLM에서 영감을 받은 블록 기반 KV 캐시 관리로, 프리픽스 공�
 - **Cold 캐시 (SSD)**: Hot 캐시가 가득 차면 블록이 safetensors 형식으로 SSD에 저장됩니다. 다음 요청에서 같은 프리픽스가 있으면 처음부터 다시 계산할 필요 없이 디스크에서 바로 복원됩니다 — 서버를 재시작해도 유지됩니다.
 
 <p align="center">
-  <img src="docs/images/omlx_hot_cold_cache.png" alt="nMLX Hot & Cold 캐시" width="720">
+  <img src="docs/images/nmlx_hot_cold_cache.png" alt="nMLX Hot & Cold 캐시" width="720">
 </p>
 
 ### 연속 배칭
@@ -212,7 +210,7 @@ Claude Code에서 작은 컨텍스트 모델을 실행할 수 있도록 토큰 �
 - **프로파일**: 모델별 설정을 이름이 지정된 번들로 저장하고 관리자 패널에서 전환합니다. 프로파일은 선택적으로 자체 모델로 노출할 수 있습니다: 그러면 `/v1/models`에 `<모델>:<프로파일>`(예: `qwen3-8b:thinking`)도 표시되며, 베이스 모델과 동일한 엔진에서 프로파일 설정을 요청마다 덮어써 동작합니다 — 추가 메모리나 재로드가 없습니다. 베이스 모델에 별칭이 있으면 노출되는 ID는 `<별칭>:<프로파일>` 형식으로 표시되고, 디렉토리 이름 형식도 베이스 모델과 마찬가지로 계속 작동합니다.
 
 <p align="center">
-  <img src="docs/images/omlx_ChatTemplateKwargs.png" alt="nMLX 채팅 템플릿 파라미터" width="480">
+  <img src="docs/images/nmlx_ChatTemplateKwargs.png" alt="nMLX 채팅 템플릿 파라미터" width="480">
 </p>
 
 ### 내장 채팅
@@ -229,7 +227,7 @@ Claude Code에서 작은 컨텍스트 모델을 실행할 수 있도록 토큰 �
 관리자 대시보드에서 HuggingFace 모델을 MLX, GGUF 또는 전체 형식으로 직접 검색하고 다운로드합니다. 모델 카드를 확인한 뒤 받을 파일을 고를 수 있으며, MLX 체크포인트는 필요한 파일을 항상 받고 GGUF는 vision projector를 함께 받습니다.
 
 <p align="center">
-  <img src="docs/images/downloader_omlx.png" alt="nMLX 모델 다운로드" width="720">
+  <img src="docs/images/downloader_nmlx.png" alt="nMLX 모델 다운로드" width="720">
 </p>
 
 ### 통합
@@ -237,7 +235,7 @@ Claude Code에서 작은 컨텍스트 모델을 실행할 수 있도록 토큰 �
 관리자 대시보드에서 OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, Pi, DeepSeek Harness를 원클릭으로 설정합니다. 설정 파일을 수동으로 편집할 필요가 없습니다.
 
 <p align="center">
-  <img src="docs/images/omlx_integrations.png" alt="nMLX 통합" width="720">
+  <img src="docs/images/nmlx_integrations.png" alt="nMLX 통합" width="720">
 </p>
 
 ### 성능 벤치마크
@@ -245,7 +243,7 @@ Claude Code에서 작은 컨텍스트 모델을 실행할 수 있도록 토큰 �
 관리자 패널에서 원클릭 벤치마크를 실행합니다. 프리필(PP) 및 토큰 생성(TG) 초당 토큰 수를 측정하며, 실제 성능 수치를 위한 부분 프리픽스 캐시 히트 테스트도 포함합니다.
 
 <p align="center">
-  <img src="docs/images/benchmark_omlx.png" alt="nMLX 벤치마크 도구" width="720">
+  <img src="docs/images/benchmark_nmlx.png" alt="nMLX 벤치마크 도구" width="720">
 </p>
 
 ### macOS 메뉴 바 앱
@@ -401,7 +399,7 @@ FastAPI Server (OpenAI / Anthropic API)
 ### CLI 서버
 
 ```bash
-git clone https://github.com/jundot/omlx.git
+git clone https://github.com/nviai/nmlx.git
 cd nmlx
 make dev
 pytest -m "not slow"

@@ -3034,7 +3034,7 @@ class TestClaudeCodeRouteIntegration:
         calls = []
         monkeypatch.setattr(
             claude_desktop,
-            "configure_omlx_gateway",
+            "configure_nmlx_gateway",
             lambda port, api_key: calls.append("configure") or True,
         )
         monkeypatch.setattr(

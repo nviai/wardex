@@ -87,7 +87,7 @@ _DSPLIT = 1
 _METAL_TYPES = {mx.bfloat16: "bfloat16_t", mx.float16: "half"}
 
 _HEADER = NAX_TILE_HEADER + r"""
-namespace omlx_nax {
+namespace nmlx_nax {
 
 // Scalar parameters of one attention call (MLX's AttnParams without the
 // strides, which the kernel reads from the inputs' own stride vectors).
@@ -687,19 +687,19 @@ METAL_FUNC void attention_nax_bdv(
   }
 }
 
-} // namespace omlx_nax
+} // namespace nmlx_nax
 """
 
 # One generated kernel per variant; the MLX kernel's function constants are
 # baked in as template arguments of the call.
 _SOURCE = r"""
   threadgroup float xchg[{WN} == 2 ? {WM} * 2 * 16 * 32 : 1];
-  omlx_nax::attention_nax_bdv<
+  nmlx_nax::attention_nax_bdv<
       {T}, {BQ}, {BK}, {BD}, {BDV}, {WM}, {WN},
       {ALIGN_Q}, {ALIGN_K}, {HAS_MASK}, {DO_CAUSAL}, {HAS_SINKS},
       {FIRST}, {LAST}, bool, float>(
       q, k, v, out,
-      reinterpret_cast<const device omlx_nax::AttnParams*>(params),
+      reinterpret_cast<const device nmlx_nax::AttnParams*>(params),
       q_strides, k_strides, v_strides, mask_strides,
       mask, sinks, state, state_out, xchg,
       simdgroup_index_in_threadgroup,
@@ -756,7 +756,7 @@ def _kernel(
         )
     )
     return mx.fast.metal_kernel(
-        name=f"omlx_nax_attention_v2_bd{bd}_bdv{bdv}_wn{wn}_{tag}",
+        name=f"nmlx_nax_attention_v2_bd{bd}_bdv{bdv}_wn{wn}_{tag}",
         input_names=["q", "k", "v", "mask", "sinks", "state", "params"],
         output_names=["out", "state_out"],
         header=_HEADER,

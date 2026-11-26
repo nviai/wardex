@@ -143,7 +143,7 @@ class TestStaticFiles:
             ("js/dashboard.js", "application/javascript"),
             ("css/tailwind.css", "text/css"),
             ("favicon.svg", "image/svg+xml"),
-            ("omlx_preset.json", "application/octet-stream"),
+            ("nmlx_preset.json", "application/octet-stream"),
         ],
     )
     def test_media_types(self, web, path, media_type):
@@ -164,7 +164,7 @@ class TestSessionFlows:
     def test_login_cookie_attributes(self, web):
         client, _ = web
         cookie = _login(client).headers["set-cookie"]
-        assert "omlx_admin_session=" in cookie
+        assert "nmlx_admin_session=" in cookie
         assert "HttpOnly" in cookie
         assert "SameSite=lax" in cookie
         assert "Max-Age=86400" in cookie
@@ -182,7 +182,7 @@ class TestSessionFlows:
         )
         assert resp.status_code == 302
         assert resp.headers["location"] == "/admin/chat"
-        assert "omlx_admin_session=" in resp.headers["set-cookie"]
+        assert "nmlx_admin_session=" in resp.headers["set-cookie"]
 
     @pytest.mark.parametrize("key", [SUB_KEY, "wrong-key", ""])
     def test_auto_login_rejects_other_keys(self, web, key):
@@ -206,11 +206,11 @@ def test_root_is_not_routed(web):
     assert client.get("/").status_code == 404
 
 
-def _imports_omlx(module: str) -> bool:
+def _imports_nmlx(module: str) -> bool:
     return module == "nmlx" or module.startswith("nmlx.")
 
 
-def test_web_ui_package_does_not_import_omlx():
+def test_web_ui_package_does_not_import_nmlx():
     for source in Path(webui.__file__).parent.glob("*.py"):
         tree = ast.parse(source.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
@@ -218,7 +218,7 @@ def test_web_ui_package_does_not_import_omlx():
                 # Relative imports must stay inside the package.
                 assert node.level <= 1, f"{source.name}: {ast.unparse(node)}"
                 if node.level == 0:
-                    assert not _imports_omlx(node.module or ""), ast.unparse(node)
+                    assert not _imports_nmlx(node.module or ""), ast.unparse(node)
             elif isinstance(node, ast.Import):
                 for alias in node.names:
-                    assert not _imports_omlx(alias.name), ast.unparse(node)
+                    assert not _imports_nmlx(alias.name), ast.unparse(node)

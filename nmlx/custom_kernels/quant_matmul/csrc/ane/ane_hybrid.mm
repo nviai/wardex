@@ -1639,7 +1639,7 @@ public:
   void eval_gpu(const std::vector<array> &inputs, std::vector<array> &outputs) override {
     auto &device = metal::device(stream().device);
     auto &encoder = metal::get_command_encoder(stream());
-    auto library = device.get_library("omlx_quant_matmul_kernels", binary_dir());
+    auto library = device.get_library("nmlx_quant_matmul_kernels", binary_dir());
     auto copy = device.get_kernel("k2_ane_copy_planar", library);
     const auto &x = inputs[0];
     auto &output = outputs[0];
@@ -1974,7 +1974,7 @@ MTL::ComputePipelineState *hybrid_qmm_kernel(
   if (K % 64 == 0 && N % 64 == 0 && hybrid_nax_enabled()) {
     try {
       auto nax_library = device.get_library(
-          "omlx_quant_matmul_kernels_nax", binary_dir());
+          "nmlx_quant_matmul_kernels_nax", binary_dir());
       return device.get_kernel(
           hybrid_nax_qmm_name(bits, group_size, type), nax_library);
     } catch (const std::exception &) {
@@ -2265,7 +2265,7 @@ public:
     gpu_output.set_data(allocator::malloc(gpu_output.nbytes()));
 
     auto library =
-        device.get_library("omlx_quant_matmul_kernels", binary_dir());
+        device.get_library("nmlx_quant_matmul_kernels", binary_dir());
     if (cpu_input) {
       auto pack = device.get_kernel(
           "qwen35_cpu_pack_input_" + metal_type_name(x.dtype()), library);
@@ -2296,7 +2296,7 @@ public:
       if (hybrid_nax_enabled()) {
         try {
           auto nax_library = device.get_library(
-              "omlx_quant_matmul_kernels_nax", binary_dir());
+              "nmlx_quant_matmul_kernels_nax", binary_dir());
           return device.get_kernel(
               hybrid_nax_qmm_name(bits_, group_size_, qmm_type), nax_library);
         } catch (const std::exception &) {
@@ -2453,7 +2453,7 @@ public:
     }
 
     auto library =
-        device.get_library("omlx_quant_matmul_kernels", binary_dir());
+        device.get_library("nmlx_quant_matmul_kernels", binary_dir());
     auto pack =
         device.get_kernel(std::string(cpu_input ? "qwen35_ane_pack_input_cpu_"
                                                 : "qwen35_ane_pack_input_") +
@@ -2513,7 +2513,7 @@ public:
       if (hybrid_nax_enabled()) {
         try {
           auto nax_library = device.get_library(
-              "omlx_quant_matmul_kernels_nax", binary_dir());
+              "nmlx_quant_matmul_kernels_nax", binary_dir());
           return device.get_kernel(
               hybrid_nax_qmm_name(bits_, group_size_, qmm_type,
                                   split_suffix_),
@@ -2822,7 +2822,7 @@ public:
     }
 
     auto library =
-        device.get_library("omlx_quant_matmul_kernels", binary_dir());
+        device.get_library("nmlx_quant_matmul_kernels", binary_dir());
     auto pack = device.get_kernel(
         std::string(cpu_input ? "qwen35_ane_pack_input_dual_cpu_"
                               : "qwen35_ane_pack_input_dual_") +
@@ -2876,7 +2876,7 @@ public:
       if (hybrid_nax_enabled()) {
         try {
           auto nax_library = device.get_library(
-              "omlx_quant_matmul_kernels_nax", binary_dir());
+              "nmlx_quant_matmul_kernels_nax", binary_dir());
           return device.get_kernel(
               hybrid_nax_qmm_name(bits_, group_size_, qmm_type,
                                   split_suffix_),
@@ -3192,7 +3192,7 @@ public:
     }
 
     auto library =
-        device.get_library("omlx_quant_matmul_kernels", binary_dir());
+        device.get_library("nmlx_quant_matmul_kernels", binary_dir());
     auto pack = device.get_kernel(
         std::string(model1_ ? "qwen35_ane_pack_input_dual_"
                             : "qwen35_ane_pack_input_") +

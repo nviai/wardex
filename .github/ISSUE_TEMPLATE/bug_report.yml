@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please search existing issues first. Questions go to [Q&A](https://github.com/jundot/omlx/discussions/categories/q-a) and feature requests go to [Ideas](https://github.com/jundot/omlx/discussions/categories/ideas).
+        Please search existing issues first. Questions go to [Q&A](https://github.com/nviai/nmlx/discussions/categories/q-a) and feature requests go to [Ideas](https://github.com/nviai/nmlx/discussions/categories/ideas).
   - type: input
     id: version
     attributes:

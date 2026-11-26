@@ -612,7 +612,7 @@ def test_model_options_report_oq_a8_support(config_type, kernels, expected):
 @pytest.mark.parametrize("field", ["a8_prefill_enabled", "qwen35_ane_prefill_enabled"])
 async def test_oqh_checkpoint_refuses_a8_and_ane_prefill(tmp_path, field):
     (tmp_path / "config.json").write_text(
-        json.dumps({"model_type": "qwen3_5", "omlx_oqh": {"version": 1}})
+        json.dumps({"model_type": "qwen3_5", "nmlx_oqh": {"version": 1}})
     )
     pool, entry = _failed_pool()
     entry.config_model_type = "qwen3_5"

@@ -593,9 +593,9 @@ def test_minimax_a8_tags_and_declines(monkeypatch):
     # KV computed from INT8 activations is cached apart from A16 KV.
     assert numerics_revision_for_model(attn) == "a8-prefill-1"
     assert numerics_revision_for_model(nvfp4) == "minimax-f32-1"
-    plan, min_tokens = attn.q_proj._omlx_a8_plan
+    plan, min_tokens = attn.q_proj._nmlx_a8_plan
     assert (plan.act_mode, min_tokens) == (1, 128)
-    assert not hasattr(attn.index_q_proj, "_omlx_a8_plan")
+    assert not hasattr(attn.index_q_proj, "_nmlx_a8_plan")
     assert not hasattr(nvfp4.switch_mlp, a8._ROUTED)
 
     switch = _a8_moe_block("q3", "q3").switch_mlp
@@ -819,7 +819,7 @@ def test_minimax_m3_kv_cache_state_and_to_batch_accept_both_kv_classes():
         assert mx.array_equal(batch_values[..., 2:, :], values)
 
 
-def test_omlx_loader_respects_minimax_shared_expert_layout_override():
+def test_nmlx_loader_respects_minimax_shared_expert_layout_override():
     from nmlx.engine.vlm import _should_pack_minimax_m3_shared_expert
 
     base = {

@@ -186,7 +186,7 @@ def _kernel():
     global _KERNEL
     if _KERNEL is None:
         _KERNEL = mx.fast.metal_kernel(
-            name="omlx_glm_dsa_indexer_scores_nax",
+            name="nmlx_glm_dsa_indexer_scores_nax",
             input_names=["q", "k", "w", "params"],
             output_names=["out"],
             header=_HEADER,

@@ -1524,7 +1524,7 @@ def mimo_mtp_sidecar_config(model_name: str | Path) -> dict[str, str] | None:
     if not mtp_sidecar.is_file():
         return None
     logger.info("Loading MiMo MTP sidecar from %s", mtp_sidecar)
-    return {"omlx_mtp_sidecar": str(mtp_sidecar)}
+    return {"nmlx_mtp_sidecar": str(mtp_sidecar)}
 
 
 def load_text_model(
@@ -1693,7 +1693,7 @@ def cast_bf16_params_to_fp16(model: Any) -> int:
         del chunk, converted
     if count:
         # Read by numerics_revision_for_model so bfloat16 KV blocks are not reused.
-        model._omlx_fp16_recast = True
+        model._nmlx_fp16_recast = True
     return count
 
 

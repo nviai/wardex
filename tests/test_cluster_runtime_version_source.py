@@ -53,7 +53,7 @@ def test_the_peer_reports_the_source_version():
     assert probe_version == source_version
 
 
-def test_coordinator_reads_omlx_from_the_source_not_stale_metadata(stale_metadata):
+def test_coordinator_reads_nmlx_from_the_source_not_stale_metadata(stale_metadata):
     assert launch._package_version("nmlx") == source_version
     assert launch._package_version("nmlx") != stale_metadata
 
@@ -77,7 +77,7 @@ def test_unknown_package_without_metadata_is_reported_as_unknown(monkeypatch):
     assert launch._package_version("mlx") == "unknown"
 
 
-def test_omlx_version_survives_a_source_checkout_with_no_dist_info(monkeypatch):
+def test_nmlx_version_survives_a_source_checkout_with_no_dist_info(monkeypatch):
     def raise_missing(name: str) -> str:
         raise importlib.metadata.PackageNotFoundError(name)
 
@@ -110,7 +110,7 @@ def _preflight_package_version():
     return namespace["package_version"]
 
 
-def test_remote_preflight_script_reads_omlx_from_the_source_too():
+def test_remote_preflight_script_reads_nmlx_from_the_source_too():
     package_version = _preflight_package_version()
 
     assert package_version("nmlx") == source_version
@@ -132,7 +132,7 @@ def test_the_whole_preflight_script_is_valid_python():
     ast.parse(launch._PREFLIGHT_SCRIPT)
 
 
-def _without_omlx_version(monkeypatch):
+def _without_nmlx_version(monkeypatch):
     """Simulate a peer older than nmlx._version (added in 0.1.2)."""
 
     real_import = builtins.__import__
@@ -148,7 +148,7 @@ def _without_omlx_version(monkeypatch):
 def test_coordinator_degrades_to_metadata_when_the_source_constant_is_absent(
     stale_metadata, monkeypatch
 ):
-    _without_omlx_version(monkeypatch)
+    _without_nmlx_version(monkeypatch)
 
     # Not a crash: an old peer must still produce a legible version mismatch.
     assert launch._package_version("nmlx") == stale_metadata
@@ -156,7 +156,7 @@ def test_coordinator_degrades_to_metadata_when_the_source_constant_is_absent(
 
 def test_remote_preflight_degrades_to_metadata_too(monkeypatch):
     package_version = _preflight_package_version()
-    _without_omlx_version(monkeypatch)
+    _without_nmlx_version(monkeypatch)
 
     assert package_version("nmlx") == "0.0.1.dev999"
 
@@ -182,7 +182,7 @@ def _probe_with(peer_versions: dict[str, str]) -> dict:
         "protocol_version": CLUSTER_PROTOCOL_VERSION,
         "node": {"hostname": "studio"},
         "runtime": {
-            "omlx_version": peer_versions["nmlx"],
+            "nmlx_version": peer_versions["nmlx"],
             "mlx_version": peer_versions["mlx"],
             "mlx_lm_version": peer_versions["mlx-lm"],
             "python_version": launch.platform.python_version(),
@@ -242,5 +242,5 @@ def test_mlx_missing_on_both_ends_is_not_a_mismatch(monkeypatch):
     assert result["runtime_compatible"] is True, result["runtime_mismatches"]
 
 
-def test_both_local_sources_still_agree_about_omlx(drifted_metadata):
+def test_both_local_sources_still_agree_about_nmlx(drifted_metadata):
     assert _local_probe_versions()["nmlx"] == _local_runtime_versions()["nmlx"]

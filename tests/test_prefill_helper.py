@@ -128,11 +128,11 @@ def _run(config, k, sizes, prefix=0):
 
     reference = host.make_cache()
     for chunk, nxt in zip(chunks, nexts):
-        host._omlx_prefill(chunk, cache=reference, next_prefill_tokens=nxt)
+        host._nmlx_prefill(chunk, cache=reference, next_prefill_tokens=nxt)
 
     cache, helper_cache = host.make_cache(), helper.make_cache()
     for chunk, nxt in zip(chunks[:prefix], nexts[:prefix]):
-        host._omlx_prefill(chunk, cache=cache, next_prefill_tokens=nxt)
+        host._nmlx_prefill(chunk, cache=cache, next_prefill_tokens=nxt)
     if prefix:
         DSV41.load_prefix(helper_cache, DSV41.prefix_state(cache, k))
     rest = chunks[prefix:]
@@ -151,7 +151,7 @@ def _run(config, k, sizes, prefix=0):
                 helper, helper_cache[:k], chunk, nxt, inputs
             )
         DSV41.run_rest(
-            host._omlx_prefill,
+            host._nmlx_prefill,
             host,
             cache,
             chunk,
@@ -248,7 +248,7 @@ def test_helper_over_a_socket_matches_whole_model():
     nexts = [c.shape[1] for c in chunks[1:]] + [0]
     reference = host.make_cache()
     for chunk, nxt in zip(chunks, nexts):
-        host._omlx_prefill(chunk, cache=reference, next_prefill_tokens=nxt)
+        host._nmlx_prefill(chunk, cache=reference, next_prefill_tokens=nxt)
 
     listener, thread = _serve(_helper_model(config, k), k)
     client = HelperClient("127.0.0.1", listener.getsockname()[1], TOKEN)
@@ -259,7 +259,7 @@ def test_helper_over_a_socket_matches_whole_model():
     for chunk, nxt in zip(chunks, nexts):
         part = job.take(timeout=60)
         DSV41.run_rest(
-            host._omlx_prefill,
+            host._nmlx_prefill,
             host,
             cache,
             chunk,
@@ -613,7 +613,7 @@ def test_job_uses_fewer_layers_than_the_helper_holds():
     chunks = _chunks(ids, sizes)
     reference = host.make_cache()
     for chunk in chunks:
-        host._omlx_prefill(chunk, cache=reference)
+        host._nmlx_prefill(chunk, cache=reference)
 
     listener, thread = _serve(_helper_model(config, held), held)
     client = HelperClient("127.0.0.1", listener.getsockname()[1], TOKEN)
@@ -625,7 +625,7 @@ def test_job_uses_fewer_layers_than_the_helper_holds():
         part = job.take(timeout=60)
         assert len({name.split(".")[0] for name in part.state}) == k
         DSV41.run_rest(
-            host._omlx_prefill, host, cache, chunk, k, part.boundary, part.state
+            host._nmlx_prefill, host, cache, chunk, k, part.boundary, part.state
         )
         DSV41.apply_state(cache, k, part.state)
     client.close()
@@ -1662,7 +1662,7 @@ def test_helper_daemon_checks_and_layers_over_two_gpus(monkeypatch, caplog):
     # This Mac's port is 10 Gb, the helper's 1 Gb: the slower end is the link.
     assert rows[1]["speed_mbps"] == 1000
     assert rows[2]["families"] == ["qwen4_exp"] and "expected" not in rows[2]
-    assert "docker pull jundot/omlx-cuda-helper" in rows[2]["fix"]
+    assert "docker pull nviai/nmlx-cuda-helper" in rows[2]["fix"]
     assert (rows[3]["bytes"], rows[3]["gpus"]) == (84 * gib, 2)
     # Starting a model on it logs the same steps.
     monkeypatch.setattr(manager_module, "forget_host", lambda node: None)
@@ -1910,7 +1910,7 @@ def test_qwen35_split_feeds_a_block_drafter_and_the_mtp_head(monkeypatch):
     ids = mx.array(np.random.default_rng(5).integers(3, 58, (1, 12)))
     whole = host(ids, cache=host.make_cache(), capture_layer_ids=[1, 5])
     # A model with an active Lightning MTP head, as its loader marks it.
-    host._omlx_mtp_decode_enabled = host._omlx_mtp_chain = True
+    host._nmlx_mtp_decode_enabled = host._nmlx_mtp_chain = True
     host.mtp = SimpleNamespace()
     primed = []
     monkeypatch.setattr(prompt_priming, "maybe_capture", lambda *a: primed.append(a))
@@ -1960,7 +1960,7 @@ def test_only_a_model_that_gets_a_helper_has_an_adapter(tmp_path):
     (tmp_path / "config.json").write_text(json.dumps(config))
     assert adapter_for_model("qwen3_5", "vlm", path) is None
     # A Mac helper loads oQh as the server does; a CUDA helper says what it reads.
-    config = {"model_type": "qwen3_5", "omlx_oqh": {"version": 1, "tensors": {}}}
+    config = {"model_type": "qwen3_5", "nmlx_oqh": {"version": 1, "tensors": {}}}
     (tmp_path / "config.json").write_text(json.dumps(config))
     assert adapter_for_model("qwen3_5", "vlm", path) is QWEN35
     # The other families keep their adapter on every engine.
@@ -2183,7 +2183,7 @@ def test_scheduler_seeds_a_block_drafter_from_both_macs(
             lambda: (make(), SimpleNamespace(model_type=model_type))
         )
         drafter = _Drafter(layers, window=40)
-        host._language_model._omlx_drafter = drafter
+        host._language_model._nmlx_drafter = drafter
         sched = _scheduler(host, 32)
         session = None
         if helper_k:
@@ -2260,7 +2260,7 @@ def _contract_case(family, weights=None):
         arrays.update({f"b{index}:{n}": wire.to_host(v) for n, v in boundary.items()})
         arrays.update({f"s{index}:{n}": wire.to_host(v) for n, v in state.items()})
         # DeepSeek runs its layers through the prefill entry point.
-        prefill = getattr(host, "_omlx_prefill", None)
+        prefill = getattr(host, "_nmlx_prefill", None)
         adapter.run_rest(prefill, host, cache, chunk, k, boundary, state)
         adapter.apply_state(cache, k, state)
         mx.eval([c.state for c in cache])

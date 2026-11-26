@@ -395,7 +395,7 @@ def test_prefill_seed_binds_to_uid_and_window_slicing():
     assert len(drafter._rows[7].pending) == 1
     drafter.release_request("req")
 
-    scheduler = SimpleNamespace(model=SimpleNamespace(_omlx_drafter=drafter))
+    scheduler = SimpleNamespace(model=SimpleNamespace(_nmlx_drafter=drafter))
     request = SimpleNamespace(prompt_token_ids=list(range(30)), request_id="r")
     kwargs = {}
     # Chunk [0, 10) ends before the last WINDOW=12 tokens: nothing to capture.
@@ -452,7 +452,7 @@ def test_prefix_hit_restores_context_kept_from_finished_request():
     assert drafter.prepare_request("x", [0] * 9, 9) == 0
     assert drafter.prepare_request("y", tokens, 12) == 0
 
-    scheduler = SimpleNamespace(model=SimpleNamespace(_omlx_drafter=drafter))
+    scheduler = SimpleNamespace(model=SimpleNamespace(_nmlx_drafter=drafter))
     request = SimpleNamespace(prompt_token_ids=tokens[:9] + [1, 2, 3], request_id="b")
     # The first chunk starts at the 9 cached tokens, inside the window.
     Scheduler._dflash_prefill_capture(
@@ -553,7 +553,7 @@ def test_new_batch_generator_resets_drafter_rows():
     drafter.seed_request("c", _captured(2, seed=14), position=0)
 
     scheduler = SimpleNamespace(
-        model=SimpleNamespace(_omlx_drafter=drafter),
+        model=SimpleNamespace(_nmlx_drafter=drafter),
         batch_generator=None,
         _create_batch_generator=lambda params: object(),
     )
@@ -574,7 +574,7 @@ def test_reprefill_retry_discards_failed_drafter_context(
     drafter.release([0])
     drafter.release_request("finished", tokens)
 
-    mock_model._omlx_drafter = drafter
+    mock_model._nmlx_drafter = drafter
     scheduler = Scheduler(model=mock_model, tokenizer=mock_tokenizer)
     monkeypatch.setattr(scheduler, "_create_batch_generator", lambda params: object())
     try:
@@ -768,22 +768,22 @@ def test_mimo_mask_embedding_loads_for_another_thread(tmp_path):
 
 def test_prefill_capture_accepts_bound_prefill_of_the_model():
     class Model:
-        def _omlx_prefill(self, *args, **kwargs):
+        def _nmlx_prefill(self, *args, **kwargs):
             return None
 
     model = Model()
-    model._omlx_drafter = _tiny_drafter()
+    model._nmlx_drafter = _tiny_drafter()
     scheduler = SimpleNamespace(model=model)
     request = SimpleNamespace(prompt_token_ids=list(range(30)), request_id="r")
     kwargs = {}
     keep = Scheduler._dflash_prefill_capture(
-        scheduler, request, model._omlx_prefill, 10, 15, kwargs
+        scheduler, request, model._nmlx_prefill, 10, 15, kwargs
     )
     assert keep == 8 and kwargs["capture_layer_ids"] == TARGET_LAYER_IDS
     other = Model()
     assert (
         Scheduler._dflash_prefill_capture(
-            scheduler, request, other._omlx_prefill, 10, 15, {}
+            scheduler, request, other._nmlx_prefill, 10, 15, {}
         )
         is None
     )

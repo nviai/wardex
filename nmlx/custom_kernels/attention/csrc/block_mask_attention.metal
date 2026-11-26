@@ -3,7 +3,7 @@
 
 #define instantiate_exact_attn(tname, dtype, bq, bk, bd, wm, wn)        \
   instantiate_kernel(                                                   \
-      "omlx_glm_exact_attention_" #tname "_bq" #bq "_bk" #bk "_bd" #bd \
+      "nmlx_glm_exact_attention_" #tname "_bq" #bq "_bk" #bk "_bd" #bd \
       "_wm" #wm "_wn" #wn "_mask" #tname,                              \
       attention,                                                        \
       dtype,                                                            \

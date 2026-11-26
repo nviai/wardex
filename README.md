@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="mailto:junkim.dot@gmail.com">junkim.dot@gmail.com</a> · <a href="https://omlx.ai/me">https://omlx.ai/me</a>
+  A fork of <a href="https://github.com/jundot/omlx">oMLX</a> by jundot, under the same Apache 2.0 license.
 </p>
 
 <p align="center">
@@ -24,9 +24,7 @@
   <a href="#quickstart">Quickstart</a> ·
   <a href="#features">Features</a> ·
   <a href="#models">Models</a> ·
-  <a href="#cli-configuration">CLI Configuration</a> ·
-  <a href="https://omlx.ai/benchmarks">Benchmarks</a> ·
-  <a href="https://omlx.ai">nMLX.ai</a>
+  <a href="#cli-configuration">CLI Configuration</a>
 </p>
 
 <p align="center">
@@ -40,7 +38,7 @@
 ---
 
 <p align="center">
-  <img src="docs/images/omlx_dashboard.png" alt="nMLX Admin Dashboard" width="800">
+  <img src="docs/images/nmlx_dashboard.png" alt="nMLX Admin Dashboard" width="800">
 </p>
 
 > *Every LLM server I tried made me choose between convenience and control. I wanted to pin everyday models in memory, auto-swap heavier ones on demand, set context limits - and manage it all from a menu bar.*
@@ -51,14 +49,14 @@
 
 ### macOS App
 
-Download the `.dmg` from [Releases](https://github.com/jundot/omlx/releases), drag to Applications, done. The app includes in-app auto-update, so future upgrades are just one click. The macOS app also installs a lightweight `~/.nmlx/bin/nmlx` CLI shim so terminal commands and Apple Shortcuts can control the app-managed server.
+Download the `.dmg` from [Releases](https://github.com/nviai/nmlx/releases), drag to Applications, done. The app includes in-app auto-update, so future upgrades are just one click. The macOS app also installs a lightweight `~/.nmlx/bin/nmlx` CLI shim so terminal commands and Apple Shortcuts can control the app-managed server.
 
 ### Homebrew
 
 ```bash
-brew tap jundot/omlx https://github.com/jundot/omlx
-brew install jundot/omlx/nmlx --with-custom-kernel   # With native custom kernels (needs full Xcode)
-# No full Xcode? brew install jundot/omlx/nmlx installs without the kernels
+brew tap nviai/nmlx https://github.com/nviai/nmlx
+brew install nviai/nmlx/nmlx --with-custom-kernel   # With native custom kernels (needs full Xcode)
+# No full Xcode? brew install nviai/nmlx/nmlx installs without the kernels
 
 # Upgrade to the latest version
 brew update && brew upgrade nmlx
@@ -74,7 +72,7 @@ nmlx restart
 ### From Source
 
 ```bash
-git clone https://github.com/jundot/omlx.git
+git clone https://github.com/nviai/nmlx.git
 cd nmlx
 make install                # Editable install with the web UI and native custom kernels
 # No full Xcode? make install-no-kernels installs without the kernels
@@ -193,7 +191,7 @@ Block-based KV cache management inspired by vLLM, with prefix sharing and Copy-o
 Optional [Affine4](docs/affine4.md) and [Affine8](docs/affine8.md) KV compression add signed 4-bit and 8-bit cache formats with Metal TensorOps decode attention and a portable fallback. Select either under **Model settings → Memory Saving → KV cache compression**.
 
 <p align="center">
-  <img src="docs/images/omlx_hot_cold_cache.png" alt="nMLX Hot & Cold Cache" width="720">
+  <img src="docs/images/nmlx_hot_cold_cache.png" alt="nMLX Hot & Cold Cache" width="720">
 </p>
 
 ### Continuous Batching
@@ -224,7 +222,7 @@ Configure sampling parameters, chat template kwargs, TTL, model alias, model typ
 - **Profiles**: save named bundles of per-model settings and switch between them from the admin panel. A profile can optionally be exposed as its own model: `/v1/models` then also lists `<model>:<profile>` (e.g. `qwen3-8b:thinking`), which serves on the same engine as the base model with the profile's settings overlaid per request — no extra memory, no reload. When the base model has an alias, the exposed ID is advertised as `<alias>:<profile>`; the directory-name form keeps working, just like for the base model.
 
 <p align="center">
-  <img src="docs/images/omlx_ChatTemplateKwargs.png" alt="nMLX Chat Template Kwargs" width="480">
+  <img src="docs/images/nmlx_ChatTemplateKwargs.png" alt="nMLX Chat Template Kwargs" width="480">
 </p>
 
 ### Built-in Chat
@@ -243,7 +241,7 @@ Document attachments support PDF, DOCX, PPTX, TXT, and MD. Attachments are accep
 Search and download models from HuggingFace directly in the admin dashboard, in MLX, GGUF or all formats. Browse model cards, then pick the files to download: an MLX checkpoint keeps the files it needs, and a GGUF brings its vision projector.
 
 <p align="center">
-  <img src="docs/images/downloader_omlx.png" alt="nMLX Model Downloader" width="720">
+  <img src="docs/images/downloader_nmlx.png" alt="nMLX Model Downloader" width="720">
 </p>
 
 ### Integrations
@@ -251,7 +249,7 @@ Search and download models from HuggingFace directly in the admin dashboard, in 
 Set up OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, Pi, Mistral Vibe, and DeepSeek Harness directly from the admin dashboard with a single click. No manual config editing required.
 
 <p align="center">
-  <img src="docs/images/omlx_integrations.png" alt="nMLX Integrations" width="720">
+  <img src="docs/images/nmlx_integrations.png" alt="nMLX Integrations" width="720">
 </p>
 
 `nmlx launch codex` and `nmlx launch codex_app` give Codex a catalog of every chat model on the server, so you switch models with `/model` or the app's model picker. `--model`, the saved Codex model, or the server default picks the starting model. This needs Codex 0.148 or newer; relaunch after you add or remove models.
@@ -265,7 +263,7 @@ Install [Mistral Vibe](https://github.com/mistralai/mistral-vibe) 2.26.0 or newe
 One-click benchmarking from the admin panel. Measures prefill (PP) and text generation (TG) tokens per second, with partial prefix cache hit testing for realistic performance numbers.
 
 <p align="center">
-  <img src="docs/images/benchmark_omlx.png" alt="nMLX Benchmark Tool" width="720">
+  <img src="docs/images/benchmark_nmlx.png" alt="nMLX Benchmark Tool" width="720">
 </p>
 
 ### macOS Menubar App
@@ -451,7 +449,7 @@ The native custom kernels need full Xcode with the Metal toolchain (`xcodebuild 
 ### CLI Server
 
 ```bash
-git clone https://github.com/jundot/omlx.git
+git clone https://github.com/nviai/nmlx.git
 cd nmlx
 make dev
 pytest

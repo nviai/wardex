@@ -74,7 +74,7 @@ except ImportError:  # Older mlx-audio pins have no Ming-3.0 Tiny.
 
 logger = logging.getLogger(__name__)
 
-_STATE_ATTR = "_omlx_ming3_state"
+_STATE_ATTR = "_nmlx_ming3_state"
 _SPEAKER_CACHE_SIZE = 8
 
 _LATIN = "A-Za-zÀ-ÖØ-öø-ɏḀ-ỿ"
@@ -736,7 +736,7 @@ def _wrap_generate(original):
 def _apply_tiny_patch() -> None:
     flow_cls = tiny_flow.FlowLoss
     original = flow_cls.sample
-    if getattr(original, "_omlx_ming3", False):
+    if getattr(original, "_nmlx_ming3", False):
         return
 
     def sample(self, hidden, history, *, patch_size=1, **kwargs):
@@ -745,8 +745,8 @@ def _apply_tiny_patch() -> None:
             return original(self, hidden, history, patch_size=patch_size, **kwargs)
         return _tiny_flow_sample(self, hidden, history, **kwargs)
 
-    sample._omlx_ming3 = True
-    sample._omlx_original = original
+    sample._nmlx_ming3 = True
+    sample._nmlx_original = original
     flow_cls.sample = sample
 
 
@@ -762,7 +762,7 @@ def apply_ming3_patches() -> bool:
 
     model_cls = bailingmm.Model
     original = model_cls.sample
-    if getattr(original, "_omlx_ming3", False):
+    if getattr(original, "_nmlx_ming3", False):
         return True
 
     def sample(self, *args, **kwargs):
@@ -778,8 +778,8 @@ def apply_ming3_patches() -> bool:
             return original_encode(self, prompt_waveform)
         return _encode_prompt_latent(self, prompt_waveform)
 
-    sample._omlx_ming3 = True
-    sample._omlx_original = original
+    sample._nmlx_ming3 = True
+    sample._nmlx_original = original
     model_cls.sample = sample
     model_cls._encode_prompt_latent = encode_prompt_latent
     model_cls.generate = _wrap_generate(model_cls.generate)

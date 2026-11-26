@@ -218,14 +218,14 @@ def _get_kernels(head_dim: int):
     got = _kernels.get(key)
     if got is None:
         p1 = mx.fast.metal_kernel(
-            name=f"omlx_g4_verify_sdpa_p1_d{head_dim}",
+            name=f"nmlx_g4_verify_sdpa_p1_d{head_dim}",
             input_names=["q", "k", "v", "params"],
             output_names=["partials", "sums", "maxs"],
             header=_HEADER,
             source=_PASS1_SRC.format(head_dim=head_dim, blocks=_BLOCKS),
         )
         p2 = mx.fast.metal_kernel(
-            name=f"omlx_g4_verify_sdpa_p2_d{head_dim}",
+            name=f"nmlx_g4_verify_sdpa_p2_d{head_dim}",
             input_names=["partials", "sums", "maxs"],
             output_names=["out"],
             header=_HEADER,

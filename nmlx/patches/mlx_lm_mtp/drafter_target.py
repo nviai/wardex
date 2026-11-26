@@ -48,7 +48,7 @@ def record(hidden: Any) -> None:
 
 
 def _wrap_layer(layer_cls: Any) -> None:
-    if getattr(layer_cls, "_omlx_drafter_capture_wrapped", False):
+    if getattr(layer_cls, "_nmlx_drafter_capture_wrapped", False):
         return
     original_call = layer_cls.__call__
 
@@ -60,11 +60,11 @@ def _wrap_layer(layer_cls: Any) -> None:
         return out
 
     layer_cls.__call__ = __call__
-    layer_cls._omlx_drafter_capture_wrapped = True
+    layer_cls._nmlx_drafter_capture_wrapped = True
 
 
 def _patch_model(model_cls: Any) -> None:
-    if getattr(model_cls, "_omlx_drafter_target", False):
+    if getattr(model_cls, "_nmlx_drafter_target", False):
         return
     original_call = model_cls.__call__
 
@@ -78,7 +78,7 @@ def _patch_model(model_cls: Any) -> None:
         capture_layer_ids=None,
         **kwargs,
     ):
-        drafter = getattr(self, "_omlx_drafter", None)
+        drafter = getattr(self, "_nmlx_drafter", None)
         scope = getattr(drafter, "scope_uids", None)
         # An ordinary decode step keeps the committed token in the drafter
         # context.
@@ -133,8 +133,8 @@ def _patch_model(model_cls: Any) -> None:
     if not hasattr(model_cls, "mtp_partial_rollback"):
         model_cls.mtp_partial_rollback = mtp_partial_rollback
     model_cls.rollback_speculative_cache = rollback_speculative_cache
-    model_cls._omlx_drafter_single_row = True
-    model_cls._omlx_drafter_target = True
+    model_cls._nmlx_drafter_single_row = True
+    model_cls._nmlx_drafter_target = True
 
 
 def apply(model: Any) -> bool:

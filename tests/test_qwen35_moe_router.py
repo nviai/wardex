@@ -287,7 +287,7 @@ def test_softmax_row_matches_mlx_softmax_in_fp32(experts):
         source="""
         const uint lane = thread_position_in_threadgroup.x;
         float vals[NE / 32];
-        omlx_router_softmax_row<T, NE>(logits, lane, vals);
+        nmlx_router_softmax_row<T, NE>(logits, lane, vals);
         for (int k = 0; k < NE / 32; k++) {
           p[((k / 4) * 32 + lane) * 4 + (k % 4)] = vals[k];
         }
@@ -334,7 +334,7 @@ def test_router_gemv_matches_mlx_linear(experts, width, dtype):
         const uint lane = thread_index_in_simdgroup;
         const int row = int(threadgroup_position_in_grid.y) * 4 + int(simdgroup_index_in_threadgroup);
         float result[1];
-        omlx_router_gemv_rows<T, K, 1>(w + size_t(row) * K, x, lane, result);
+        nmlx_router_gemv_rows<T, K, 1>(w + size_t(row) * K, x, lane, result);
         if (lane == 0) {
           y[row] = result[0];
         }

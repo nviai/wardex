@@ -88,7 +88,7 @@ dspark_exact_mxfp8_qmv_pair(
 
 #define instantiate_dspark_qmv_pair(tname, dtype, m)                     \
   template [[host_name(                                                  \
-      "omlx_dspark_exact_mxfp8_qmv_pair_" #tname "_m" #m)]]           \
+      "nmlx_dspark_exact_mxfp8_qmv_pair_" #tname "_m" #m)]]           \
   [[kernel]] decltype(dspark_exact_mxfp8_qmv_pair<dtype, m>)             \
       dspark_exact_mxfp8_qmv_pair<dtype, m>
 

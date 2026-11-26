@@ -63,8 +63,8 @@ def apply() -> bool:
     _patch_deepseek_v4_model_call(dsv4)
     _patch_model(dsv4)
 
-    if not hasattr(dsv4.Model, "_omlx_mtp_patched"):
-        dsv4.Model._omlx_mtp_patched = "patch"
+    if not hasattr(dsv4.Model, "_nmlx_mtp_patched"):
+        dsv4.Model._nmlx_mtp_patched = "patch"
         logger.info("DeepSeek-V4 MTP model patch applied (PR 15)")
     return True
 
@@ -84,7 +84,7 @@ def _patch_model_args(dsv4: Any) -> None:
     by wrapping ``from_dict``.
     """
     args_cls = dsv4.ModelArgs
-    if "_omlx_mtp_args_patched" in args_cls.__dict__:
+    if "_nmlx_mtp_args_patched" in args_cls.__dict__:
         return
 
     original_from_dict = args_cls.from_dict.__func__
@@ -113,7 +113,7 @@ def _patch_model_args(dsv4: Any) -> None:
         return args
 
     args_cls.from_dict = classmethod(patched_from_dict)
-    args_cls._omlx_mtp_args_patched = True
+    args_cls._nmlx_mtp_args_patched = True
 
 
 # ---------------------------------------------------------------------------
@@ -182,7 +182,7 @@ def _register_mtp_block(dsv4: Any) -> None:
 def _patch_deepseek_v4_model_call(dsv4: Any) -> None:
     """Replace ``DeepseekV4Model.__call__`` to optionally return the raw 4D hidden."""
     cls = dsv4.DeepseekV4Model
-    if _is_our_method(cls, "__call__", "_omlx_mtp_call_marker"):
+    if _is_our_method(cls, "__call__", "_nmlx_mtp_call_marker"):
         return
 
     import mlx.core as mx
@@ -263,7 +263,7 @@ def _patch_deepseek_v4_model_call(dsv4: Any) -> None:
             return out, h
         return out
 
-    __call__._omlx_mtp_call_marker = True
+    __call__._nmlx_mtp_call_marker = True
     cls.__call__ = __call__
 
 
@@ -275,8 +275,8 @@ def _patch_deepseek_v4_model_call(dsv4: Any) -> None:
 
 def _patch_model(dsv4: Any) -> None:
     cls = dsv4.Model
-    init_wrapped = getattr(cls, "_omlx_mtp_init_wrapped", False)
-    call_owned = _is_our_method(cls, "__call__", "_omlx_mtp_call_marker")
+    init_wrapped = getattr(cls, "_nmlx_mtp_init_wrapped", False)
+    call_owned = _is_our_method(cls, "__call__", "_nmlx_mtp_call_marker")
     if init_wrapped and call_owned:
         return
 
@@ -309,8 +309,8 @@ def _patch_model(dsv4: Any) -> None:
         from . import is_mtp_active
 
         mtp_decode_enabled = bool(n_mtp > 0 and is_mtp_active())
-        self._omlx_mtp_decode_enabled = mtp_decode_enabled
-        self._omlx_dspark_decode_enabled = bool(mtp_decode_enabled and is_dspark)
+        self._nmlx_mtp_decode_enabled = mtp_decode_enabled
+        self._nmlx_dspark_decode_enabled = bool(mtp_decode_enabled and is_dspark)
         if mtp_decode_enabled:
             n_main = config.num_hidden_layers
             if is_dspark:
@@ -326,14 +326,14 @@ def _patch_model(dsv4: Any) -> None:
             # speculative head steps on a per-cycle clone.
             from . import get_mtp_depth, is_mtp_depth_fixed
 
-            self._omlx_mtp_chain = True
+            self._nmlx_mtp_chain = True
             depth = get_mtp_depth()
             if is_dspark:
                 depth = min(depth, int(config.dspark_block_size))
-                self._omlx_mtp_head_clone = False
+                self._nmlx_mtp_head_clone = False
                 # DSpark context caches are singleton and committed-only. The
                 # existing row-wise extract/merge path does not model them.
-                self._omlx_mtp_rowwise_unsupported = True
+                self._nmlx_mtp_rowwise_unsupported = True
                 logger.info(
                     "DeepSeek speculative backend selected: embedded DSpark "
                     "(%d stages, draft width %d)",
@@ -341,9 +341,9 @@ def _patch_model(dsv4: Any) -> None:
                     depth,
                 )
             else:
-                self._omlx_mtp_head_clone = True
-            self._omlx_mtp_depth = depth
-            self._omlx_mtp_depth_fixed = is_mtp_depth_fixed()
+                self._nmlx_mtp_head_clone = True
+            self._nmlx_mtp_depth = depth
+            self._nmlx_mtp_depth_fixed = is_mtp_depth_fixed()
 
     def __call__(
         self,
@@ -359,7 +359,7 @@ def _patch_model(dsv4: Any) -> None:
             # hidden pass and preserve capture side effects, but skip the
             # full-vocabulary projection for every chunk.
             if (
-                getattr(self, "_omlx_dspark_decode_enabled", False)
+                getattr(self, "_nmlx_dspark_decode_enabled", False)
                 and not n_confirmed
                 and cache is not None
             ):
@@ -387,13 +387,13 @@ def _patch_model(dsv4: Any) -> None:
         # and draft rejection rolls back via cache.trim in
         # _restore_or_trim_caches, so the argument is accepted and unused.
         if return_hidden:
-            if getattr(self, "_omlx_dspark_decode_enabled", False):
+            if getattr(self, "_nmlx_dspark_decode_enabled", False):
                 h, h_aux = self.model(inputs, cache, return_dspark_hidden=True)
                 return self.lm_head(h), h_aux
             h, h_raw = self.model(inputs, cache, return_raw_hidden=True)
             return self.lm_head(h), h_raw
         if (
-            getattr(self, "_omlx_dspark_decode_enabled", False)
+            getattr(self, "_nmlx_dspark_decode_enabled", False)
             and not n_confirmed
             and cache is not None
         ):
@@ -425,7 +425,7 @@ def _patch_model(dsv4: Any) -> None:
         """
         if not hasattr(self, "mtp"):
             return None
-        if getattr(self, "_omlx_dspark_decode_enabled", False):
+        if getattr(self, "_nmlx_dspark_decode_enabled", False):
             return [dsv4.DSparkContextCache(self.args.sliding_window) for _ in self.mtp]
         caches = []
         sw = self.args.sliding_window
@@ -461,7 +461,7 @@ def _patch_model(dsv4: Any) -> None:
         start_offset=None,
     ):
         """Project target taps once and append committed K/V to every stage."""
-        if not getattr(self, "_omlx_dspark_decode_enabled", False):
+        if not getattr(self, "_nmlx_dspark_decode_enabled", False):
             raise RuntimeError("DSpark context requested on a Lightning MTP model")
         first = self.mtp[0]
         main_x = first.main_norm(first.main_proj(main_hidden))
@@ -487,13 +487,13 @@ def _patch_model(dsv4: Any) -> None:
         target inputs. ``anchor_ids`` is the newest target-confirmed token;
         remaining query positions use the checkpoint's noise token.
         """
-        if not getattr(self, "_omlx_dspark_decode_enabled", False):
+        if not getattr(self, "_nmlx_dspark_decode_enabled", False):
             raise RuntimeError("DSpark forward requested on a Lightning MTP model")
         if cache is None:
             cache = self.make_mtp_cache()
         self.dspark_append_context(main_hidden, cache)
 
-        width = int(draft_length or self._omlx_mtp_depth)
+        width = int(draft_length or self._nmlx_mtp_depth)
         max_width = int(self.args.dspark_block_size)
         width = max(1, min(width, max_width))
         anchor_ids = anchor_ids.reshape(anchor_ids.shape[0], -1)[:, -1:]
@@ -540,7 +540,7 @@ def _patch_model(dsv4: Any) -> None:
 
     def dspark_calibration_forward(self, target_hiddens, input_ids):
         """Exercise all DSpark linears for oQe imatrix collection."""
-        if not getattr(self, "_omlx_dspark_decode_enabled", False):
+        if not getattr(self, "_nmlx_dspark_decode_enabled", False):
             return None
         width = min(int(self.args.dspark_block_size), max(1, input_ids.shape[1] - 1))
         context = target_hiddens[:, :-1]
@@ -555,7 +555,7 @@ def _patch_model(dsv4: Any) -> None:
         return logits
 
     def mtp_take_primed(self, cache, main_token):
-        if not getattr(self, "_omlx_dspark_decode_enabled", False):
+        if not getattr(self, "_nmlx_dspark_decode_enabled", False):
             return None
         return deepseek_v4_dspark.take_primed(self, cache, main_token)
 
@@ -582,7 +582,7 @@ def _patch_model(dsv4: Any) -> None:
         positions (0 = all); the chain's history+draft fold only needs the
         final position and the vocab is large enough that it matters.
         """
-        if getattr(self, "_omlx_dspark_decode_enabled", False):
+        if getattr(self, "_nmlx_dspark_decode_enabled", False):
             logits, hidden = self.dspark_forward(
                 h,
                 input_ids,
@@ -697,7 +697,7 @@ def _patch_model(dsv4: Any) -> None:
         layers.
         """
         n_layers = self.args.num_hidden_layers
-        is_dspark = bool(getattr(self, "_omlx_dspark_decode_enabled", False))
+        is_dspark = bool(getattr(self, "_nmlx_dspark_decode_enabled", False))
         has_mtp = hasattr(self, "mtp")
         has_mtp_weights = any(k.startswith("mtp.") for k in weights)
         # Disable MTP module if weights are absent (e.g. quantized checkpoints
@@ -708,8 +708,8 @@ def _patch_model(dsv4: Any) -> None:
             except AttributeError:
                 pass
             has_mtp = False
-            self._omlx_mtp_decode_enabled = False
-            self._omlx_dspark_decode_enabled = False
+            self._nmlx_mtp_decode_enabled = False
+            self._nmlx_dspark_decode_enabled = False
 
         new_weights: Dict[str, Any] = {}
         for k, v in weights.items():
@@ -920,8 +920,8 @@ def _patch_model(dsv4: Any) -> None:
 
     if not init_wrapped:
         cls.__init__ = __init__
-        cls._omlx_mtp_init_wrapped = True
-    __call__._omlx_mtp_call_marker = True
+        cls._nmlx_mtp_init_wrapped = True
+    __call__._nmlx_mtp_call_marker = True
     cls.__call__ = __call__
     cls.mtp_forward = mtp_forward
     cls.make_mtp_cache = make_mtp_cache

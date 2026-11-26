@@ -17,10 +17,10 @@ the qwen35_model chain contract to the Nemotron-H hybrid trunk:
   (a handful of tiny kernels, paid only on rejections). The replay is
   bit-identical to the original forward for those positions (same stock
   ssm path, same single-chunk math).
-- Stamps ``_omlx_mtp_chain`` / ``_omlx_mtp_depth`` (from ``get_mtp_depth()``,
+- Stamps ``_nmlx_mtp_chain`` / ``_nmlx_mtp_depth`` (from ``get_mtp_depth()``,
   i.e. the ``mtp_adaptive_max_depth`` model setting; nemotron_h defaults to a
   fixed depth-1 cycle — the stock head is depth-1 trained) on MTP-bearing
-  instances, plus ``_omlx_mtp_head_hidden_normed`` — nemotron's
+  instances, plus ``_nmlx_mtp_head_hidden_normed`` — nemotron's
   ``return_hidden`` hidden is already post-``norm_f``, so
   ``_trunk_norm_module`` returns identity for this model (qwen returns
   pre-norm).
@@ -34,7 +34,7 @@ import threading
 
 logger = logging.getLogger(__name__)
 
-_MARKER = "_omlx_nh_chain"
+_MARKER = "_nmlx_nh_chain"
 
 
 def _is_ours(cls, attr):
@@ -50,7 +50,7 @@ def apply() -> bool:
         return False
 
     # Require the base MTP patch (provides n_confirmed plumbing + MTPModule).
-    if not getattr(nh.Model, "_omlx_nh_mtp_init", False):
+    if not getattr(nh.Model, "_nmlx_nh_mtp_init", False):
         logger.debug("nemotron_h base MTP patch missing; chain patch skipped")
         return False
 
@@ -63,7 +63,7 @@ def apply() -> bool:
     # markers decide; only the log is gated, which is what the planner's
     # every-10s autoconfigure tick actually needed quieted.
     already_applied = (
-        getattr(nh.Model, "_omlx_nh_chain_init", False)
+        getattr(nh.Model, "_nmlx_nh_chain_init", False)
         and _is_ours(nh.Model, "mtp_forward")
         and _is_ours(nh.NemotronHMamba2Mixer, "__call__")
     )
@@ -148,7 +148,7 @@ def _patch_mixer(nh):
             return out
         return base_call(self, hidden_states, mask, cache)
 
-    __call__._omlx_nh_mtp = True   # base patch idempotency: don't re-wrap
+    __call__._nmlx_nh_mtp = True   # base patch idempotency: don't re-wrap
     setattr(__call__, _MARKER, True)
     Mixer.__call__ = __call__
 
@@ -287,7 +287,7 @@ def _patch_mtp_forward(nh):
             return logits, out
         return logits
 
-    mtp_forward._omlx_nh_mtp = True
+    mtp_forward._nmlx_nh_mtp = True
     setattr(mtp_forward, _MARKER, True)
     Model.mtp_forward = mtp_forward
 
@@ -384,7 +384,7 @@ def _patch_partial_rollback(nh):
 # --------------------------------------------------------------------------- #
 def _patch_init_markers(nh):
     Model = nh.Model
-    if getattr(Model, "_omlx_nh_chain_init", False):
+    if getattr(Model, "_nmlx_nh_chain_init", False):
         return
     orig_init = Model.__init__
 
@@ -393,12 +393,12 @@ def _patch_init_markers(nh):
         if hasattr(self, "mtp"):
             from . import get_mtp_depth, is_mtp_depth_fixed
 
-            self._omlx_mtp_chain = True
-            self._omlx_mtp_depth = get_mtp_depth()
-            self._omlx_mtp_depth_fixed = is_mtp_depth_fixed()
+            self._nmlx_mtp_chain = True
+            self._nmlx_mtp_depth = get_mtp_depth()
+            self._nmlx_mtp_depth_fixed = is_mtp_depth_fixed()
             # return_hidden hidden is post-norm_f already: the chain's
             # trunk-norm hook must be identity for this model.
-            self._omlx_mtp_head_hidden_normed = True
+            self._nmlx_mtp_head_hidden_normed = True
 
     Model.__init__ = __init__
-    Model._omlx_nh_chain_init = True
+    Model._nmlx_nh_chain_init = True

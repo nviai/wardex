@@ -37,9 +37,9 @@ def _supports_batch_rollback(cache):
             vlm_cache is not None
             and type(cache) in (vlm_cache.ArraysCache, vlm_cache.BatchKVCache)
         )
-        or getattr(type(cache), "_omlx_mtp_batch_rollback_cache", False)
+        or getattr(type(cache), "_nmlx_mtp_batch_rollback_cache", False)
         # Quantized batch caches trim each row in place (_ragged_trim_rows).
-        or getattr(type(cache), "_omlx_ragged_trim", False)
+        or getattr(type(cache), "_nmlx_ragged_trim", False)
     )
 
 
@@ -65,7 +65,7 @@ def _ragged_mixed_with_plain_kv(caches):
     each row at the same column (``turboquant_skip_last`` makes every batch mixed).
     """
     leaves = _cache_leaves(caches)
-    ragged = any(getattr(type(c), "_omlx_ragged_trim", False) for c in leaves)
+    ragged = any(getattr(type(c), "_nmlx_ragged_trim", False) for c in leaves)
     plain_kv = any(
         type(c) is BatchKVCache
         or (vlm_cache is not None and type(c) is vlm_cache.BatchKVCache)
@@ -79,13 +79,13 @@ def _mixed_row_ends(leaf):
 
     A plain layer with a deferred tail ends row ``r`` at ``_idx - tail[r]``.
     """
-    if getattr(type(leaf), "_omlx_ragged_trim", False):
+    if getattr(type(leaf), "_nmlx_ragged_trim", False):
         return tuple(leaf._ends())
     if type(leaf) is BatchKVCache or (
         vlm_cache is not None and type(leaf) is vlm_cache.BatchKVCache
     ):
         end = int(leaf._idx)
-        tail = getattr(leaf, "__dict__", {}).get("_omlx_tail")
+        tail = getattr(leaf, "__dict__", {}).get("_nmlx_tail")
         if tail and any(tail):
             return tuple(end - t for t in tail)
         rows = getattr(leaf, "offset", None)
@@ -125,7 +125,7 @@ def _trim_common_tail(caches) -> None:
     The plain bank then ends at the longest row, as wide as the quantized layers.
     """
     for leaf in _cache_leaves(caches):
-        tail = getattr(leaf, "__dict__", {}).get("_omlx_tail")
+        tail = getattr(leaf, "__dict__", {}).get("_nmlx_tail")
         if not tail:
             continue
         common = min(tail)
@@ -134,20 +134,20 @@ def _trim_common_tail(caches) -> None:
         leaf._idx = int(leaf._idx) - common
         rest = [t - common for t in tail]
         if any(rest):
-            leaf.__dict__["_omlx_tail"] = rest
+            leaf.__dict__["_nmlx_tail"] = rest
         else:
-            leaf.__dict__.pop("_omlx_tail", None)
+            leaf.__dict__.pop("_nmlx_tail", None)
 
 
 def _align_mixed_rows(caches):
     """End every row at the last column again, in every attention layer."""
     deferred = None
     for leaf in _cache_leaves(caches):
-        if getattr(type(leaf), "_omlx_ragged_trim", False):
+        if getattr(type(leaf), "_nmlx_ragged_trim", False):
             align = getattr(leaf, "_align_row_ends", None)
             if callable(align):
                 align()
-        elif getattr(leaf, "__dict__", {}).get("_omlx_tail"):
+        elif getattr(leaf, "__dict__", {}).get("_nmlx_tail"):
             if deferred is None:
                 from .. import qwen35_deferred_realign as deferred
             deferred.realign(leaf)
@@ -162,7 +162,7 @@ def _ragged_trim_rows(cache, accepted, depth):
     leaves = [
         entry
         for entry in _cache_leaves(cache)
-        if getattr(type(entry), "_omlx_ragged_trim", False)
+        if getattr(type(entry), "_nmlx_ragged_trim", False)
         and not getattr(entry, "is_speculating", False)
     ]
     drops = [max(0, int(depth) - int(a)) for a in accepted]
@@ -185,7 +185,7 @@ def _independent_verify(model):
     ):
         if host is None:
             continue
-        if getattr(host, "_omlx_mtp_independent_verify", False):
+        if getattr(host, "_nmlx_mtp_independent_verify", False):
             return True
     return False
 
@@ -339,7 +339,7 @@ def _verify_rows_together(batch, batch_state, host, indices, replacements):
 
 
 def _advance_group(batch, depth, rows, replacements, *, cache=None):
-    batch_state = getattr(batch, "_omlx_mtp_batch_state", None)
+    batch_state = getattr(batch, "_nmlx_mtp_batch_state", None)
     drafter = bg._drafter_for(batch.model)
     use_head_batch = (
         drafter is None and cache is not None and batched_head.eligible(batch, rows)
@@ -416,7 +416,7 @@ def _advance_group(batch, depth, rows, replacements, *, cache=None):
         and gdn is not None
         and all(_supports_batch_rollback(layer) for layer in cache)
         and any(
-            getattr(host, "_omlx_mtp_batch_rollback", False)
+            getattr(host, "_nmlx_mtp_batch_rollback", False)
             for host in (batch.model, getattr(batch.model, "_language_model", None))
             if host is not None
         )

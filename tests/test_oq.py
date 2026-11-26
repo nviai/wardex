@@ -4308,7 +4308,7 @@ class TestBuildProxyForSensitivity:
             monkeypatch.undo()
         # tempfile.gettempdir() is the system temp root (e.g. /tmp).
         assert str(proxy_dir).startswith(tempfile.gettempdir())
-        assert proxy_dir.name.startswith("omlx_oq_proxy_")
+        assert proxy_dir.name.startswith("nmlx_oq_proxy_")
 
     def test_caller_is_responsible_for_cleanup(self, tmp_path):
         """The helper does not auto-delete the proxy; caller cleans up."""
@@ -6609,7 +6609,7 @@ class TestBuildProxyForSensitivityMtpPatch:
         )
 
         assert isinstance(result, Path)
-        assert result.name.startswith("omlx_oq_proxy_")
+        assert result.name.startswith("nmlx_oq_proxy_")
         assert result.parent == tmp_path
 
         mtp_mod.apply_mlx_lm_mtp_patch.assert_not_called()
@@ -7136,7 +7136,7 @@ class TestMiniMaxSharedExpertLayout:
     def test_sanitizer_keeps_router_at_source_precision(self, config):
         from nmlx.oq import _build_model_sanitizer
 
-        predicate = _build_model_sanitizer(config)._omlx_cast_predicate
+        predicate = _build_model_sanitizer(config)._nmlx_cast_predicate
         layer = "language_model.model.layers.3.block_sparse_moe"
         assert predicate(f"{layer}.gate.weight") is False
         assert predicate(f"{layer}.e_score_correction_bias") is False

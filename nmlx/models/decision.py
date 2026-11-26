@@ -230,7 +230,7 @@ class DecisionBackbone:
         # The nMLX MTP patch makes the mlx-lm text model return pre-norm hidden
         # states and leaves the final norm to TextModel. It patches the class,
         # so it can be installed after this model was loaded.
-        if getattr(type(self._text_model).__call__, "_omlx_mtp_call_marker", False):
+        if getattr(type(self._text_model).__call__, "_nmlx_mtp_call_marker", False):
             hidden = self._text_model.norm(hidden)
         return hidden
 

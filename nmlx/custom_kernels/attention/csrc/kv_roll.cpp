@@ -65,7 +65,7 @@ class RollRowsPrimitive : public Primitive {
       inner *= x.shape(i);
     }
     const std::string width = width_name(x.itemsize());
-    auto lib = d.get_library("omlx_attention_kernels", binary_dir());
+    auto lib = d.get_library("nmlx_attention_kernels", binary_dir());
     auto& encoder = metal::get_command_encoder(s);
 
     if (!x.is_donatable()) {

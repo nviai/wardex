@@ -268,7 +268,7 @@ class TestPagedSSDV3Format:
         assert "layer_0_state_0" in loaded
         assert "layer_0_state_1" in loaded
         assert meta.get("layer_0_state_count") == "2"
-        assert meta.get("omlx_cache_format_version") == "3"
+        assert meta.get("nmlx_cache_format_version") == "3"
         # V2 keys must NOT exist
         assert "layer_0_keys" not in loaded
         assert "layer_0_values" not in loaded

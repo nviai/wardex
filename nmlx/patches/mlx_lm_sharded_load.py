@@ -76,7 +76,7 @@ def _wrap(original: Any) -> Any:
             )
             return _local_sharded_load(repo, *args, **kwargs)
 
-    sharded_load_with_local_fallback._omlx_local_fallback = True  # type: ignore[attr-defined]
+    sharded_load_with_local_fallback._nmlx_local_fallback = True  # type: ignore[attr-defined]
     return sharded_load_with_local_fallback
 
 
@@ -91,7 +91,7 @@ def install_local_sharded_load_fallback() -> bool:
         return False
 
     original = utils_module.sharded_load
-    if getattr(original, "_omlx_local_fallback", False):
+    if getattr(original, "_nmlx_local_fallback", False):
         return False
     wrapped = _wrap(original)
     utils_module.sharded_load = wrapped

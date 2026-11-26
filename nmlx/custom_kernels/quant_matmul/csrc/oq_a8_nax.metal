@@ -17,7 +17,7 @@
 // matrix is ever materialized in device memory, so the kernel keeps
 // oQ's bandwidth advantage: the weights are read exactly once, still packed.
 //
-// Compiled into the separate omlx_quant_matmul_kernels_nax metallib with a
+// Compiled into the separate nmlx_quant_matmul_kernels_nax metallib with a
 // 26.2 deployment floor; the C++ op only loads it when the runtime reports NAX
 // support.
 

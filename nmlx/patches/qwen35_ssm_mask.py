@@ -10,7 +10,7 @@ def apply_qwen35_ssm_mask_patch() -> bool:
     from mlx_vlm.models.qwen3_5 import language
 
     original = language._create_qwen3_5_ssm_mask
-    if getattr(original, "_omlx_padding_bounds", False):
+    if getattr(original, "_nmlx_padding_bounds", False):
         return False
 
     @wraps(original)
@@ -34,6 +34,6 @@ def apply_qwen35_ssm_mask_patch() -> bool:
             mask = mask & (positions >= cache.left_padding[:, None])
         return mask
 
-    create_ssm_mask._omlx_padding_bounds = True
+    create_ssm_mask._nmlx_padding_bounds = True
     language._create_qwen3_5_ssm_mask = create_ssm_mask
     return True

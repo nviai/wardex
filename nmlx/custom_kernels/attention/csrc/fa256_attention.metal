@@ -3,7 +3,7 @@
 
 #define instantiate_qwen35_fa256_attn(tname, dtype, bq, bk, bd, wm, wn)       \
   instantiate_kernel(                                                         \
-      "omlx_qwen35_fa256_attention_" #tname "_bq" #bq "_bk" #bk "_bd" #bd    \
+      "nmlx_qwen35_fa256_attention_" #tname "_bq" #bq "_bk" #bk "_bd" #bd    \
       "_wm" #wm "_wn" #wn "_mask" #tname,                                    \
       attention,                                                              \
       dtype,                                                                  \
@@ -26,10 +26,10 @@ instantiate_qwen35_fa256_attn(bfloat16, bfloat16_t, 32, 8, 256, 4, 1);
 instantiate_qwen35_fa256_attn(bfloat16, bfloat16_t, 32, 16, 256, 4, 1);
 
 instantiate_kernel(
-    "omlx_qwen35_fa256_chunk_reduce_float16",
+    "nmlx_qwen35_fa256_chunk_reduce_float16",
     attention_chunk_reduce,
     half);
 instantiate_kernel(
-    "omlx_qwen35_fa256_chunk_reduce_bfloat16",
+    "nmlx_qwen35_fa256_chunk_reduce_bfloat16",
     attention_chunk_reduce,
     bfloat16_t);

@@ -48,7 +48,7 @@ def set_mtp_active(active: bool) -> None:
 
     Affects ``self.mtp`` attachment in patched ``Model.__init__`` (and
     DeepSeek-V4 equivalent). Patched model instances persist the load-time
-    decode decision on ``_omlx_mtp_decode_enabled``; BatchGenerator reads that
+    decode decision on ``_nmlx_mtp_decode_enabled``; BatchGenerator reads that
     per-instance marker so later model loads cannot change existing models.
     Single-thread MLX executor serializes loads, so the construction flag is
     race-free.
@@ -64,12 +64,12 @@ def is_mtp_active() -> bool:
 # Draft depth (number of chained MTP draft tokens per verify cycle) for the
 # next model load. Same construction-time-flag pattern as _MTP_ACTIVE: the
 # patched ``TextModel.__init__`` copies it onto the instance
-# (``_omlx_mtp_depth``) so decode never reads the global. Depth > 1 only
-# engages on models whose patch marks ``_omlx_mtp_chain`` (Qwen3.5/3.6);
+# (``_nmlx_mtp_depth``) so decode never reads the global. Depth > 1 only
+# engages on models whose patch marks ``_nmlx_mtp_chain`` (Qwen3.5/3.6);
 # DeepSeek-V4 stays on the depth-1 legacy cycle.
 _MTP_DEPTH = 1
 # True when every cycle drafts exactly _MTP_DEPTH tokens (no adaptive
-# controller); copied onto the instance as ``_omlx_mtp_depth_fixed``.
+# controller); copied onto the instance as ``_nmlx_mtp_depth_fixed``.
 _MTP_DEPTH_FIXED = False
 
 

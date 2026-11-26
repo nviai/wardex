@@ -1112,7 +1112,7 @@ def test_vlm_target_verify_attention_handles_tq_proxies():
 
     from mlx_vlm.models.qwen3_5 import language as q35_lang
 
-    assert getattr(q35_lang, "_omlx_tq_target_verify_patched", False)
+    assert getattr(q35_lang, "_nmlx_tq_target_verify_patched", False)
 
     mx.random.seed(0)
     B, n_q, n_kv, D, T, L = 1, 4, 2, 32, 24, 3
@@ -1849,7 +1849,7 @@ def _tq_state_tokens(cache_obj, start: int, stop: int) -> list[mx.array]:
 def restored_prefill():
     model = MagicMock()
     model.layers = []
-    del model._omlx_prefill
+    del model._nmlx_prefill
     tokenizer = MagicMock()
     tokenizer.eos_token_id = 2
     scheduler = Scheduler(

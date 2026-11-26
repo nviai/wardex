@@ -49,9 +49,9 @@ class MXFP8QMVPairPrimitive : public Primitive {
     output.set_data(allocator::malloc(output.nbytes()));
 
     std::ostringstream name;
-    name << "omlx_dspark_exact_mxfp8_qmv_pair_" << type_to_name(input)
+    name << "nmlx_dspark_exact_mxfp8_qmv_pair_" << type_to_name(input)
          << "_m" << rows;
-    auto library = device.get_library("omlx_quant_matmul_kernels", binary_dir());
+    auto library = device.get_library("nmlx_quant_matmul_kernels", binary_dir());
     auto kernel = device.get_kernel(name.str(), library);
     auto& encoder = metal::get_command_encoder(stream);
     encoder.set_compute_pipeline_state(kernel);

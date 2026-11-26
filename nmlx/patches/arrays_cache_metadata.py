@@ -40,7 +40,7 @@ def apply_arrays_cache_metadata_patch() -> bool:
 
 
 def _bound_metadata(cache_class) -> None:
-    if getattr(cache_class, "_omlx_metadata_bounded", False):
+    if getattr(cache_class, "_nmlx_metadata_bounded", False):
         return
     # mlx-vlm already counts advance() steps on the host with these fields.
     if not isinstance(cache_class.__dict__.get("left_padding"), property):
@@ -61,7 +61,7 @@ def _bound_metadata(cache_class) -> None:
 
     cache_class.filter = filter
     cache_class.extend = extend
-    cache_class._omlx_metadata_bounded = True
+    cache_class._nmlx_metadata_bounded = True
 
 
 def _pending_metadata(name: str) -> property:

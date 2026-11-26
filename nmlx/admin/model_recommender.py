@@ -32,6 +32,7 @@ from ..process_memory_enforcer import (
     tier_reserve_bytes,
 )
 from ..utils.hardware import get_chip_name, get_gpu_core_count, parse_chip_info
+from nmlx.utils.legacy_keys import legacy_get
 from .hf_downloader import (
     _HF_API_TIMEOUT,
     _blob_bytes_for_repos,
@@ -751,7 +752,7 @@ def _family_facts(
     model_type = _model_type(config)
     facts: dict[str, Any] = {"config": config, "model_type": model_type}
     if model_type == "deepseek_v41":
-        report = (config.get("omlx_deepseek_v41") or {}).get(
+        report = (legacy_get(config, "nmlx_deepseek_v41") or {}).get(
             "quantization_report"
         ) or {}
         facts["table_bytes"] = int(

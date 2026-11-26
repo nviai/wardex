@@ -681,7 +681,7 @@ class Inkling2Layer(nn.Module):
             windows = (ks, vs, s2, s3)
             if 1 < length <= _COMPILED_MAX_TOKENS:
                 # Speculative verify rollback re-cuts the states from these.
-                conv._omlx_verify_xp = dict(enumerate(windows))
+                conv._nmlx_verify_xp = dict(enumerate(windows))
             keep = self._conv_k - 1
             for slot, window in enumerate(windows):
                 # A small copy, so the state does not pin the chunk's window.
@@ -821,7 +821,7 @@ class Model(nn.Module):
             inputs,
             cache,
             input_embeddings,
-            drafter=getattr(self, "_omlx_drafter", None),
+            drafter=getattr(self, "_nmlx_drafter", None),
             **kwargs,
         )
 
@@ -867,7 +867,7 @@ class Model(nn.Module):
         return SimpleNamespace(logits=logits, hidden_states=captures)
 
     # Rows that accept different counts would need a ragged conv rollback.
-    _omlx_drafter_single_row = True
+    _nmlx_drafter_single_row = True
 
     def mtp_partial_rollback(self, cache, accepted: int, num_drafts: int) -> bool:
         """Drop the rejected drafts of a ``num_drafts + 1``-token verify."""
@@ -878,12 +878,12 @@ class Model(nn.Module):
         width = self.args.text.sconv_kernel_size - 1
         for entry in cache:
             kv, conv = entry[0], entry[1]
-            windows = getattr(conv, "_omlx_verify_xp", None)
+            windows = getattr(conv, "_nmlx_verify_xp", None)
             if windows is None or kv.trim(rejected) != rejected:
                 return False
             for slot, window in windows.items():
                 conv[slot] = window[:, keep : keep + width] * 1.0
-            conv._omlx_verify_xp = None
+            conv._nmlx_verify_xp = None
         return True
 
     def rollback_speculative_cache(self, caches, gdn_states, accepted, block_size):

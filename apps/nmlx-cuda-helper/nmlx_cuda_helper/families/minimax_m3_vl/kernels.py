@@ -38,7 +38,7 @@ def _sparse_kernel(
     name: str, inputs: tuple[str, ...], outputs: tuple[str, ...], shared: int = 0
 ):
     return mx.fast.cuda_kernel(
-        name=f"omlx_minimax_{name}",
+        name=f"nmlx_minimax_{name}",
         input_names=list(inputs),
         output_names=list(outputs),
         source=_source("TensorFold", f"{name}.cu"),
@@ -50,7 +50,7 @@ def _sparse_kernel(
 @functools.cache
 def _expert_kernel(name: str, inputs: tuple[str, ...], output: str, shared: int):
     return mx.fast.cuda_kernel(
-        name=f"omlx_minimax_{name}",
+        name=f"nmlx_minimax_{name}",
         input_names=list(inputs),
         output_names=[output],
         source=_source("mlx-serve", f"{name}.cu"),
@@ -192,7 +192,7 @@ for (int d = 2 * half + i; d < dim; d += half) mm3_store(to + d, in[d]);
 @functools.cache
 def _router_kernel(shared: int):
     return mx.fast.cuda_kernel(
-        name="omlx_minimax_router",
+        name="nmlx_minimax_router",
         input_names=["x", "w", "runs"],
         output_names=["out"],
         source=_ROUTER,
@@ -203,7 +203,7 @@ def _router_kernel(shared: int):
 @functools.cache
 def _rope_kernel():
     return mx.fast.cuda_kernel(
-        name="omlx_minimax_rope",
+        name="nmlx_minimax_rope",
         input_names=["x", "cs", "sn"],
         output_names=["out"],
         source=_ROPE,

@@ -324,7 +324,7 @@ def enable_ane_prefill(model, *, fraction=FRACTION, shared_fraction=1.0, width=T
     programs = tuple(PrefillMLP(ref, cut=cut, width=width) for ref, cut in references)
     for (ref, _), program in zip(references, programs):
         program.active = False
-        ref._omlx_ane_prefill = program
+        ref._nmlx_ane_prefill = program
 
     model_ref = weakref.ref(model)
 
@@ -345,9 +345,9 @@ def enable_ane_prefill(model, *, fraction=FRACTION, shared_fraction=1.0, width=T
             for program in programs:
                 program.active = False
 
-    model._omlx_prefill = prefill
-    model._omlx_k2_ane_signature = (
+    model._nmlx_prefill = prefill
+    model._nmlx_k2_ane_signature = (
         f"k2-ane-v2-{fraction:.17g}-{shared_fraction:.17g}-{width}"
     )
-    model._omlx_k2_ane_prefill_count = len(programs)
+    model._nmlx_k2_ane_prefill_count = len(programs)
     return prefill

@@ -22,7 +22,7 @@ from nmlx.integrations.base import IntegrationContext
 from nmlx.integrations.claude import ClaudeCodeIntegration
 from nmlx.integrations.claude_desktop import (
     PROFILE_ID,
-    configure_omlx_gateway,
+    configure_nmlx_gateway,
     is_configured,
     restore,
 )
@@ -2031,7 +2031,7 @@ class TestClaudeCodeIntegration:
         assert env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "haiku-local"
         assert env["CLAUDE_CODE_SUBAGENT_MODEL"] == "haiku-local"
 
-    def test_launch_open_server_uses_omlx_token(self):
+    def test_launch_open_server_uses_nmlx_token(self):
         cc = ClaudeCodeIntegration()
         captured = {}
 
@@ -2229,7 +2229,7 @@ class TestClaudeDesktopIntegration:
         calls = []
         monkeypatch.setattr(
             claude_desktop_app,
-            "configure_omlx_gateway",
+            "configure_nmlx_gateway",
             lambda **kwargs: calls.append(kwargs) or True,
         )
         ClaudeDesktopAppIntegration().configure(ctx(port=8123, api_key="secret"))
@@ -2239,7 +2239,7 @@ class TestClaudeDesktopIntegration:
     def test_launch_opens_app_unless_running(self, monkeypatch, capsys, running):
         monkeypatch.setattr(claude_desktop_app.sys, "platform", "darwin")
         monkeypatch.setattr(
-            claude_desktop_app, "configure_omlx_gateway", lambda **kwargs: True
+            claude_desktop_app, "configure_nmlx_gateway", lambda **kwargs: True
         )
         monkeypatch.setattr(
             claude_desktop_app, "is_claude_desktop_running", lambda: running
@@ -2270,12 +2270,12 @@ class TestClaudeDesktopConfigWriter:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data))
 
-    def test_configure_points_profile_at_omlx(self, tmp_path):
+    def test_configure_points_profile_at_nmlx(self, tmp_path):
         paths = claude_desktop._paths(tmp_path)
         self._write(paths["claude_config"], {"deploymentMode": "1p", "theme": "dark"})
 
-        assert configure_omlx_gateway(8000, None, home=tmp_path) is True
-        configure_omlx_gateway(8001, None, home=tmp_path)
+        assert configure_nmlx_gateway(8000, None, home=tmp_path) is True
+        configure_nmlx_gateway(8001, None, home=tmp_path)
 
         assert self._read(paths["claude_config"]) == {
             "deploymentMode": "3p",
@@ -2300,8 +2300,8 @@ class TestClaudeDesktopConfigWriter:
         self._write(paths["claude_config"], {"deploymentMode": "3p"})
         self._write(paths["meta"], other_meta)
 
-        configure_omlx_gateway(8000, "k", home=tmp_path)
-        configure_omlx_gateway(8000, "k", home=tmp_path)
+        configure_nmlx_gateway(8000, "k", home=tmp_path)
+        configure_nmlx_gateway(8000, "k", home=tmp_path)
         assert restore(home=tmp_path) is True
 
         assert self._read(paths["claude_config"])["deploymentMode"] == "3p"
@@ -2311,7 +2311,7 @@ class TestClaudeDesktopConfigWriter:
     def test_restore_without_prior_setup_returns_to_first_party(self, tmp_path):
         paths = claude_desktop._paths(tmp_path)
 
-        configure_omlx_gateway(8000, "k", home=tmp_path)
+        configure_nmlx_gateway(8000, "k", home=tmp_path)
         assert restore(home=tmp_path) is True
 
         assert self._read(paths["claude_config"])["deploymentMode"] == "1p"
@@ -2326,7 +2326,7 @@ class TestClaudeDesktopConfigWriter:
             paths["meta"],
             {"entries": [{"id": "other", "name": "Other"}], "appliedId": "other"},
         )
-        configure_omlx_gateway(8000, "test-key", home=tmp_path)
+        configure_nmlx_gateway(8000, "test-key", home=tmp_path)
         assert restore(home=tmp_path) is True
         restored = {name: path.read_bytes() for name, path in paths.items()}
 
@@ -2352,7 +2352,7 @@ class TestClaudeDesktopConfigWriter:
 
     def test_non_macos_is_noop(self, tmp_path, monkeypatch):
         monkeypatch.setattr(claude_desktop, "_is_macos", lambda: False)
-        assert configure_omlx_gateway(8000, "k", home=tmp_path) is False
+        assert configure_nmlx_gateway(8000, "k", home=tmp_path) is False
         assert restore(home=tmp_path) is False
         assert not (tmp_path / "Library").exists()
 

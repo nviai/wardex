@@ -82,7 +82,7 @@ class TestPrefillMemoryHandler:
         assert "Memory Guard to aggressive" in msg
         assert "custom memory guard ceiling" in msg
         assert body["error"]["code"] == "prefill_memory_exceeded"
-        assert body["error"]["omlx_code"] == "prefill_memory_exceeded"
+        assert body["error"]["nmlx_code"] == "prefill_memory_exceeded"
 
     def test_api_route_body_carries_estimated_and_limit_bytes(self):
         """Clients branch on the numeric ``estimated_bytes`` /
@@ -109,7 +109,7 @@ class TestPrefillMemoryHandler:
         assert resp.status_code == 400
         body = resp.json()
         assert body["error"]["code"] == "prefill_memory_aborted"
-        assert body["error"]["omlx_code"] == "prefill_memory_aborted"
+        assert body["error"]["nmlx_code"] == "prefill_memory_aborted"
         assert body["error"]["limit_bytes"] == 4_100_000_000
 
     def test_abort_wording_does_not_claim_the_prompt_was_rejected(self):
@@ -129,7 +129,7 @@ class TestPrefillMemoryHandler:
         body = resp.json()
         assert "detail" in body
         assert "Prefill would require" in body["detail"]
-        assert body["omlx_code"] == "prefill_memory_exceeded"
+        assert body["nmlx_code"] == "prefill_memory_exceeded"
 
 
 class TestPostCommitPrefillMemorySurface:
@@ -159,7 +159,7 @@ class TestPostCommitPrefillMemorySurface:
         ]
         body = json.loads("".join(chunks))
         assert body["error"]["code"] == "prefill_memory_exceeded"
-        assert body["error"]["omlx_code"] == "prefill_memory_exceeded"
+        assert body["error"]["nmlx_code"] == "prefill_memory_exceeded"
         assert body["error"]["estimated_bytes"] == 123
         assert body["error"]["limit_bytes"] == 100
 
@@ -186,7 +186,7 @@ class TestPostCommitPrefillMemorySurface:
         data = chunks[0].removeprefix("data: ").strip()
         body = json.loads(data)
         assert body["error"]["code"] == "prefill_memory_exceeded"
-        assert body["error"]["omlx_code"] == "prefill_memory_exceeded"
+        assert body["error"]["nmlx_code"] == "prefill_memory_exceeded"
 
 
 class TestJsonResponseOrKeepaliveFastPath:
@@ -450,7 +450,7 @@ class TestStreamingErrorPayload:
 
         body = srv._streaming_error_payload(self._exceeded(), "chat streaming")
         assert body["type"] == "error"
-        assert body["error"]["omlx_code"] == "prefill_memory_exceeded"
+        assert body["error"]["nmlx_code"] == "prefill_memory_exceeded"
         assert body["error"]["estimated_bytes"] == 46_775_000_000
         assert body["error"]["limit_bytes"] == 42_949_672_960
         assert "prefill memory guard rejected" in body["error"]["message"]
@@ -469,7 +469,7 @@ class TestStreamingErrorPayload:
         )
         body = srv._streaming_error_payload(e, "chat streaming")
         assert body["type"] == "error"
-        assert body["error"]["omlx_code"] == "prefill_memory_aborted"
+        assert body["error"]["nmlx_code"] == "prefill_memory_aborted"
         assert "aborted this request mid-prefill" in body["error"]["message"]
 
     def test_generic_exception_stays_flat_server_error(self):

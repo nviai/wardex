@@ -24,6 +24,7 @@ from nmlx.patches.deepseek_v41.language import LanguageModel
 from nmlx.patches.deepseek_v41.loading import load
 from nmlx.patches.deepseek_v41.model import Model as _LoadedModel
 from nmlx.patches.mlx_lm_mtp import get_mtp_depth, is_mtp_active
+from nmlx.utils.legacy_keys import legacy_has
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ class ModelArgs(ModelConfig):
     def from_dict(cls, params: dict[str, Any]) -> ModelArgs:
         # Ranks read their part of converted shards. A source checkpoint is
         # converted while one Mac loads it whole.
-        if "omlx_deepseek_v41" not in params:
+        if not legacy_has(params, "nmlx_deepseek_v41"):
             raise ValueError(
                 "DeepSeek V4.1 cluster ranks load converted checkpoints only"
             )
@@ -71,7 +72,7 @@ def pipeline_stage_starts(config: dict[str, Any]) -> tuple[int, ...]:
     return ModelConfig.from_dict(config).pipeline_stage_starts()
 
 
-# Set while mlx-lm's prompt loop runs on this thread (see _omlx_prompt_scope).
+# Set while mlx-lm's prompt loop runs on this thread (see _nmlx_prompt_scope).
 _prompt_pass = threading.local()
 
 
@@ -79,7 +80,7 @@ class Model(_LoadedModel):
     """A loaded stage, presented the way mlx-lm serves a model."""
 
     # Worker ranks may advance their stage without the vocabulary projection.
-    _omlx_supports_rank_zero_logits = True
+    _nmlx_supports_rank_zero_logits = True
 
     def __call__(
         self,
@@ -95,14 +96,14 @@ class Model(_LoadedModel):
             and inputs.shape[0] == 1
         ):
             # A prompt chunk only fills the cache, like the single-Mac
-            # scheduler's _omlx_prefill chunks.
+            # scheduler's _nmlx_prefill chunks.
             kwargs["_ced_prefill"] = True
         return self.language_model(
             inputs, cache=cache, skip_logits=skip_logits, **kwargs
         )
 
     @contextmanager
-    def _omlx_prompt_scope(self) -> Iterator[None]:
+    def _nmlx_prompt_scope(self) -> Iterator[None]:
         """Mark this thread's forwards as mlx-lm prompt-loop chunks."""
 
         previous = getattr(_prompt_pass, "active", False)
@@ -113,7 +114,7 @@ class Model(_LoadedModel):
             _prompt_pass.active = previous
 
     @property
-    def _omlx_one_prompt_prefill(self) -> bool:
+    def _nmlx_one_prompt_prefill(self) -> bool:
         # CED runs on one request row; batching prompts would drop it.
         return bool(self.language_model._config.ced_prefill)
 
@@ -147,7 +148,7 @@ class Model(_LoadedModel):
         return self.language_model.pipeline_layers
 
     @property
-    def _omlx_output_vocab_size(self) -> int:
+    def _nmlx_output_vocab_size(self) -> int:
         return int(self.config.vocab_size)
 
     def make_cache(self) -> list:

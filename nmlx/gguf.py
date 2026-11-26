@@ -34,6 +34,7 @@ from tokenizers import (
     processors,
 )
 from tokenizers import models as token_models
+from nmlx.utils.legacy_keys import legacy_get
 
 logger = logging.getLogger(__name__)
 
@@ -617,7 +618,7 @@ def prepare_model_folder(model: GgufModel, root: Path) -> Path:
         tokenizer = tokenizer_files(metadata)
     projector = read_metadata(model.projectors[0]) if model.projectors else None
     config = derive_config(metadata, projector)
-    config["omlx_gguf"] = {
+    config["nmlx_gguf"] = {
         "source": str(model.path),
         "parts": [
             f"{SPLIT_VARIANT}/{part.name}" if len(model.parts) > 1 else part.name
@@ -625,14 +626,14 @@ def prepare_model_folder(model: GgufModel, root: Path) -> Path:
         ],
         "projectors": [path.name for path in model.projectors],
     }
-    config["omlx_gguf"]["directory"] = str(model.source_folder)
-    config["omlx_gguf"]["source_parts"] = [
+    config["nmlx_gguf"]["directory"] = str(model.source_folder)
+    config["nmlx_gguf"]["source_parts"] = [
         part.relative_to(model.source_folder).as_posix() for part in model.parts
     ]
     partial = root / f".{folder.name}.partial"
     shutil.rmtree(partial, ignore_errors=True)
     partial.mkdir(parents=True)
-    for part, name in zip(model.parts, config["omlx_gguf"]["parts"], strict=True):
+    for part, name in zip(model.parts, config["nmlx_gguf"]["parts"], strict=True):
         link = partial / name
         link.parent.mkdir(parents=True, exist_ok=True)
         link.symlink_to(part.resolve())
@@ -667,10 +668,10 @@ def prune_model_folders(root: Path, keep: set[str]) -> None:
 
 
 def source_info(model_path: str | Path) -> dict[str, Any] | None:
-    """The ``omlx_gguf`` record of a generated folder, or None."""
+    """The ``nmlx_gguf`` record of a generated folder, or None."""
     try:
         config = json.loads((Path(model_path) / CONFIG_FILE).read_text())
     except (OSError, ValueError):
         return None
-    info = config.get("omlx_gguf") if isinstance(config, dict) else None
+    info = legacy_get(config, "nmlx_gguf") if isinstance(config, dict) else None
     return info if isinstance(info, dict) else None

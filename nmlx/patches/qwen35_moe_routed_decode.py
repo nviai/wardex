@@ -218,7 +218,7 @@ using namespace metal;
 
 // MLX 0.32.3 Sigmoid, evaluated in T as the compiled swiglu does.
 template <typename U>
-inline U omlx_mlx_sigmoid(U x) {
+inline U nmlx_mlx_sigmoid(U x) {
   auto y = 1 / (1 + metal::precise::exp(metal::abs(x)));
   return (x < 0) ? y : 1 - y;
 }
@@ -231,7 +231,7 @@ METAL_FUNC void swiglu_store(thread const float* result, device T* yp, uint simd
     for (int row = 0; row < RPS; row++) {
       T g = static_cast<T>(result[row]);
       T u = static_cast<T>(result[row + RPS]);
-      T t = g * omlx_mlx_sigmoid<T>(g);
+      T t = g * nmlx_mlx_sigmoid<T>(g);
       yp[row] = t * u;
     }
   }
@@ -344,7 +344,7 @@ _DOWN_TAIL = r"""
       }
       T sg;
       if constexpr (metal::is_same<T, half>::value) {
-        sg = omlx_mlx_sigmoid<T>(GATE_VALUE);
+        sg = nmlx_mlx_sigmoid<T>(GATE_VALUE);
       } else {
         const float g = float(GATE_VALUE);
         const T e = T(1.0f + float(T(metal::precise::exp(metal::abs(g)))));
@@ -424,7 +424,7 @@ _GATE_UP_TOPK_HEAD = r"""
     const auto scores = scores_row;
     const auto y = y_row;
     if (b == 0 && simd_gid == 1) {
-      omlx_router_topk<T, NE>::template write<TOPK>(logits, simd_lid, indices, scores);
+      nmlx_router_topk<T, NE>::template write<TOPK>(logits, simd_lid, indices, scores);
       return;
     }
 """
@@ -438,7 +438,7 @@ _GATE_UP_TOPK_UNSHARED = r"""
 """
 
 _GATE_UP_TOPK_ROUTED = _GATE_UP_ROUTED.replace(
-    "size_t(rhs[slot])", "size_t(omlx_router_topk<T, NE>::nth(logits, simd_lid, slot))"
+    "size_t(rhs[slot])", "size_t(nmlx_router_topk<T, NE>::nth(logits, simd_lid, slot))"
 )
 
 
@@ -462,7 +462,7 @@ def _gate_up_kernel(routed: _Format, shared: _Format | None, gate: _Format | Non
     header = _COMMON + _format_header("rt", routed)
     inputs = ["x", "w", "scales", "biases", "rhs"]
     source = _GATE_UP_HEAD
-    name = f"omlx_qwen35_moe_gate_up_decode_{_name(routed)}"
+    name = f"nmlx_qwen35_moe_gate_up_decode_{_name(routed)}"
     if shared is not None:
         header += _format_header("st", shared) + _format_header("gt", gate)
         inputs += ["sg_w", "sg_s", "sg_b", "su_w", "su_s", "su_b", "g_w", "g_s", "g_b"]
@@ -482,7 +482,7 @@ def _down_kernel(routed: _Format, shared: _Format | None):
     """Down/combine launch; with ``shared`` it also runs the shared expert's
     down rows, otherwise the shared expert's output is an input."""
     header = _COMMON + _format_header("rd", routed)
-    name = f"omlx_qwen35_moe_down_combine_decode_{_name(routed)}"
+    name = f"nmlx_qwen35_moe_down_combine_decode_{_name(routed)}"
     if shared is None:
         inputs = ["shared", "gate", "x", "w", "scales", "biases", "rhs", "scores"]
         source = _DOWN_HEAD + _DOWN_TAIL.replace("SHARED_VALUE", "shared[h]").replace(
@@ -520,7 +520,7 @@ def _gate_up_window_kernel(routed: _Format, shared: _Format, gate: _Format):
     )
     return mx.fast.metal_kernel(
         name=(
-            f"omlx_qwen35_moe_gate_up_window_{_name(routed)}"
+            f"nmlx_qwen35_moe_gate_up_window_{_name(routed)}"
             f"_shared_{_name(shared)}_gate_{_name(gate)}"
         ),
         input_names=[
@@ -541,7 +541,7 @@ def _down_window_kernel(routed: _Format, shared: _Format):
         "GATE_VALUE", "x[TOPK * K + KS]"
     )
     return mx.fast.metal_kernel(
-        name=f"omlx_qwen35_moe_down_combine_window_{_name(routed)}_shared_{_name(shared)}",
+        name=f"nmlx_qwen35_moe_down_combine_window_{_name(routed)}_shared_{_name(shared)}",
         input_names=["x", "w", "scales", "biases", "sd_w", "sd_s", "sd_b", "rhs", "scores"],
         output_names=["y"],
         header=header,
@@ -557,7 +557,7 @@ def _gate_up_topk_kernel(routed: _Format, shared: _Format | None, gate: _Format 
     header = _COMMON + TOPK_HEADER + _format_header("rt", routed)
     inputs = ["x", "w", "scales", "biases", "logits"]
     source = _GATE_UP_TOPK_HEAD
-    name = f"omlx_qwen35_moe_gate_up_topk_{_name(routed)}"
+    name = f"nmlx_qwen35_moe_gate_up_topk_{_name(routed)}"
     if shared is None:
         source += _GATE_UP_TOPK_UNSHARED
     else:
@@ -801,7 +801,7 @@ def routed_decode_plan(block, x) -> _Plan | None:
     if x.size != hidden:
         return None
     # Depth 2 keys the plan on the expert and shared-expert weight arrays.
-    plan = cached_per_module(block, "_omlx_routed_decode_plan", _build_plan, depth=2)
+    plan = cached_per_module(block, "_nmlx_routed_decode_plan", _build_plan, depth=2)
     if plan is None or plan.hidden != hidden or plan.dtype != x.dtype:
         return None
     return plan
@@ -930,7 +930,7 @@ def routed_verify_window(block, x):
         x, block.num_experts, WINDOW_MAX_ROWS
     ):
         return None
-    plan = cached_per_module(block, "_omlx_routed_decode_plan", _build_plan, depth=2)
+    plan = cached_per_module(block, "_nmlx_routed_decode_plan", _build_plan, depth=2)
     if plan is None or plan.hidden != hidden or plan.dtype != x.dtype or not plan.fold:
         return None
     gate = block.get("gate")
@@ -977,7 +977,7 @@ def _ensure_verify_window_patch(cls) -> None:
     from mlx_vlm.models.qwen3_5.speculative_verifier import Qwen3_5BatchInvariantForward
 
     original = Qwen3_5BatchInvariantForward._feed_forward
-    if getattr(original, "_omlx_routed_verify_window", False):
+    if getattr(original, "_nmlx_routed_verify_window", False):
         return
 
     @wraps(original)
@@ -989,7 +989,7 @@ def _ensure_verify_window_patch(cls) -> None:
                 return y.reshape(x.shape)
         return original(self, feed_forward, x)
 
-    verify_window._omlx_routed_verify_window = True
+    verify_window._nmlx_routed_verify_window = True
     Qwen3_5BatchInvariantForward._feed_forward = verify_window
 
 
@@ -1006,9 +1006,9 @@ def apply_qwen35_moe_routed_decode_patch() -> bool:
     except ImportError:
         return False
     cls = getattr(vlm_moe, "Qwen3_5MoeSparseMoeBlock", None)
-    if cls is None or not getattr(cls, "_omlx_router_fused", False):
+    if cls is None or not getattr(cls, "_nmlx_router_fused", False):
         return False
-    if getattr(cls, "_omlx_routed_decode", False):
+    if getattr(cls, "_nmlx_routed_decode", False):
         return True
     orig_call = cls.__call__
 
@@ -1062,9 +1062,9 @@ def apply_qwen35_moe_routed_decode_patch() -> bool:
             return orig_call(self, x)
         return y
 
-    patched_call._omlx_routed_decode_original = orig_call
+    patched_call._nmlx_routed_decode_original = orig_call
     cls.__call__ = patched_call
-    cls._omlx_routed_decode = True
+    cls._nmlx_routed_decode = True
     _ensure_verify_window_patch(cls)
     logger.info("Qwen MoE fused routed-expert decode patch applied")
     return True

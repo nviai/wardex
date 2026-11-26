@@ -198,13 +198,13 @@ def _patch_class(module_name: str, class_name: str, min_tokens: int) -> bool:
     cls = getattr(module, class_name, None)
     if cls is None:
         return False
-    if getattr(cls, "_omlx_qwen_moe_weighted_sum_patched", False):
+    if getattr(cls, "_nmlx_qwen_moe_weighted_sum_patched", False):
         return True
 
     orig = cls.__call__
     cls.__call__ = _make_patched_call(orig, min_tokens)
-    cls._omlx_qwen_moe_weighted_sum_patched = True
-    cls._omlx_qwen_moe_weighted_sum_original_call = orig
+    cls._nmlx_qwen_moe_weighted_sum_patched = True
+    cls._nmlx_qwen_moe_weighted_sum_original_call = orig
     return True
 
 

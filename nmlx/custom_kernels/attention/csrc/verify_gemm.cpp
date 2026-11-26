@@ -63,7 +63,7 @@ class RowwiseGemmPrimitive : public Primitive {
     const int ldb = transpose_rhs_ ? K : N;
 
     output.set_data(allocator::malloc(output.nbytes()));
-    auto library = device.get_library("omlx_attention_kernels", binary_dir());
+    auto library = device.get_library("nmlx_attention_kernels", binary_dir());
 
     // Match the split-K choice made by an independent MLX M=1 matmul. The
     // row dimension is encoded only in grid.z, so every verify row retains
@@ -99,7 +99,7 @@ class RowwiseGemmPrimitive : public Primitive {
       const bool mn_aligned = M % split_bm == 0 && N % split_bn == 0;
       const bool k_aligned = K % split_bk == 0;
       std::ostringstream split_name;
-      split_name << "omlx_dspark_gemm_splitk_" << type_to_name(lhs)
+      split_name << "nmlx_dspark_gemm_splitk_" << type_to_name(lhs)
                  << "_nt" << (transpose_rhs_ ? "true" : "false") << "_MN_"
                  << (mn_aligned ? "taligned" : "naligned") << "_K_"
                  << (k_aligned ? "taligned" : "naligned");
@@ -137,7 +137,7 @@ class RowwiseGemmPrimitive : public Primitive {
           MTL::Size(32, split_wn, split_wm));
 
       const std::string accum_name =
-          "omlx_dspark_gemm_splitk_accum_" + type_to_name(output) +
+          "nmlx_dspark_gemm_splitk_accum_" + type_to_name(output) +
           "_float32";
       auto accum_kernel = device.get_kernel(accum_name, library);
       encoder.set_compute_pipeline_state(accum_kernel);
@@ -167,7 +167,7 @@ class RowwiseGemmPrimitive : public Primitive {
         {&align_k, MTL::DataType::DataTypeBool, 202},
     };
 
-    std::string base_name = "omlx_dspark_gemm_" + type_to_name(lhs) +
+    std::string base_name = "nmlx_dspark_gemm_" + type_to_name(lhs) +
         "_nt" + (transpose_rhs_ ? "true" : "false");
     std::ostringstream hash;
     hash << base_name << "_am" << align_m << "_an" << align_n << "_ak"
@@ -252,7 +252,7 @@ class RingGemmPrimitive : public Primitive {
     const int source_ld = source.shape(1);
 
     output.set_data(allocator::malloc(output.nbytes()));
-    auto library = device.get_library("omlx_attention_kernels", binary_dir());
+    auto library = device.get_library("nmlx_attention_kernels", binary_dir());
     auto& encoder = metal::get_command_encoder(stream);
 
     if (transpose_rhs_) {
@@ -274,7 +274,7 @@ class RingGemmPrimitive : public Primitive {
       split.set_data(allocator::malloc(split.nbytes()));
 
       const std::string kernel_name =
-          "omlx_dspark_ring_scores_" + type_to_name(lhs);
+          "nmlx_dspark_ring_scores_" + type_to_name(lhs);
       auto kernel = device.get_kernel(kernel_name, library);
       encoder.set_compute_pipeline_state(kernel);
 
@@ -305,7 +305,7 @@ class RingGemmPrimitive : public Primitive {
           MTL::Size(32, wn, wm));
 
       const std::string accum_name =
-          "omlx_dspark_gemm_splitk_accum_" + type_to_name(output) +
+          "nmlx_dspark_gemm_splitk_accum_" + type_to_name(output) +
           "_float32";
       auto accum_kernel = device.get_kernel(accum_name, library);
       encoder.set_compute_pipeline_state(accum_kernel);
@@ -333,7 +333,7 @@ class RingGemmPrimitive : public Primitive {
     constexpr int64_t batch_stride_d = static_cast<int64_t>(M) * N;
 
     const std::string kernel_name =
-        "omlx_dspark_ring_values_" + type_to_name(lhs);
+        "nmlx_dspark_ring_values_" + type_to_name(lhs);
     auto kernel = device.get_kernel(kernel_name, library);
     encoder.set_compute_pipeline_state(kernel);
 

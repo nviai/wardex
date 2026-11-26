@@ -391,7 +391,7 @@ def _kernel(bits: int):
     import mlx.core as mx
 
     return mx.fast.metal_kernel(
-        name="omlx_m1_verify_mma" if bits == 4 else f"omlx_m1_verify_mma{bits}",
+        name="nmlx_m1_verify_mma" if bits == 4 else f"nmlx_m1_verify_mma{bits}",
         input_names=["X", "Wq", "SC", "BI"],
         output_names=["OUT"],
         source=_source(bits),

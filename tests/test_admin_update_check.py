@@ -42,7 +42,7 @@ class TestCheckUpdate:
         """Should return update_available=True when newer version exists."""
         fake_resp = _FakeResponse(200, [{
             "tag_name": "v99.0.0",
-            "html_url": "https://github.com/jundot/omlx/releases/tag/v99.0.0",
+            "html_url": "https://github.com/nviai/nmlx/releases/tag/v99.0.0",
         }])
 
         with patch("nmlx.admin.routes.asyncio") as mock_asyncio:
@@ -78,7 +78,7 @@ class TestCheckUpdate:
         """Should return update_available=False when current version is latest."""
         fake_resp = _FakeResponse(200, [{
             "tag_name": "v0.0.1",
-            "html_url": "https://github.com/jundot/omlx/releases/tag/v0.0.1",
+            "html_url": "https://github.com/nviai/nmlx/releases/tag/v0.0.1",
         }])
 
         with patch("nmlx.admin.routes.asyncio") as mock_asyncio:
@@ -120,7 +120,7 @@ class TestCheckUpdate:
         """Should not call GitHub API again within TTL window."""
         fake_resp = _FakeResponse(200, [{
             "tag_name": "v99.0.0",
-            "html_url": "https://github.com/jundot/omlx/releases/tag/v99.0.0",
+            "html_url": "https://github.com/nviai/nmlx/releases/tag/v99.0.0",
         }])
 
         call_count = 0
@@ -147,7 +147,7 @@ class TestCheckUpdate:
         """Should call GitHub API again after TTL expires."""
         fake_resp = _FakeResponse(200, [{
             "tag_name": "v99.0.0",
-            "html_url": "https://github.com/jundot/omlx/releases/tag/v99.0.0",
+            "html_url": "https://github.com/nviai/nmlx/releases/tag/v99.0.0",
         }])
 
         call_count = 0
@@ -179,13 +179,13 @@ class TestCheckUpdate:
             [
                 {
                     "tag_name": "v0.4.0rc2",
-                    "html_url": "https://github.com/jundot/omlx/releases/tag/v0.4.0rc2",
+                    "html_url": "https://github.com/nviai/nmlx/releases/tag/v0.4.0rc2",
                 }
             ],
         )
 
         with (
-            patch("nmlx.admin.routes._omlx_version", "0.4.0rc1"),
+            patch("nmlx.admin.routes._nmlx_version", "0.4.0rc1"),
             patch(
                 "nmlx.admin.routes._read_update_channel",
                 return_value="release_candidate",
@@ -208,13 +208,13 @@ class TestCheckUpdate:
             [
                 {
                     "tag_name": "v0.4.0rc2",
-                    "html_url": "https://github.com/jundot/omlx/releases/tag/v0.4.0rc2",
+                    "html_url": "https://github.com/nviai/nmlx/releases/tag/v0.4.0rc2",
                 }
             ],
         )
 
         with (
-            patch("nmlx.admin.routes._omlx_version", "0.4.0rc1"),
+            patch("nmlx.admin.routes._nmlx_version", "0.4.0rc1"),
             patch("nmlx.admin.routes._read_update_channel", return_value="stable"),
             patch("nmlx.admin.routes.asyncio") as mock_asyncio,
         ):
@@ -234,13 +234,13 @@ class TestCheckUpdate:
             [
                 {
                     "tag_name": "v0.4.0",
-                    "html_url": "https://github.com/jundot/omlx/releases/tag/v0.4.0",
+                    "html_url": "https://github.com/nviai/nmlx/releases/tag/v0.4.0",
                 }
             ],
         )
 
         with (
-            patch("nmlx.admin.routes._omlx_version", "0.4.0rc2"),
+            patch("nmlx.admin.routes._nmlx_version", "0.4.0rc2"),
             patch(
                 "nmlx.admin.routes._read_update_channel",
                 return_value="release_candidate",
@@ -262,13 +262,13 @@ class TestCheckUpdate:
             [
                 {
                     "tag_name": "v0.4.1.dev1",
-                    "html_url": "https://github.com/jundot/omlx/releases/tag/v0.4.1.dev1",
+                    "html_url": "https://github.com/nviai/nmlx/releases/tag/v0.4.1.dev1",
                 }
             ],
         )
 
         with (
-            patch("nmlx.admin.routes._omlx_version", "0.4.0"),
+            patch("nmlx.admin.routes._nmlx_version", "0.4.0"),
             patch("nmlx.admin.routes._read_update_channel", return_value="dev"),
             patch("nmlx.admin.routes.asyncio") as mock_asyncio,
         ):
@@ -288,7 +288,7 @@ class TestCheckUpdate:
             [
                 {
                     "tag_name": "v0.4.0rc2",
-                    "html_url": "https://github.com/jundot/omlx/releases/tag/v0.4.0rc2",
+                    "html_url": "https://github.com/nviai/nmlx/releases/tag/v0.4.0rc2",
                 }
             ],
         )
@@ -302,7 +302,7 @@ class TestCheckUpdate:
             return fake_resp
 
         with (
-            patch("nmlx.admin.routes._omlx_version", "0.4.0rc1"),
+            patch("nmlx.admin.routes._nmlx_version", "0.4.0rc1"),
             patch(
                 "nmlx.admin.routes._read_update_channel",
                 side_effect=lambda: next(channels),

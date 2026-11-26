@@ -361,7 +361,7 @@ _PASS2_SOURCE = r"""
 @lru_cache(maxsize=None)
 def _pass1_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_sdpa_flash_pass1",
+        name="nmlx_sdpa_flash_pass1",
         input_names=["queries", "keys", "values", "scale", "params", "mask", "sinks"],
         output_names=["o_part", "m_part", "l_part"],
         source=_PASS1_SOURCE,
@@ -372,7 +372,7 @@ def _pass1_kernel():
 @lru_cache(maxsize=None)
 def _pass2_kernel():
     return mx.fast.metal_kernel(
-        name="omlx_sdpa_flash_pass2",
+        name="nmlx_sdpa_flash_pass2",
         input_names=["o_part", "m_part", "l_part"],
         output_names=["out"],
         source=_PASS2_SOURCE,

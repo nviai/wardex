@@ -27,7 +27,7 @@ class TransportState(StrEnum):
 
 @dataclass(frozen=True)
 class RuntimeCapability:
-    omlx_version: str
+    nmlx_version: str
     mlx_version: str
     mlx_lm_version: str
     python_version: str
@@ -36,7 +36,7 @@ class RuntimeCapability:
 
     def to_dict(self) -> dict[str, str]:
         return {
-            "omlx_version": self.omlx_version,
+            "nmlx_version": self.nmlx_version,
             "mlx_version": self.mlx_version,
             "mlx_lm_version": self.mlx_lm_version,
             "python_version": self.python_version,

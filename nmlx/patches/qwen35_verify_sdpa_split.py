@@ -341,7 +341,7 @@ _WIDE_MIN_ROWS = 4
 def _wide_kernels():
     if not _WIDE_KERNELS:
         _WIDE_KERNELS["partial"] = mx.fast.metal_kernel(
-            name="omlx_verify_attn_wide_partial",
+            name="nmlx_verify_attn_wide_partial",
             input_names=["q", "k", "v", "params"],
             output_names=["o_part", "ml_part"],
             source=_WIDE_PARTIAL,
@@ -350,7 +350,7 @@ def _wide_kernels():
             ensure_row_contiguous=False,
         )
         _WIDE_KERNELS["combine"] = mx.fast.metal_kernel(
-            name="omlx_verify_attn_wide_combine",
+            name="nmlx_verify_attn_wide_combine",
             input_names=["o_part", "ml_part", "params"],
             output_names=["out"],
             source=_WIDE_COMBINE,
@@ -637,7 +637,7 @@ def _gqa_causal_sdpa(queries, keys, values, scale):
     params = mx.array([kv_len, q_len, chunk, n_splits, scale_bits], dtype=mx.uint32)
     if not _GQA_KERNELS:
         _GQA_KERNELS["partial"] = mx.fast.metal_kernel(
-            name="omlx_verify_attn_gqa_partial",
+            name="nmlx_verify_attn_gqa_partial",
             input_names=["q", "k", "v", "params"],
             output_names=["o_part", "ml_part"],
             source=_GQA_PARTIAL,
@@ -645,7 +645,7 @@ def _gqa_causal_sdpa(queries, keys, values, scale):
             ensure_row_contiguous=False,
         )
         _GQA_KERNELS["combine"] = mx.fast.metal_kernel(
-            name="omlx_verify_attn_gqa_combine",
+            name="nmlx_verify_attn_gqa_combine",
             input_names=["o_part", "ml_part", "params"],
             output_names=["out"],
             source=_GQA_COMBINE,
@@ -807,14 +807,14 @@ _DECODE_KERNELS: dict = {}
 def _decode_kernels():
     if not _DECODE_KERNELS:
         _DECODE_KERNELS["partial"] = mx.fast.metal_kernel(
-            name="omlx_chain_attn_partial",
+            name="nmlx_chain_attn_partial",
             input_names=["q", "k", "v", "kt", "vt", "params"],
             output_names=["o_part", "ml_part"],
             source=_DECODE_PARTIAL,
             ensure_row_contiguous=False,
         )
         _DECODE_KERNELS["combine"] = mx.fast.metal_kernel(
-            name="omlx_chain_attn_combine",
+            name="nmlx_chain_attn_combine",
             input_names=["o_part", "ml_part", "params"],
             output_names=["out"],
             source=_DECODE_COMBINE,
@@ -919,7 +919,7 @@ def install_chain_attention(attention_cls) -> bool:
     original = getattr(module, "scaled_dot_product_attention", None)
     if original is None:
         return False
-    if getattr(original, "_omlx_chain_attention", False):
+    if getattr(original, "_nmlx_chain_attention", False):
         return True
 
     def scaled_dot_product_attention(
@@ -931,7 +931,7 @@ def install_chain_attention(attention_cls) -> bool:
             queries, keys, values, cache=cache, scale=scale, mask=mask, **kwargs
         )
 
-    scaled_dot_product_attention._omlx_chain_attention = True
+    scaled_dot_product_attention._nmlx_chain_attention = True
     module.scaled_dot_product_attention = scaled_dot_product_attention
     return True
 

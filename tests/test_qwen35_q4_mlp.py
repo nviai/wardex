@@ -30,7 +30,7 @@ def _fresh_qwen35_module(monkeypatch):
     """Execute a private copy of mlx-lm's qwen3_5 with the stock class bodies."""
     import mlx_lm.models.qwen3_5 as qwen35
 
-    qualname = "mlx_lm.models._omlx_test_qwen35_stock"
+    qualname = "mlx_lm.models._nmlx_test_qwen35_stock"
     spec = importlib.util.spec_from_file_location(qualname, qwen35.__file__)
     module = importlib.util.module_from_spec(spec)
     module.__package__ = "mlx_lm.models"
@@ -130,7 +130,7 @@ def test_qwen35_mixed_bit_mlp_patch_routes_5_bit_down_proj(monkeypatch):
     mlp.down_proj = _quantized_bf16(mlp.down_proj, bits=5)
 
     x = mx.random.normal((1, 32, 256)).astype(mx.bfloat16)
-    orig_call = getattr(qwen35.MLP, "_omlx_q4_mlp_original_call", qwen35.MLP.__call__)
+    orig_call = getattr(qwen35.MLP, "_nmlx_q4_mlp_original_call", qwen35.MLP.__call__)
     y_ref = orig_call(mlp, x)
     mx.eval(y_ref)
 
@@ -278,9 +278,9 @@ def test_qwen35_q8_gdn_backend_has_first_refusal_before_gpu_threshold(
     orig_gdn_backend = q4patch._LM_GDN_PREFILL_BACKEND
     saved_attrs = {}
     for attr in (
-        "_omlx_q4_lm_gdn_patched",
-        "_omlx_q4_lm_gdn_original_call",
-        "_omlx_q4_lm_gdn_wrapper",
+        "_nmlx_q4_lm_gdn_patched",
+        "_nmlx_q4_lm_gdn_original_call",
+        "_nmlx_q4_lm_gdn_wrapper",
     ):
         saved_attrs[attr] = (
             getattr(qwen35.GatedDeltaNet, attr)
@@ -568,8 +568,8 @@ def test_qwen35_q4_lm_attention_uses_sdpa_installed_after_the_patch(monkeypatch)
     orig_lm_patched = q4patch._LM_LINEAR_PATCHED
     saved_attrs = {}
     for attr in (
-        "_omlx_q4_lm_attention_patched",
-        "_omlx_q4_lm_attention_original_call",
+        "_nmlx_q4_lm_attention_patched",
+        "_nmlx_q4_lm_attention_original_call",
     ):
         existed = hasattr(qwen35.Attention, attr)
         saved_attrs[attr] = (
@@ -670,17 +670,17 @@ def test_qwen35_q4_lm_prefill_linear_patch_routes_attention_and_gdn(
         (
             qwen35.Attention,
             (
-                "_omlx_q4_lm_attention_patched",
-                "_omlx_q4_lm_attention_original_call",
-                "_omlx_q4_lm_attention_wrapper",
+                "_nmlx_q4_lm_attention_patched",
+                "_nmlx_q4_lm_attention_original_call",
+                "_nmlx_q4_lm_attention_wrapper",
             ),
         ),
         (
             qwen35.GatedDeltaNet,
             (
-                "_omlx_q4_lm_gdn_patched",
-                "_omlx_q4_lm_gdn_original_call",
-                "_omlx_q4_lm_gdn_wrapper",
+                "_nmlx_q4_lm_gdn_patched",
+                "_nmlx_q4_lm_gdn_original_call",
+                "_nmlx_q4_lm_gdn_wrapper",
             ),
         ),
     ):
@@ -786,7 +786,7 @@ def test_qwen35_q4_lm_prefill_linear_patch_routes_attention_and_gdn(
         assert q4patch.apply_qwen35_q4_lm_prefill_linear_patch() is True
         assert (
             qwen35.GatedDeltaNet.__call__
-            is qwen35.GatedDeltaNet._omlx_q4_lm_gdn_wrapper
+            is qwen35.GatedDeltaNet._nmlx_q4_lm_gdn_wrapper
         )
         backend_calls.clear()
         y_gdn_reloaded = gdn(x)
@@ -881,7 +881,7 @@ def test_muse_glimmer_q4_attention_wrapper_matches_bf16_reference(monkeypatch):
     )
     original_call = getattr(
         Attention,
-        "_omlx_q4_muse_attn_original_call",
+        "_nmlx_q4_muse_attn_original_call",
         Attention.__call__,
     )
     patched_call = q4patch._make_patched_muse_attention(
@@ -948,7 +948,7 @@ def test_muse_glimmer_q4_mlp_patch_matches_bf16_reference(monkeypatch):
     mlp = MLP(_tiny_muse_text_config())
     mlp.set_dtype(mx.bfloat16)
     _quantize_module_linears(mlp, ("gate_proj", "up_proj", "down_proj"))
-    orig_call = type(mlp)._omlx_q4_mlp_original_call
+    orig_call = type(mlp)._nmlx_q4_mlp_original_call
 
     prefill = mx.random.normal((1, 2048, 128)).astype(mx.bfloat16)
     decode = mx.random.normal((1, 1, 128)).astype(mx.bfloat16)
@@ -981,7 +981,7 @@ def test_muse_glimmer_q4_attention_patch_matches_bf16_reference(monkeypatch):
         _quantize_module_linears(
             attn, ("q_proj", "k_proj", "v_proj", "gate_proj", "o_proj")
         )
-        orig_call = type(attn)._omlx_q4_muse_attn_original_call
+        orig_call = type(attn)._nmlx_q4_muse_attn_original_call
 
         prefill = mx.random.normal((1, 2048, 128)).astype(mx.bfloat16)
         decode = mx.random.normal((1, 1, 128)).astype(mx.bfloat16)
@@ -1016,7 +1016,7 @@ def test_muse_glimmer_q4_attention_patch_with_cache_and_mask(monkeypatch):
     _quantize_module_linears(
         attn, ("q_proj", "k_proj", "v_proj", "gate_proj", "o_proj")
     )
-    orig_call = type(attn)._omlx_q4_muse_attn_original_call
+    orig_call = type(attn)._nmlx_q4_muse_attn_original_call
 
     x = mx.random.normal((1, 2048, 128)).astype(mx.bfloat16)
     cache_a = RotatingKVCache(max_size=64)

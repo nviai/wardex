@@ -86,8 +86,8 @@ def apply_glm_moe_dsa_generate_patch() -> bool:
     BatchGenerator = gen.BatchGenerator
 
     if (
-        getattr(PromptProcessingBatch, "_omlx_glm_dsa_adaptive_patched", False)
-        and getattr(gen.generate_step, "_omlx_glm_dsa_adaptive_patched", False)
+        getattr(PromptProcessingBatch, "_nmlx_glm_dsa_adaptive_patched", False)
+        and getattr(gen.generate_step, "_nmlx_glm_dsa_adaptive_patched", False)
     ):
         _APPLIED = True
         return False
@@ -104,27 +104,27 @@ def apply_glm_moe_dsa_generate_patch() -> bool:
         original_ppb_init(self, *args, **kwargs)
         model = getattr(self, "model", None)
         prefill_step_size = getattr(self, "prefill_step_size", 2048)
-        self._omlx_glm_dsa_adaptive_prefill = _glm_dsa_adaptive_prefill_config(
+        self._nmlx_glm_dsa_adaptive_prefill = _glm_dsa_adaptive_prefill_config(
             model, prefill_step_size
         )
 
     def patched_ppb_copy(self):
         new_batch = original_ppb_copy(self)
-        new_batch._omlx_glm_dsa_adaptive_prefill = getattr(
-            self, "_omlx_glm_dsa_adaptive_prefill", None
+        new_batch._nmlx_glm_dsa_adaptive_prefill = getattr(
+            self, "_nmlx_glm_dsa_adaptive_prefill", None
         )
         return new_batch
 
     def patched_ppb_split(self, indices):
         new_batch = original_ppb_split(self, indices)
-        if not hasattr(new_batch, "_omlx_glm_dsa_adaptive_prefill"):
-            new_batch._omlx_glm_dsa_adaptive_prefill = getattr(
-                self, "_omlx_glm_dsa_adaptive_prefill", None
+        if not hasattr(new_batch, "_nmlx_glm_dsa_adaptive_prefill"):
+            new_batch._nmlx_glm_dsa_adaptive_prefill = getattr(
+                self, "_nmlx_glm_dsa_adaptive_prefill", None
             )
         return new_batch
 
     def patched_ppb_prompt(self, tokens):
-        adaptive_prefill = getattr(self, "_omlx_glm_dsa_adaptive_prefill", None)
+        adaptive_prefill = getattr(self, "_nmlx_glm_dsa_adaptive_prefill", None)
         if adaptive_prefill is None:
             return original_ppb_prompt(self, tokens)
 
@@ -175,15 +175,15 @@ def apply_glm_moe_dsa_generate_patch() -> bool:
         original_bg_init(self, *args, **kwargs)
         model = getattr(self, "model", None)
         prefill_step_size = getattr(self, "prefill_step_size", 2048)
-        self._omlx_glm_dsa_adaptive_prefill = _glm_dsa_adaptive_prefill_config(
+        self._nmlx_glm_dsa_adaptive_prefill = _glm_dsa_adaptive_prefill_config(
             model, prefill_step_size
         )
-        self._prompt_batch._omlx_glm_dsa_adaptive_prefill = (
-            self._omlx_glm_dsa_adaptive_prefill
+        self._prompt_batch._nmlx_glm_dsa_adaptive_prefill = (
+            self._nmlx_glm_dsa_adaptive_prefill
         )
 
     def patched_bg_next(self):
-        adaptive_prefill = getattr(self, "_omlx_glm_dsa_adaptive_prefill", None)
+        adaptive_prefill = getattr(self, "_nmlx_glm_dsa_adaptive_prefill", None)
         if adaptive_prefill is None:
             return original_bg_next(self)
 
@@ -290,11 +290,11 @@ def apply_glm_moe_dsa_generate_patch() -> bool:
     PromptProcessingBatch.prompt = patched_ppb_prompt
     BatchGenerator.__init__ = patched_bg_init
     BatchGenerator._next = patched_bg_next
-    patched_generate_step._omlx_glm_dsa_adaptive_patched = True
+    patched_generate_step._nmlx_glm_dsa_adaptive_patched = True
     gen.generate_step = patched_generate_step
 
-    PromptProcessingBatch._omlx_glm_dsa_adaptive_patched = True
-    BatchGenerator._omlx_glm_dsa_adaptive_patched = True
+    PromptProcessingBatch._nmlx_glm_dsa_adaptive_patched = True
+    BatchGenerator._nmlx_glm_dsa_adaptive_patched = True
     _APPLIED = True
     logger.info("GLM MoE DSA adaptive prefill patch applied to mlx_lm.generate")
     return True

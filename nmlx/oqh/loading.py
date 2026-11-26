@@ -72,7 +72,7 @@ def require_native(config: dict) -> None:
     """Refuse an oQh checkpoint up front when this build cannot serve it."""
     if not fmt.is_oqh_config(config):
         return
-    block = config[fmt.CONFIG_KEY]
+    block = fmt.config_block(config)
     version = block.get("version") if isinstance(block, dict) else None
     # ValueError: engines pass it through as a load refusal.
     if version != fmt.FORMAT_VERSION:

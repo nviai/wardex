@@ -31,7 +31,7 @@ def scheduler_probe(monkeypatch):
     # This small model has no trained MTP head.
     model.mtp = object()
     model.mtp_forward = lambda *args, **kwargs: None
-    model._omlx_mtp_decode_enabled = True
+    model._nmlx_mtp_decode_enabled = True
     scheduler = Scheduler.__new__(Scheduler)
     scheduler.model = model
     scheduler.config = SimpleNamespace(completion_batch_size=8, prefill_step_size=32)

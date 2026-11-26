@@ -1058,8 +1058,8 @@ def test_mdns_announce_publishes_spec_txt_record():
     service._start_mdns()
 
     info = service._zc_instance.registered[0]
-    assert info.type == "_omlx._tcp.local."
-    assert info.name.startswith("studio-a._omlx._tcp.local.")
+    assert info.type == "_nmlx._tcp.local."
+    assert info.name.startswith("studio-a._nmlx._tcp.local.")
     assert info.port == 8000
     assert info.properties["id"] == "aaaa-node"
     assert info.properties["name"] == "studio-a"
@@ -1454,7 +1454,7 @@ def test_bonjour_publisher_advertises_api_identity_and_stops():
             "/usr/bin/dns-sd",
             "-R",
             "nMLX on peer-studio",
-            "_omlx._tcp.",
+            "_nmlx._tcp.",
             "local.",
             "8000",
             "hostname=peer-studio",

@@ -26,7 +26,7 @@ import mlx.core as mx
 import mlx.nn as nn
 
 logger = logging.getLogger("nmlx.mtp.nemotron_h")
-_MARKER = "_omlx_nh_mtp"
+_MARKER = "_nmlx_nh_mtp"
 
 # MTP activation: in-package this defers to nmlx.patches.mlx_lm_mtp.is_mtp_active;
 # standalone (quant/tests) it falls back to a module-level flag.
@@ -73,7 +73,7 @@ def _patch_args(nh):
     BaseModelArgs.from_dict drops unknown keys. Surface it as an instance attr
     so the patched Model.__init__ can decide whether to attach the MTP head."""
     A = nh.ModelArgs
-    if getattr(A, "_omlx_nh_mtp_args", False):
+    if getattr(A, "_nmlx_nh_mtp_args", False):
         return
     orig = A.from_dict.__func__  # unwrap classmethod
 
@@ -83,7 +83,7 @@ def _patch_args(nh):
         return inst
 
     A.from_dict = classmethod(patched_from_dict)
-    A._omlx_nh_mtp_args = True
+    A._nmlx_nh_mtp_args = True
 
 
 # --------------------------------------------------------------------------- #
@@ -141,7 +141,7 @@ def _register_mtp_module(nh):
             x = x + l1.mixer(l1.norm(x))
             return l1.final_layernorm(x)
 
-    MTPModule._omlx_nh_mtp = True
+    MTPModule._nmlx_nh_mtp = True
     nh.MTPModule = MTPModule
 
 
@@ -166,7 +166,7 @@ def _patch_mamba_mixer(nh):
             return mx.concatenate([out_c, out_d], axis=1)
         return orig(self, hidden_states, mask, cache)
 
-    __call__._omlx_nh_mtp = True
+    __call__._nmlx_nh_mtp = True
     Mixer.__call__ = __call__
 
 
@@ -185,7 +185,7 @@ def _patch_block(nh):
             h = self.mixer(h)
         return x + h
 
-    __call__._omlx_nh_mtp = True
+    __call__._nmlx_nh_mtp = True
     Block.__call__ = __call__
 
 
@@ -216,7 +216,7 @@ def _patch_backbone(nh):
                 h = layer(h, mask=mask, cache=c)
         return self.norm_f(h)
 
-    __call__._omlx_nh_mtp = True
+    __call__._nmlx_nh_mtp = True
     NemotronHModel.__call__ = __call__
 
 
@@ -228,7 +228,7 @@ def _patch_model(nh):
     KVCache = nh.KVCache
 
     # --- __init__ wrap: attach .mtp when active ---
-    if not getattr(Model, "_omlx_nh_mtp_init", False):
+    if not getattr(Model, "_nmlx_nh_mtp_init", False):
         orig_init = Model.__init__
 
         def __init__(self, args):
@@ -238,12 +238,12 @@ def _patch_model(nh):
             # nmlx >= 0.5 batch_generator gates the whole MTP decode path on
             # this per-instance marker (see set_mtp_active docstring); without
             # it drafting is silently skipped even with the head attached.
-            self._omlx_mtp_decode_enabled = active
+            self._nmlx_mtp_decode_enabled = active
             if active:
                 self.mtp = nh.MTPModule(args)
 
         Model.__init__ = __init__
-        Model._omlx_nh_mtp_init = True
+        Model._nmlx_nh_mtp_init = True
 
     # --- __call__: return_hidden + n_confirmed ---
     if not _is_ours(Model, "__call__"):
@@ -254,7 +254,7 @@ def _patch_model(nh):
                 return logits, hidden
             return logits
 
-        __call__._omlx_nh_mtp = True
+        __call__._nmlx_nh_mtp = True
         Model.__call__ = __call__
 
     # --- mtp_forward / make_mtp_cache ---
@@ -265,7 +265,7 @@ def _patch_model(nh):
     def make_mtp_cache(self):
         return [KVCache()] if hasattr(self, "mtp") else []
 
-    mtp_forward._omlx_nh_mtp = True
+    mtp_forward._nmlx_nh_mtp = True
     Model.mtp_forward = mtp_forward
     Model.make_mtp_cache = make_mtp_cache
 
@@ -302,5 +302,5 @@ def _patch_model(nh):
                     )
             return out
 
-        sanitize._omlx_nh_mtp = True
+        sanitize._nmlx_nh_mtp = True
         Model.sanitize = sanitize

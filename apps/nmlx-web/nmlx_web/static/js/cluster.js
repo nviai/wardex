@@ -3874,7 +3874,7 @@ function clusterWizard() {
         },
 
         cudaGuideSteps() {
-            const image = 'jundot/omlx-cuda-helper';
+            const image = 'nviai/nmlx-cuda-helper';
             const run = 'sudo docker run -d --name nmlx-helper --restart unless-stopped --gpus all '
                 + `--network host -v nmlx-helper:/data ${image}\nsudo docker logs -f nmlx-helper`;
             if (this.cudaGuideOs === 'windows') {
@@ -3935,7 +3935,7 @@ function clusterWizard() {
         },
 
         copyInstallCommand() {
-            const command = 'brew install jundot/omlx/nmlx';
+            const command = 'brew install nviai/nmlx/nmlx';
             const done = () => {
                 this.installCommandCopied = true;
                 setTimeout(() => (this.installCommandCopied = false), 2000);

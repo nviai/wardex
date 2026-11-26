@@ -17,7 +17,7 @@ def _routes_quantized_linear() -> bool:
 
 def apply():
     original = verify_linear._use_target_verify_dense
-    if getattr(original, "_omlx_mtp_batch_linear", False):
+    if getattr(original, "_nmlx_mtp_batch_linear", False):
         return
 
     @wraps(original)
@@ -64,7 +64,7 @@ def apply():
                 language._target_verify_quantized_linear = target_verify_quantized
     verify_linear._target_verify_linears = target_verify_linears
     verify_linear._target_verify_quantized_linear = target_verify_quantized
-    use_verify_dense._omlx_mtp_batch_linear = True
+    use_verify_dense._nmlx_mtp_batch_linear = True
     verify_linear._use_target_verify_dense = use_verify_dense
 
     from mlx_vlm.models.qwen3_5.speculative_verifier import (

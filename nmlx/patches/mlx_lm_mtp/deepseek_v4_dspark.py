@@ -24,7 +24,7 @@ from . import prompt_priming
 
 logger = logging.getLogger(__name__)
 
-_PRIME_CTX_ATTR = "_omlx_mtp_prime_ctx"
+_PRIME_CTX_ATTR = "_nmlx_mtp_prime_ctx"
 
 
 def is_dspark_config(config: Any) -> bool:

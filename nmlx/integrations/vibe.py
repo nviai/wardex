@@ -33,7 +33,8 @@ class VibeIntegration(Integration):
         # Saved Vibe sessions refer to this alias. Keep it stable for the same
         # endpoint/model while avoiding collisions with user-defined entries.
         identity = json.dumps([ctx.openai_base_url, ctx.model]).encode()
-        alias = f"nmlx-{hashlib.sha256(identity).hexdigest()[:16]}"
+        # Format constant from before the rename; changing it breaks existing data.
+        alias = f"omlx-{hashlib.sha256(identity).hexdigest()[:16]}"
         env["NMLX_API_KEY"] = ctx.auth_token
         # Vibe's environment layer merges these named entries with the existing
         # user/project TOML. The key itself never goes into config or arguments.

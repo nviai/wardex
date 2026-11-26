@@ -4,6 +4,7 @@
 
 {% block head %}
 <!-- Markdown rendering -->
+<script src="/admin/static/js/storage_migrate.js"></script>
 <script src="/admin/static/js/purify.min.js"></script>
 <script src="/admin/static/js/marked.umd.js"></script>
 <script src="/admin/static/js/marked-highlight.umd.js"></script>
@@ -1247,7 +1248,7 @@
                     </a>
                     <div class="flex flex-col gap-0">
                         <a href="/admin/dashboard" class="font-semibold leading-tight">{{ t('chat.brand') }}</a>
-                        <a :href="updateAvailable && releaseUrl ? releaseUrl : 'https://github.com/jundot/omlx'" target="_blank"
+                        <a :href="updateAvailable && releaseUrl ? releaseUrl : 'https://github.com/nviai/nmlx'" target="_blank"
                            class="relative text-caption leading-none hover:opacity-80 transition-opacity"
                            style="color: var(--text-muted);"
                            @mouseenter="versionHover = true" @mouseleave="versionHover = false">
@@ -2815,12 +2816,12 @@
 
     const CHAT_UNTITLED_I18N_KEY = 'chat.untitled_title';
     const MAX_CHAT_HISTORY_SIZE = 100;
-    const CHAT_HISTORY_STORAGE_KEY = 'omlx_chat_history';
-    const API_KEY_STORAGE_KEY = 'omlx_chat_api_key';
+    const CHAT_HISTORY_STORAGE_KEY = 'nmlx_chat_history';
+    const API_KEY_STORAGE_KEY = 'nmlx_chat_api_key';
     const THEME_STORAGE_KEY = 'nmlx-chat-theme';
     const ALLOW_SVG_STORAGE_KEY = 'nmlx-chat-allow-svg';
-    const SYSTEM_PROMPT_STORAGE_KEY = 'omlx_chat_system_prompt';
-    const PROMPT_PROFILES_STORAGE_KEY = 'omlx_chat_prompt_profiles';
+    const SYSTEM_PROMPT_STORAGE_KEY = 'nmlx_chat_system_prompt';
+    const PROMPT_PROFILES_STORAGE_KEY = 'nmlx_chat_prompt_profiles';
     const CUSTOM_PROFILE_OPTION = '__custom__';
 
     // Opener of the right drawer. A DOM node, so kept out of reactive Alpine state.

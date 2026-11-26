@@ -2,7 +2,7 @@
 // HTML's localStorage-cached preset bundle:
 //
 //   1. Disk cache (~/Library/Application Support/nMLX/preset_cache.json)
-//   2. Bundled fixture (Contents/Resources/nmlx_web/static/omlx_preset.json)
+//   2. Bundled fixture (Contents/Resources/nmlx_web/static/nmlx_preset.json)
 //      — staged into the .app by Scripts/build.sh from the nmlx_web package.
 //   3. Remote refresh via POST /admin/api/presets/refresh (omlx.ai proxy).
 //
@@ -23,7 +23,7 @@ final class PresetBundleStore {
     private(set) var lastError: String?
 
     /// Where we persist the most recent successful bundle. Same role as
-    /// HTML's `localStorage.omlx_preset_cache`.
+    /// HTML's `localStorage.nmlx_preset_cache`.
     private let cacheURL: URL
 
     init() {
@@ -74,7 +74,7 @@ final class PresetBundleStore {
     }
 
     /// Pull the JSON bundled inside the app at
-    /// `Contents/Resources/nmlx_web/static/omlx_preset.json`. The file
+    /// `Contents/Resources/nmlx_web/static/nmlx_preset.json`. The file
     /// is staged into the app by `Scripts/build.sh` (nmlx_web package rsync),
     /// not by Xcode — so this lookup uses the on-disk path under
     /// `Bundle.main.resourceURL` rather than `Bundle.main.url(forResource:)`
@@ -84,7 +84,7 @@ final class PresetBundleStore {
         let url = resources
             .appendingPathComponent("nmlx_web", isDirectory: true)
             .appendingPathComponent("static", isDirectory: true)
-            .appendingPathComponent("omlx_preset.json")
+            .appendingPathComponent("nmlx_preset.json")
         guard FileManager.default.fileExists(atPath: url.path),
               let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(PresetBundleDTO.self, from: data)

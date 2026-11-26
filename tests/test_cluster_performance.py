@@ -432,8 +432,8 @@ def test_worker_rank_skips_vocab_projection_when_adapter_declares_contract(
         state = mx.array([0])
 
     class RankLocalLogitsModel:
-        _omlx_supports_rank_zero_logits = True
-        _omlx_output_vocab_size = 32
+        _nmlx_supports_rank_zero_logits = True
+        _nmlx_output_vocab_size = 32
 
         def __init__(self):
             self.model = _ValidatedPipeline()
@@ -445,7 +445,7 @@ def test_worker_rank_skips_vocab_projection_when_adapter_declares_contract(
             value = self.model(value, cache=cache)
             if skip_logits:
                 return None
-            return mx.zeros((*value.shape, self._omlx_output_vocab_size))
+            return mx.zeros((*value.shape, self._nmlx_output_vocab_size))
 
     class Batch:
         def __init__(self, model):

@@ -258,11 +258,11 @@ def test_short_calls_fuse_input_projections_bit_exactly(language, monkeypatch, m
 
     monkeypatch.setattr(language, "_FUSED_PROJECTION_MAX_ROWS", 0)
     separate = run()
-    assert "_omlx_fused_projections" not in attention.__dict__
+    assert "_nmlx_fused_projections" not in attention.__dict__
     monkeypatch.undo()
     fused = run()
 
-    groups = attention.__dict__["_omlx_fused_projections"]
+    groups = attention.__dict__["_nmlx_fused_projections"]
     names = [group.names for group in groups]
     if mixed:
         assert names == [
@@ -294,7 +294,7 @@ def test_short_calls_fuse_mlp_gate_and_up_bit_exactly(language, monkeypatch, mod
     fused = [mlp(x) for x in xs]
     mx.eval(fused)
 
-    groups = mlp.__dict__["_omlx_fused_projections"]
+    groups = mlp.__dict__["_nmlx_fused_projections"]
     assert [group.names for group in groups] == [("gate_proj", "up_proj")]
     assert language._A8_PREPARED not in mlp.gate_proj.__dict__
     for a, b in zip(separate, fused):

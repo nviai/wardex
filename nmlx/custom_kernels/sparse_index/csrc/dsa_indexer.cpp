@@ -197,7 +197,7 @@ class DSAIndexerScoresPrimitive : public Primitive {
         "_wlh_",
         (use_weights_lh ? 't' : 'n'));
 
-    auto lib = d.get_library("omlx_sparse_index_kernels", binary_dir());
+    auto lib = d.get_library("nmlx_sparse_index_kernels", binary_dir());
     auto& compute_encoder = metal::get_command_encoder(s);
     auto kernel = d.get_kernel(base_name, lib, hash_name, func_consts);
     compute_encoder.set_compute_pipeline_state(kernel);
@@ -344,7 +344,7 @@ class QSAIndexerScoresPrimitive : public Primitive {
         "_wn",
         wn);
 
-    auto lib = d.get_library("omlx_sparse_index_kernels", binary_dir());
+    auto lib = d.get_library("nmlx_sparse_index_kernels", binary_dir());
     auto kernel = d.get_kernel(base_name, lib);
     auto& encoder = metal::get_command_encoder(s);
     encoder.set_compute_pipeline_state(kernel);
@@ -473,7 +473,7 @@ class MMADSAIndexerScoresPrimitive : public Primitive {
     MTL::Size group_dims = MTL::Size(kThreads, 1, 1);
     MTL::Size grid_dims = MTL::Size(tg_x, tg_y, B);
 
-    auto lib = d.get_library("omlx_dsa_indexer_mma_v25", []() {
+    auto lib = d.get_library("nmlx_dsa_indexer_mma_v25", []() {
       return std::string(kMMADSAScoreKernelSource);
     });
     auto& compute_encoder = metal::get_command_encoder(s);
@@ -589,7 +589,7 @@ class DSATopKIndicesPrimitive : public Primitive {
         "_bucketed_",
         (bucketed ? 't' : 'n'));
 
-    auto lib = d.get_library("omlx_sparse_index_kernels", binary_dir());
+    auto lib = d.get_library("nmlx_sparse_index_kernels", binary_dir());
     auto& compute_encoder = metal::get_command_encoder(s);
     auto kernel = d.get_kernel(base_name, lib, hash_name, func_consts);
     compute_encoder.set_compute_pipeline_state(kernel);
@@ -656,7 +656,7 @@ class FP32TopKIndicesPrimitive : public Primitive {
         /* int topk = */ topk,
         /* bool causal_valid_prefix = */ false};
 
-    auto lib = d.get_library("omlx_sparse_index_kernels", binary_dir());
+    auto lib = d.get_library("nmlx_sparse_index_kernels", binary_dir());
     auto kernel =
         d.get_kernel("dspark_fp32_topk_indices_topk512_t256", lib);
     auto& encoder = metal::get_command_encoder(s);
@@ -708,7 +708,7 @@ class QSAFP32TopKIndicesPrimitive : public Primitive {
         /* int topk = */ topk,
         /* bool causal_valid_prefix = */ false};
 
-    auto lib = d.get_library("omlx_sparse_index_kernels", binary_dir());
+    auto lib = d.get_library("nmlx_sparse_index_kernels", binary_dir());
     auto kernel =
         d.get_kernel("qwen4_qsa_fp32_topk_indices_topk512_t256", lib);
     auto& encoder = metal::get_command_encoder(s);
@@ -824,7 +824,7 @@ class DSADecodeScoresPrimitive : public Primitive {
         /* int64_t k_batch_stride = */ k.shape(0) == 1 ? 0 : k.strides(0),
         /* int64_t k_row_stride = */ k.strides(2)};
 
-    auto lib = d.get_library("omlx_sparse_index_kernels", binary_dir());
+    auto lib = d.get_library("nmlx_sparse_index_kernels", binary_dir());
     auto& compute_encoder = metal::get_command_encoder(s);
     auto kernel = d.get_kernel(base_name, lib);
     compute_encoder.set_compute_pipeline_state(kernel);

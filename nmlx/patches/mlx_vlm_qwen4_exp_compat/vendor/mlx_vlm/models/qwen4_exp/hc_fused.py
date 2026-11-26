@@ -740,7 +740,7 @@ def _static_layout_dtype(module):
     The cache keeps those objects alive so a match cannot come from a new
     object reusing a freed one's address.
     """
-    cached = module.__dict__.get("_omlx_hc_layout")
+    cached = module.__dict__.get("_nmlx_hc_layout")
     if cached is not None:
         children, refs, dtype = cached
         current = tuple(chain(dict.values(module), *map(dict.values, children)))
@@ -749,7 +749,7 @@ def _static_layout_dtype(module):
     dtype = _check_static_layout(module)
     children = [value for value in dict.values(module) if isinstance(value, nn.Module)]
     refs = tuple(chain(dict.values(module), *map(dict.values, children)))
-    module.__dict__["_omlx_hc_layout"] = (children, refs, dtype)
+    module.__dict__["_nmlx_hc_layout"] = (children, refs, dtype)
     return dtype
 
 
@@ -798,11 +798,11 @@ def _check_static_layout(module):
 
 
 def _eps_array(module) -> mx.array:
-    eps = getattr(module, "_omlx_hc_fused_eps", None)
+    eps = getattr(module, "_nmlx_hc_fused_eps", None)
     if eps is None:
         eps = mx.array([float(module.hc_norm.eps)], dtype=mx.float32)
         mx.eval(eps)
-        module._omlx_hc_fused_eps = eps
+        module._nmlx_hc_fused_eps = eps
     return eps
 
 
@@ -855,7 +855,7 @@ _WND_SOURCE = _WN_SOURCE.replace("metal::precise::rsqrt", "metal::rsqrt")
 
 def _kernel_norm(module, flat, rows, hc, hidden, dtype, precise=False):
     width = hc * hidden
-    name = "omlx_qwen4_hc_prefill_norm" if precise else "omlx_qwen4_hc_fused_norm"
+    name = "nmlx_qwen4_hc_prefill_norm" if precise else "nmlx_qwen4_hc_fused_norm"
     return _kernel(
         name, ["x", "w", "eps"], ["xn"], _NP_SOURCE if precise else _N_SOURCE
     )(
@@ -894,9 +894,9 @@ def _kernel_write_norm(
 ):
     width = hc * hidden
     return _kernel(
-        "omlx_qwen4_hc_prefill_write_norm"
+        "nmlx_qwen4_hc_prefill_write_norm"
         if precise
-        else "omlx_qwen4_hc_fused_write_norm",
+        else "nmlx_qwen4_hc_fused_write_norm",
         ["x", "branch", "gate", "w", "eps"],
         ["y_out", "xn"],
         _WN_SOURCE if precise else _WND_SOURCE,
@@ -1008,7 +1008,7 @@ def _kernel_norm_down(module, flat, operands, rows, hc, hidden, lowrank, dtype, 
     types = [dtype, mx.float32]
     if operands is None:
         normed, parts = _kernel(
-            "omlx_qwen4_hc_decode_norm_down",
+            "nmlx_qwen4_hc_decode_norm_down",
             ["x", *names],
             ["xn", "parts"],
             _NDN_SOURCE,
@@ -1016,7 +1016,7 @@ def _kernel_norm_down(module, flat, operands, rows, hc, hidden, lowrank, dtype, 
         )(inputs=[flat, *inputs], output_shapes=shapes, output_dtypes=types, **launch)
         return None, normed, parts
     written, normed, parts = _kernel(
-        "omlx_qwen4_hc_decode_write_norm_down",
+        "nmlx_qwen4_hc_decode_write_norm_down",
         ["x", "branch", "gate", *names],
         ["y_out", "xn", "parts"],
         _NDNW_SOURCE,
@@ -1036,7 +1036,7 @@ def _kernel_up_mix(normed, parts, rows, hc, hidden, lowrank, dtype, up, inject: 
     threads = chunks * (_V2_UP_THREADS // chunks)
     outputs = _up_outputs(rows)
     return _kernel(
-        "omlx_qwen4_hc_decode_up",
+        "nmlx_qwen4_hc_decode_up",
         ["xn", "parts", "up_w", "up_s", "up_b"],
         ["mixed", "inj"],
         _U2_SOURCE,
@@ -1246,7 +1246,7 @@ def prefill_forward(module, hyper_input, write=None, nax=True):
             injection = None if inject is None else 2 * mx.sigmoid(inject(normed) / hc)
         else:
             mixed, injection = _kernel(
-                "omlx_qwen4_hc_prefill_tail_inject",
+                "nmlx_qwen4_hc_prefill_tail_inject",
                 ["up", "xn", "inject_w", "inject_s", "inject_b"],
                 ["mixed", "inj"],
                 _TI_SOURCE,
@@ -1346,7 +1346,7 @@ def fused_forward(module, hyper_input, write=None):
             else:
                 inject_tensors = (down.weight, down.scales, down.biases)
             act, injection = _kernel(
-                "omlx_qwen4_hc_fused_down",
+                "nmlx_qwen4_hc_fused_down",
                 ["xn", "down_w", "down_s", "down_b", "inject_w", "inject_s", "inject_b"],
                 ["act", "inj"],
                 _D_SOURCE,
@@ -1370,7 +1370,7 @@ def fused_forward(module, hyper_input, write=None):
                 output_dtypes=[dtype, dtype],
             )
             mixed = _kernel(
-                "omlx_qwen4_hc_fused_up",
+                "nmlx_qwen4_hc_fused_up",
                 ["xn", "act", "up_w", "up_s", "up_b"],
                 ["mixed"],
                 _U_SOURCE,

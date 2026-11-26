@@ -332,12 +332,12 @@ def _patch_class(
     except Exception:
         return False
     cls = getattr(module, class_name, None)
-    if cls is None or getattr(cls, "_omlx_q4_mlp_patched", False):
+    if cls is None or getattr(cls, "_nmlx_q4_mlp_patched", False):
         return cls is not None
     orig = cls.__call__
     cls.__call__ = _make_patched_mlp(orig, variant, min_tokens, q8_min_tokens)
-    cls._omlx_q4_mlp_patched = True
-    cls._omlx_q4_mlp_original_call = orig
+    cls._nmlx_q4_mlp_patched = True
+    cls._nmlx_q4_mlp_original_call = orig
     return True
 
 
@@ -384,7 +384,7 @@ def apply_qwen35_vlm_gdn_projection_hook():
     from mlx_vlm.models.qwen3_5 import language
 
     cls = language.Qwen3_5GatedDeltaNet
-    if getattr(cls.__call__, "_omlx_gdn_projection_hook", False):
+    if getattr(cls.__call__, "_nmlx_gdn_projection_hook", False):
         return
     original = cls.__call__
 
@@ -464,7 +464,7 @@ def apply_qwen35_vlm_gdn_projection_hook():
         out = self.norm(out, z)
         return self.out_proj(out.reshape(B, S, -1))
 
-    __call__._omlx_gdn_projection_hook = True
+    __call__._nmlx_gdn_projection_hook = True
     cls.__call__ = __call__
 
 
@@ -575,7 +575,7 @@ def apply_qwen35_q4_lm_prefill_linear_patch() -> bool:
 
     attn_cls = getattr(module, "Attention", None)
     attn_wrapper = (
-        getattr(attn_cls, "_omlx_q4_lm_attention_wrapper", None)
+        getattr(attn_cls, "_nmlx_q4_lm_attention_wrapper", None)
         if attn_cls is not None
         else None
     )
@@ -647,9 +647,9 @@ def apply_qwen35_q4_lm_prefill_linear_patch() -> bool:
             return qmm_or_linear(self.o_proj, output * mx.sigmoid(gate))
 
         attn_cls.__call__ = patched_attention
-        attn_cls._omlx_q4_lm_attention_patched = True
-        attn_cls._omlx_q4_lm_attention_original_call = orig_attn
-        attn_cls._omlx_q4_lm_attention_wrapper = patched_attention
+        attn_cls._nmlx_q4_lm_attention_patched = True
+        attn_cls._nmlx_q4_lm_attention_original_call = orig_attn
+        attn_cls._nmlx_q4_lm_attention_wrapper = patched_attention
         installed = True
         patched = True
     elif attn_cls is not None:
@@ -657,7 +657,7 @@ def apply_qwen35_q4_lm_prefill_linear_patch() -> bool:
 
     gdn_cls = getattr(module, "GatedDeltaNet", None)
     gdn_wrapper = (
-        getattr(gdn_cls, "_omlx_q4_lm_gdn_wrapper", None)
+        getattr(gdn_cls, "_nmlx_q4_lm_gdn_wrapper", None)
         if gdn_cls is not None
         else None
     )
@@ -775,9 +775,9 @@ def apply_qwen35_q4_lm_prefill_linear_patch() -> bool:
             return qmm_or_linear(self.out_proj, out.reshape(B, S, -1))
 
         gdn_cls.__call__ = patched_gdn
-        gdn_cls._omlx_q4_lm_gdn_patched = True
-        gdn_cls._omlx_q4_lm_gdn_original_call = orig_gdn
-        gdn_cls._omlx_q4_lm_gdn_wrapper = patched_gdn
+        gdn_cls._nmlx_q4_lm_gdn_patched = True
+        gdn_cls._nmlx_q4_lm_gdn_original_call = orig_gdn
+        gdn_cls._nmlx_q4_lm_gdn_wrapper = patched_gdn
         installed = True
         patched = True
     elif gdn_cls is not None:
@@ -910,14 +910,14 @@ def apply_muse_glimmer_q4_prefill_patch() -> bool:
     if module is not None:
         attn_cls = getattr(module, "Attention", None)
         if attn_cls is not None and not getattr(
-            attn_cls, "_omlx_q4_muse_attn_patched", False
+            attn_cls, "_nmlx_q4_muse_attn_patched", False
         ):
             orig = attn_cls.__call__
             attn_cls.__call__ = _make_patched_muse_attention(
                 orig, variant, min_tokens, q8_min_tokens
             )
-            attn_cls._omlx_q4_muse_attn_patched = True
-            attn_cls._omlx_q4_muse_attn_original_call = orig
+            attn_cls._nmlx_q4_muse_attn_patched = True
+            attn_cls._nmlx_q4_muse_attn_original_call = orig
             patched = True
 
     _MUSE_PATCHED = patched

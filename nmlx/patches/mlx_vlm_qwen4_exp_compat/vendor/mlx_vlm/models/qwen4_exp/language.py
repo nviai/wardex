@@ -481,8 +481,8 @@ class _QSAIndexerCache:
 class QSAKVCache(_QSAIndexerCache, KVCache):
     """KV cache with the raw indexer keys and multimodal positions used by QSA."""
 
-    _omlx_mtp_verify_attention_cache = True
-    _omlx_mtp_batched_head_cache = True
+    _nmlx_mtp_verify_attention_cache = True
+    _nmlx_mtp_batched_head_cache = True
 
     # Hybrid/TurboQuant caches do not currently expose a way to carry the
     # indexer's unprojected keys. Uniform quantization uses the specialized
@@ -725,8 +725,8 @@ class _BatchPooledBank:
 class BatchQSAKVCache:
     """Batch KV cache that keeps QSA raw keys and text/MRoPE positions aligned."""
 
-    _omlx_mtp_batch_rollback_cache = True
-    _omlx_mtp_verify_attention_cache = True
+    _nmlx_mtp_batch_rollback_cache = True
+    _nmlx_mtp_verify_attention_cache = True
 
     # Completed-block bank of every row (_BatchPooledBank). The batched indexer
     # pools each row anchored at its first real token; the bank keeps those
@@ -1451,7 +1451,7 @@ _GATHERED_BATCH_MAX_QUERY = 16
 # Set while a Lightning MTP one-row window runs the serial decode step: a verify
 # forward never feeds prompt priming.
 _MTP_ONE_ROW_STEP: ContextVar[bool] = ContextVar(
-    "omlx_qwen4_mtp_one_row_step", default=False
+    "nmlx_qwen4_mtp_one_row_step", default=False
 )
 
 
@@ -2644,7 +2644,7 @@ class Qwen4ExpAttention(Qwen3_5Attention):
             position_embeddings,
             target_verify,
         ):
-            cache._omlx_last_prefill_gathered = True
+            cache._nmlx_last_prefill_gathered = True
             return self._gathered_text_prefill(x, cache, position_ids)
 
         if self._row_exact_gathered_verify_eligible(
@@ -2656,7 +2656,7 @@ class Qwen4ExpAttention(Qwen3_5Attention):
             target_verify,
         ):
             if x.shape[1] > 1:
-                cache._omlx_last_prefill_gathered = True
+                cache._nmlx_last_prefill_gathered = True
             return self._row_exact_gathered_verify(x, cache, position_ids)
 
         if self._gathered_text_verify_eligible(
@@ -2667,7 +2667,7 @@ class Qwen4ExpAttention(Qwen3_5Attention):
             position_embeddings,
             target_verify,
         ):
-            cache._omlx_last_prefill_gathered = True
+            cache._nmlx_last_prefill_gathered = True
             return self._gathered_text_prefill(
                 x, cache, position_ids, target_verify=True
             )
@@ -2675,7 +2675,7 @@ class Qwen4ExpAttention(Qwen3_5Attention):
         if self._row_exact_masked_verify_eligible(
             x, mask, cache, position_embeddings, target_verify
         ):
-            cache._omlx_last_prefill_gathered = False
+            cache._nmlx_last_prefill_gathered = False
             return self._row_exact_masked_verify(x, cache, position_ids)
 
         paddings = self._gathered_batch_paddings(
@@ -2683,18 +2683,18 @@ class Qwen4ExpAttention(Qwen3_5Attention):
         )
         if paddings is not None:
             if x.shape[1] > 1:
-                cache._omlx_last_prefill_gathered = True
+                cache._nmlx_last_prefill_gathered = True
             return self._gathered_batch(x, cache, position_ids, target_verify, paddings)
 
         if rows := self._fused_rows(
             x, mask, cache, position_ids, position_embeddings, target_verify
         ):
             if rows > 1:
-                cache._omlx_last_prefill_gathered = False
+                cache._nmlx_last_prefill_gathered = False
             return self._fused_forward(x, cache, position_ids)
 
         if cache is not None and x.ndim == 3 and x.shape[1] > 1:
-            cache._omlx_last_prefill_gathered = False
+            cache._nmlx_last_prefill_gathered = False
         qsa_mask = self.indexer(
             x,
             cache,
@@ -3085,7 +3085,7 @@ class Qwen4ExpGatedResidual(nn.Module):
         normed = self.hc_norm(hyper_input)
         hybrid = None
         if (
-            getattr(self, "_omlx_exact_hybrid_projection", False)
+            getattr(self, "_nmlx_exact_hybrid_projection", False)
             and not target_verify
             and hyper_input.shape == (1, 1, 10240)
             and hyper_input.dtype == self.hc_norm.weight.dtype
@@ -3187,7 +3187,7 @@ def _can_fuse_hyper_connection(module: Qwen4ExpGatedResidual) -> bool:
     if (
         hasattr(module, "input_inject_weight")
         or hasattr(module, "_compiled_forward")
-        or getattr(module, "_omlx_exact_hybrid_projection", False)
+        or getattr(module, "_nmlx_exact_hybrid_projection", False)
     ):
         return False
 
@@ -3255,7 +3255,7 @@ def fuse_hyper_connection_projections(model: nn.Module) -> int:
         and _can_prepare_exact_hybrid(module)
     ]
     for module in targets:
-        module._omlx_exact_hybrid_projection = True
+        module._nmlx_exact_hybrid_projection = True
     return len(targets)
 
 
@@ -3992,7 +3992,7 @@ def _shard_gather_kernel(window: int):
 """
         names = [f"{kind}{k}" for kind in ("w", "s", "b") for k in range(window)]
         kernel = mx.fast.metal_kernel(
-            name=f"omlx_qwen4_ple_shard_gather_{window}",
+            name=f"nmlx_qwen4_ple_shard_gather_{window}",
             input_names=["idx", "offsets", *names],
             output_names=["packed", "sb"],
             source=source,
@@ -4547,7 +4547,7 @@ def _depthwise_conv1d(conv: nn.Conv1d, x: mx.array) -> mx.array:
     try:
         if state["kernel"] is None:
             state["kernel"] = mx.fast.metal_kernel(
-                name="omlx_qwen4_depthwise_conv1d",
+                name="nmlx_qwen4_depthwise_conv1d",
                 input_names=["x", "w"],
                 output_names=["y"],
                 source=_DEPTHWISE_CONV_SOURCE,
@@ -4871,7 +4871,7 @@ class Qwen4ExpModel(nn.Module):
             )
 
         if inputs_embeds is None and gdn_sink is None and not _MTP_ONE_ROW_STEP.get():
-            host_ref = getattr(self, "_omlx_mtp_prime_host", None)
+            host_ref = getattr(self, "_nmlx_mtp_prime_host", None)
             host = host_ref() if host_ref is not None else None
             if host is not None:
                 from nmlx.patches.mlx_lm_mtp import prompt_priming
@@ -5024,11 +5024,11 @@ class Qwen4ExpMTPModule(nn.Module):
 
 
 class LanguageModel(Qwen3_5LanguageModel):
-    _omlx_mtp_multi_request = True
-    _omlx_mtp_batch_rollback = True
+    _nmlx_mtp_multi_request = True
+    _nmlx_mtp_batch_rollback = True
     # Lightning MTP verify rows reproduce one-row decode arithmetic, so
     # greedy MTP output equals MTP-off output (batch_generator._row_exact_verify).
-    _omlx_mtp_row_exact_verify = True
+    _nmlx_mtp_row_exact_verify = True
 
     def __init__(self, args: TextConfig, config: ModelConfig = None):
         nn.Module.__init__(self)
@@ -5036,7 +5036,7 @@ class LanguageModel(Qwen3_5LanguageModel):
         self.config = config
         self.model_type = args.model_type
         self.model = Qwen4ExpModel(args)
-        self.model._omlx_mtp_prime_host = weakref.ref(self)
+        self.model._nmlx_mtp_prime_host = weakref.ref(self)
         self._position_ids = None
         self._rope_deltas = None
         if not args.tie_word_embeddings:
@@ -5044,23 +5044,23 @@ class LanguageModel(Qwen3_5LanguageModel):
 
     def bind_mtp_owner(self, owner) -> None:
         """Reference a root-level Lightning MTP head without double registration."""
-        self._omlx_qwen4_mtp_owner = weakref.ref(owner)
+        self._nmlx_qwen4_mtp_owner = weakref.ref(owner)
         self._enable_mtp_decode_markers()
 
     def _enable_mtp_decode_markers(self) -> None:
         from nmlx.patches.mlx_lm_mtp import get_mtp_depth, is_mtp_depth_fixed
 
-        self._omlx_mtp_decode_enabled = True
-        self._omlx_mtp_chain = True
-        self._omlx_mtp_depth = get_mtp_depth()
-        self._omlx_mtp_depth_fixed = is_mtp_depth_fixed()
-        self._omlx_mtp_head_prenorm = True
+        self._nmlx_mtp_decode_enabled = True
+        self._nmlx_mtp_chain = True
+        self._nmlx_mtp_depth = get_mtp_depth()
+        self._nmlx_mtp_depth_fixed = is_mtp_depth_fixed()
+        self._nmlx_mtp_head_prenorm = True
 
     def get_mtp_module(self):
         module = getattr(self, "mtp", None)
         if module is not None:
             return module
-        owner_ref = getattr(self, "_omlx_qwen4_mtp_owner", None)
+        owner_ref = getattr(self, "_nmlx_qwen4_mtp_owner", None)
         owner = owner_ref() if owner_ref is not None else None
         return getattr(owner, "mtp", None) if owner is not None else None
 
@@ -5157,9 +5157,9 @@ class LanguageModel(Qwen3_5LanguageModel):
         return logits
 
     # Logits are lm_head(mixer output); draft chains may score candidates themselves.
-    mtp_forward._omlx_lm_head_logits = True
+    mtp_forward._nmlx_lm_head_logits = True
     # The head reads only its own cache, so it can draft before the backbone commit.
-    mtp_forward._omlx_head_cache_only = True
+    mtp_forward._nmlx_head_cache_only = True
 
     def make_mtp_cache(self):
         mtp = self.get_mtp_module()

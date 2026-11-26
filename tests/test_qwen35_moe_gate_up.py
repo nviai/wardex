@@ -68,7 +68,7 @@ def _make_model(
 def _restore_call(monkeypatch):
     from mlx_vlm.models.qwen3_5.speculative_verifier import Qwen3_5BatchInvariantForward
 
-    orig = getattr(SwitchGLU, "_omlx_gate_up_original_call", SwitchGLU.__call__)
+    orig = getattr(SwitchGLU, "_nmlx_gate_up_original_call", SwitchGLU.__call__)
     monkeypatch.setattr(
         Qwen3_5BatchInvariantForward,
         "_switch_glu",
@@ -76,7 +76,7 @@ def _restore_call(monkeypatch):
     )
     yield
     SwitchGLU.__call__ = orig
-    for attr in ("_omlx_gate_up_fused_call", "_omlx_gate_up_original_call"):
+    for attr in ("_nmlx_gate_up_fused_call", "_nmlx_gate_up_original_call"):
         if hasattr(SwitchGLU, attr):
             delattr(SwitchGLU, attr)
     patch_mod._CALL_PATCHED = False

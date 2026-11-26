@@ -194,7 +194,7 @@ def _kernel(M: int, bits: int, rpsg: int, nsg: int):
     import mlx.core as mx
 
     return mx.fast.metal_kernel(
-        name=f"omlx_m1_verify_qmv_m{M}_b{bits}_r{rpsg}_s{nsg}",
+        name=f"nmlx_m1_verify_qmv_m{M}_b{bits}_r{rpsg}_s{nsg}",
         input_names=["x", "w", "scales", "biases"],
         output_names=["y"],
         source=_source(M, bits, rpsg, nsg),

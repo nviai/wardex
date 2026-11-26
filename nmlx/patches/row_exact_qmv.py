@@ -410,7 +410,7 @@ def _header(bits: int, group_size: int, fast: bool, unrolled: bool = False) -> s
 @cache
 def _kernel(bits: int, group_size: int, fast: bool, unrolled: bool = False):
     return mx.fast.metal_kernel(
-        name=f"omlx_row_exact_qmv_b{bits}_gs{group_size}_{int(fast)}" + ("_u" if unrolled else ""),
+        name=f"nmlx_row_exact_qmv_b{bits}_gs{group_size}_{int(fast)}" + ("_u" if unrolled else ""),
         input_names=["x", "w", "scales", "biases"],
         output_names=["y"],
         header=_header(bits, group_size, fast, unrolled),
@@ -424,7 +424,7 @@ def _group_kernel(bits: int, group_size: int, fast: bool, count: int, unrolled: 
     for i in range(count):
         inputs += [f"w{i}", f"scales{i}", f"biases{i}"]
     return mx.fast.metal_kernel(
-        name=f"omlx_row_exact_qmv_group{count}_b{bits}_gs{group_size}_{int(fast)}"
+        name=f"nmlx_row_exact_qmv_group{count}_b{bits}_gs{group_size}_{int(fast)}"
         + ("_u" if unrolled else ""),
         input_names=inputs,
         output_names=[f"y{i}" for i in range(count)],
@@ -526,10 +526,10 @@ class _Plan:
 
 def _plan(linear: nn.QuantizedLinear, x: mx.array, rows: int) -> _Plan | None:
     # Plans live on the module, so they die with it; weights are read per call.
-    plans = linear.__dict__.get("_omlx_row_exact_plans")
+    plans = linear.__dict__.get("_nmlx_row_exact_plans")
     if plans is None:
         plans = {}
-        object.__setattr__(linear, "_omlx_row_exact_plans", plans)
+        object.__setattr__(linear, "_nmlx_row_exact_plans", plans)
     key = (rows, x.dtype, x.shape[-1])
     if key not in plans:
         supported = rows <= MAX_ROWS and _kernel_supported(linear, x)
@@ -630,10 +630,10 @@ class _GroupPlan:
 
 def _group_plan(linears, x: mx.array, rows: int, geometry=None) -> _GroupPlan | None:
     first = linears[0]
-    plans = first.__dict__.get("_omlx_row_exact_plans")
+    plans = first.__dict__.get("_nmlx_row_exact_plans")
     if plans is None:
         plans = {}
-        object.__setattr__(first, "_omlx_row_exact_plans", plans)
+        object.__setattr__(first, "_nmlx_row_exact_plans", plans)
     key = (tuple(id(linear) for linear in linears), rows, x.dtype, x.shape[-1], geometry)
     if key not in plans:
         k = int(x.shape[-1])

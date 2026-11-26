@@ -345,7 +345,7 @@ def convert(source, destination, *, preserve_mtp=False):
     config.pop("quantization_config", None)
     if not preserve_mtp:
         strip_draft_config(config)
-    config["omlx_deepseek_v41"] = {
+    config["nmlx_deepseek_v41"] = {
         "version": 1,
         "quantized_modules": quantized,
         "engram_tables": tables,

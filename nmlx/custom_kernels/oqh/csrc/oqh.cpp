@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // oQh kernel dispatch. Metal sources: oqh.metal, compiled into
-// omlx_oqh_kernels.metallib and loaded on first use.
+// nmlx_oqh_kernels.metallib and loaded on first use.
 
 #include "oqh.h"
 #include "nmlx/binary_dir.h"
@@ -23,7 +23,7 @@ namespace {
 
 using namespace mlx::core;
 
-constexpr const char* kMetallibName = "omlx_oqh_kernels";
+constexpr const char* kMetallibName = "nmlx_oqh_kernels";
 
 MTL::ComputePipelineState* get_kernel(metal::Device& d, const std::string& name) {
   auto* lib = d.get_library(kMetallibName, binary_dir());

@@ -337,12 +337,12 @@ _MID_SYSTEM_USER_MARKER = "__NMLX_MID_SYSTEM_PROBE_USER__"
 _MID_SYSTEM_TOOL_MARKER = "__NMLX_MID_SYSTEM_PROBE_TOOL__"
 _MID_SYSTEM_MARKER = "__NMLX_MID_SYSTEM_PROBE_SYSTEM__"
 _MID_SYSTEM_ASSISTANT_MARKER = "__NMLX_MID_SYSTEM_PROBE_ASSISTANT__"
-_MID_SYSTEM_PROBE_TOOL_CALL_ID = "omlx_mid_system_probe_call"
+_MID_SYSTEM_PROBE_TOOL_CALL_ID = "nmlx_mid_system_probe_call"
 _MID_SYSTEM_PROBE_TOOL = [
     {
         "type": "function",
         "function": {
-            "name": "omlx_probe_tool",
+            "name": "nmlx_probe_tool",
             "description": "nMLX chat-template probe tool.",
             "parameters": {"type": "object", "properties": {}},
         },
@@ -477,7 +477,7 @@ def chat_template_preserves_mid_system(
     if preceding_role not in {"user", "tool"}:
         return False
 
-    explicit_capability = getattr(tokenizer, "_omlx_supports_mid_system_messages", None)
+    explicit_capability = getattr(tokenizer, "_nmlx_supports_mid_system_messages", None)
     if explicit_capability is None:
         template = getattr(tokenizer, "_chat_template", None)
         explicit_capability = getattr(template, "supports_mid_system_messages", None)
@@ -510,7 +510,7 @@ def chat_template_preserves_mid_system(
                             "id": _MID_SYSTEM_PROBE_TOOL_CALL_ID,
                             "type": "function",
                             "function": {
-                                "name": "omlx_probe_tool",
+                                "name": "nmlx_probe_tool",
                                 "arguments": {},
                             },
                         }
@@ -851,7 +851,7 @@ def prepare_system_messages_for_template(
         return strict_fallback()
 
     if not is_partial and has_nonleading_system_message(messages):
-        relocator = getattr(tokenizer, "_omlx_relocate_mid_system_messages", None)
+        relocator = getattr(tokenizer, "_nmlx_relocate_mid_system_messages", None)
         if relocator is None:
             template = getattr(tokenizer, "_chat_template", None)
             relocator = getattr(template, "relocate_mid_system_messages", None)
@@ -863,7 +863,7 @@ def prepare_system_messages_for_template(
             if relocated is not None:
                 messages = [dict(msg) for msg in relocated]
         # The engine renders later system messages in place wherever they are.
-        if getattr(tokenizer, "_omlx_supports_mid_system_messages", None) is True:
+        if getattr(tokenizer, "_nmlx_supports_mid_system_messages", None) is True:
             return _merge_consecutive_system_messages(messages)
 
     placements = _mid_system_placement_kinds(messages)

@@ -19,7 +19,7 @@ scales and biases of AFFINE_GROUP_SIZE inputs in the rotated basis. The names
 differ from ``.scales`` so loaders without oQh refuse the tensors.
 
 The tensors describe themselves: bits come from the packed width, the block
-from the signs and the group from the scales. ``config["omlx_oqh"]`` records
+from the signs and the group from the scales. ``config["nmlx_oqh"]`` records
 the format version and each source path with its bits, block and, for group
 scales, group size. The ``quantization`` entries stay those of the affine
 tensors, so the stock loaders build every other module as usual.
@@ -35,7 +35,9 @@ from pathlib import Path
 
 import numpy as np
 
-CONFIG_KEY = "omlx_oqh"
+CONFIG_KEY = "nmlx_oqh"
+# Written by oMLX and by nMLX before the rename; still read.
+LEGACY_CONFIG_KEY = "omlx_oqh"
 FORMAT_VERSION = 1
 # 256 inputs fit one simdgroup in the producer kernels, and wider blocks
 # measured no better on model KL.
@@ -76,7 +78,7 @@ def config_entry(bits: int, block: int, group_size: int | None = None) -> dict:
 
 def oqh_paths(config: dict) -> dict[str, dict]:
     """{path: {"bits", "block"[, "group_size"]}} of the oQh tensors, or {}."""
-    block = config.get(CONFIG_KEY) or {}
+    block = config_block(config) or {}
     if int(block.get("version", 0)) != FORMAT_VERSION:
         return {}
     return dict(block.get("tensors") or {})
@@ -84,7 +86,14 @@ def oqh_paths(config: dict) -> dict[str, dict]:
 
 def is_oqh_config(config: dict) -> bool:
     """Whether a checkpoint holds oQh tensors, in any format version."""
-    return CONFIG_KEY in config
+    return CONFIG_KEY in config or LEGACY_CONFIG_KEY in config
+
+
+def config_block(config: dict):
+    """The oQh record of a config, under its current or legacy key."""
+    if CONFIG_KEY in config:
+        return config[CONFIG_KEY]
+    return config.get(LEGACY_CONFIG_KEY)
 
 
 def checkpoint_version(model_path) -> int | None:
@@ -95,7 +104,7 @@ def checkpoint_version(model_path) -> int | None:
         return None
     if not isinstance(config, dict) or not is_oqh_config(config):
         return None
-    block = config[CONFIG_KEY]
+    block = config_block(config)
     return int(block.get("version", 0)) if isinstance(block, dict) else 0
 
 

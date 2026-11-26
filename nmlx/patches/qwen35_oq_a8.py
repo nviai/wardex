@@ -25,8 +25,8 @@ logger = logging.getLogger(__name__)
 _SUPPORTED_BITS = frozenset((4, 5, 8))
 _GROUP_SIZE = 64
 
-_PLAN_ATTR = "_omlx_oq_a8_plan"
-_PREPARED_ATTR = "_omlx_oq_a8_prepared"
+_PLAN_ATTR = "_nmlx_oq_a8_plan"
+_PREPARED_ATTR = "_nmlx_oq_a8_prepared"
 
 # Packed weights and Q8 metadata are reused; Q4/Q5 metadata is transposed once.
 # Rowwise and GS64 activation scaling are supported independently per bit width.
@@ -40,7 +40,7 @@ _MIN_TOKENS_DEFAULT = 128
 
 # Attached by apply_qwen35_oq_a8_patch() to the modules of one loaded model.
 # Its presence is the opt-in.
-_CONFIG_ATTR = "_omlx_oq_a8_config"
+_CONFIG_ATTR = "_nmlx_oq_a8_config"
 
 
 @dataclass(frozen=True)
@@ -552,12 +552,12 @@ def _patch_mlp_class(module_name: str, class_name: str) -> bool:
     cls = getattr(module, class_name, None)
     if cls is None:
         return False
-    if getattr(cls, "_omlx_oq_a8_patched", False):
+    if getattr(cls, "_nmlx_oq_a8_patched", False):
         return True
     orig = cls.__call__
     cls.__call__ = _make_patched_mlp(orig)
-    cls._omlx_oq_a8_patched = True
-    cls._omlx_oq_a8_original_call = orig
+    cls._nmlx_oq_a8_patched = True
+    cls._nmlx_oq_a8_original_call = orig
     return True
 
 

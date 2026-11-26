@@ -50571,7 +50571,7 @@
         }
       }
     },
-    "welcome.error.port_in_use_omlx" : {
+    "welcome.error.port_in_use_nmlx" : {
       "comment" : "Welcome wizard: bind() failed because another nMLX instance owns the port",
       "extractionState" : "extracted_with_value",
       "localizations" : {

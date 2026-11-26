@@ -1,11 +1,11 @@
 class Nmlx < Formula
   desc "LLM inference server optimized for Apple Silicon"
-  homepage "https://github.com/jundot/omlx"
-  url "https://github.com/jundot/omlx/archive/refs/tags/v0.8.1.tar.gz"
+  homepage "https://github.com/nviai/nmlx"
+  url "https://github.com/nviai/nmlx/archive/refs/tags/v0.8.1.tar.gz"
   sha256 "eaf9b8e035f12df4f8fc1fef1c260894224c12b5a338d4b99397e30d89dd3742"
   license "Apache-2.0"
 
-  head "https://github.com/jundot/omlx.git", branch: "main"
+  head "https://github.com/nviai/nmlx.git", branch: "main"
 
   option "with-custom-kernel",
          "Build native custom kernels for Bonsai, GLM-5.2, MiniMax M3 and Qwen3.5/3.6/4 acceleration"

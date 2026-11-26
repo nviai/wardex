@@ -330,7 +330,7 @@ def test_engram_next_chunk_carry_activates_across_chunks(converted, monkeypatch)
 
 def test_residency_counts_indexed_tensors_not_linked_shard_bytes(converted):
     estimate = deepseek_v41_residency_estimate(converted)
-    spec = json.loads((converted / "config.json").read_text())["omlx_deepseek_v41"]
+    spec = json.loads((converted / "config.json").read_text())["nmlx_deepseek_v41"]
     expected = (72 + 204) * 32 * 4  # Fixture uses float32 embeddings.
     assert estimate.engram_bytes == expected
     assert estimate.supported
