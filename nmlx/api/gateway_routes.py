@@ -8,6 +8,12 @@ Hybrid Claude gateway. Point Claude Code at ``<server>/gateway/claude``:
 - GET  /admin/api/gateway                        Config, quota, routing events (admin)
 - PUT  /admin/api/gateway                        Update the gateway settings (admin)
 
+Codex (``nmlx codex --route auto``) points a ``-c`` model provider at
+``<server>/gateway/codex``:
+
+- POST /gateway/codex/responses                  Routed: ChatGPT plan, or local
+- *    /gateway/codex/{path}                     Forwarded to the Codex backend
+
 ``Authorization`` belongs to Claude Code's own login and is forwarded as is,
 so the nMLX key travels in ``X-NMLX-Key`` (set through
 ``ANTHROPIC_CUSTOM_HEADERS`` by ``nmlx claude``).
@@ -22,22 +28,32 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, HTTPException, Request
 
 router = APIRouter(prefix="/gateway/claude", tags=["gateway"])
+codex_router = APIRouter(prefix="/gateway/codex", tags=["gateway"])
 admin_router = APIRouter(prefix="/admin/api/gateway", tags=["gateway"])
 
 _get_gateway = None
 _get_settings = None
+_get_codex_gateway = None
 
 
-def set_getters(gateway_getter, settings_getter):
-    global _get_gateway, _get_settings
+def set_getters(gateway_getter, settings_getter, codex_getter=None):
+    global _get_gateway, _get_settings, _get_codex_gateway
     _get_gateway = gateway_getter
     _get_settings = settings_getter
+    _get_codex_gateway = codex_getter
 
 
 def _gateway():
     gateway = _get_gateway() if _get_gateway else None
     if gateway is None:
         raise HTTPException(status_code=503, detail="Claude gateway is unavailable")
+    return gateway
+
+
+def _codex_gateway():
+    gateway = _get_codex_gateway() if _get_codex_gateway else None
+    if gateway is None:
+        raise HTTPException(status_code=503, detail="Codex gateway is unavailable")
     return gateway
 
 
@@ -54,6 +70,18 @@ async def gateway_messages(request: Request):
 @router.api_route("/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 async def gateway_passthrough(path: str, request: Request):
     return await _gateway().passthrough(request, "/" + path)
+
+
+@codex_router.post("/responses")
+async def codex_responses(request: Request):
+    return await _codex_gateway().responses(request, "/responses")
+
+
+@codex_router.api_route(
+    "/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"]
+)
+async def codex_passthrough(path: str, request: Request):
+    return await _codex_gateway().passthrough(request, "/" + path)
 
 
 # ---------------------------------------------------------------- admin
@@ -117,7 +145,11 @@ def _claude_login() -> dict[str, Any]:
 
 
 def _status_with_login() -> dict[str, Any]:
-    return {**_gateway().status(), "claude_login": _claude_login()}
+    status = {**_gateway().status(), "claude_login": _claude_login()}
+    codex = _get_codex_gateway() if _get_codex_gateway else None
+    if codex is not None:
+        status["codex"] = codex.status()
+    return status
 
 
 @admin_router.get("")

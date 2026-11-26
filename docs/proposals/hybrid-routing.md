@@ -1,6 +1,6 @@
 # Kế hoạch: Hybrid routing (Local / Claude / Auto) + CLI kiểu nouter
 
-Trạng thái: **P1–P4 đã triển khai, P5 (spike Codex) đã xong. Fallback sang API key (Q4) đã triển khai ngày 2026-11-27.** Hướng dẫn sử dụng: [hybrid-gateway.md](../hybrid-gateway.md).
+Trạng thái: **P1–P4 đã triển khai. P5: spike Codex đã xong, Codex Auto đã triển khai ngày 2026-11-27 nhưng chưa thử với phiên Codex thật. Fallback sang API key (Q4) đã triển khai ngày 2026-11-27.** Hướng dẫn sử dụng: [hybrid-gateway.md](../hybrid-gateway.md).
 
 ### Kết quả spike Codex (P5)
 
@@ -8,6 +8,24 @@ Trạng thái: **P1–P4 đã triển khai, P5 (spike Codex) đã xong. Fallback
 - **Không** có chỗ nào nói token đăng nhập ChatGPT được gửi tới `base_url` tùy chỉnh. Claude Code thì khác: docs LLM gateway mô tả rõ cơ chế này.
 - Kết luận: Codex Auto **không làm** cho tới khi có tài liệu chính thức, hoặc có một lần thử với Codex thật (cần tài khoản ChatGPT của bạn và sự đồng ý của bạn). Codex hiện có Local (model local) và Codex (đi thẳng), qua lệnh `nmlx codex --route local|codex`.
 - Nguồn: learn.chatgpt.com/docs/config-file/config-reference (tháng 11/2026).
+
+### Cập nhật P5 (2026-11-27): Codex Auto đã triển khai, chưa thử với Codex thật
+
+- Đọc mã nguồn Codex (openai/codex, `codex-rs`, nhánh main, commit `c587ff1`) thay cho docs. Kết quả:
+  - Khi đăng nhập ChatGPT, `base_url` của provider tùy chỉnh được dùng nguyên (`model-provider-info/src/lib.rs`).
+  - Có `requires_openai_auth = true` thì Codex gửi chính phiên đăng nhập ChatGPT: `Authorization: Bearer …` và `chatgpt-account-id` (`model-provider/src/auth.rs`, `bearer_auth_provider.rs`).
+  - Provider tùy chỉnh chỉ dùng HTTP SSE tới `<base_url>/responses`, không dùng WebSocket.
+- Kết luận spike cũ ("không có cơ chế chuyển tiếp") vì thế **không còn đúng**. Codex Auto đã làm theo cùng cách với Claude:
+  - `nmlx codex --route auto [--local-model …]` thêm provider `nmlx_gateway` bằng `-c`, không sửa `~/.codex/config.toml`.
+  - Gateway `/gateway/codex/*` chuyển tiếp nguyên header và stream lên `https://chatgpt.com/backend-api/codex`.
+  - Đọc quota từ header `x-codex-primary-*`, `x-codex-secondary-*`, `x-codex-credits-*`, hiện trong `nmlx status` và `GET /admin/api/gateway`.
+  - Khi hết quota (429 `usage_limit_reached`, hoặc vượt ngưỡng chuyển sớm), gửi lại cùng request sang `/v1/responses` local:
+    - Bỏ reasoning mã hóa.
+    - Đổi tool `custom` (như `apply_patch`) thành function, rồi đổi lời gọi trả về thành `custom_tool_call`, vì Codex chỉ chạy `apply_patch` ở dạng đó.
+  - Sau thời điểm reset thì quay lại ChatGPT.
+- **Không** có fallback sang API key cho Codex.
+- **Chưa làm**: UI trong app cho Codex, vì màn gateway hiện chỉ dành cho Claude Code.
+- **Cần bạn làm**: thử với một phiên Codex thật (cần đăng nhập ChatGPT và sự đồng ý của bạn). Các bước nằm trong [hybrid-gateway.md](../hybrid-gateway.md#verify-with-a-live-session).
 Ngày: 2026-11-21
 
 ---
@@ -186,7 +204,7 @@ Code chủ yếu viết mới, chỉ tham khảo cách làm của `nouter_cli/cl
 | **P2** | Auto: chuỗi fallback, chuyển tuyến chủ động và phản ứng, chuyển đổi request sang local, tự quay lại cloud | Test với 429 giả lập; thử với một phiên Claude Code thật (cần bạn đồng ý dùng tài khoản) |
 | **P3** | CLI: `nmlx claude`, `nmlx use`, `nmlx env`, `nmlx status`, `nmlx doctor` | Test CLI; kiểm tra `use direct` trả lại cấu hình đúng từng byte |
 | **P4** | UI trong app + logo | Build app; chụp màn hình (cần quyền Screen Recording) |
-| **P5** | Spike Codex, sau đó làm Auto cho Codex nếu spike thành công | Báo cáo kết quả spike trước khi làm tiếp |
+| **P5** | Spike Codex, sau đó làm Auto cho Codex nếu spike thành công | Báo cáo kết quả spike trước khi làm tiếp. **Đã làm Auto (2026-11-27), có test với mock upstream; chưa thử với Codex thật** |
 
 ---
 
@@ -199,7 +217,7 @@ Code chủ yếu viết mới, chỉ tham khảo cách làm của `nouter_cli/cl
 | R3 | Mất prompt cache mỗi lần đổi tuyến | Chỉ quay lại cloud ở đầu một lượt hỏi mới, không chuyển qua lại liên tục |
 | R4 | Thinking block có chữ ký của Claude không dùng được ở local, và ngược lại | Gateway bỏ thinking block khi gửi sang local. Khi quay lại Claude, API tự bỏ các block nó không đọc được |
 | R5 | Header quota hoặc API của Anthropic thay đổi | Tách phần đọc header ra một module riêng có test; nếu đọc không được thì coi như "không biết quota" và chỉ dựa vào lỗi 429 |
-| R6 | Codex chuyển tiếp không ổn định hoặc không được hỗ trợ | Spike trước (P5); Codex Auto là tùy chọn |
+| R6 | Codex chuyển tiếp không ổn định hoặc không được hỗ trợ | Spike trước (P5); Codex Auto là tùy chọn. Mã nguồn Codex xác nhận cơ chế chuyển tiếp; backend ChatGPT có chấp nhận provider không mang tên "OpenAI" hay không thì còn phải thử với phiên thật |
 | R7 | Điều khoản dịch vụ | Không lưu token; không xoay vòng nhiều tài khoản thuê bao (trừ khi bạn quyết định khác ở Q1) |
 
 ---
