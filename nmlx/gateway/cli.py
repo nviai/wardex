@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -214,6 +215,13 @@ def claude_command(args, extra: list[str]) -> int:
 # --------------------------------------------------------------------- codex
 
 
+def codex_logged_in() -> bool:
+    """Whether Codex has a saved login file (its content is never read).
+    Codex can also keep the login in the keychain, so False is only a hint."""
+    home = os.environ.get("CODEX_HOME")
+    return ((Path(home) if home else _home() / ".codex") / "auth.json").exists()
+
+
 def codex_command(args, extra: list[str]) -> int:
     route = args.route or "codex"
     if route == "local":
@@ -234,18 +242,105 @@ def codex_command(args, extra: list[str]) -> int:
             extra_args=extra,
         )
         return 0
-    if route == "auto":
-        print(
-            "Auto routing for Codex is not available yet. Use --route codex "
-            "(your ChatGPT login) or --route local."
-        )
-        return 1
     binary = shutil.which("codex")
     if not binary:
         print("Codex CLI is not installed (https://github.com/openai/codex).")
         return 1
-    os.execvp(binary, [binary, *extra])
+    if route != "auto":
+        os.execvp(binary, [binary, *extra])
+        return 0  # not reached
+
+    settings = _settings()
+    base = _base_url(settings)
+    if not server_healthy(base):
+        print(f"nMLX server is not running at {base}. Start it first: nmlx start")
+        return 1
+    if not codex_logged_in():
+        print("Codex may not be signed in. If it asks, run `codex login` (ChatGPT).")
+    local = args.local_model or settings.integrations.codex_model
+    if not local:
+        print(
+            "Note: no local model set (--local-model or Integrations → Codex); "
+            "Auto will return the plan's limit error instead of switching."
+        )
+    env = dict(os.environ)
+    if settings.auth.api_key:
+        env[CODEX_KEY_ENV] = settings.auth.api_key
+    argv = [
+        binary,
+        *codex_gateway_overrides(
+            base,
+            local_model=local,
+            send_key=bool(settings.auth.api_key),
+            codex_version=codex_version(binary),
+        ),
+        *extra,
+    ]
+    print(f"Codex → nMLX gateway (auto) at {base}/gateway/codex")
+    os.execvpe(binary, argv, env)
     return 0  # not reached
+
+
+# The provider id is our own, so a [model_providers.nmlx] table that
+# `nmlx launch codex` wrote to ~/.codex/config.toml (env_key, local URL) is
+# not merged into it.
+CODEX_PROVIDER_ID = "nmlx_gateway"
+# The nMLX key reaches the gateway as X-NMLX-Key through env_http_headers,
+# so it is never on the command line.
+CODEX_KEY_ENV = "NMLX_GATEWAY_KEY"
+
+
+def codex_version(binary: str) -> str | None:
+    """``0.172.0`` from ``codex --version``, or None."""
+    try:
+        out = subprocess.run(
+            [binary, "--version"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    match = re.search(r"\d+\.\d+\.\d+\S*", out or "")
+    return match.group(0) if match else None
+
+
+def codex_gateway_overrides(
+    base: str,
+    *,
+    local_model: str | None = None,
+    send_key: bool = False,
+    codex_version: str | None = None,
+) -> list[str]:
+    """``codex -c`` arguments for a provider that points at the gateway and
+    keeps Codex's own ChatGPT login (``requires_openai_auth``).
+
+    The name is deliberately not "OpenAI": Codex keys OpenAI-only behaviour
+    on that exact name (zstd request bodies, remote compaction, backend-only
+    headers), and remote compaction could not move to a local model. The
+    built-in openai provider sends a ``version`` header; this one copies it.
+    """
+    prefix = f"model_providers.{CODEX_PROVIDER_ID}"
+    pairs = [
+        ("model_provider", json.dumps(CODEX_PROVIDER_ID)),
+        (f"{prefix}.name", json.dumps("nMLX gateway")),
+        (f"{prefix}.base_url", json.dumps(f"{base}/gateway/codex")),
+        (f"{prefix}.wire_api", json.dumps("responses")),
+        (f"{prefix}.requires_openai_auth", "true"),
+        (f"{prefix}.http_headers.X-NMLX-Route", json.dumps("auto")),
+    ]
+    if codex_version:
+        pairs.append((f"{prefix}.http_headers.version", json.dumps(codex_version)))
+    if local_model:
+        pairs.append(
+            (f"{prefix}.http_headers.X-NMLX-Local-Model", json.dumps(local_model))
+        )
+    if send_key:
+        pairs.append(
+            (f"{prefix}.env_http_headers.X-NMLX-Key", json.dumps(CODEX_KEY_ENV))
+        )
+    return [arg for key, value in pairs for arg in ("-c", f"{key}={value}")]
 
 
 # --------------------------------------------------------------------- use / env
@@ -368,6 +463,25 @@ def _pct(bucket: dict | None) -> str:
     return text
 
 
+def _codex_quota_line(quota: dict) -> str:
+    """ChatGPT plan windows for Codex, e.g. ``5h 42% (resets …) · weekly 9%``."""
+    limits = quota.get("limits") or {}
+    windows = limits.get(quota.get("active_limit") or "codex") or limits.get("codex")
+    if not windows:
+        return "– (no Codex traffic through the gateway yet)"
+    parts = []
+    for name in ("primary", "secondary"):
+        w = windows.get(name)
+        if not w or w.get("used_percent") is None:
+            continue
+        text = f"{w.get('label') or name} {w['used_percent']:.0f}%"
+        if w.get("reset"):
+            reset = time.strftime("%a %H:%M", time.localtime(w["reset"]))
+            text += f" (resets {reset})"
+        parts.append(text)
+    return "  ·  ".join(parts) or "–"
+
+
 def _api_key_line(cfg: dict, usage: dict) -> str | None:
     """One status line for the pay-per-token fallback; never shows the key."""
     key = cfg.get("api_key") or {}
@@ -450,6 +564,22 @@ def status_command(args) -> int:
             print(
                 "Requests      "
                 + ", ".join(f"{k} {v}" for k, v in sorted(gw["counters"].items()))
+            )
+    codex = gw.get("codex") if isinstance(gw, dict) else None
+    if codex:
+        print(f"Codex quota   {_codex_quota_line(codex.get('quota') or {})}")
+        cq = codex.get("quota") or {}
+        if cq.get("blocked_until"):
+            until = time.strftime("%H:%M", time.localtime(cq["blocked_until"]))
+            print(f"              blocked until {until}: {cq.get('block_reason')}")
+        last = codex.get("last_route")
+        if last:
+            print(f"Codex route   {last['kind']} {last['model']}"
+                  + (f" ({last['detail']})" if last.get("detail") else ""))  # fmt: skip
+        if codex.get("counters"):
+            print(
+                "Codex reqs    "
+                + ", ".join(f"{k} {v}" for k, v in sorted(codex["counters"].items()))
             )
     login = report["claude_login"]
     if login is None:

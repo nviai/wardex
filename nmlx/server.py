@@ -802,6 +802,8 @@ async def lifespan(app: FastAPI):
         logger.info("Engine pool shutdown")
     if _claude_gateway is not None:
         await _claude_gateway.aclose()
+    if _codex_gateway is not None:
+        await _codex_gateway.aclose()
 
 
 app = FastAPI(
@@ -930,10 +932,12 @@ app.include_router(hooks_admin_router, dependencies=[Depends(require_admin)])
 
 # Hybrid Claude gateway (Claude subscription / local model / auto fallback).
 from .api.gateway_routes import admin_router as gateway_admin_router
+from .api.gateway_routes import codex_router as codex_gateway_router
 from .api.gateway_routes import router as gateway_router
 from .api.gateway_routes import set_getters as _set_gateway_getters
 
 _claude_gateway = None
+_codex_gateway = None
 
 
 def _get_claude_gateway():
@@ -959,10 +963,28 @@ def _get_claude_gateway():
     return _claude_gateway
 
 
+def _get_codex_gateway():
+    """Codex counterpart; local requests reuse the /v1/responses path."""
+    global _codex_gateway
+    if _codex_gateway is None:
+        from .gateway.codex_service import CodexGateway
+
+        async def _local(body: dict, http_request: FastAPIRequest):
+            return await create_response(ResponsesRequest(**body), http_request, True)
+
+        _codex_gateway = CodexGateway(
+            lambda: _server_state.global_settings,
+            local_handler=_local,
+            context_window=_configured_max_context_window,
+        )
+    return _codex_gateway
+
+
 async def verify_gateway_key(request: FastAPIRequest) -> bool:
     """nMLX key for gateway calls, sent as X-NMLX-Key.
 
-    Authorization carries Claude Code's own login and is not ours to check.
+    Authorization carries the agent's own login (Claude or ChatGPT) and is
+    not ours to check.
     The no-key and skip-verification rules match verify_api_key.
     """
     from .admin.auth import check_api_key, fingerprint_key, verify_any_api_key
@@ -998,8 +1020,11 @@ async def verify_gateway_key(request: FastAPIRequest) -> bool:
     return True
 
 
-_set_gateway_getters(_get_claude_gateway, lambda: _server_state.global_settings)
+_set_gateway_getters(
+    _get_claude_gateway, lambda: _server_state.global_settings, _get_codex_gateway
+)
 app.include_router(gateway_router, dependencies=[Depends(verify_gateway_key)])
+app.include_router(codex_gateway_router, dependencies=[Depends(verify_gateway_key)])
 app.include_router(gateway_admin_router, dependencies=[Depends(require_admin)])
 
 _cluster_routes_registered = False

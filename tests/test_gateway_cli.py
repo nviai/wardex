@@ -100,9 +100,11 @@ def test_claude_command_execs_with_layer_and_own_login(home, monkeypatch):
     assert not (home / ".claude").exists()  # nothing global written
 
 
-def test_codex_auto_not_available_yet(home, capsys):
+def test_codex_auto_needs_the_server(home, monkeypatch, capsys):
+    monkeypatch.setattr(cli.shutil, "which", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(cli, "server_healthy", lambda base: False)
     assert cli.codex_command(SimpleNamespace(route="auto", local_model=None), []) == 1
-    assert "not available yet" in capsys.readouterr().out
+    assert "not running" in capsys.readouterr().out
 
 
 def test_api_key_fallback_flag_is_a_switch_not_a_key(home, capsys):

@@ -1598,10 +1598,19 @@ Example directory structure:
         "when the plan's quota runs out, before going local",
     )
     codex_parser = subparsers.add_parser(
-        "codex", help="Run Codex with your ChatGPT login, or with a local model"
+        "codex",
+        help="Run Codex with your ChatGPT login, a local model, or both (auto)",
+        description=(
+            "codex: your ChatGPT login, direct. local: a local model. auto: your "
+            "ChatGPT login through the nMLX gateway, switching to the local model "
+            "while the plan's Codex quota is used up."
+        ),
     )
     codex_parser.add_argument("--route", choices=("local", "codex", "auto"))
-    codex_parser.add_argument("--local-model")
+    codex_parser.add_argument(
+        "--local-model",
+        help="Local model (local, and auto's fallback); default: Integrations → Codex",
+    )
     use_parser = subparsers.add_parser(
         "use", help="Make plain `claude` use the nMLX gateway, or restore it exactly"
     )
