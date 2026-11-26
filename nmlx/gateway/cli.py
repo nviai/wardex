@@ -116,6 +116,7 @@ def gateway_env(
     fallback: str | None = None,
     local_model: str | None = None,
     existing_headers: str | None = None,
+    api_key_fallback: str | None = None,
 ) -> dict[str, str]:
     ours = {"X-NMLX-Key": key or ""}
     if route:
@@ -124,6 +125,9 @@ def gateway_env(
         ours["X-NMLX-Fallback"] = fallback
     if local_model:
         ours["X-NMLX-Local-Model"] = local_model
+    if api_key_fallback in ("on", "off"):
+        # Only switches the server's own API-key step; no key travels here.
+        ours["X-NMLX-API-Key-Fallback"] = api_key_fallback
     return {
         "ANTHROPIC_BASE_URL": f"{base}/gateway/claude",
         "ANTHROPIC_CUSTOM_HEADERS": merge_custom_headers(existing_headers, ours),
@@ -196,6 +200,7 @@ def claude_command(args, extra: list[str]) -> int:
         fallback=args.fallback,
         local_model=args.local_model,
         existing_headers=env.get("ANTHROPIC_CUSTOM_HEADERS"),
+        api_key_fallback=getattr(args, "api_key_fallback", None),
     )
     env.update(layer)
     layer_file = _home() / ".nmlx" / "claude-settings.json"
@@ -289,6 +294,7 @@ def use_command(args) -> int:
             settings.auth.api_key,
             route=args.route,
             existing_headers=(data.get("env") or {}).get("ANTHROPIC_CUSTOM_HEADERS"),
+            api_key_fallback=getattr(args, "api_key_fallback", None),
         )
         record = managed.get("claude") or {}
         for path in _MANAGED:
@@ -332,6 +338,7 @@ def env_command(args) -> int:
         settings.auth.api_key,
         route=args.route,
         existing_headers=os.environ.get("ANTHROPIC_CUSTOM_HEADERS"),
+        api_key_fallback=getattr(args, "api_key_fallback", None),
     )
     print("unset " + " ".join(_LOGIN_OVERRIDES))
     for name, value in env.items():
@@ -359,6 +366,33 @@ def _pct(bucket: dict | None) -> str:
             + ")"
         )
     return text
+
+
+def _api_key_line(cfg: dict, usage: dict) -> str | None:
+    """One status line for the pay-per-token fallback; never shows the key."""
+    key = cfg.get("api_key") or {}
+    if not cfg.get("api_key_fallback") and not key.get("configured"):
+        return None
+    parts = ["fallback on" if cfg.get("api_key_fallback") else "fallback off"]
+    if key.get("configured"):
+        parts.append(f"key …{key['last4']}" if key.get("last4") else "key set")
+        if key.get("source") == "env":
+            parts[-1] += " (env)"
+    else:
+        parts.append("no key set")
+    today = usage.get("today") or {}
+    if today.get("requests"):
+        parts.append(
+            f"today {today['requests']} req, "
+            f"{today.get('input_tokens', 0) + today.get('cache_creation_input_tokens', 0):,} in"
+            f" / {today.get('output_tokens', 0):,} out"
+            f" / {today.get('cache_read_input_tokens', 0):,} cache-read tokens"
+        )
+    if usage.get("daily_token_limit"):
+        parts.append(
+            f"cap {usage.get('capped_tokens_today', 0):,}/{usage['daily_token_limit']:,}/day"
+        )
+    return "  · ".join(parts)
 
 
 def status_command(args) -> int:
@@ -405,6 +439,9 @@ def status_command(args) -> int:
             print(
                 f"              blocked until {until}: {quota.get('account_block_reason')}"
             )
+        api_line = _api_key_line(cfg, gw.get("api_key_usage") or {})
+        if api_line:
+            print(f"API key       {api_line}")
         last = gw.get("last_route")
         if last:
             print(f"Last route    {last['kind']} {last['model']}"
@@ -475,6 +512,21 @@ def doctor_command(args) -> int:
                 )
             except (urllib.error.URLError, OSError, ValueError):
                 pass
+    if route == "auto" and getattr(settings.claude_code, "api_key_fallback", False):
+        from .router import API_KEY_ENV
+
+        has_key = bool(
+            os.environ.get(API_KEY_ENV)
+            or getattr(settings.claude_code, "anthropic_api_key", None)
+        )
+        checks.append(
+            (
+                has_key,
+                "Anthropic API key for the pay-per-token fallback",
+                "Add one in the app (Integrations → Claude Code) or set "
+                f"{API_KEY_ENV} for the server; until then Auto skips this step",
+            )
+        )
     try:
         data = json.loads(_claude_settings_path().read_text())
         env_base = (data.get("env") or {}).get("ANTHROPIC_BASE_URL")

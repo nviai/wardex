@@ -971,6 +971,13 @@ class ClaudeCodeSettings:
     small_tasks_local: bool = False
     proactive_threshold: float = 0.95
     upstream_url: str = "https://api.anthropic.com"
+    # Opt-in pay-per-token fallback (auto only): when the subscription's quota
+    # is used up, retry on the Anthropic API with this Console key before
+    # going local. The key stays in this 0600 file (like auth.api_key), is
+    # never logged or returned by the API; NMLX_ANTHROPIC_API_KEY overrides it.
+    api_key_fallback: bool = False
+    anthropic_api_key: str | None = field(default=None, repr=False)
+    api_key_daily_token_limit: int = 0  # 0 = no cap
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary."""
@@ -986,6 +993,9 @@ class ClaudeCodeSettings:
             "small_tasks_local": self.small_tasks_local,
             "proactive_threshold": self.proactive_threshold,
             "upstream_url": self.upstream_url,
+            "api_key_fallback": self.api_key_fallback,
+            "anthropic_api_key": self.anthropic_api_key,
+            "api_key_daily_token_limit": self.api_key_daily_token_limit,
         }
 
     @classmethod
@@ -1009,7 +1019,22 @@ class ClaudeCodeSettings:
             small_tasks_local=bool(data.get("small_tasks_local", False)),
             proactive_threshold=_clamp_threshold(data.get("proactive_threshold", 0.95)),
             upstream_url=data.get("upstream_url") or "https://api.anthropic.com",
+            api_key_fallback=bool(data.get("api_key_fallback", False)),
+            anthropic_api_key=(
+                data["anthropic_api_key"].strip() or None
+                if isinstance(data.get("anthropic_api_key"), str)
+                else None
+            ),
+            api_key_daily_token_limit=_non_negative_int(
+                data.get("api_key_daily_token_limit", 0)
+            ),
         )
+
+
+def _non_negative_int(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return 0
+    return max(0, int(value))
 
 
 def _clamp_threshold(value: Any) -> float:

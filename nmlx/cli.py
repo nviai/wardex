@@ -1591,6 +1591,12 @@ Example directory structure:
         "--fallback", help="Comma-separated Claude models to try after the requested one"
     )
     claude_parser.add_argument("--local-model", help="Local model for local/auto routing")
+    claude_parser.add_argument(
+        "--api-key-fallback",
+        choices=("on", "off"),
+        help="Auto only: retry on the server's Anthropic API key (pay per token) "
+        "when the plan's quota runs out, before going local",
+    )
     codex_parser = subparsers.add_parser(
         "codex", help="Run Codex with your ChatGPT login, or with a local model"
     )
@@ -1601,10 +1607,22 @@ Example directory structure:
     )
     use_parser.add_argument("target", choices=("gateway", "direct"))
     use_parser.add_argument("--route", choices=("local", "claude", "auto"))
+    use_parser.add_argument(
+        "--api-key-fallback",
+        choices=("on", "off"),
+        help="Auto only: retry on the server's Anthropic API key (pay per token) "
+        "when the plan's quota runs out, before going local",
+    )
     env_parser = subparsers.add_parser(
         "env", help='Print exports for eval "$(nmlx env)" (gateway for this shell)'
     )
     env_parser.add_argument("--route", choices=("local", "claude", "auto"))
+    env_parser.add_argument(
+        "--api-key-fallback",
+        choices=("on", "off"),
+        help="Auto only: retry on the server's Anthropic API key (pay per token) "
+        "when the plan's quota runs out, before going local",
+    )
     status_parser = subparsers.add_parser(
         "status", help="Server, Claude route and quota, logins, hooks"
     )

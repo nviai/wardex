@@ -11,6 +11,35 @@ struct GatewayConfigDTO: Decodable, Equatable, Sendable {
     let smallTasksLocal: Bool
     let proactiveThreshold: Double
     let upstreamUrl: String
+    // Optional pay-per-token fallback; optional fields so older servers decode.
+    let apiKeyFallback: Bool?
+    let apiKey: GatewayApiKeyDTO?
+    let apiKeyDailyTokenLimit: Int?
+}
+
+/// Never the key itself: whether one is set, where it comes from
+/// ("settings" | "env"), and its last four characters.
+struct GatewayApiKeyDTO: Decodable, Equatable, Sendable {
+    let configured: Bool
+    let source: String?
+    let last4: String?
+}
+
+/// Requests and tokens billed on the API key, counted apart from the plan.
+struct ApiKeyDayDTO: Decodable, Equatable, Sendable {
+    let requests: Int
+    let errors: Int
+    let inputTokens: Int
+    let outputTokens: Int
+    let cacheCreationInputTokens: Int
+    let cacheReadInputTokens: Int
+}
+
+struct ApiKeyUsageDTO: Decodable, Equatable, Sendable {
+    let today: ApiKeyDayDTO
+    let cappedTokensToday: Int
+    let dailyTokenLimit: Int?
+    let remainingToday: Int?
 }
 
 struct QuotaBucketDTO: Decodable, Equatable, Sendable {
@@ -47,6 +76,7 @@ struct GatewayStatusDTO: Decodable, Sendable {
     let lastRoute: GatewayEventDTO?
     let events: [GatewayEventDTO]
     let claudeLogin: ClaudeLoginDTO?
+    let apiKeyUsage: ApiKeyUsageDTO?
 }
 
 /// PUT body; nil fields are left unchanged on the server.
@@ -56,4 +86,8 @@ struct GatewayPatch: Encodable, Sendable {
     var localModel: String?
     var smallTasksLocal: Bool?
     var proactiveThreshold: Double?
+    var apiKeyFallback: Bool?
+    /// Write-only: a new key, or "" to remove it. The server never returns it.
+    var anthropicApiKey: String?
+    var apiKeyDailyTokenLimit: Int?
 }

@@ -103,3 +103,41 @@ def test_claude_command_execs_with_layer_and_own_login(home, monkeypatch):
 def test_codex_auto_not_available_yet(home, capsys):
     assert cli.codex_command(SimpleNamespace(route="auto", local_model=None), []) == 1
     assert "not available yet" in capsys.readouterr().out
+
+
+def test_api_key_fallback_flag_is_a_switch_not_a_key(home, capsys):
+    env = cli.gateway_env("http://h", None, route="auto", api_key_fallback="on")
+    assert "X-NMLX-API-Key-Fallback: on" in env["ANTHROPIC_CUSTOM_HEADERS"]
+    assert "X-NMLX-API-Key-Fallback" not in cli.gateway_env("http://h", None)[
+        "ANTHROPIC_CUSTOM_HEADERS"
+    ]
+    cli.env_command(SimpleNamespace(route="auto", api_key_fallback="off"))
+    assert "X-NMLX-API-Key-Fallback: off" in capsys.readouterr().out
+
+
+def test_status_shows_api_key_usage_without_the_key(home, monkeypatch, capsys):
+    gateway = {
+        "config": {
+            "mode": "auto", "fallback_chain": [], "local_model": "qwen",
+            "api_key_fallback": True,
+            "api_key": {"configured": True, "source": "settings", "last4": "9z8y"},
+        },
+        "quota": {"buckets": {}},
+        "api_key_usage": {
+            "today": {"requests": 3, "input_tokens": 1000,
+                      "cache_creation_input_tokens": 200, "output_tokens": 50,
+                      "cache_read_input_tokens": 9000},
+            "capped_tokens_today": 1250, "daily_token_limit": 100000,
+        },
+        "counters": {"api_key": 3, "fallback": 1},
+    }  # fmt: skip
+    monkeypatch.setattr(cli, "server_healthy", lambda base: True)
+    monkeypatch.setattr(cli, "_get_json", lambda url, key, timeout=5.0: gateway)
+    monkeypatch.setattr(cli, "claude_auth_status", lambda: None)
+    assert cli.status_command(SimpleNamespace(json=False)) == 0
+    out = capsys.readouterr().out
+    line = next(ln for ln in out.splitlines() if ln.startswith("API key"))
+    assert "fallback on" in line and "key …9z8y" in line
+    assert "today 3 req, 1,200 in / 50 out / 9,000 cache-read tokens" in line
+    assert "cap 1,250/100,000/day" in line
+    assert "api_key 3" in out

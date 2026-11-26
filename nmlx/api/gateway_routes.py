@@ -11,6 +11,10 @@ Hybrid Claude gateway. Point Claude Code at ``<server>/gateway/claude``:
 ``Authorization`` belongs to Claude Code's own login and is forwarded as is,
 so the nMLX key travels in ``X-NMLX-Key`` (set through
 ``ANTHROPIC_CUSTOM_HEADERS`` by ``nmlx claude``).
+
+The optional Anthropic API key (``anthropic_api_key``) is write-only here:
+PUT sets or clears it, GET only says whether one is configured and its last
+four characters.
 """
 
 from typing import Annotated, Any
@@ -61,7 +65,34 @@ _EDITABLE = (
     "small_tasks_local",
     "proactive_threshold",
     "upstream_url",
+    "api_key_fallback",
+    "api_key_daily_token_limit",
 )
+_KEY_FIELD = "anthropic_api_key"
+
+
+def _validated_key(value: Any) -> str | None:
+    """New key from a PUT: "" or null clears it. Errors never echo the value."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise HTTPException(
+            status_code=422, detail="anthropic_api_key must be a string"
+        )
+    key = value.strip()
+    if not key:
+        return None
+    if len(key) > 512 or any(c.isspace() or ord(c) < 32 for c in key):
+        raise HTTPException(
+            status_code=422, detail="anthropic_api_key is not a valid API key"
+        )
+    if key.startswith("sk-ant-oat"):
+        raise HTTPException(
+            status_code=422,
+            detail="That is a Claude login token, not a Console API key "
+            "(console.anthropic.com → API keys)",
+        )
+    return key
 
 
 _login_cache: dict[str, Any] = {"at": 0.0, "value": None}
@@ -107,6 +138,8 @@ def put_gateway(payload: Annotated[Any, Body()] = None) -> dict[str, Any]:
         raise HTTPException(status_code=503, detail="Server settings are unavailable")
     current = settings.claude_code.to_dict()
     merged = {**current, **{k: v for k, v in payload.items() if k in _EDITABLE}}
+    if _KEY_FIELD in payload:
+        merged[_KEY_FIELD] = _validated_key(payload[_KEY_FIELD])
     updated = ClaudeCodeSettings.from_dict(merged)
     if updated.route_mode is not None:
         # Keep the legacy mode in step so `nmlx launch claude` agrees.

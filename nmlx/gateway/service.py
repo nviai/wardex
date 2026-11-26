@@ -7,6 +7,12 @@ claude.ai login; with only ``ANTHROPIC_BASE_URL`` pointed here, it sends that
 login as ``Authorization`` and the gateway forwards it unchanged (Claude Code
 docs, "LLM gateway": gateways must forward ``Authorization`` and the OAuth
 capability in ``anthropic-beta``).
+
+The one exception is the opt-in API-key fallback (auto only): when the
+subscription is out of quota, the same request is retried on the Anthropic
+API with the user's Console key (``x-api-key``, pay per token) before it goes
+local. That key is the user's own server setting, not the Claude login; it is
+never logged or returned by the status API.
 """
 
 from __future__ import annotations
@@ -16,8 +22,9 @@ import json
 import logging
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -25,7 +32,8 @@ from starlette.background import BackgroundTask
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
-from .quota import QuotaTracker, Rejection
+from .billing import ApiKeyUsage, key_hint, tap_usage
+from .quota import QuotaTracker
 from .router import RouteConfig, Target, plan_targets
 
 logger = logging.getLogger(__name__)
@@ -43,12 +51,16 @@ _DROP_RESPONSE = {
 # Fields only Anthropic's API understands; a local model gets them stripped.
 _CLOUD_ONLY_FIELDS = ("context_management", "container", "mcp_servers", "betas")
 _THINKING_BLOCKS = ("thinking", "redacted_thinking")
+# Answers from the API key that mean "this key can't serve now": move on to
+# local instead of handing Claude Code an error it can't fix by retrying.
+_API_KEY_UNUSABLE = (401, 402, 403, 429, 529)
+USAGE_FILE = "gateway-api-key-usage.json"
 
 
 @dataclass
 class GatewayEvent:
     at: float
-    kind: str  # "cloud" | "local" | "fallback" | "error"
+    kind: str  # "cloud" | "api_key" | "local" | "fallback" | "error"
     model: str
     detail: str = ""
 
@@ -89,6 +101,31 @@ def to_local_body(body: dict[str, Any], model: str) -> dict[str, Any]:
     return local
 
 
+def api_key_headers(headers: Mapping[str, str], key: str) -> dict[str, str]:
+    """Swap Claude Code's OAuth login for the Console API key.
+
+    Drops ``Authorization`` and the OAuth-only ``oauth-*`` capability flags in
+    ``anthropic-beta`` (the API rejects OAuth flags with a key); every other
+    beta flag and header is kept.
+    """
+    out = {
+        k: v
+        for k, v in headers.items()
+        if k.lower() not in ("authorization", "x-api-key", "anthropic-beta")
+    }
+    betas = [
+        flag.strip()
+        for name, value in headers.items()
+        if name.lower() == "anthropic-beta"
+        for flag in value.split(",")
+        if flag.strip() and not flag.strip().lower().startswith("oauth-")
+    ]
+    if betas:
+        out["anthropic-beta"] = ",".join(betas)
+    out["x-api-key"] = key
+    return out
+
+
 def estimate_tokens(body: dict[str, Any]) -> int:
     return len(json.dumps(body, ensure_ascii=False).encode("utf-8")) // 4
 
@@ -114,6 +151,7 @@ class ClaudeGateway:
         self.events: collections.deque[GatewayEvent] = collections.deque(maxlen=200)
         self._lock = threading.Lock()
         self.last_route: GatewayEvent | None = None
+        self._api_usage: ApiKeyUsage | None = None
 
     # ---------------------------------------------------------------- setup
     def config(self, headers: Any = None) -> RouteConfig:
@@ -135,12 +173,20 @@ class ClaudeGateway:
             await self._client.aclose()
             self._client = None
 
+    @property
+    def api_usage(self) -> ApiKeyUsage:
+        """API-key usage, kept next to settings.json when there is one."""
+        if self._api_usage is None:
+            base = getattr(self._settings(), "base_path", None)
+            self._api_usage = ApiKeyUsage(Path(base) / USAGE_FILE if base else None)
+        return self._api_usage
+
     def _record(self, kind: str, model: str, detail: str = "") -> None:
         event = GatewayEvent(time.time(), kind, model, detail)
         with self._lock:
             self.counters[kind] += 1
             self.events.append(event)
-            if kind in ("cloud", "local"):
+            if kind in ("cloud", "api_key", "local"):
                 self.last_route = event
 
     # ---------------------------------------------------------------- entry
@@ -158,7 +204,12 @@ class ClaudeGateway:
             )
         cfg = self.config(request.headers)
         requested = body.get("model") if isinstance(body.get("model"), str) else None
-        targets = plan_targets(cfg, requested, self.quota)
+        budget_block = (
+            self.api_usage.blocked(cfg.api_key_daily_token_limit)
+            if cfg.api_key_usable
+            else None
+        )
+        targets = plan_targets(cfg, requested, self.quota, api_key_blocked=budget_block)
         if not targets:
             return anthropic_error(
                 503,
@@ -167,18 +218,30 @@ class ClaudeGateway:
                 "overloaded_error",
             )
 
-        last_rejection: tuple[int, bytes, dict[str, str], Rejection] | None = None
-        for target in targets:
+        # (status, body, headers, reason) of the last answer we moved past.
+        last_failure: tuple[int, bytes, dict[str, str], str] | None = None
+        for index, target in enumerate(targets):
             if target.kind == "local":
-                why = target.reason or (
-                    last_rejection[3].reason if last_rejection else ""
-                )
+                # This request's own rejection says more than the plan's guess.
+                why = (last_failure[3] if last_failure else "") or target.reason
+                if budget_block:
+                    why = f"{why}; {budget_block}" if why else budget_block
                 return await self._serve_local(request, body, target, path, why)
             send_raw = (
                 raw
                 if target.model == requested
                 else json.dumps({**body, "model": target.model}).encode("utf-8")
             )
+            if target.kind == "api_key":
+                why = (last_failure[3] if last_failure else "") or target.reason
+                served = await self._serve_api_key(
+                    request, path, send_raw, cfg, target, why,
+                    has_next=index + 1 < len(targets),
+                )  # fmt: skip
+                if isinstance(served, tuple):
+                    last_failure = served
+                    continue
+                return served
             upstream = await self._send(request, path, send_raw, cfg)
             if isinstance(upstream, Response):
                 return upstream  # transport failure, already an error response
@@ -194,17 +257,17 @@ class ClaudeGateway:
                     logger.info(
                         "Claude gateway: %s; trying next route", rejection.reason
                     )
-                    last_rejection = (
+                    last_failure = (
                         upstream.status_code,
                         body_bytes,
                         dict(upstream.headers),
-                        rejection,
+                        rejection.reason,
                     )
                     continue
             self._record("cloud", target.model, target.reason)
             return self._relay(upstream)
 
-        status, body_bytes, headers, rejection = last_rejection  # type: ignore[misc]
+        status, body_bytes, headers, _ = last_failure  # type: ignore[misc]
         return Response(
             body_bytes,
             status_code=status,
@@ -239,15 +302,81 @@ class ClaudeGateway:
         self.quota.update(upstream.headers)
         return self._relay(upstream)
 
+    # ---------------------------------------------------------------- api key
+    async def _serve_api_key(
+        self,
+        request: Request,
+        path: str,
+        content: bytes,
+        cfg: RouteConfig,
+        target: Target,
+        why: str,
+        *,
+        has_next: bool,
+    ) -> Response | tuple[int, bytes, dict[str, str], str]:
+        """Send on the API key. A Response to return, or a failure tuple when
+        the key can't serve and a later target (local) should be tried."""
+        upstream = await self._send(request, path, content, cfg, api_key=cfg.api_key)
+        if isinstance(upstream, Response):
+            return upstream
+        ok = upstream.status_code < 400
+        self.api_usage.record_request(ok)
+        if not ok:
+            body_bytes = await upstream.aread()
+            unusable = upstream.status_code in _API_KEY_UNUSABLE or (
+                upstream.status_code == 400 and b"credit balance" in body_bytes.lower()
+            )
+            detail = f"API key: HTTP {upstream.status_code}"
+            if unusable and has_next:
+                await upstream.aclose()
+                self._record("fallback", target.model, detail)
+                logger.info("Claude gateway: %s; trying next route", detail)
+                return (
+                    upstream.status_code,
+                    body_bytes,
+                    dict(upstream.headers),
+                    f"{why}; {detail}" if why else detail,
+                )
+            self._record("error", target.model, detail)
+            headers = {
+                k: v
+                for k, v in upstream.headers.items()
+                if k.lower() not in _DROP_RESPONSE
+            }
+            await upstream.aclose()
+            return Response(
+                body_bytes, status_code=upstream.status_code, headers=headers
+            )
+        detail = (f"{why} · " if why else "") + "billed to API key"
+        self._record("api_key", target.model, detail)
+        logger.info(
+            "Claude gateway: %s; serving %s on the Anthropic API key (pay per token)",
+            why or "subscription unavailable",
+            target.model,
+        )
+        streaming = "text/event-stream" in upstream.headers.get("content-type", "")
+        usage = self.api_usage
+        return self._relay(
+            upstream,
+            tap_usage(upstream.aiter_bytes(), streaming, usage.add_usage),
+        )
+
     # ---------------------------------------------------------------- cloud
     async def _send(
-        self, request: Request, path: str, content: bytes, cfg: RouteConfig
+        self,
+        request: Request,
+        path: str,
+        content: bytes,
+        cfg: RouteConfig,
+        api_key: str | None = None,
     ) -> httpx.Response | Response:
         headers = {
             k: v
             for k, v in request.headers.items()
             if k.lower() not in _DROP_REQUEST and not k.lower().startswith("x-nmlx-")
         }
+        if api_key:
+            headers = api_key_headers(headers, api_key)
         headers["accept-encoding"] = "identity"
         url = cfg.upstream_url.rstrip("/") + "/" + path.lstrip("/")
         if request.url.query:
@@ -264,12 +393,12 @@ class ClaudeGateway:
                 502, f"nMLX gateway could not reach {cfg.upstream_url}: {exc}"
             )
 
-    def _relay(self, upstream: httpx.Response) -> Response:
+    def _relay(self, upstream: httpx.Response, chunks: Any = None) -> Response:
         headers = {
             k: v for k, v in upstream.headers.items() if k.lower() not in _DROP_RESPONSE
         }
         return StreamingResponse(
-            upstream.aiter_bytes(),
+            chunks if chunks is not None else upstream.aiter_bytes(),
             status_code=upstream.status_code,
             headers=headers,
             background=BackgroundTask(upstream.aclose),
@@ -323,8 +452,18 @@ class ClaudeGateway:
                     "small_tasks_local": cfg.small_tasks_local,
                     "proactive_threshold": cfg.proactive_threshold,
                     "upstream_url": cfg.upstream_url,
+                    "api_key_fallback": cfg.api_key_fallback,
+                    # Never the key itself: whether one is set, where from,
+                    # and its last four characters to tell keys apart.
+                    "api_key": {
+                        "configured": bool(cfg.api_key),
+                        "source": cfg.api_key_source,
+                        "last4": key_hint(cfg.api_key),
+                    },
+                    "api_key_daily_token_limit": cfg.api_key_daily_token_limit,
                 },
                 "quota": self.quota.snapshot(),
+                "api_key_usage": self.api_usage.snapshot(cfg.api_key_daily_token_limit),
                 "counters": dict(self.counters),
                 "last_route": self.last_route.to_dict() if self.last_route else None,
                 "events": [e.to_dict() for e in list(self.events)[-50:]],
