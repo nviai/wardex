@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trợ lý AI - Giới thiệu khả năng</title>
+
+  <style>
+    :root {
+      --bg: #070b16;
+      --panel: rgba(255, 255, 255, 0.08);
+      --panel-2: rgba(255, 255, 255, 0.045);
+      --stroke: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: #c8d3ec;
+      --accent: #38bdf8;
+      --accent-2: #a78bfa;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 15% -10%, rgba(56, 189, 248, 0.18), transparent 60%),
+        radial-gradient(900px 500px at 90% 10%, rgba(167, 139, 250, 0.16), transparent 55%),
+        linear-gradient(135deg, #070b16, #0b1020 45%, #070b16);
+      overflow: hidden;
+    }
+
+    .progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 4px;
+      width: 0;
+      z-index: 80;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.3);
+      transition: width 0.35s ease;
+    }
+
+    .slide {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      padding: clamp(22px, 5vw, 72px);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(18px) scale(0.985);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+      overflow: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .inner {
+      margin: auto;
+      width: min(1100px, 100%);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: max-content;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #bae6fd;
+      font-size: 0.94rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 5vw, 4.2rem);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      font-size: clamp(1.7rem, 3.4vw, 2.7rem);
+      line-height: 1.1;
+      letter-spacing: -0.015em;
+      margin-bottom: 10px;
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      margin-bottom: 10px;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    p strong {
+      color: var(--text);
+    }
+
+    .lead {
+      margin-top: 16px;
+      font-size: clamp(1rem, 1.8vw, 1.25rem);
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 22px;
+    }
+
+    .chip {
+      display: inline-block;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      color: #bae6fd;
+      font-size: 0.92rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      padding: 18px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.2);
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(56, 189, 248, 0.42);
+      background: rgba(255, 255, 255, 0.105);
+    }
+
+    .icon {
+      display: block;
+      font-size: 30px;
+      margin-bottom: 10px;
+    }
+
+    .card h3 {
+      margin-bottom: 8px;
+      font-size: 1.05rem;
+    }
+
+    .card p {
+      font-size: 0.95rem;
+    }
+
+    .list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: var(--panel-2);
+      border: 1px solid var(--stroke);
+    }
+
+    .mark {
+      flex: 0 0 auto;
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: rgba(74, 222, 128, 0.12);
+      border: 1px solid rgba(74, 222, 128, 0.25);
+      color: #bbf7d0;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .mark.warn {
+      background: rgba(251, 191, 36, 0.12);
+      border-color: rgba(251, 191, 36, 0.28);
+      color: #fde68a;
+    }
+
+    .item-content {
+      min-width: 0;
+    }
+
+    .item-content strong {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 1.02rem;
+      color: var(--text);
+    }
+
+    .item-content p {
+      font-size: 0.95rem;
+    }
+
+    .stack {
+      display: grid;
+      gap: 10px;
+      margin-top: 0;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 24px;
+    }
+
+    .controls {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      display: flex;
+      gap: 10px;
+      z-index: 70;
+    }
+
+    .controls button {
+      border: 1px solid var(--stroke);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      min-width: 112px;
+      transition: 0.2s;
+    }
+
+    .controls button:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .controls button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .counter {
+      position: fixed;
+      left: 24px;
+      bottom: 28px;
+      z-index: 70;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      position: fixed;
+      right: 24px;
+      bottom: 64px;
+      z-index: 70;
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 0.86rem;
+    }
+
+    @media (max-width: 900px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hint {
+        display: none;
+      }
+
+      .counter {
+        left: 20px;
+        bottom: 78px;
+      }
+
+      .controls {
+        right: 20px;
+        bottom: 20px;
+      }
+
+      .slide {
+        padding: 18px;
+      }
+
+      .list {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide,
+      .card,
+      .controls button,
+      .progress {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <main>
+    <!-- Slide 1: Title -->
+    <section class="slide active" aria-hidden="false">
+      <div class="inner">
+        <span class="badge">📽️ Slide trình chiếu HTML</span>
+
+        <h1>
+          Trợ lý AI<br />
+          <span class="gradient-text">Những khả năng tôi có thể làm</span>
+        </h1>
+
+        <p class="lead">
+          Một bản trình chiếu HTML/CSS/JS đơn giản, chạy ngay trên trình duyệt,
+          không cần cài đặt thêm.
+        </p>
+
+        <div class="chips">
+          <span class="chip">HTML</span>
+          <span class="chip">CSS</span>
+          <span class="chip">JavaScript</span>
+          <span class="chip">Chạy offline</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 2: Overview -->
+    <section class="slide" aria-hidden="true">
+      <div class="inner">
+        <h2>Tổng quan khả năng</h2>
+        <p>
+          Tôi có thể hỗ trợ bạn từ việc viết lách, phân tích, dịch thuật
+          đến lập trình và sáng tạo nội dung.
+        </p>
+
+        <div class="grid">
+          <article class="card">
+            <span class="icon">💬</span>
+            <h3>Trò chuyện & giải đáp</h3>
+            <p>Hỏi đáp, trao đổi ý tưởng, làm rõ vấn đề và hướng xử lý.</p>
+          </article>
+
+          <article class="card">
+            <span class="icon">✍️</span>
+            <h3>Viết & chỉnh sửa</h3>
+            <p>Email, báo cáo, bài viết, tóm tắt, đặt tên, dàn ý.</p>
+          </article>
+
+          <article class="card">
+            <span class="icon">🌐</span>
+            <h3>Dịch thuật</h3>
+            <p>Giữ ý chính, phù hợp giọng văn và ngữ cảnh sử dụng.</p>
+          </article>
+
+          <article class="card">
+            <span class="icon">📝</span>
+            <h3>Phân tích & tóm tắt</h3>
+            <p>Rút gọn nội dung dài, tìm ý chính, so sánh phương án.</p>
+          </article>
+
+          <article class="card">
+            <span class="icon">🧮</span>
+            <h3>Logic & toán</h3>
+            <p>Giải bài tập, suy luận, thống kê cơ bản, mô hình đơn giản.</p>
+          </article>
+
+          <article class="card">
+            <span class="icon">💻</span>
+            <h3>Lập trình</h3>
+            <p>Viết code, sửa lỗi, review code, giải thích thuật toán.</p>
+          </article>
+
+          <article class="card">
+            <span class="icon">🎨</span>
+            <h3>Sáng tạo</h3>
+            <p>Truyện, slogan, kịch bản video, ý tưởng marketing.</p>
+          </article>
+
+          <article class="card">
+            <span class="icon">📚</span>
+            <h3>Học tập</h3>
+            <p>Giải thích kiến thức, lập dàn ý, xây dựng kế hoạch học.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 3: Writing -->
+    <section class="slide" aria-hidden="true">
+      <div class="inner">
+        <h2>Viết & chỉnh sửa</h2>
+        <p>
+          Tôi giúp bạn tạo nội dung rõ ràng, đúng mục tiêu và phù hợp với đối tượng.
+        </p>
+
+        <div class="list">
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Email chuyên nghiệp</strong>
+              <p>Lịch sự, ngắn gọn, phù hợp công việc hoặc quan hệ khách hàng.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Báo cáo & bài luận</strong>
+              <p>Dàn ý, phần nội dung, kết luận, giọng văn nhất quán.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Chỉnh sửa văn phong</strong>
+              <p>Giúp đoạn văn ngắn hơn, tự nhiên hơn, chuyên nghiệp hơn.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Nội dung truyền thông</strong>
+              <p>Bài đăng, thông báo, mô tả sản phẩm, email marketing.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="chips">
+          <span class="chip">"Viết email xin gia hạn deadline"</span>
+          <span class="chip">"Chỉnh sửa cho ngắn gọn hơn"</span>
+          <span class="chip">"Tone: lịch sự, chuyên nghiệp"</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 4: Translation -->
+    <section class="slide" aria-hidden="true">
+      <div class="inner">
+        <h2>Dịch thuật</h2>
+        <p>
+          Tôi có thể dịch đa ngôn ngữ, không chỉ chuyển ngữ mà còn giúp giữ
+          giọng văn và ngữ cảnh phù hợp.
+        </p>
+
+        <div class="list">
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Việt ↔ Anh</strong>
+              <p>Email, tài liệu, tin nhắn, CV, nội dung công việc.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Giữ thuật ngữ</strong>
+              <p>Công nghệ, giáo dục, kinh doanh, marketing, sản phẩm.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Điều chỉnh giọng văn</strong>
+              <p>Trang trọng, thân thiện, học thuật, marketing, nội bộ.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Giải thích sắc thái</strong>
+              <p>Nghĩa nhẹ, nghĩa mạnh, cách dùng tự nhiên hơn.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="chips">
+          <span class="chip">"Dịch sang tiếng Anh, giọng chuyên nghiệp"</span>
+          <span class="chip">"Giữ thuật ngữ công nghệ"</span>
+          <span class="chip">"Dịch email mời họp"</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 5: Summarize & Analyze -->
+    <section class="slide" aria-hidden="true">
+      <div class="inner">
+        <h2>Tóm tắt & phân tích</h2>
+        <p>
+          Tôi giúp biến thông tin dài hoặc rời rạc thành nội dung dễ dùng,
+          dễ quyết định và dễ trình bày.
+        </p>
+
+        <div class="list">
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Tóm tắt</strong>
+              <p>Biến tài liệu dài thành 5 đến 10 ý chính.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>So sánh phương án</strong>
+              <p>Lợi ích, rủi ro, chi phí, độ phù hợp với mục tiêu.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Phát hiện vấn đề</strong>
+              <p>Điểm mạnh, điểm yếu, rủi ro, cơ hội cần lưu ý.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Lập kế hoạch</strong>
+              <p>Bước tiếp theo, thứ tự ưu tiên, mốc thời gian.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Chuẩn bị thuyết trình</strong>
+              <p>Outline slide, bullet gọn, thông điệp chính.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 6: Programming -->
+    <section class="slide" aria-hidden="true">
+      <div class="inner">
+        <h2>Hỗ trợ lập trình</h2>
+        <p>
+          Tôi có thể hỗ trợ từ người mới bắt đầu đến việc xây dựng
+          ứng dụng, website, script và hệ thống dữ liệu.
+        </p>
+
+        <div class="list">
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Viết code</strong>
+              <p>Python, JavaScript, HTML/CSS, SQL, shell, API mẫu.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Debug</strong>
+              <p>Tìm lỗi, giải thích nguyên nhân, đề xuất cách sửa.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Review code</strong>
+              <p>Đặt tên, cấu trúc, hiệu năng, bảo mật, dễ bảo trì.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Build test</strong>
+              <p>Gợi ý bộ kiểm thử, edge cases, unit test.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark">✓</span>
+            <div class="item-content">
+              <strong>Giải thích kỹ thuật</strong>
+              <p>Thuật toán, framework, kiến trúc, cơ chế hoạt động.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="chips">
+          <span class="chip">"Sửa lỗi JavaScript"</span>
+          <span class="chip">"Viết API mẫu với Express"</span>
+          <span class="chip">"Giải thích CSS Flexbox"</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 7: Creative & Prompt -->
+    <section class="slide" aria-hidden="true">
+      <div class="inner">
+        <h2>Sáng tạo & cách dùng</h2>
+        <p>
+          Tôi có thể biến ý tưởng thành nội dung hoàn chỉnh.
+          Prompt càng rõ, kết quả càng sát với mong muốn của bạn.
+        </p>
+
+        <div class="two-col">
+          <div>
+            <h3>Tôi có thể làm</h3>
+            <div class="stack">
+              <div class="item">
+                <span class="mark">✓</span>
+                <div class="item-content">
+                  <strong>Kịch bản video / podcast</strong>
+                  <p>Mở bài, nội dung chính, lời thoại, lời kết.</p>
+                </div>
+              </div>
+
+              <div class="item">
+                <span class="mark">✓</span>
+                <div class="item-content">
+                  <strong>Slogan & tên thương hiệu</strong>
+                  <p>Gợi ý nhiều phương án theo phong cách khác nhau.</p>
+                </div>
+              </div>
+
+              <div class="item">
+                <span class="mark">✓</span>
+                <div class="item-content">
+                  <strong>Bài viết blog / social media</strong>
+                  <p>Giọng văn vui, chuyên nghiệp, trẻ trung hoặc bán hàng.</p>
+                </div>
+              </div>
+
+              <div class="item">
+                <span class="mark">✓</span>
+                <div class="item-content">
+                  <strong>Outline slide</strong>
+                  <p>Tiêu đề, bullet, thông điệp chính cho mỗi slide.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3>Ví dụ prompt</h3>
+            <div class="stack">
+              <div class="item">
+                <span class="mark">✓</span>
+                <div class="item-content">
+                  <strong>Prompt 1</strong>
+                  <p>"Gợi ý 10 slogan cho shop thời trang tối giản."</p>
+                </div>
+              </div>
+
+              <div class="item">
+                <span class="mark">✓</span>
+                <div class="item-content">
+                  <strong>Prompt 2</strong>
+                  <p>"Viết kịch bản video 60 giây giới thiệu sản phẩm."</p>
+                </div>
+              </div>
+
+              <div class="item">
+                <span class="mark">✓</span>
+                <div class="item-content">
+                  <strong>Prompt 3</strong>
+                  <p>"Tạo outline 10 slide cho bài thuyết trình startup."</p>
+                </div>
+              </div>
+
+              <div class="item">
+                <span class="mark">✓</span>
+                <div class="item-content">
+                  <strong>Prompt 4</strong>
+                  <p>"Viết TikTok script theo giọng vui, trẻ trung."</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 8: Notes -->
+    <section class="slide" aria-hidden="true">
+      <div class="inner">
+        <h2>Lưu ý để đạt kết quả tốt</h2>
+        <p>
+          Để tôi hỗ trợ chính xác hơn, bạn có thể cung cấp thêm ngữ cảnh,
+          mục tiêu, đối tượng và định dạng đầu ra.
+        </p>
+
+        <div class="list">
+          <div class="item">
+            <span class="mark warn">!</span>
+            <div class="item-content">
+              <strong>Cho rõ mục tiêu</strong>
+              <p>Ví dụ: "Dùng cho email báo cáo, tone chuyên nghiệp, ngắn gọn."</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark warn">!</span>
+            <div class="item-content">
+              <strong>Cho định dạng</strong>
+              <p>Ví dụ: "5 gạch đầu dòng", "1 đoạn ngắn", "bảng so sánh", "outline slide".</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark warn">!</span>
+            <div class="item-content">
+              <strong>Kiểm chứng thông tin quan trọng</strong>
+              <p>Đặc biệt với số liệu, y tế, pháp lý, tài chính hoặc quyết định quan trọng.</p>
+            </div>
+          </div>
+
+          <div class="item">
+            <span class="mark warn">!</span>
+            <div class="item-content">
+              <strong>Tôi không thay thế chuyên gia</strong>
+              <p>Tôi có thể hỗ trợ ý tưởng, nhưng bạn nên xem xét thêm góc nhìn chuyên môn khi cần.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 9: Thanks -->
+    <section class="slide" aria-hidden="true">
+      <div class="inner">
+        <span class="badge">🚀 Hãy thử ngay</span>
+
+        <h1>
+          Cảm ơn bạn!<br />
+          <span class="gradient-text">Bạn có thể thử tôi ngay bây giờ.</span>
+        </h1>
+
+        <p class="lead">
+          Ví dụ, hãy thử yêu cầu:
+          <strong>
+            "Tạo một slide HTML giới thiệu công ty của tôi."
+          </strong>
+        </p>
+
+        <div class="chips">
+          <span class="chip">Thử yêu cầu viết</span>
+          <span class="chip">Thử yêu cầu code</span>
+          <span class="chip">Thử yêu cầu sáng tạo</span>
+          <span class="chip">Thử yêu cầu phân tích</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="hint">Mũi tên ← / → để chuyển slide</div>
+  <div class="counter" id="counter">1 / 1</div>
+
+  <div class="controls">
+    <button id="prevBtn" type="button" disabled>← Trước</button>
+    <button id="nextBtn" type="button">Tiếp →</button>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const counter = document.getElementById("counter");
+    const progress = document.getElementById("progress");
+
+    let current = 0;
+
+    function update() {
+      slides.forEach((slide, index) => {
+        const isActive = index === current;
+        slide.classList.toggle("active", isActive);
+        slide.setAttribute("aria-hidden", isActive ? "false" : "true");
+      });
+
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === slides.length - 1;
+
+      slides[current].scrollTop = 0;
+    }
+
+    function go(direction) {
+      current = Math.min(slides.length - 1, Math.max(0, current + direction));
+      update();
+    }
+
+    prevBtn.addEventListener("click", () => go(-1));
+    nextBtn.addEventListener("click", () => go(1));
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight" || event.key === "PageDown") {
+        event.preventDefault();
+        go(1);
+      }
+
+      if (event.key === "ArrowLeft" || event.key === "PageUp") {
+        event.preventDefault();
+        go(-1);
+      }
+    });
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    document.addEventListener(
+      "touchstart",
+      (event) => {
+        touchStartX = event.changedTouches[0].screenX;
+        touchStartY = event.changedTouches[0].screenY;
+      },
+      { passive: true }
+    );
+
+    document.addEventListener(
+      "touchend",
+      (event) => {
+        const deltaX = event.changedTouches[0].screenX - touchStartX;
+        const deltaY = event.changedTouches[0].screenY - touchStartY;
+
+        if (Math.abs(deltaX) > 55 && Math.abs(deltaY) < 70) {
+          go(deltaX < 0 ? 1 : -1);
+        }
+      },
+      { passive: true }
+    );
+
+    update();
+  </script>
+</body>
+</html>
