@@ -305,6 +305,7 @@ def test_routes_samples_flag_stats(svc, router, prefix, tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     app = FastAPI()
     app.include_router(hooks_routes.router)
+    app.include_router(hooks_routes.event_router)
     if router is hooks_routes.admin_router:
         app.include_router(router)
     hooks_routes.set_service_getter(lambda: svc)

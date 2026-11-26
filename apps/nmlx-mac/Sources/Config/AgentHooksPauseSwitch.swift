@@ -1,10 +1,12 @@
 // Agent hooks kill switch — `<basePath>/agent_hooks.paused`.
 //
 // Mirrors nmlx/agent_hooks/config.py (PAUSE_FILENAME, set_hooks_paused). While
-// the marker exists, the `nmlx hook` shim returns at once without calling the
-// server (whatever the fail policy) and the server answers every hook with
-// "no opinion". The menu bar item writes the file directly, so pausing works
-// even when the server process is hung — the reason a kill switch exists.
+// the marker exists, the command shims (`<base>/hooks/nmlx-hook`, `nmlx hook`)
+// return at once without calling the server (whatever the fail policy) and the
+// server answers every hook with "no opinion", which covers Claude Code's http
+// hooks. The menu bar item writes the file directly, so pausing works even
+// when the server process is down — the reason a kill switch exists. (An http
+// hook still waits for its timeout if the server is hung.)
 //
 // The marker is separate from agent_hooks.json on purpose: that file is the
 // server's/CLI's settings document, and the app only reads it here (to decide
@@ -73,7 +75,8 @@ enum AgentHooksPauseSwitch {
 
     /// True when any agent config holds an nMLX hook handler. Same test as
     /// install.py `is_omlx_handler`: a command running `nmlx … hook … --agent`
-    /// or an HTTP hook pointing at `/v1/hooks/`.
+    /// (or the `…/nmlx-hook hook … --agent` shim) or an HTTP hook pointing at
+    /// `/v1/hooks/`.
     static func hooksInstalled(home: URL) -> Bool {
         agentConfigURLs(home: home).contains { url in
             guard let data = try? Data(contentsOf: url),

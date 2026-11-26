@@ -239,7 +239,7 @@ def test_settings_round_trip_like_the_tab(client):
     settings["features"]["read_guard"]["action"] = "add_limit"
     settings["features"]["output_compress"]["threshold_tokens"] = 6000
     settings["projects"] = [
-        {"path": "/tmp/repo", "features": {"bash_risk": {"mode": "on"}}}
+        {"path": "/tmp/repo", "features": {"bash_risk": {"mode": "off"}}}
     ]
     saved = c.put("/admin/api/agent-hooks", json=settings).json()["settings"]
     assert saved["enabled"] is True and saved["fail_policy"] == "closed"
@@ -247,10 +247,10 @@ def test_settings_round_trip_like_the_tab(client):
     assert saved["holdout_percent"] == 10
     assert saved["features"]["read_guard"]["action"] == "add_limit"
     assert saved["features"]["output_compress"]["threshold_tokens"] == 6000
-    assert saved["projects"][0]["features"] == {"bash_risk": {"mode": "on"}}
+    assert saved["projects"][0]["features"] == {"bash_risk": {"mode": "off"}}
     disk = load_hooks_settings(base)
-    assert disk.feature("bash_risk", cwd="/tmp/repo")["mode"] == "on"
-    assert disk.feature("bash_risk")["mode"] == "shadow"
+    assert disk.feature("bash_risk", cwd="/tmp/repo")["mode"] == "off"
+    assert disk.feature("bash_risk")["mode"] == "on"
 
 
 @pytest.mark.parametrize("days", [1, 7, 30])

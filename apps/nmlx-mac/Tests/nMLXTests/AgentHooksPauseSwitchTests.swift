@@ -101,6 +101,12 @@ final class AgentHooksPauseSwitchTests: XCTestCase {
         XCTAssertTrue(AgentHooksPauseSwitch.isNMLXHandler(
             ["type": "http", "url": "http://127.0.0.1:8000/v1/hooks/claude/post-tool-use"]))
         XCTAssertFalse(AgentHooksPauseSwitch.isNMLXHandler(["type": "command", "command": "nmlx serve"]))
+        // The sh/curl shim the installer writes under any base path.
+        XCTAssertTrue(AgentHooksPauseSwitch.isNMLXHandler(
+            ["type": "command", "command": "/Volumes/data/base/hooks/nmlx-hook",
+             "args": ["hook", "pre-tool-use", "--agent", "claude"]]))
+        XCTAssertTrue(AgentHooksPauseSwitch.isNMLXHandler(
+            ["type": "command", "command": "/Volumes/data/base/hooks/nmlx-hook hook session-start --agent codex"]))
     }
 
     @MainActor

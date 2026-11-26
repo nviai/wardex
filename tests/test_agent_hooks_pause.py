@@ -107,6 +107,7 @@ def test_http_route_and_admin_snapshot(tmp_path, monkeypatch):
     svc = AgentHooksService(base)
     app = FastAPI()
     app.include_router(hooks_routes.router)
+    app.include_router(hooks_routes.event_router)
     app.include_router(hooks_routes.admin_router)
     hooks_routes.set_service_getter(lambda: svc)
     try:

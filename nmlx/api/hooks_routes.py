@@ -10,16 +10,26 @@ Agent hook endpoints for Claude Code and Codex.
 ``agent`` is ``claude`` or ``codex``; ``event`` is a slug such as
 ``pre-tool-use`` or the event name itself. The handler always answers 200:
 an empty JSON object means "no opinion", so a broken hook never blocks work.
-Requests from the ``nmlx hook`` CLI shim send ``?transport=command``.
+Requests from the command shims (``nmlx-hook``, ``nmlx hook``) send
+``?transport=command``.
+
+The event route lives on ``event_router`` so it can accept the hook token
+(``X-nMLX-Hook-Token``, see ``agent_hooks.config``) as well as the inference
+API key: installed http hooks carry that token, not the API key.
 """
 
+import hmac
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from ..agent_hooks import AGENT_ALIASES, AgentHooksService, normalize_event
+from ..agent_hooks.config import HOOK_TOKEN_HEADER, HOOKS_DISABLE_HEADER
 
 router = APIRouter(prefix="/v1/hooks", tags=["hooks"])
+event_router = APIRouter(prefix="/v1/hooks", tags=["hooks"])
+_bearer = HTTPBearer(auto_error=False)
 
 _get_service = None
 
@@ -86,8 +96,29 @@ router.add_api_route("/samples", _samples, methods=["GET"])
 router.add_api_route("/flag", _flag, methods=["POST"])
 
 
-@router.post("/{agent}/{event}")
+def hook_auth(fallback):
+    """Dependency: a valid hook token, else ``fallback`` (the API key check)."""
+
+    async def verify(
+        request: Request,
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+    ) -> bool:
+        supplied = request.headers.get(HOOK_TOKEN_HEADER)
+        if supplied:
+            service = _get_service() if _get_service else None
+            expected = service.hook_token() if service is not None else None
+            if expected and hmac.compare_digest(
+                supplied.encode("utf-8"), expected.encode("utf-8")
+            ):
+                return True
+        return await fallback(request, credentials)
+
+    return verify
+
+
+@event_router.post("/{agent}/{event}")
 def run_hook(
+    request: Request,
     agent: str,
     event: str,
     payload: Annotated[Any, Body()] = None,
@@ -97,6 +128,10 @@ def run_hook(
     event_name = normalize_event(event)
     if agent_key is None or event_name is None:
         raise HTTPException(status_code=404, detail="Unknown agent or hook event")
+    # NMLX_HOOKS_DISABLE in the agent's environment, forwarded by http hooks.
+    disabled = (request.headers.get(HOOKS_DISABLE_HEADER) or "").strip().lower()
+    if disabled in {"1", "true", "yes", "on"}:
+        return {}
     if not isinstance(payload, dict):
         return {}
     # The payload's own event name wins when the URL slug disagrees.
@@ -121,6 +156,16 @@ def _agent_or_404(agent: str) -> str:
     return agent
 
 
+def _runtime(service: AgentHooksService):
+    """Install target for this server: its own base path, not the CLI's."""
+    from ..agent_hooks import install
+
+    try:
+        return install.Runtime.load(service.base_path)
+    except Exception:  # noqa: BLE001 - fall back to the default resolution
+        return None
+
+
 def _snapshot(service: AgentHooksService) -> dict[str, Any]:
     from ..agent_hooks import install
     from ..agent_hooks.config import (
@@ -131,13 +176,14 @@ def _snapshot(service: AgentHooksService) -> dict[str, Any]:
     )
 
     settings = service.settings()
+    runtime = _runtime(service)
     return {
         "settings": settings.to_dict(),
         # Trusted .nmlx/hooks.toml files with state trusted|modified|missing.
         "project_files": project_file_status(settings.trusted_project_files),
         "defaults": FEATURE_DEFAULTS,
         "actions": {k: list(v) for k, v in FEATURE_ACTIONS.items()},
-        "agents": {agent: install.status(agent) for agent in _AGENTS},
+        "agents": {agent: install.status(agent, runtime) for agent in _AGENTS},
         "settings_path": str(service.settings_file),
         # Kill switch marker (<base>/agent_hooks.paused), written by the app's
         # menu bar or `nmlx hooks pause`; not part of agent_hooks.json.
@@ -157,7 +203,16 @@ def put_agent_hooks(payload: Annotated[Any, Body()] = None) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise HTTPException(status_code=422, detail="Expected a settings object")
     service = _service()
-    save_hooks_settings(service.base_path, AgentHooksSettings.from_dict(payload))
+    before = service.settings().fail_policy
+    saved = AgentHooksSettings.from_dict(payload)
+    save_hooks_settings(service.base_path, saved)
+    if saved.fail_policy != before:
+        # Claude Code uses http hooks only under fail policy "open".
+        from ..agent_hooks import install
+
+        runtime = _runtime(service)
+        if runtime is not None:
+            install.refresh_installed(runtime)
     return _snapshot(service)
 
 
@@ -170,11 +225,13 @@ admin_router.add_api_route("/flag", _flag, methods=["POST"])
 def install_agent_hooks(agent: str) -> dict[str, Any]:
     from ..agent_hooks import install
 
+    agent = _agent_or_404(agent)
+    service = _service()
     try:
-        install.install(_agent_or_404(agent))
+        install.install(agent, _runtime(service))
     except (install.InstallError, OSError) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    return _snapshot(_service())
+    return _snapshot(service)
 
 
 @admin_router.post("/uninstall/{agent}")
@@ -182,7 +239,7 @@ def uninstall_agent_hooks(agent: str) -> dict[str, Any]:
     from ..agent_hooks import install
 
     try:
-        install.uninstall(_agent_or_404(agent))
+        install.uninstall(_agent_or_404(agent), _runtime(_service()))
     except (install.InstallError, OSError) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return _snapshot(_service())

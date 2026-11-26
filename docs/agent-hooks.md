@@ -9,20 +9,22 @@ nMLX can act as the hook server for Claude Code and Codex. Each feature can be o
 | Feature | Event | What it does | Default |
 |---|---|---|---|
 | `cmd_rewrite` | PreToolUse · Bash | Rewrites a plain command to its compact form: `git status` → `--short --branch`, bare `git log` → last 30 commits one per line, `pytest` → `-q`, `cargo test` → `--quiet`, `git push/pull/fetch/clone` → `--quiet`, `npm/pnpm install` and `pip install` → quiet flags. Commands with pipes, chaining, redirects, substitution or globs are never touched. | shadow |
-| `output_compress` | PostToolUse · Bash | For output over 4,000 tokens: strips ANSI and progress bars, collapses repeated lines, keeps the first 40 and last 60 lines plus every error/failure/warning line with two lines of context. The full output is saved under `<base>/hooks/raw/` and its path is appended. Commands whose output *is* the answer (`cat`, `grep`, `ls`, `find`, `git diff/log/show`, ...) are never compressed. Claude Code only; for Codex it is measured, never applied. | shadow |
+| `output_compress` | PostToolUse · Bash | For output over 4,000 tokens: strips ANSI and progress bars, collapses repeated lines, keeps the first 40 and last 60 lines plus every error/failure/warning line with two lines of context. The full output is saved under `<base>/hooks/raw/` and its path is appended. Commands whose output *is* the answer (`cat`, `grep`, `ls`, `find`, `git diff/log/show`, ...) are never compressed. Claude Code only; for Codex it is measured, never applied. | on |
 | `read_guard` | PreToolUse · Read | Denies a whole-file Read of a lockfile, minified/generated file or a file under `node_modules/`, `dist/`, `build/`, `.git/`... above 2,000 tokens. Whole-file reads with `allow_large: true` above 20,000 tokens are denied or limited (`action`). Plain reads are left alone: Claude Code already caps them at 25,000 tokens. | shadow |
 | `model_switch_guard` | PreModelSwitch | Asks for confirmation (or warns) before a model switch drops a warm prompt cache holding at least 50,000 tokens. | on |
 | `resume_cache_notice` | SessionStart | When resuming a session whose cache has likely expired and re-caching costs at least $0.25, shows the token count and cost to the user. Never adds context. | on |
 | `test_summary` | PostToolUse · Bash | T3. For a test run (pytest, vitest, jest, go test, cargo test/nextest, plus a generic parser for Maven, Gradle, RSpec, unittest, ...) over 1,500 tokens: replaces the log with pass/fail/skip counts, the exit code, each failing test with its assertion and a short trace, and warnings collapsed with counts. Every stderr error line is kept and the full log is saved and linked like `output_compress`. When the log can't be fully parsed it is left to `output_compress`. **Limit:** Claude Code reports a Bash command that exits non-zero as `PostToolUseFailure`, whose output can't be replaced, so in practice only passing runs (or `… \| tail`, `… \|\| true`) are summarized. Claude Code only; measured for Codex. | shadow |
 | `mcp_trim` | PostToolUse · `mcp__*`, WebFetch | T5. For results over 4,000 tokens: keeps the useful fields of JSON results (id, title, status, url, author, labels, ...; per-tool profiles for GitHub, Linear, Jira, Slack, Notion, overridable with the `profiles` knob), drops nulls, avatars, link maps and node ids, and cuts long text to 300 characters. Text results (WebFetch) lose navigation boilerplate and are capped. Error results are never trimmed. Claude Code only. | shadow |
-| `bash_risk` | PreToolUse · Bash | S1. Classifies each segment of a command (pipes, chains, `bash -c`, `sudo` and env prefixes included) as safe, risky or dangerous. Risky (force push, `reset --hard`, `git clean -fdx`, `kubectl delete`, `terraform destroy`, `sudo`, ...) asks; dangerous (`curl … \| sh`, `rm -rf ~` or `/`, `mkfs`, `dd` to a disk, fork bombs, ...) is denied. Codex has no "ask", so risky commands are denied there with the reason. | shadow |
-| `secret_scan` | PreToolUse · Write, Edit, MultiEdit, NotebookEdit | S2. Denies an edit that writes a secret: cloud and API keys (AWS, GitHub, Slack, Stripe, Google, OpenAI/Anthropic style), private keys, JWTs and high-entropy `password = "..."` literals. Placeholders and documented example keys pass. The reason shows the secret masked; its value is never stored. | shadow |
+| `bash_risk` | PreToolUse · Bash | S1. Classifies each segment of a command (pipes, chains, `bash -c`, `sudo` and env prefixes included) as safe, risky or dangerous. Risky (force push, `reset --hard`, `git clean -fdx`, `kubectl delete`, `terraform destroy`, `sudo`, ...) asks; dangerous (`curl … \| sh`, `rm -rf ~` or `/`, `mkfs`, `dd` to a disk, fork bombs, ...) is denied. Codex has no "ask", so risky commands are denied there with the reason. | on |
+| `secret_scan` | PreToolUse · Write, Edit, MultiEdit, NotebookEdit | S2. Denies an edit that writes a secret: cloud and API keys (AWS, GitHub, Slack, Stripe, Google, OpenAI/Anthropic style), private keys, JWTs and high-entropy `password = "..."` literals. Placeholders and documented example keys pass. The reason shows the secret masked; its value is never stored. | on |
 | `generated_guard` | PreToolUse · Write, Edit, MultiEdit, NotebookEdit | S4. Asks (or denies, `action`) before editing a generated file: `*.gen.*`, `*_pb2.py`, `*.pb.go`, minified files, lockfiles, or a file whose head says `@generated` / `DO NOT EDIT`. | shadow |
 | `auto_dry_run` | PreToolUse · Bash | S5. Rewrites apply-style commands to their dry-run form: `terraform apply` → `plan`, `kubectl apply/delete/create` → `--dry-run=server`, `rsync --delete` → `-n`, `helm install/upgrade` → `--dry-run`, `ansible-playbook` → `--check`. | off |
 | `rule_check` | PreToolUse · Write, Edit, MultiEdit | S3, local model. Sends the edit and the rules from the nearest `CLAUDE.md` / `AGENTS.md` files to a local model and adds a short note to the agent's context when the edit seems to break one. Never blocks. Needs the LLM tier. | off |
 | `diff_review` | PostToolUse · Write, Edit, MultiEdit | Q1, local model. Asks a local model for obvious bugs (syntax errors, undefined names, inverted conditions, missing `await`) in edits of at least 5 changed lines and adds them as context. This adds tokens; it is for catching bugs early, not for saving. Needs the LLM tier. | off |
 
 Settings live in `<base>/agent_hooks.json`, separate from `settings.json`, so saving other settings in the dashboard never reverts a hook switch. The master switch is off until you turn it on.
+
+The defaults come from the end-to-end runs with real Claude Code ([proposal §10.7](proposals/agent-hooks.md#107-đo-end-to-end-với-claude-code-thật-2026-11-23)): the two safety rules that caught real mistakes (`bash_risk`, `secret_scan`) and the only token feature that fired (`output_compress`) are **on**; `cmd_rewrite`, `test_summary` and `read_guard` never fired there and stay in **shadow** to keep measuring. They take effect only once you turn the master switch on. `agent_hooks.json` stores every feature's mode the first time it is saved, so a file written before this change keeps the modes it had; set them with `nmlx hooks set <feature> on` (or in the app).
 
 ## Set up
 
@@ -37,7 +39,7 @@ Open **Agent Hooks** in the sidebar (under Models):
 - **Tuning**: thresholds; click Apply.
 - **Projects**: per-folder mode overrides, matched on the agent's working directory.
 
-Installed hooks run `~/.nmlx/bin/nmlx hook …` (or the `nmlx` found on PATH), which reads the server address and API key from nMLX's own settings, so the agent needs no `NMLX_API_KEY`.
+See [How installed hooks reach nMLX](#how-installed-hooks-reach-nmlx) for what Install writes. The agent needs no `NMLX_API_KEY`.
 
 ### From the command line
 
@@ -54,10 +56,10 @@ Installed hooks run `~/.nmlx/bin/nmlx hook …` (or the `nmlx` found on PATH), w
    ```bash
    nmlx hooks install --agent claude      # or: nmlx hooks uninstall --agent claude
    nmlx hooks install --agent codex       # then approve them in Codex's /hooks
-   nmlx hooks config --agent claude       # HTTP variant for manual setup
+   nmlx hooks config --agent claude       # print the same block to merge by hand
    ```
 
-   The printed Claude Code block uses HTTP hooks, except Bash `PreToolUse`, which goes through the `nmlx hook` command shim: in auto mode Claude Code only accepts a rewritten Bash command from a command hook. When an HTTP hook would rewrite a command in auto mode, nMLX skips the rewrite and counts it as `skip_auto`. HTTP hooks need the API key exported as `NMLX_API_KEY` when the server requires one.
+   `nmlx hooks config` prints exactly what `install` would write (and creates the hook token and shim it refers to). `nmlx hooks status` shows the transport and says when the installed hooks are out of date.
 
 3. Check the effect:
 
@@ -66,7 +68,32 @@ Installed hooks run `~/.nmlx/bin/nmlx hook …` (or the `nmlx` found on PATH), w
    nmlx hooks stats --json
    ```
 
-`NMLX_HOOKS_DISABLE=1` makes the shim return immediately without calling the server.
+`NMLX_HOOKS_DISABLE=1` in the agent's environment turns its hooks off: the command shim returns without calling the server, and Claude Code's http hooks forward the variable in a header, so the server answers `{}`.
+
+## How installed hooks reach nMLX
+
+Each call used to start Python (`nmlx hook`), about 110 ms per tool call. Install now writes lighter transports:
+
+| Agent · event | Fail policy `open` (default) | Fail policy `closed` |
+|---|---|---|
+| Claude Code · PreToolUse Read/Write/Edit/MultiEdit/NotebookEdit, PostToolUse, PreModelSwitch | `type: "http"` hook straight to `http://<host>:<port>/v1/hooks/claude/<event>` | command shim |
+| Claude Code · PreToolUse Bash | command shim (in auto mode Claude Code only accepts a rewritten Bash command from a command hook) | command shim |
+| Claude Code · SessionStart | command shim (Claude Code runs no http hooks there) | command shim |
+| Codex · every event | command shim (Codex has only command hooks) | command shim |
+
+- **Command shim** `<base>/hooks/nmlx-hook`: a short POSIX `sh` script that returns at once when `NMLX_HOOKS_DISABLE` is set or hooks are paused, then sends the payload with `curl` (`--max-time 9`) and prints the reply. If curl fails (server down, non-2xx, timeout) it exits 0, or 2 (block) under fail policy `closed`, read from `agent_hooks.json` only on that error path. Its curl options and the token are in `<base>/hooks/nmlx-hook.curlrc` (0600), so the token never shows in `ps`. Without curl, install falls back to `nmlx hook`.
+- **HTTP hooks** carry a hook token in the `X-nMLX-Hook-Token` header, and the agent's `NMLX_HOOKS_DISABLE` in `X-nMLX-Hooks-Disable` (through `allowedEnvVars`; an unset variable is sent empty). The token is in `<base>/agent_hooks.token` (0600). It is a separate secret from the API key and the server accepts it only on `POST /v1/hooks/{agent}/{event}`. It is written literally into `~/.claude/settings.json`, so it is the only thing exposed if that file is shared. Claude Code treats a failed http hook (connection refused, non-2xx, timeout) as a non-blocking error, so these hooks always fail open. That is why fail policy `closed` keeps Claude Code on the command shim: the only way for an http hook to block on failure is `onFailure: "block"`, and that would also block while hooks are paused and the server is down. Changing the fail policy (CLI, app or dashboard) reinstalls the hooks of every agent that has them.
+- The URL and the shim path are fixed at install time. After changing the server's port or host, install again; `nmlx hooks status`, the app and the dashboard show *partial, reinstall to update* until you do.
+
+Latency per hook call, from spawn or request to reply, against a local `nmlx serve` (Apple M5 Max, `scripts/agent_hooks_e2e/transport_latency.py`, 200 calls each, 50 for Python):
+
+| Transport | p50 | p95 |
+|---|---|---|
+| `nmlx hook` (Python, before) | 114.7 ms | 122.5 ms |
+| `nmlx-hook` sh + curl | 12.7 ms | 13.8 ms |
+| HTTP POST, fresh connection (what an http hook sends) | 0.65 ms | 0.81 ms |
+
+With the server stopped, the shim answers in 15 ms (p50) and http hooks fail open at once. Checked with Claude Code 2.1.332 (`claude -p`): an http PreToolUse hook denied a `Write` of an AWS key, an http PostToolUse hook replaced a 5,690-token build log with the compressed one, the SessionStart and Bash command shims ran, with `NMLX_HOOKS_DISABLE=1` the same `Write` went through, and with the server down every hook was skipped without an error shown to the model.
 
 ## Pause (kill switch)
 
@@ -78,10 +105,10 @@ When a hook misbehaves, pause all of them at once instead of turning features of
 
 Pausing creates `<base>/agent_hooks.paused`; resuming deletes it. Your settings in `agent_hooks.json` are not touched, so resume brings back exactly what you had. While the file exists:
 
-- the `nmlx hook` shim returns at once, before reading settings or calling the server, even with fail policy `closed`. This is what makes it work when the server is stopped or hung; the app writes the file itself, with no server round trip;
-- the server answers every hook request `{}` and records nothing, which covers HTTP hooks from a manual `nmlx hooks config` setup. An HTTP hook still has to reach a hung server and time out, so the hooks installed by **Install** (all command hooks) are the ones the pause fully covers.
+- the command shims (`nmlx-hook` and `nmlx hook`) return at once, before calling the server, even with fail policy `closed`. This is what makes it work when the server is stopped or hung; the app writes the file itself, with no server round trip;
+- the server answers every hook request `{}` and records nothing, which covers Claude Code's http hooks. With the server stopped, http hooks fail open anyway. With the server **hung**, an http hook still waits for its 10 s timeout before Claude Code moves on; quit or restart the server in that case. Under fail policy `closed` every hook is a command hook, so the pause covers all of them.
 
-`NMLX_HOOKS_DISABLE=1` does the same for one agent process, set in its environment.
+`NMLX_HOOKS_DISABLE=1` does the same for one agent process, set in its environment (command shims skip the call; http hooks send it to the server, which must be reachable).
 
 ## Codex
 
@@ -155,16 +182,16 @@ nmlx hooks samples --feature bash_risk
 
 ## What is stored
 
-`<base>/agent_hooks.paused` exists only while hooks are paused (`{"paused_at", "by"}`). `<base>/hooks.sqlite3` holds hourly counts per feature, agent, mode and decision, estimated tokens before and after (UTF-8 bytes / 4) and latency. Commands, paths and output are not stored unless you turn on `store-samples`: then `hook_samples` keeps a short redacted description of what each feature acted on (rule id, command or path cut to 200 characters; never a secret value or file contents), the newest 500 per feature, with the same retention. When `output_compress` is on, the full output of each compressed command is written to `<base>/hooks/raw/<session>/` (mode 0600) so the model can read it back; these files are deleted after seven days. Reading one back is counted as `raw_open`, the guard metric for over-compression.
+`<base>/agent_hooks.paused` exists only while hooks are paused (`{"paused_at", "by"}`). `<base>/agent_hooks.token` is the hook token; `<base>/hooks/nmlx-hook` and `nmlx-hook.curlrc` are the command shim and its curl options, rewritten by every install. `<base>/hooks.sqlite3` holds hourly counts per feature, agent, mode and decision, estimated tokens before and after (UTF-8 bytes / 4) and latency. Commands, paths and output are not stored unless you turn on `store-samples`: then `hook_samples` keeps a short redacted description of what each feature acted on (rule id, command or path cut to 200 characters; never a secret value or file contents), the newest 500 per feature, with the same retention. When `output_compress` is on, the full output of each compressed command is written to `<base>/hooks/raw/<session>/` (mode 0600) so the model can read it back; these files are deleted after seven days. Reading one back is counted as `raw_open`, the guard metric for over-compression.
 
 ## Endpoints
 
-- `POST /v1/hooks/{claude|codex}/{pre-tool-use|post-tool-use|session-start|pre-model-switch}`: always answers 200; `{}` means no opinion.
+- `POST /v1/hooks/{claude|codex}/{pre-tool-use|post-tool-use|session-start|pre-model-switch}`: always answers 200; `{}` means no opinion. Accepts the hook token (`X-nMLX-Hook-Token`) or the inference API key.
 - `GET /v1/hooks/stats?days=7` (plus the benefit assumptions above)
 - `GET /v1/hooks/samples?feature=&limit=100`
 - `POST /v1/hooks/flag` with `{feature, kind, agent?, sample_id?}`
 
-Both use the inference API key. `GET /v1/hooks/stats` includes `paused`. The macOS app and the web dashboard's **Hooks** tab (`/admin/dashboard?tab=hooks`) use the admin endpoints under `/admin/api/agent-hooks` (`GET`/`PUT` settings, with the pause state in `pause` of the `GET` reply, `GET /stats`, `GET /samples`, `POST /flag`, `POST /install/{agent}`, `POST /uninstall/{agent}`).
+The other endpoints use the inference API key. `GET /v1/hooks/stats` includes `paused`. The macOS app and the web dashboard's **Hooks** tab (`/admin/dashboard?tab=hooks`) use the admin endpoints under `/admin/api/agent-hooks` (`GET`/`PUT` settings, with the pause state in `pause` of the `GET` reply, `GET /stats`, `GET /samples`, `POST /flag`, `POST /install/{agent}`, `POST /uninstall/{agent}`).
 
 ## Measured effect
 
