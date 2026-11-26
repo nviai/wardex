@@ -5,10 +5,10 @@ import mlx.nn as nn
 import numpy as np
 import pytest
 
-from omlx.oq import OQImatrixCollector
-from omlx.patches.deepseek_v41.config import ModelConfig
-from omlx.patches.deepseek_v41.language import Expert
-from omlx.patches.deepseek_v41.quantization import QuantizedProjection
+from nmlx.oq import OQImatrixCollector
+from nmlx.patches.deepseek_v41.config import ModelConfig
+from nmlx.patches.deepseek_v41.language import Expert
+from nmlx.patches.deepseek_v41.quantization import QuantizedProjection
 
 
 @pytest.mark.parametrize("length", [2, 32])
@@ -85,8 +85,8 @@ def test_inventory_matches_streamed_projection_shapes_and_bytes(tmp_path):
 
     from test_deepseek_v41 import write_checkpoint
 
-    from omlx.patches.deepseek_v41.convert import iter_source_weights
-    from omlx.patches.deepseek_v41.oq_inventory import projection_inventory
+    from nmlx.patches.deepseek_v41.convert import iter_source_weights
+    from nmlx.patches.deepseek_v41.oq_inventory import projection_inventory
 
     source, _ = write_checkpoint(tmp_path)
     config = json.loads((source / "config.json").read_text())
@@ -113,8 +113,8 @@ def test_inventory_matches_streamed_projection_shapes_and_bytes(tmp_path):
 
 
 def test_calibration_resume_matches_single_pass(monkeypatch):
-    import omlx.oq as oq
-    from omlx.patches.deepseek_v41.calibration import collect_imatrix
+    import nmlx.oq as oq
+    from nmlx.patches.deepseek_v41.calibration import collect_imatrix
 
     class Core(nn.Module):
         def __init__(self):
@@ -153,8 +153,8 @@ def test_calibration_resume_matches_single_pass(monkeypatch):
 
 
 def test_official_collector_routes_v41_settings(monkeypatch):
-    from omlx import oq
-    from omlx.patches.deepseek_v41 import calibration
+    from nmlx import oq
+    from nmlx.patches.deepseek_v41 import calibration
 
     received = {}
 
@@ -191,7 +191,7 @@ def test_official_collector_routes_v41_settings(monkeypatch):
 def test_official_v41_collector_closes_model_on_cancel(monkeypatch):
     from types import SimpleNamespace
 
-    from omlx.patches.deepseek_v41 import calibration, loading
+    from nmlx.patches.deepseek_v41 import calibration, loading
 
     events = []
     model = SimpleNamespace(close=lambda: events.append("close"))
@@ -226,8 +226,8 @@ def test_official_v41_collector_closes_model_on_cancel(monkeypatch):
 def test_adaptive_calibration_stops_on_coverage_or_available_data(
     monkeypatch, sufficient_at, expected
 ):
-    import omlx.oq as oq
-    from omlx.patches.deepseek_v41.calibration import collect_imatrix
+    import nmlx.oq as oq
+    from nmlx.patches.deepseek_v41.calibration import collect_imatrix
 
     class Collector:
         switch_capture_modules = 1
@@ -298,7 +298,7 @@ def test_affine_plan_preserves_vision_precision(
 ):
     from types import SimpleNamespace
 
-    from omlx.patches.deepseek_v41.oq_inventory import build_affine_plan
+    from nmlx.patches.deepseek_v41.oq_inventory import build_affine_plan
 
     good = "language_model.layers.0.ffn.experts.w1"
     missing_expert = "language_model.layers.1.ffn.experts.w1"
@@ -354,7 +354,7 @@ def test_affine_plan_preserves_vision_precision(
 def test_affine_plan_lifts_attention_when_experts_exceed_target():
     from types import SimpleNamespace
 
-    from omlx.patches.deepseek_v41.oq_inventory import build_affine_plan
+    from nmlx.patches.deepseek_v41.oq_inventory import build_affine_plan
 
     # As in the release at oQ3: 3-bit experts plus the BF16 tensors kept at
     # source precision already pass the target, so only the ladder, bounded
@@ -403,8 +403,8 @@ def test_affine_plan_lifts_attention_when_experts_exceed_target():
 def test_mtp_cache_reuse_requires_v41_preservation_policy(
     monkeypatch, model_type, collection, missing
 ):
-    from omlx import oq
-    from omlx.utils import model_loading
+    from nmlx import oq
+    from nmlx.utils import model_loading
 
     monkeypatch.setattr(model_loading, "_has_mtp_heads", lambda config: True)
     monkeypatch.setattr(model_loading, "_checkpoint_has_mtp_weights", lambda path: True)

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nmlx-cuda-helper"
+version = "0.1.7"
+description = "Prefill Accelerator helper for nMLX on Linux with NVIDIA GPUs"
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+dependencies = [
+    "numpy",
+    # mDNS announce so the nMLX Cluster tab finds this helper.
+    "zeroconf>=0.131.0",
+    # DeepSeek V4.1 hashes n-grams of the tokenizer's compressed token ids.
+    "tokenizers",
+]
+
+[project.optional-dependencies]
+# The GPU workers need the patched MLX CUDA wheel built by mlx-build/.
+dev = ["pytest"]
+
+[project.scripts]
+nmlx-cuda-helper = "nmlx_cuda_helper.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["nmlx_cuda_helper*"]
+
+[tool.setuptools.package-data]
+# Kernel sources borrowed from other projects, with their licenses.
+nmlx_cuda_helper = ["third_party/**/*"]

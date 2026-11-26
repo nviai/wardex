@@ -7,7 +7,7 @@ import pytest
 mx = pytest.importorskip("mlx.core")
 nh = pytest.importorskip("mlx_lm.models.nemotron_h")
 
-from omlx.patches.mlx_lm_mtp import (  # noqa: E402
+from nmlx.patches.mlx_lm_mtp import (  # noqa: E402
     nemotron_h_chain,
     nemotron_h_model,
     set_mtp_active,
@@ -60,7 +60,7 @@ class TestLoaderGate:
     def test_nemotron_h_is_mtp_compatible(self):
         # The stock loader must route nemotron_h through the MTP patch;
         # without this gate the whole feature is inert on a stock server.
-        from omlx.utils.model_loading import _is_mtp_compatible
+        from nmlx.utils.model_loading import _is_mtp_compatible
 
         assert _is_mtp_compatible({"num_nextn_predict_layers": 1}, "nemotron_h")
         assert not _is_mtp_compatible({}, "nemotron_h")
@@ -95,7 +95,7 @@ class TestApply:
 
     def test_repeat_apply_is_silent(self, caplog):
         with caplog.at_level(
-            logging.INFO, logger="omlx.patches.mlx_lm_mtp.nemotron_h_chain"
+            logging.INFO, logger="nmlx.patches.mlx_lm_mtp.nemotron_h_chain"
         ):
             assert nemotron_h_chain.apply()
         assert not [

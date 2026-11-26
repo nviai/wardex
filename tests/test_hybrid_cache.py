@@ -21,19 +21,19 @@ except ImportError:
     HAS_MLX = False
     mx = None
 
-from omlx.cache.hybrid_cache import (
+from nmlx.cache.hybrid_cache import (
     LayerCacheConfig,
     ModelCacheConfig,
     create_default_kvcache_config,
 )
-from omlx.cache.paged_cache import (
+from nmlx.cache.paged_cache import (
     BlockTable,
     PagedCacheManager,
     compute_block_hash,
 )
-from omlx.cache._rotating_subclass import PrefillReadyRotatingKVCache
-from omlx.cache.prefix_cache import BlockAwarePrefixCache, BlockCacheEntry
-from omlx.cache.type_handlers import CacheType
+from nmlx.cache._rotating_subclass import PrefillReadyRotatingKVCache
+from nmlx.cache.prefix_cache import BlockAwarePrefixCache, BlockCacheEntry
+from nmlx.cache.type_handlers import CacheType
 
 
 class MockModel:
@@ -864,7 +864,7 @@ class TestReconstructCachePartialRestore:
         """Undersized RotatingKVCache from BatchRotatingKVCache.extract()
         keeps its actual buffer length on reconstruct.
 
-        Pre-fix omlx zero-padded the buffer to max_size. That broke the
+        Pre-fix nmlx zero-padded the buffer to max_size. That broke the
         merge contract by leaking zero positions into attention (#934,
         #903). Post-fix, the buffer length is preserved and
         PrefillReadyRotatingKVCache.size() clamps the merge slice so
@@ -931,8 +931,8 @@ class TestModelCacheConfigCacheList:
 
     def test_from_cache_list_with_cache_list(self):
         """Test from_cache_list detects CacheList."""
-        from omlx.cache.type_handlers import CacheType
-        from omlx.cache.type_registry import CacheTypeRegistry
+        from nmlx.cache.type_handlers import CacheType
+        from nmlx.cache.type_registry import CacheTypeRegistry
 
         # CacheList mock: has .caches attribute
         mock_cache_list = MagicMock(spec=[])
@@ -972,7 +972,7 @@ class TestModelCacheConfigCacheList:
 
     def test_get_meta_states_cache_list(self):
         """Test get_meta_states extracts composite meta_state for CacheList."""
-        from omlx.cache.type_handlers import CacheType
+        from nmlx.cache.type_handlers import CacheType
 
         # Use real thin classes so type(obj).__name__ returns the correct name
         # (MagicMock(spec=[]) with __class__ override does not affect type().__name__)

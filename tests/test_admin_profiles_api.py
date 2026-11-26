@@ -11,9 +11,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omlx.admin import recipe as settings_recipe
-from omlx.admin import routes as admin_routes
-from omlx.model_settings import ModelSettings, ModelSettingsManager
+from nmlx.admin import recipe as settings_recipe
+from nmlx.admin import routes as admin_routes
+from nmlx.model_settings import ModelSettings, ModelSettingsManager
 
 
 class _FakeEntry:
@@ -100,7 +100,7 @@ def client(tmp_path, monkeypatch):
     async def _fake_require_admin():
         return True
 
-    from omlx.admin import auth as admin_auth
+    from nmlx.admin import auth as admin_auth
 
     monkeypatch.setattr(admin_auth, "require_admin", _fake_require_admin)
 
@@ -587,12 +587,12 @@ class TestApplySnapshotSemantics:
 def test_all_model_settings_fields_classified():
     from dataclasses import fields
 
-    from omlx.model_profiles import (
+    from nmlx.model_profiles import (
         EXCLUDED_FROM_PROFILES,
         MODEL_SPECIFIC_PROFILE_FIELDS,
         UNIVERSAL_PROFILE_FIELDS,
     )
-    from omlx.model_settings import ModelSettings
+    from nmlx.model_settings import ModelSettings
 
     universal = set(UNIVERSAL_PROFILE_FIELDS)
     model_specific = set(MODEL_SPECIFIC_PROFILE_FIELDS)
@@ -683,7 +683,7 @@ class TestTemplateRoutes:
 
 
 def test_request_models_import():
-    from omlx.admin.routes import (
+    from nmlx.admin.routes import (
         CreateProfileRequest,
     )
 
@@ -1565,7 +1565,7 @@ class TestSettingsRecipeCodec:
             "dflash_draft_model": "Qwen3-4B-DFlash-b16",
         }
         text = settings_recipe.encode_recipe(settings)
-        assert re.fullmatch(r"omlx-recipe:1:[A-Za-z0-9_-]+", text)
+        assert re.fullmatch(r"nmlx-recipe:1:[A-Za-z0-9_-]+", text)
         expected = {k: v for k, v in settings.items() if k != "benchmark_context"}
         assert settings_recipe.decode_recipe("  " + text + "\n") == expected
 
@@ -1580,12 +1580,12 @@ class TestSettingsRecipeCodec:
         [
             "",
             "hello",
-            "omlx-recipe:2:abc",
-            "omlx-recipe:1:",
-            "omlx-recipe:1:not base64!",
-            "omlx-recipe:1:" + _b64url(b"not a zlib stream"),
-            "omlx-recipe:1:" + _b64url(zlib.compress(b"[1, 2]")),
-            "omlx-recipe:1:" + _b64url(zlib.compress(b'{"a": null}'))[:-4] + "AAAA",
+            "nmlx-recipe:2:abc",
+            "nmlx-recipe:1:",
+            "nmlx-recipe:1:not base64!",
+            "nmlx-recipe:1:" + _b64url(b"not a zlib stream"),
+            "nmlx-recipe:1:" + _b64url(zlib.compress(b"[1, 2]")),
+            "nmlx-recipe:1:" + _b64url(zlib.compress(b'{"a": null}'))[:-4] + "AAAA",
         ],
     )
     def test_rejects_malformed_text(self, text):
@@ -1595,7 +1595,7 @@ class TestSettingsRecipeCodec:
     def test_rejects_oversized_payload(self):
         bomb = zlib.compress(b'{"a": "' + b"x" * 200000 + b'"}', 9)
         with pytest.raises(settings_recipe.RecipeError, match="too large"):
-            settings_recipe.decode_recipe("omlx-recipe:1:" + _b64url(bomb))
+            settings_recipe.decode_recipe("nmlx-recipe:1:" + _b64url(bomb))
 
     def test_resolve_draft_reference(self):
         entries = [
@@ -1740,8 +1740,8 @@ class TestSettingsSnapshotRoutes:
 
     @pytest.mark.parametrize("target_type", ["qwen3_5", "k2_horizon"])
     def test_recipe_handles_inactive_ane_controls_for_target(self, client, target_type):
-        from omlx.admin.benchmark import _filter_uploaded_settings
-        from omlx.model_settings import validate_ane_prefill
+        from nmlx.admin.benchmark import _filter_uploaded_settings
+        from nmlx.model_settings import validate_ane_prefill
 
         c, mgr = client
         admin_routes._get_engine_pool().get_entry("model-a").config_model_type = (
@@ -2050,7 +2050,7 @@ class TestSettingsSnapshotRoutes:
         )
         assert r.status_code == 200, r.text
         body = r.json()
-        assert calls == [(f"{admin_routes.OMLX_AI_API_URL}/bbb", None)]
+        assert calls == [(f"{admin_routes.NMLX_AI_API_URL}/bbb", None)]
         assert body["benchmark_id"] == "bbb"
         assert body["benchmark_url"].endswith("/bbb")
         assert body["pp_tps"] == 800

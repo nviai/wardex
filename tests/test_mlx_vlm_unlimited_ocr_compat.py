@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 def test_unlimited_ocr_compat_uses_upstream_module():
-    from omlx.patches.mlx_vlm_unlimited_ocr_compat import (
+    from nmlx.patches.mlx_vlm_unlimited_ocr_compat import (
         apply_mlx_vlm_unlimited_ocr_compat_patch,
     )
 
@@ -24,7 +24,7 @@ def test_unlimited_ocr_compat_uses_upstream_module():
 
 
 def test_unlimited_ocr_model_remapping_resolves_module():
-    from omlx.patches.mlx_vlm_unlimited_ocr_compat import (
+    from nmlx.patches.mlx_vlm_unlimited_ocr_compat import (
         apply_mlx_vlm_unlimited_ocr_compat_patch,
     )
 
@@ -51,7 +51,7 @@ def test_unlimited_ocr_model_remapping_resolves_module():
 
 
 def test_unlimited_ocr_prompt_uses_single_image_token():
-    from omlx.patches.mlx_vlm_unlimited_ocr_compat import (
+    from nmlx.patches.mlx_vlm_unlimited_ocr_compat import (
         apply_mlx_vlm_unlimited_ocr_compat_patch,
     )
 
@@ -85,7 +85,7 @@ def test_unlimited_ocr_prompt_uses_single_image_token():
 
 
 def test_unlimited_ocr_prompt_leaves_other_models_untouched():
-    from omlx.patches.mlx_vlm_unlimited_ocr_compat import (
+    from nmlx.patches.mlx_vlm_unlimited_ocr_compat import (
         apply_mlx_vlm_unlimited_ocr_compat_patch,
     )
 

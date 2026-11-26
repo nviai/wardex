@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from omlx.cache.paged_ssd_cache import (
+from nmlx.cache.paged_ssd_cache import (
     _READABLE_CACHE_FORMAT_VERSIONS,
     PagedSSDBlockMetadata,
     PagedSSDCacheManager,

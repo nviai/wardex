@@ -16,18 +16,18 @@ from mlx_lm.models.cache import (
 )
 from mlx_vlm.turboquant import _state_length
 
-from omlx.affine4 import (
+from nmlx.affine4 import (
     Affine4KVCache,
     Affine8KVCache,
     BatchAffine4KVCache,
     BatchAffine8KVCache,
 )
-from omlx.engine_pool import EnginePool
-from omlx.model_settings import ModelSettings
-from omlx.patches.turboquant_attention import apply_turboquant_attention_patch
-from omlx.request import Request, SamplingParams
-from omlx.scheduler import Scheduler, _is_turboquant_kv_family_cache
-from omlx.turboquant_kv import BatchTurboQuantKVCache, TurboQuantKVCache
+from nmlx.engine_pool import EnginePool
+from nmlx.model_settings import ModelSettings
+from nmlx.patches.turboquant_attention import apply_turboquant_attention_patch
+from nmlx.request import Request, SamplingParams
+from nmlx.scheduler import Scheduler, _is_turboquant_kv_family_cache
+from nmlx.turboquant_kv import BatchTurboQuantKVCache, TurboQuantKVCache
 
 
 @pytest.fixture
@@ -112,7 +112,7 @@ def test_attention_dispatch_bypasses_turboquant_codebook_kernels(module):
     finally:
         for mod, function in snapshots.items():
             mod.scaled_dot_product_attention = function
-        import omlx.patches.turboquant_attention as turboquant_attention
+        import nmlx.patches.turboquant_attention as turboquant_attention
 
         turboquant_attention._PATCHED = False
 

@@ -9,13 +9,13 @@ import pytest
 from mlx_lm.models import cache as lm_cache
 from mlx_vlm.models import cache as vlm_cache
 
-import omlx.scheduler  # noqa: F401
-from omlx.cache.type_handlers import KVCacheHandler
-from omlx.patches import vlm_batch_kv_capacity as capacity
-from omlx.patches.mlx_vlm_qwen4_exp_compat import (
+import nmlx.scheduler  # noqa: F401
+from nmlx.cache.type_handlers import KVCacheHandler
+from nmlx.patches import vlm_batch_kv_capacity as capacity
+from nmlx.patches.mlx_vlm_qwen4_exp_compat import (
     apply_mlx_vlm_qwen4_exp_compat_patch,
 )
-from omlx.patches.vlm_batch_kv_capacity import _refill_order
+from nmlx.patches.vlm_batch_kv_capacity import _refill_order
 
 apply_mlx_vlm_qwen4_exp_compat_patch()
 

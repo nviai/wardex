@@ -4,7 +4,7 @@ import stat
 
 import pytest
 
-from omlx.cluster.registry import (
+from nmlx.cluster.registry import (
     DeviceRegistry,
     configure_device_registry,
     get_device_registry,

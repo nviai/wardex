@@ -12,7 +12,7 @@ implementation could not provide:
    timeout for a subsequent event that will never come.
 
 The reader helper mirrors the loop the SSE endpoint uses in
-`omlx/admin/routes.py`: snapshot events under the lock, release,
+`nmlx/admin/routes.py`: snapshot events under the lock, release,
 yield, repeat.
 """
 
@@ -21,15 +21,15 @@ from typing import Optional
 
 import pytest
 
-from omlx.admin import accuracy_benchmark
-from omlx.admin.benchmark import (
+from nmlx.admin import accuracy_benchmark
+from nmlx.admin.benchmark import (
     BenchmarkRequest,
     BenchmarkRun,
     _benchmark_runs,
     _send_event as bench_send_event,
     get_active_run,
 )
-from omlx.admin.accuracy_benchmark import (
+from nmlx.admin.accuracy_benchmark import (
     AccuracyBenchmarkRequest,
     AccuracyBenchmarkRun,
     _send_event as acc_send_event,
@@ -286,7 +286,7 @@ class TestAccuracyBenchmarkSSEReplay:
         holds the lock across the first cancel and releases it before the
         stream resumes from the second one.
         """
-        from omlx.admin import routes as admin_routes
+        from nmlx.admin import routes as admin_routes
 
         run = _acc_run()
         accuracy_benchmark._accuracy_runs[run.bench_id] = run
@@ -352,7 +352,7 @@ def bench_client(monkeypatch):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from omlx.admin import routes as admin_routes
+    from nmlx.admin import routes as admin_routes
 
     _benchmark_runs.clear()
     monkeypatch.setattr(admin_routes, "_get_engine_pool", lambda: _FakePool())
@@ -438,7 +438,7 @@ class TestConcurrentStartRejection:
 
         # Stub out the async run_benchmark task so the request returns
         # immediately without actually executing a bench.
-        from omlx.admin import benchmark as bench_module
+        from nmlx.admin import benchmark as bench_module
 
         async def _noop(run, pool):
             return

@@ -33,26 +33,26 @@ from test_scheduler_chunked_prefill import (
     _tiny_vlm_adapter,
 )
 
-from omlx.cluster.transport import HostInterfaces, InterfaceAddress
-from omlx.patches.deepseek_v41.language import LanguageModel
-from omlx.patches.deepseek_v41.storage import DiskEngramEmbedding
-from omlx.patches.mlx_lm_mtp import prompt_priming
-from omlx.patches.mlx_vlm_minimax_m3_compat import (
+from nmlx.cluster.transport import HostInterfaces, InterfaceAddress
+from nmlx.patches.deepseek_v41.language import LanguageModel
+from nmlx.patches.deepseek_v41.storage import DiskEngramEmbedding
+from nmlx.patches.mlx_lm_mtp import prompt_priming
+from nmlx.patches.mlx_vlm_minimax_m3_compat import (
     apply_mlx_vlm_minimax_m3_compat_patch,
 )
-from omlx.prefill_helper import agent, launcher, lending, wire
-from omlx.prefill_helper import manager as manager_module
-from omlx.prefill_helper import routes as helper_routes
-from omlx.prefill_helper import worker as worker_module
-from omlx.prefill_helper.adapter import Capture
-from omlx.prefill_helper.adapters import adapter_for, adapter_for_model
-from omlx.prefill_helper.client import HelperClient, HelperError
-from omlx.prefill_helper.launcher import HelperTarget
-from omlx.prefill_helper.manager import PrefillHelperManager
-from omlx.prefill_helper.session import PrefillHelperSession
-from omlx.prefill_helper.worker import WINDOW, HelperServer
-from omlx.request import Request, SamplingParams
-from omlx.scheduler import Scheduler, SchedulerConfig
+from nmlx.prefill_helper import agent, launcher, lending, wire
+from nmlx.prefill_helper import manager as manager_module
+from nmlx.prefill_helper import routes as helper_routes
+from nmlx.prefill_helper import worker as worker_module
+from nmlx.prefill_helper.adapter import Capture
+from nmlx.prefill_helper.adapters import adapter_for, adapter_for_model
+from nmlx.prefill_helper.client import HelperClient, HelperError
+from nmlx.prefill_helper.launcher import HelperTarget
+from nmlx.prefill_helper.manager import PrefillHelperManager
+from nmlx.prefill_helper.session import PrefillHelperSession
+from nmlx.prefill_helper.worker import WINDOW, HelperServer
+from nmlx.request import Request, SamplingParams
+from nmlx.scheduler import Scheduler, SchedulerConfig
 
 DSV41 = adapter_for("deepseek_v41")
 GLM = adapter_for("glm5_next")
@@ -60,7 +60,7 @@ QWEN4 = adapter_for("qwen4_exp")
 MINIMAX = adapter_for("minimax_m3_vl")
 INKLING2 = adapter_for("inkling2")
 QWEN35 = adapter_for("qwen3_5")
-_TABLES = tempfile.TemporaryDirectory(prefix="omlx-prefill-helper-")
+_TABLES = tempfile.TemporaryDirectory(prefix="nmlx-prefill-helper-")
 _TABLE_IDS = itertools.count()
 
 
@@ -643,7 +643,7 @@ _REMOTE = HelperTarget("node", "M5max", "me@10.0.0.2", "10.0.0.2", "thunderbolt"
 
 
 def _remote(home):
-    shim = home / ".omlx" / "bin" / "omlx-cluster-python"
+    shim = home / ".nmlx" / "bin" / "nmlx-cluster-python"
     shim.parent.mkdir(parents=True, exist_ok=True)
     shim.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n')
     shim.chmod(0o755)
@@ -670,8 +670,8 @@ def test_probe_finds_an_existing_copy_or_lists_missing_files(tmp_path):
     models.mkdir(parents=True)
     (models / "config.json").write_bytes(b"abc")
     (models / "model-00001.safetensors").write_bytes(b"12345")
-    (tmp_path / ".omlx").mkdir()
-    (tmp_path / ".omlx" / "settings.json").write_text(
+    (tmp_path / ".nmlx").mkdir()
+    (tmp_path / ".nmlx" / "settings.json").write_text(
         json.dumps({"model": {"model_dirs": [str(tmp_path / "Models")]}})
     )
     found = _probe(tmp_path, files)
@@ -681,20 +681,20 @@ def test_probe_finds_an_existing_copy_or_lists_missing_files(tmp_path):
     (models / "model-00001.safetensors").write_bytes(b"1234")
     result = _probe(tmp_path, files)
     assert result["found"] is None
-    assert result["copy"] == str(tmp_path / ".omlx/prefill-helper/models/Model-oQ3e")
+    assert result["copy"] == str(tmp_path / ".nmlx/prefill-helper/models/Model-oQ3e")
     assert sorted(result["missing"]) == sorted(files)
     assert result["free"] > 0
 
 
 def test_other_copies_are_listed_and_deleted_but_never_the_running_one(tmp_path):
-    copies = tmp_path / ".omlx" / "prefill-helper" / "models"
+    copies = tmp_path / ".nmlx" / "prefill-helper" / "models"
     for name in ("Model-oQ3e", "Old", "Running"):
         (copies / name).mkdir(parents=True)
         (copies / name / "config.json").write_bytes(b"1234")
     own = tmp_path / "Models" / "Own"
     own.mkdir(parents=True)
     (copies / "Link").symlink_to(own)
-    (tmp_path / ".omlx" / "prefill-helper" / "active.json").write_text(
+    (tmp_path / ".nmlx" / "prefill-helper" / "active.json").write_text(
         json.dumps({"model": str(copies / "Running")})
     )
     result = _probe(tmp_path, {"config.json": 3})
@@ -876,7 +876,7 @@ class _FakeLauncher:
 
 
 def launcher_version():
-    from omlx import __version__
+    from nmlx import __version__
 
     return __version__
 
@@ -1670,7 +1670,7 @@ def test_helper_daemon_checks_and_layers_over_two_gpus(monkeypatch, caplog):
         manager_module._reach(daemon, "n", lambda *a, **k: None, QWEN4, "/m")
     assert "nvidia1 is outdated" in caplog.text and "docker pull" in caplog.text
     # The helper release in this tree passes.
-    helper_init = Path(__file__).parents[1] / "apps/omlx-cuda-helper/omlx_cuda_helper"
+    helper_init = Path(__file__).parents[1] / "apps/nmlx-cuda-helper/nmlx_cuda_helper"
     released = f'__version__ = "{agent.MIN_HELPER_VERSION}"'
     assert released in (helper_init / "__init__.py").read_text()
     info["version"] = agent.MIN_HELPER_VERSION
@@ -2212,7 +2212,7 @@ def test_scheduler_seeds_a_block_drafter_from_both_macs(
 
 # ---------------------------------------------------------------------------
 # Contract fixtures: the arrays each family sends over the link, for helper
-# builds that share no code with oMLX (apps/omlx-cuda-helper).
+# builds that share no code with nMLX (apps/nmlx-cuda-helper).
 # ---------------------------------------------------------------------------
 
 _CONTRACT_DIR = Path(__file__).parent / "fixtures" / "prefill_contract"
@@ -2328,7 +2328,7 @@ def test_qwen35_helper_refuses_a_checkpoint_it_cannot_load(tmp_path, monkeypatch
         "apply_qwen35_q4_prefill_linear_patch",
     ):
         monkeypatch.setattr(
-            f"omlx.prefill_helper.adapters.qwen3_5.{name}", lambda *_: None
+            f"nmlx.prefill_helper.adapters.qwen3_5.{name}", lambda *_: None
         )
     source = _CONTRACT_DIR / "qwen3_5" / "model"
     weights = mx.load(str(source / "model.safetensors"))

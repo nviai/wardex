@@ -14,7 +14,7 @@ import pytest
 # should skip these, not error collecting them.
 pytest.importorskip("mlx_vlm")
 
-from omlx.patches.minimax_m3_mlx_lm import (
+from nmlx.patches.minimax_m3_mlx_lm import (
     apply_minimax_m3_mlx_lm_patch,
     is_minimax_m3,
 )
@@ -50,7 +50,7 @@ def test_the_patch_reports_which_models_it_is_for():
 
 
 def test_the_patch_replaces_an_upstream_module_imported_first(monkeypatch):
-    """mlx-lm's own minimax_m3_vl lacks the oMLX cache, pipeline and quant paths."""
+    """mlx-lm's own minimax_m3_vl lacks the nMLX cache, pipeline and quant paths."""
 
     import sys
     from types import SimpleNamespace
@@ -180,7 +180,7 @@ def test_a_failed_registration_leaves_no_broken_module_behind(monkeypatch):
 
     import sys
 
-    from omlx.patches import minimax_m3_mlx_lm as patch
+    from nmlx.patches import minimax_m3_mlx_lm as patch
 
     sys.modules.pop(patch._QUALNAME, None)
 

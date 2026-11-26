@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for omlx.utils.proc_memory.get_phys_footprint."""
+"""Tests for nmlx.utils.proc_memory.get_phys_footprint."""
 
 import ctypes
 import os
@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from omlx.utils.proc_memory import (
+from nmlx.utils.proc_memory import (
     get_lifetime_max_phys_footprint,
     get_phys_footprint,
 )
@@ -56,7 +56,7 @@ class TestGetPhysFootprintDarwin:
 class TestGetPhysFootprintFallback:
     def test_returns_zero_on_non_darwin(self, monkeypatch):
         # Simulate libproc unavailable.
-        monkeypatch.setattr("omlx.utils.proc_memory._proc_pid_rusage", None)
+        monkeypatch.setattr("nmlx.utils.proc_memory._proc_pid_rusage", None)
         assert get_phys_footprint() == 0
         assert get_phys_footprint(pid=12345) == 0
 
@@ -82,7 +82,7 @@ class TestLifetimeMaxPhysFootprintDarwin:
 
 class TestLifetimeMaxPhysFootprintFallback:
     def test_returns_zero_when_libproc_unavailable(self, monkeypatch):
-        monkeypatch.setattr("omlx.utils.proc_memory._proc_pid_rusage", None)
+        monkeypatch.setattr("nmlx.utils.proc_memory._proc_pid_rusage", None)
         assert get_lifetime_max_phys_footprint() == 0
 
 
@@ -90,7 +90,7 @@ class TestLifetimeMaxPhysFootprintFallback:
 class TestGraphicsFootprintDarwin:
     def test_kernel_fills_the_graphics_ledger(self):
         """The kernel fills only whole revisions that fit the caller's count."""
-        from omlx.utils import proc_memory as pm
+        from nmlx.utils import proc_memory as pm
 
         info = pm._TaskVMInfo()
         count = ctypes.c_uint(pm._TASK_VM_INFO_COUNT)
@@ -109,7 +109,7 @@ class TestMetalReleaseLag:
     GB = 1024**3
 
     def test_lag_is_graphics_above_the_settled_residual(self, monkeypatch):
-        from omlx.utils import metal_sync
+        from nmlx.utils import metal_sync
 
         graphics = [16.1 * self.GB]
         monkeypatch.setattr(
@@ -126,7 +126,7 @@ class TestMetalReleaseLag:
         assert metal_sync.unreleased_graphics_bytes(13 * self.GB) == 0
 
     def test_settled_level_follows_the_recent_window(self, monkeypatch):
-        from omlx.utils import metal_sync
+        from nmlx.utils import metal_sync
 
         now = [100.0]
         monkeypatch.setattr(metal_sync.time, "monotonic", lambda: now[0])

@@ -16,16 +16,16 @@ from mlx_lm.models.cache import BatchKVCache  # noqa: E402
 from mlx_vlm.models.qwen3_5.config import TextConfig  # noqa: E402
 from mlx_vlm.speculative import cache_state  # noqa: E402
 
-from omlx.patches import qwen35_deferred_realign as dr  # noqa: E402
-from omlx.patches.mlx_lm_mtp import batch_generator as bg  # noqa: E402
-from omlx.patches.mlx_lm_mtp import fused_batch  # noqa: E402
-from omlx.patches.turboquant_attention import (  # noqa: E402
+from nmlx.patches import qwen35_deferred_realign as dr  # noqa: E402
+from nmlx.patches.mlx_lm_mtp import batch_generator as bg  # noqa: E402
+from nmlx.patches.mlx_lm_mtp import fused_batch  # noqa: E402
+from nmlx.patches.turboquant_attention import (  # noqa: E402
     apply_turboquant_attention_patch,
 )
-from omlx.patches.vlm_batch_kv_capacity import (  # noqa: E402
+from nmlx.patches.vlm_batch_kv_capacity import (  # noqa: E402
     apply_batch_kv_capacity_patch,
 )
-from omlx.turboquant_kv import quantized_cache_class  # noqa: E402
+from nmlx.turboquant_kv import quantized_cache_class  # noqa: E402
 
 DTYPE = mx.bfloat16
 Q_HEADS, KV_HEADS, D = 24, 4, 256
@@ -36,8 +36,8 @@ SHORT, LONG = 600, 9000
 
 
 def _fresh_seams(monkeypatch):
-    from omlx.patches import qwen35_padded_row_attention as mod
-    from omlx.patches import qwen35_verify_sdpa_split as split
+    from nmlx.patches import qwen35_padded_row_attention as mod
+    from nmlx.patches import qwen35_verify_sdpa_split as split
 
     for name in (
         "_qwen3_5_left_padded_attention",
@@ -56,7 +56,7 @@ def patched(monkeypatch):
     mod, split = _fresh_seams(monkeypatch)
     # The seams a served Qwen3.5 model already has: the bounded padded-verify
     # kernel (MTP runtime) and the batch-1 verify split.
-    from omlx.patches.mlx_vlm_mtp import qwen35_verify_attention
+    from nmlx.patches.mlx_vlm_mtp import qwen35_verify_attention
 
     qwen35_verify_attention.apply(q35)
     split.apply_qwen35_verify_sdpa_split_patch()
@@ -168,7 +168,7 @@ def test_long_verify_rows_are_claimed_when_another_model_started_first(monkeypat
     # A non-Qwen VLM start installs the verify split and this patch before a
     # Qwen3.5 load applies the bounded verify kernel. Without the bounded
     # kernel inside both wrappers it returns None for these rows.
-    from omlx.patches.mlx_vlm_mtp import qwen35_verify_attention
+    from nmlx.patches.mlx_vlm_mtp import qwen35_verify_attention
 
     mod, split = _fresh_seams(monkeypatch)
     split.apply_qwen35_verify_sdpa_split_patch()

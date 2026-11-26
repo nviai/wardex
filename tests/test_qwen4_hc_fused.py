@@ -11,8 +11,8 @@ import mlx.nn as nn
 import numpy as np
 import pytest
 
-from omlx.custom_kernels.nax import is_nax_available
-from omlx.patches import mlx_vlm_qwen4_exp_compat as compat
+from nmlx.custom_kernels.nax import is_nax_available
+from nmlx.patches import mlx_vlm_qwen4_exp_compat as compat
 from tests.test_mlx_vlm_qwen4_exp_compat import _tiny_config
 
 

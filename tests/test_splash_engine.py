@@ -24,25 +24,25 @@ from fastapi.testclient import TestClient
 from tokenizers import pre_tokenizers
 from transformers import AutoTokenizer
 
-import omlx.server as srv
-from omlx.admin import routes as admin_routes
-from omlx.admin.benchmark import (
+import nmlx.server as srv
+from nmlx.admin import routes as admin_routes
+from nmlx.admin.benchmark import (
     _CHAT_CALIBRATION_TOKENS,
     BenchmarkRequest,
     BenchmarkRun,
     _ChatBenchmark,
     run_benchmark,
 )
-from omlx.admin.external_api import StreamStats
-from omlx.api.openai_models import (
+from nmlx.admin.external_api import StreamStats
+from nmlx.api.openai_models import (
     ChatCompletionRequest,
     ResponseFormat,
     ResponseFormatJsonSchema,
 )
-from omlx.api.responses_utils import ResponseStore
-from omlx.engine import splash as splash_mod
-from omlx.engine.base import GenerationOutput
-from omlx.engine.splash import (
+from nmlx.api.responses_utils import ResponseStore
+from nmlx.engine import splash as splash_mod
+from nmlx.engine.base import GenerationOutput
+from nmlx.engine.splash import (
     SplashBinary,
     SplashEngine,
     SplashOptions,
@@ -55,12 +55,12 @@ from omlx.engine.splash import (
     splash_repo_id,
     stage_model,
 )
-from omlx.engine_pool import EngineEntry, EnginePool
-from omlx.exceptions import InvalidRequestError, ModelLoadingError
-from omlx.model_discovery import discover_models
-from omlx.model_settings import ModelSettings
-from omlx.settings import GlobalSettings
-from omlx.utils.proc_memory import list_process_group_pids
+from nmlx.engine_pool import EngineEntry, EnginePool
+from nmlx.exceptions import InvalidRequestError, ModelLoadingError
+from nmlx.model_discovery import discover_models
+from nmlx.model_settings import ModelSettings
+from nmlx.settings import GlobalSettings
+from nmlx.utils.proc_memory import list_process_group_pids
 
 QWEN38_TEXT = dict(splash_mod.SPLASH_FAMILIES["Qwen3.8-27B"])
 FLASH_NEXT_TEXT = {
@@ -699,7 +699,7 @@ class TestGguf:
             add_generation_prompt=True,
         )
         assert tokenizer.decode(tokenizer.encode(prompt)) == prompt
-        staged = stage_model(folder, "omlx/Flash-Next", tmp_path / "hub")
+        staged = stage_model(folder, "nmlx/Flash-Next", tmp_path / "hub")
         for part in config["omlx_gguf"]["parts"]:
             assert (staged / part).resolve() == (
                 source_folder / Path(part).name
@@ -910,16 +910,16 @@ class TestStaging:
         assert SPLASH_REPO_ID.fullmatch(repo_id)
         assert "--" not in repo_id and ".." not in repo_id
         assert not repo_id.endswith(".git")
-        assert repo_id.startswith("omlx/")
+        assert repo_id.startswith("nmlx/")
 
     def test_stage_model_links_files_and_points_refs_main(self, tmp_path):
         model = _write_model(tmp_path / "models" / "Qwen3.8-27B-4bit")
         (model / ".cache" / "huggingface").mkdir(parents=True)
         (model / ".cache" / "huggingface" / "x.metadata").write_text("abc")
 
-        snapshot = stage_model(model, "omlx/Qwen3.8-27B-4bit", tmp_path / "hub")
+        snapshot = stage_model(model, "nmlx/Qwen3.8-27B-4bit", tmp_path / "hub")
 
-        repo_dir = tmp_path / "hub" / "models--omlx--Qwen3.8-27B-4bit"
+        repo_dir = tmp_path / "hub" / "models--nmlx--Qwen3.8-27B-4bit"
         assert (repo_dir / "refs" / "main").read_text() == snapshot.name
         assert re.fullmatch(r"[0-9a-f]{40}", snapshot.name)
         linked = sorted(p.name for p in snapshot.iterdir())
@@ -928,10 +928,10 @@ class TestStaging:
 
     def test_changed_files_get_a_new_snapshot(self, tmp_path):
         model = _write_model(tmp_path / "m")
-        first = stage_model(model, "omlx/m", tmp_path / "hub")
+        first = stage_model(model, "nmlx/m", tmp_path / "hub")
 
         (model / "model.safetensors").write_bytes(b"1" * 2048)
-        second = stage_model(model, "omlx/m", tmp_path / "hub")
+        second = stage_model(model, "nmlx/m", tmp_path / "hub")
 
         assert second.name != first.name
         assert not first.exists()
@@ -949,7 +949,7 @@ class TestStaging:
             path.rename(blob)
             (snapshot / path.name).symlink_to(blob)
 
-        staged = stage_model(snapshot, "omlx/m", tmp_path / "hub")
+        staged = stage_model(snapshot, "nmlx/m", tmp_path / "hub")
 
         assert (staged / "config.json").resolve().parent == blobs.resolve()
 
@@ -959,7 +959,7 @@ class TestStaging:
         model = _write_model(tmp_path / "m")
         weight_map = _add_optiq_vision(model)
 
-        snapshot = stage_model(model, "omlx/m", tmp_path / "hub")
+        snapshot = stage_model(model, "nmlx/m", tmp_path / "hub")
 
         index = snapshot / "model.safetensors.index.json"
         assert not index.is_symlink()
@@ -1023,10 +1023,10 @@ class TestRequestTranslation:
         monkeypatch.setenv("PYTHONPATH", "/bundle/lib")
         monkeypatch.setenv("PATH", "/usr/bin:/bin")
 
-        env = splash_mod._splash_env("secret", Path("/omlx/splash/hub"))
+        env = splash_mod._splash_env("secret", Path("/nmlx/splash/hub"))
 
         assert env["SPLASH_API_KEY"] == "secret"
-        assert env["HF_HUB_CACHE"] == "/omlx/splash/hub"
+        assert env["HF_HUB_CACHE"] == "/nmlx/splash/hub"
         assert env["HF_HUB_OFFLINE"] == "1"
         assert "PYTHONHOME" not in env and "PYTHONPATH" not in env
         assert env["PATH"].split(":") == [
@@ -1560,8 +1560,8 @@ class TestLifecycle:
 
 @pytest.fixture
 def global_settings(tmp_path, monkeypatch):
-    settings = GlobalSettings(base_path=tmp_path / "omlx")
-    monkeypatch.setattr("omlx.engine_pool.get_global_settings", lambda: settings)
+    settings = GlobalSettings(base_path=tmp_path / "nmlx")
+    monkeypatch.setattr("nmlx.engine_pool.get_global_settings", lambda: settings)
     return settings
 
 
@@ -1800,7 +1800,7 @@ class TestEnginePool:
             assert pool._current_model_memory == 30 * GIB
             assert entry.actual_size == 30 * GIB
 
-            with patch("omlx.engine_pool.mx") as mx:
+            with patch("nmlx.engine_pool.mx") as mx:
                 await pool._unload_engine(entry.model_id)
 
         stop.assert_awaited_once()
@@ -2324,7 +2324,7 @@ class TestSplashBenchmark:
         client.stream_chat_completion = AsyncMock(return_value=stats)
         client.aclose = AsyncMock()
         monkeypatch.setattr(
-            "omlx.admin.benchmark.ExternalAPIClient", lambda config: client
+            "nmlx.admin.benchmark.ExternalAPIClient", lambda config: client
         )
         pool = MagicMock()
         pool.get_loaded_model_ids.return_value = []

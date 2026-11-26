@@ -7,10 +7,10 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from omlx.api.openai_models import ContentPart
-from omlx.exceptions import InvalidRequestError
-from omlx.utils.image import extract_images_from_messages
-from omlx.utils.video import (
+from nmlx.api.openai_models import ContentPart
+from nmlx.exceptions import InvalidRequestError
+from nmlx.utils.image import extract_images_from_messages
+from nmlx.utils.video import (
     NATIVE_VIDEO_MAX_FRAMES,
     VideoInfo,
     _sample_indices,
@@ -42,7 +42,7 @@ def test_video_parts_expand_to_images_in_original_order(monkeypatch):
     first = Image.new("RGB", (2, 2), "red")
     second = Image.new("RGB", (2, 2), "blue")
     monkeypatch.setattr(
-        "omlx.utils.video._decode_video_frames",
+        "nmlx.utils.video._decode_video_frames",
         lambda _url, _max_frames: [first, second],
     )
     messages = [
@@ -145,7 +145,7 @@ def _fake_cv2(capture):
 
 def test_probe_video_reads_container_metadata(monkeypatch, tmp_path):
     capture = _FakeCapture(True, frames=49, fps=24.0, width=768, height=576)
-    monkeypatch.setattr("omlx.utils.video.require_opencv", lambda: _fake_cv2(capture))
+    monkeypatch.setattr("nmlx.utils.video.require_opencv", lambda: _fake_cv2(capture))
 
     assert probe_video(tmp_path / "clip.mp4") == VideoInfo(49, 24.0, 768, 576)
     assert capture.released
@@ -162,7 +162,7 @@ def test_probe_video_reads_container_metadata(monkeypatch, tmp_path):
 def test_probe_video_rejects_clips_that_cannot_be_sampled(
     monkeypatch, tmp_path, capture
 ):
-    monkeypatch.setattr("omlx.utils.video.require_opencv", lambda: _fake_cv2(capture))
+    monkeypatch.setattr("nmlx.utils.video.require_opencv", lambda: _fake_cv2(capture))
 
     with pytest.raises(InvalidRequestError):
         probe_video(tmp_path / "clip.mp4")

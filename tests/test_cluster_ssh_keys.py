@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from omlx.cluster import ssh_keys
+from nmlx.cluster import ssh_keys
 
 
 def test_key_rotation_generates_a_complete_pair_before_replacing(monkeypatch, tmp_path):

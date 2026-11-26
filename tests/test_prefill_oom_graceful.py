@@ -22,17 +22,17 @@ import pytest
 from mlx_lm.models.cache import make_prompt_cache
 from mlx_lm.models.llama import Model, ModelArgs
 
-from omlx import scheduler as sched_mod
-from omlx.exceptions import PrefillMemoryExceededError
-from omlx.memory_monitor import (
+from nmlx import scheduler as sched_mod
+from nmlx.exceptions import PrefillMemoryExceededError
+from nmlx.memory_monitor import (
     _SDPA_FALLBACK_SCORE_DTYPE_SIZE,
     MemoryMonitor,
     make_prefill_memory_profile,
 )
-from omlx.patches.moe_expert_offload import release_moe_offload_slots
-from omlx.prefill_transient_tracker import PrefillTransientTracker
-from omlx.request import Request, RequestStatus, SamplingParams
-from omlx.scheduler import (
+from nmlx.patches.moe_expert_offload import release_moe_offload_slots
+from nmlx.prefill_transient_tracker import PrefillTransientTracker
+from nmlx.request import Request, RequestStatus, SamplingParams
+from nmlx.scheduler import (
     PrefillEvictionRequest,
     Scheduler,
     SchedulerConfig,
@@ -339,7 +339,7 @@ def test_throttle_emits_one_info_notice_per_request(caplog):
     )
     ns._fake_current = hard + _GB
 
-    with caplog.at_level(logging.INFO, logger="omlx.scheduler"):
+    with caplog.at_level(logging.INFO, logger="nmlx.scheduler"):
         for _ in range(5):
             _call(ns, 2048, kv_len=5000)
 
@@ -456,7 +456,7 @@ def test_guard_rejection_logs_admission_terms_breakdown(caplog):
     ns = _throttle_ctx(current=current, hard=hard, samples_bpt=bpt, reclaim_to=current)
     ns._fake_current = current
 
-    with caplog.at_level(logging.WARNING, logger="omlx.scheduler"):
+    with caplog.at_level(logging.WARNING, logger="nmlx.scheduler"):
         with pytest.raises(PrefillMemoryExceededError):
             _guard_call(ns, 256, kv_len=122_000)
 
@@ -577,7 +577,7 @@ def test_predicted_transient_zero_without_signals():
 
 def test_predicted_transient_drops_dense_ewma_when_qsa_static_is_cheaper():
     """A leftover dense last_delta must not refuse gathered QSA static."""
-    from omlx.memory_monitor import make_prefill_memory_profile
+    from nmlx.memory_monitor import make_prefill_memory_profile
 
     config = SimpleNamespace(
         model_type="qwen4_exp",
@@ -1251,7 +1251,7 @@ def test_chunk_backpressure_holds_mlx_at_the_peak_target(monkeypatch):
 def _filled_caches():
     from mlx_lm.models.cache import CacheList, KVCache, RotatingKVCache
 
-    from omlx.patches.deepseek_v4.cache_extras import PoolingCache
+    from nmlx.patches.deepseek_v4.cache_extras import PoolingCache
 
     mx = sched_mod.mx
     keys = mx.arange(2 * 3 * 4, dtype=mx.float16).reshape(1, 2, 3, 4)
@@ -2334,7 +2334,7 @@ def _v41_text_dict():
 
 
 def _v41_config():
-    from omlx.patches.deepseek_v41.config import ModelConfig
+    from nmlx.patches.deepseek_v41.config import ModelConfig
 
     return ModelConfig.from_dict(_v41_text_dict())
 
@@ -2432,8 +2432,8 @@ def test_v41_flat_overhead_charges_pool_once_and_releases_on_reclaim():
 
 
 def _register_sdpa256_route():
-    from omlx import memory_monitor as mm
-    from omlx.patches import sdpa256_attention as sdpa256
+    from nmlx import memory_monitor as mm
+    from nmlx.patches import sdpa256_attention as sdpa256
 
     mm._SDPA_TILED_PREFILL_HEAD_DIMS.pop(256, None)
     assert sdpa256._register_bounded_route(sdpa256._SDPA256_MIN_KV_LEN)
@@ -2444,7 +2444,7 @@ def test_second_resident_model_does_not_change_the_sdpa256_charge(monkeypatch):
     """A sibling engine's weights raise the guard's live baseline, but the
     route and the per-chunk charge are functions of the request alone, so the
     chunk the guard admits is priced for the route that will actually run."""
-    from omlx import memory_monitor as mm
+    from nmlx import memory_monitor as mm
 
     monkeypatch.setitem(mm._SDPA_TILED_PREFILL_HEAD_DIMS, 256, ())
     _register_sdpa256_route()
@@ -2477,8 +2477,8 @@ def test_concurrent_admission_race_is_documented_not_fixed(monkeypatch):
     attention transient by more than an order of magnitude, which reduces the
     exposure, but the race belongs to the admission design and is unchanged.
     """
-    from omlx import memory_monitor as mm
-    from omlx.memory_monitor import (
+    from nmlx import memory_monitor as mm
+    from nmlx.memory_monitor import (
         SDPA256_UNFUSED_SCORE_DTYPE_SIZE,
         estimate_unfused_sdpa_call_bytes,
     )

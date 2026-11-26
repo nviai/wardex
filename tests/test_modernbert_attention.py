@@ -7,7 +7,7 @@ import mlx.core as mx
 import pytest
 from mlx_embeddings.models.modernbert import Model, ModelArgs, ModernBertModel
 
-from omlx.patches.modernbert_attention import (
+from nmlx.patches.modernbert_attention import (
     _update_attention_mask,
     patch_modernbert_attention,
 )

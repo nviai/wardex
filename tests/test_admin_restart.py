@@ -2,7 +2,7 @@
 """Tests for the admin server-restart route.
 
 Covers the supervisor-gating contract: the endpoint refuses with 503 when
-``OMLX_SUPERVISED`` is not set in the environment (plain ``omlx serve``)
+``NMLX_SUPERVISED`` is not set in the environment (plain ``nmlx serve``)
 and accepts with 202 + schedules a SIGTERM when running under the menu
 bar supervisor.
 """
@@ -15,7 +15,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omlx.admin import routes as admin_routes
+from nmlx.admin import routes as admin_routes
 
 
 @pytest.fixture
@@ -32,8 +32,8 @@ def client(monkeypatch):
 
 class TestRestartServerRoute:
     def test_returns_503_when_unsupervised(self, client, monkeypatch):
-        """No OMLX_SUPERVISED env var = no supervisor = no respawn path."""
-        monkeypatch.delenv("OMLX_SUPERVISED", raising=False)
+        """No NMLX_SUPERVISED env var = no supervisor = no respawn path."""
+        monkeypatch.delenv("NMLX_SUPERVISED", raising=False)
 
         r = client.post("/admin/api/server/restart")
         assert r.status_code == 503
@@ -42,16 +42,16 @@ class TestRestartServerRoute:
         assert "supervisor" in body["detail"].lower()
 
     def test_returns_202_when_supervised(self, client, monkeypatch):
-        """With OMLX_SUPERVISED set, the handler returns 202 immediately.
+        """With NMLX_SUPERVISED set, the handler returns 202 immediately.
 
         ``_schedule_self_terminate`` is replaced with a spy so the test
         process never actually receives SIGTERM. Patching the seam (not
         ``asyncio.get_running_loop``) keeps FastAPI's TestClient portal
         intact.
         """
-        monkeypatch.setenv("OMLX_SUPERVISED", "menubar")
+        monkeypatch.setenv("NMLX_SUPERVISED", "menubar")
 
-        with patch("omlx.admin.routes._schedule_self_terminate") as spy:
+        with patch("nmlx.admin.routes._schedule_self_terminate") as spy:
             r = client.post("/admin/api/server/restart")
 
         assert r.status_code == 202, r.text
@@ -69,9 +69,9 @@ class TestRestartServerRoute:
         """Whatever supervisor identifier is set in env comes back in
         the response — useful for the dashboard and for diagnosing
         which supervisor is responsible for the respawn."""
-        monkeypatch.setenv("OMLX_SUPERVISED", "launchd")
+        monkeypatch.setenv("NMLX_SUPERVISED", "launchd")
 
-        with patch("omlx.admin.routes._schedule_self_terminate"):
+        with patch("nmlx.admin.routes._schedule_self_terminate"):
             r = client.post("/admin/api/server/restart")
 
         assert r.status_code == 202
@@ -79,11 +79,11 @@ class TestRestartServerRoute:
 
     def test_unsupervised_does_not_schedule_termination(self, client, monkeypatch):
         """503 path must not schedule a SIGTERM — otherwise plain
-        ``omlx serve`` instances would die with no respawn after a
+        ``nmlx serve`` instances would die with no respawn after a
         single accidental click against an unsupervised server."""
-        monkeypatch.delenv("OMLX_SUPERVISED", raising=False)
+        monkeypatch.delenv("NMLX_SUPERVISED", raising=False)
 
-        with patch("omlx.admin.routes._schedule_self_terminate") as spy:
+        with patch("nmlx.admin.routes._schedule_self_terminate") as spy:
             r = client.post("/admin/api/server/restart")
 
         assert r.status_code == 503

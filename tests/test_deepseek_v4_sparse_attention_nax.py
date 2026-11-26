@@ -13,15 +13,15 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from omlx.patches.deepseek_v4 import sparse_attention_nax as nax_attn
-from omlx.patches.deepseek_v4 import wsdpa_attention as wsdpa
+from nmlx.patches.deepseek_v4 import sparse_attention_nax as nax_attn
+from nmlx.patches.deepseek_v4 import wsdpa_attention as wsdpa
 
 HEADS, DIM = 64, 512
 
 
 def _nax_hardware() -> bool:
     try:
-        from omlx.custom_kernels.nax import is_nax_available
+        from nmlx.custom_kernels.nax import is_nax_available
 
         return bool(is_nax_available())
     except Exception:  # noqa: BLE001

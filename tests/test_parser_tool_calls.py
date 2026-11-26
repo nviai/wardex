@@ -3,12 +3,12 @@
 
 import logging
 
-from omlx.api.parser_tool_calls import convert_parser_tool_calls
+from nmlx.api.parser_tool_calls import convert_parser_tool_calls
 
 
 class TestParserToolCallConversion:
     def test_drops_malformed_parser_tool_call_arguments(self, caplog):
-        with caplog.at_level(logging.WARNING, logger="omlx.api.parser_tool_calls"):
+        with caplog.at_level(logging.WARNING, logger="nmlx.api.parser_tool_calls"):
             converted = convert_parser_tool_calls(
                 [
                     {

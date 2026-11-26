@@ -79,7 +79,7 @@ def _inputs(q_len, offset, window, pooled_len, ratio, trim=0):
 
 
 def _reset_wsdpa(monkeypatch):
-    from omlx.patches.deepseek_v4 import wsdpa_attention as wsdpa
+    from nmlx.patches.deepseek_v4 import wsdpa_attention as wsdpa
 
     monkeypatch.setattr(wsdpa, "_broken", False)
     monkeypatch.setattr(wsdpa, "_ready", False, raising=False)
@@ -219,8 +219,8 @@ def test_wsdpa_route_state_respects_failure(monkeypatch):
 
 
 def test_wsdpa_import_does_not_register_head_dim_512_globally():
-    from omlx import memory_monitor
-    from omlx.patches.deepseek_v4 import wsdpa_attention  # noqa: F401
+    from nmlx import memory_monitor
+    from nmlx.patches.deepseek_v4 import wsdpa_attention  # noqa: F401
 
     assert 512 not in memory_monitor._SDPA_TILED_PREFILL_HEAD_DIMS
 

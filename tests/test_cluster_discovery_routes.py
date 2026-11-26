@@ -5,20 +5,20 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omlx.cluster import discovery_routes
-from omlx.cluster.discovery import (
+from nmlx.cluster import discovery_routes
+from nmlx.cluster.discovery import (
     DiscoveryConfig,
     DiscoveryService,
     PeerCaps,
     PeerRecord,
     configure_discovery_service,
 )
-from omlx.cluster.identity import (
+from nmlx.cluster.identity import (
     NodeIdentity,
     configure_node_identity,
     reset_configured_identity,
 )
-from omlx.cluster.registry import (
+from nmlx.cluster.registry import (
     DeviceRegistry,
     configure_device_registry,
     reset_configured_device_registry,
@@ -58,7 +58,7 @@ def test_node_id_probe_is_public_and_returns_identity(_configured_stores):
     payload = response.json()
     assert payload["node_id"] == identity.node_id
     assert payload["version"]
-    assert payload["cluster_name"] == "omlx"  # default with no service
+    assert payload["cluster_name"] == "nmlx"  # default with no service
     # The probe must not leak capabilities or the device inventory.
     assert "caps" not in payload
     assert "devices" not in payload
@@ -217,7 +217,7 @@ def test_devices_merges_pending_pairing_requests(_configured_stores, monkeypatch
                 }
             ]
 
-    from omlx.cluster import pairing
+    from nmlx.cluster import pairing
 
     monkeypatch.setattr(pairing, "get_pairing_manager", lambda: _FakePairingManager())
 
@@ -230,16 +230,16 @@ def test_devices_merges_pending_pairing_requests(_configured_stores, monkeypatch
 
 
 def test_cluster_name_persisted_config(tmp_path, monkeypatch):
-    from omlx.cluster.discovery import default_cluster_config_path, load_cluster_name
+    from nmlx.cluster.discovery import default_cluster_config_path, load_cluster_name
 
-    assert load_cluster_name(tmp_path) == "omlx"  # no file yet
+    assert load_cluster_name(tmp_path) == "nmlx"  # no file yet
     path = default_cluster_config_path(tmp_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text('{"cluster_name": "studio-lan"}')
     assert load_cluster_name(tmp_path) == "studio-lan"
     # Malformed JSON falls back to the default instead of raising.
     path.write_text("{not json")
-    assert load_cluster_name(tmp_path) == "omlx"
+    assert load_cluster_name(tmp_path) == "nmlx"
 
 
 def test_devices_requires_admin_auth(tmp_path):
@@ -276,7 +276,7 @@ def _live_service(registry, prober=None):
     service = DiscoveryService(
         NodeIdentity(node_id="self-node", friendly_name="self", created_at=1.0),
         registry,
-        DiscoveryConfig(cluster_name="omlx", http_port=8000),
+        DiscoveryConfig(cluster_name="nmlx", http_port=8000),
         prober=prober or (lambda ip, port, timeout: None),
         interface_lister=lambda: [],
         zeroconf_module=None,
@@ -449,7 +449,7 @@ def test_devices_pending_request_wins_over_stale_discovered_record(
                 }
             ]
 
-    from omlx.cluster import pairing
+    from nmlx.cluster import pairing
 
     monkeypatch.setattr(pairing, "get_pairing_manager", lambda: _FakePairingManager())
 
@@ -568,7 +568,7 @@ def test_manual_paired_endpoint_persists_and_rehydrates_on_reboot(
                 "node_id": "tb-peer",
                 "friendly_name": "m5-max",
                 "version": "0.6.1",
-                "cluster_name": "omlx",
+                "cluster_name": "nmlx",
             }
         return None
 
@@ -593,7 +593,7 @@ def test_manual_paired_endpoint_persists_and_rehydrates_on_reboot(
     rebooted = DiscoveryService(
         identity,
         persisted,
-        DiscoveryConfig(cluster_name="omlx", http_port=8000),
+        DiscoveryConfig(cluster_name="nmlx", http_port=8000),
         prober=prober,
         interface_lister=lambda: [],
         zeroconf_module=None,

@@ -13,7 +13,7 @@ import pytest
 
 pytest.importorskip("mlx_vlm.models.gemma4")
 
-from omlx.patches import gemma4_verify_attention
+from nmlx.patches import gemma4_verify_attention
 
 TINY_TEXT_CONFIG = {
     "model_type": "gemma4_text",
@@ -182,7 +182,7 @@ KERNEL_TEXT_CONFIG = dict(
 
 
 def _count_fused_calls(monkeypatch, lm, prompt_len: int, step_len: int) -> int:
-    from omlx.patches import gemma4_verify_kernel as gvk
+    from nmlx.patches import gemma4_verify_kernel as gvk
 
     gvk.is_available()  # warm the probe (it calls fused_verify_sdpa itself)
     calls = {"n": 0}

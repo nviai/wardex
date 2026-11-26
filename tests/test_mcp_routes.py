@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for omlx/api/mcp_routes.py — the HTTP layer over MCPClientManager.
+"""Tests for nmlx/api/mcp_routes.py — the HTTP layer over MCPClientManager.
 
 The manager itself is covered by tests/test_mcp_manager.py; here we only
 verify the route handlers: response shape, alias handling, and the
@@ -14,8 +14,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omlx.api import mcp_routes
-from omlx.mcp.types import (
+from nmlx.api import mcp_routes
+from nmlx.mcp.types import (
     MCPServerState,
     MCPTool,
     MCPToolResult,

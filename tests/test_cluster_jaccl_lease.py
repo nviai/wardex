@@ -5,7 +5,7 @@ import os
 
 import pytest
 
-from omlx.cluster.jaccl_lease import (
+from nmlx.cluster.jaccl_lease import (
     JacclCommunicatorBusyError,
     acquire_jaccl_communicator_lease,
 )

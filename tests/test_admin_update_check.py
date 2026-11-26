@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-import omlx.admin.routes as admin_routes
+import nmlx.admin.routes as admin_routes
 
 
 class _FakeResponse:
@@ -25,7 +25,7 @@ def _reset_cache():
     """Reset module-level update cache between tests."""
     admin_routes._update_cache = {}
     admin_routes._update_cache_time = {}
-    admin_routes._UPDATE_PREFS_PATH = Path("/tmp/omlx-test-missing-update-prefs.json")
+    admin_routes._UPDATE_PREFS_PATH = Path("/tmp/nmlx-test-missing-update-prefs.json")
 
 
 class TestCheckUpdate:
@@ -45,7 +45,7 @@ class TestCheckUpdate:
             "html_url": "https://github.com/jundot/omlx/releases/tag/v99.0.0",
         }])
 
-        with patch("omlx.admin.routes.asyncio") as mock_asyncio:
+        with patch("nmlx.admin.routes.asyncio") as mock_asyncio:
             mock_asyncio.to_thread = _make_async_return(fake_resp)
 
             result = await admin_routes.check_update(is_admin=True)
@@ -81,7 +81,7 @@ class TestCheckUpdate:
             "html_url": "https://github.com/jundot/omlx/releases/tag/v0.0.1",
         }])
 
-        with patch("omlx.admin.routes.asyncio") as mock_asyncio:
+        with patch("nmlx.admin.routes.asyncio") as mock_asyncio:
             mock_asyncio.to_thread = _make_async_return(fake_resp)
 
             result = await admin_routes.check_update(is_admin=True)
@@ -94,7 +94,7 @@ class TestCheckUpdate:
         """Should return update_available=False on HTTP error."""
         fake_resp = _FakeResponse(403)
 
-        with patch("omlx.admin.routes.asyncio") as mock_asyncio:
+        with patch("nmlx.admin.routes.asyncio") as mock_asyncio:
             mock_asyncio.to_thread = _make_async_return(fake_resp)
 
             result = await admin_routes.check_update(is_admin=True)
@@ -108,7 +108,7 @@ class TestCheckUpdate:
         async def raise_error(*args, **kwargs):
             raise ConnectionError("no network")
 
-        with patch("omlx.admin.routes.asyncio") as mock_asyncio:
+        with patch("nmlx.admin.routes.asyncio") as mock_asyncio:
             mock_asyncio.to_thread = raise_error
 
             result = await admin_routes.check_update(is_admin=True)
@@ -130,7 +130,7 @@ class TestCheckUpdate:
             call_count += 1
             return fake_resp
 
-        with patch("omlx.admin.routes.asyncio") as mock_asyncio:
+        with patch("nmlx.admin.routes.asyncio") as mock_asyncio:
             mock_asyncio.to_thread = counting_to_thread
 
             # First call - should hit API
@@ -157,7 +157,7 @@ class TestCheckUpdate:
             call_count += 1
             return fake_resp
 
-        with patch("omlx.admin.routes.asyncio") as mock_asyncio:
+        with patch("nmlx.admin.routes.asyncio") as mock_asyncio:
             mock_asyncio.to_thread = counting_to_thread
 
             # First call
@@ -185,12 +185,12 @@ class TestCheckUpdate:
         )
 
         with (
-            patch("omlx.admin.routes._omlx_version", "0.4.0rc1"),
+            patch("nmlx.admin.routes._omlx_version", "0.4.0rc1"),
             patch(
-                "omlx.admin.routes._read_update_channel",
+                "nmlx.admin.routes._read_update_channel",
                 return_value="release_candidate",
             ),
-            patch("omlx.admin.routes.asyncio") as mock_asyncio,
+            patch("nmlx.admin.routes.asyncio") as mock_asyncio,
         ):
             mock_asyncio.to_thread = _make_async_return(fake_resp)
 
@@ -214,9 +214,9 @@ class TestCheckUpdate:
         )
 
         with (
-            patch("omlx.admin.routes._omlx_version", "0.4.0rc1"),
-            patch("omlx.admin.routes._read_update_channel", return_value="stable"),
-            patch("omlx.admin.routes.asyncio") as mock_asyncio,
+            patch("nmlx.admin.routes._omlx_version", "0.4.0rc1"),
+            patch("nmlx.admin.routes._read_update_channel", return_value="stable"),
+            patch("nmlx.admin.routes.asyncio") as mock_asyncio,
         ):
             mock_asyncio.to_thread = _make_async_return(fake_resp)
 
@@ -240,12 +240,12 @@ class TestCheckUpdate:
         )
 
         with (
-            patch("omlx.admin.routes._omlx_version", "0.4.0rc2"),
+            patch("nmlx.admin.routes._omlx_version", "0.4.0rc2"),
             patch(
-                "omlx.admin.routes._read_update_channel",
+                "nmlx.admin.routes._read_update_channel",
                 return_value="release_candidate",
             ),
-            patch("omlx.admin.routes.asyncio") as mock_asyncio,
+            patch("nmlx.admin.routes.asyncio") as mock_asyncio,
         ):
             mock_asyncio.to_thread = _make_async_return(fake_resp)
 
@@ -268,9 +268,9 @@ class TestCheckUpdate:
         )
 
         with (
-            patch("omlx.admin.routes._omlx_version", "0.4.0"),
-            patch("omlx.admin.routes._read_update_channel", return_value="dev"),
-            patch("omlx.admin.routes.asyncio") as mock_asyncio,
+            patch("nmlx.admin.routes._omlx_version", "0.4.0"),
+            patch("nmlx.admin.routes._read_update_channel", return_value="dev"),
+            patch("nmlx.admin.routes.asyncio") as mock_asyncio,
         ):
             mock_asyncio.to_thread = _make_async_return(fake_resp)
 
@@ -302,12 +302,12 @@ class TestCheckUpdate:
             return fake_resp
 
         with (
-            patch("omlx.admin.routes._omlx_version", "0.4.0rc1"),
+            patch("nmlx.admin.routes._omlx_version", "0.4.0rc1"),
             patch(
-                "omlx.admin.routes._read_update_channel",
+                "nmlx.admin.routes._read_update_channel",
                 side_effect=lambda: next(channels),
             ),
-            patch("omlx.admin.routes.asyncio") as mock_asyncio,
+            patch("nmlx.admin.routes.asyncio") as mock_asyncio,
         ):
             mock_asyncio.to_thread = counting_to_thread
 

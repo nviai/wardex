@@ -6,8 +6,8 @@ import struct
 
 import pytest
 
-from omlx.cluster import planner, staging
-from omlx.cluster.planner import (
+from nmlx.cluster import planner, staging
+from nmlx.cluster.planner import (
     LOCAL_NODE,
     ModelLayout,
     NodeBudget,
@@ -218,7 +218,7 @@ def test_the_peer_runs_the_same_layout_code(monkeypatch):
     def fake_run(ssh_target, snippet, argument, **kwargs):
         captured.update(target=ssh_target, snippet=snippet, argument=argument)
         return ModelLayout(
-            source="/Users/omlx/.omlx/models/m",
+            source="/Users/nmlx/.nmlx/models/m",
             fixed_weight_bytes=2048,
             layer_weight_bytes=(100, 200, 300),
             tensor_count=9,
@@ -227,12 +227,12 @@ def test_the_peer_runs_the_same_layout_code(monkeypatch):
 
     monkeypatch.setattr(planner, "run_remote_python", fake_run)
 
-    layout = remote_model_layout("studio", "~/.omlx/models/m")
+    layout = remote_model_layout("studio", "~/.nmlx/models/m")
 
     assert captured["target"] == "studio"
-    assert captured["argument"] == "~/.omlx/models/m"
+    assert captured["argument"] == "~/.nmlx/models/m"
     assert "complete_model_layout" in captured["snippet"], "the peer runs our checks too"
-    assert layout.source == "/Users/omlx/.omlx/models/m"
+    assert layout.source == "/Users/nmlx/.nmlx/models/m"
     assert layout.layer_weight_bytes == (100, 200, 300)
     assert layout.supports_pipeline
 
@@ -349,7 +349,7 @@ def test_the_remote_interpreter_path_still_expands_on_the_peer(monkeypatch):
 
     staging.run_remote_python("studio", "print(1)", "/m", description="test")
 
-    assert captured["command"].startswith("~/.omlx/bin/omlx-cluster-python -c ")
+    assert captured["command"].startswith("~/.nmlx/bin/nmlx-cluster-python -c ")
 
 
 def _plan_cli(model_root, *extra):
@@ -358,7 +358,7 @@ def _plan_cli(model_root, *extra):
 
     return subprocess.run(
         [
-            sys.executable, "-m", "omlx.cli", "cluster", "plan",
+            sys.executable, "-m", "nmlx.cli", "cluster", "plan",
             "--model", str(model_root),
             "--node", "studio=8GiB",
             "--node", "mbp=4GiB",
@@ -384,7 +384,7 @@ def test_the_cli_asks_the_peers_it_was_given(monkeypatch, capsys):
 
     import argparse
 
-    from omlx.cli import cluster_command
+    from nmlx.cli import cluster_command
 
     asked = {}
 
@@ -402,7 +402,7 @@ def test_the_cli_asks_the_peers_it_was_given(monkeypatch, capsys):
     code = cluster_command(
         argparse.Namespace(
             cluster_action="plan",
-            model="~/.omlx/models/m",
+            model="~/.nmlx/models/m",
             model_size=None,
             layers=8,
             node=["studio=8GiB", "mbp=4GiB"],

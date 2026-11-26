@@ -3,21 +3,21 @@
 Tests for Anthropic API adapter.
 
 Tests the AnthropicAdapter class for converting between Anthropic Messages API
-format and internal oMLX format.
+format and internal nMLX format.
 """
 
 import json
 import pytest
 
-from omlx.api.adapters.anthropic import AnthropicAdapter
-from omlx.api.adapters.base import (
+from nmlx.api.adapters.anthropic import AnthropicAdapter
+from nmlx.api.adapters.base import (
     BaseAdapter,
     InternalMessage,
     InternalRequest,
     InternalResponse,
     StreamChunk,
 )
-from omlx.api.anthropic_models import (
+from nmlx.api.anthropic_models import (
     AnthropicMessage,
     AnthropicTool,
     ContentBlockText,
@@ -312,7 +312,7 @@ class TestAnthropicAdapter:
 
     def test_format_response_basic(self, adapter):
         """Test formatting a basic response."""
-        from omlx.api.anthropic_models import MessagesResponse
+        from nmlx.api.anthropic_models import MessagesResponse
 
         request = MessagesRequest(
             model="claude-3-sonnet",
@@ -341,7 +341,7 @@ class TestAnthropicAdapter:
 
     def test_format_response_with_tool_calls(self, adapter):
         """Test formatting response with tool calls."""
-        from omlx.api.openai_models import FunctionCall, ToolCall
+        from nmlx.api.openai_models import FunctionCall, ToolCall
 
         request = MessagesRequest(
             model="claude-3-sonnet",
@@ -636,8 +636,8 @@ class TestAnthropicToolUseConversion:
 
     def test_tool_use_block_converted_to_calling_tool_format(self):
         """tool_use blocks should be converted to [Calling tool: ...] format, not [Tool call: ...]."""
-        from omlx.api.anthropic_utils import convert_anthropic_to_internal
-        from omlx.api.anthropic_models import MessagesRequest, AnthropicMessage
+        from nmlx.api.anthropic_utils import convert_anthropic_to_internal
+        from nmlx.api.anthropic_models import MessagesRequest, AnthropicMessage
 
         request = MessagesRequest(
             model="test-model",
@@ -686,8 +686,8 @@ class TestAnthropicAudioConversion:
 
     def test_input_audio_block_preserved_with_preserve_images(self):
         """input_audio blocks should be passed through when preserve_images=True."""
-        from omlx.api.anthropic_utils import convert_anthropic_to_internal
-        from omlx.api.anthropic_models import MessagesRequest, AnthropicMessage
+        from nmlx.api.anthropic_utils import convert_anthropic_to_internal
+        from nmlx.api.anthropic_models import MessagesRequest, AnthropicMessage
 
         import base64
         fake_audio = base64.b64encode(b"\x00" * 100).decode()
@@ -731,8 +731,8 @@ class TestAnthropicAudioConversion:
 
     def test_input_audio_block_dropped_without_preserve_images(self):
         """input_audio blocks should be dropped when preserve_images=False."""
-        from omlx.api.anthropic_utils import convert_anthropic_to_internal
-        from omlx.api.anthropic_models import MessagesRequest, AnthropicMessage
+        from nmlx.api.anthropic_utils import convert_anthropic_to_internal
+        from nmlx.api.anthropic_models import MessagesRequest, AnthropicMessage
 
         import base64
         fake_audio = base64.b64encode(b"\x00" * 100).decode()
@@ -768,8 +768,8 @@ class TestAnthropicAudioConversion:
 
     def test_audio_only_message(self):
         """A message with only audio blocks should still produce valid output."""
-        from omlx.api.anthropic_utils import convert_anthropic_to_internal
-        from omlx.api.anthropic_models import MessagesRequest, AnthropicMessage
+        from nmlx.api.anthropic_utils import convert_anthropic_to_internal
+        from nmlx.api.anthropic_models import MessagesRequest, AnthropicMessage
 
         import base64
         fake_audio = base64.b64encode(b"\x00" * 100).decode()
@@ -815,7 +815,7 @@ class TestClientBudgetMarkerStripping:
     """
 
     def test_strip_from_system_string(self):
-        from omlx.api.anthropic_utils import convert_anthropic_to_internal
+        from nmlx.api.anthropic_utils import convert_anthropic_to_internal
 
         request = MessagesRequest(
             model="minimax-m3-6bit",
@@ -834,7 +834,7 @@ class TestClientBudgetMarkerStripping:
         assert messages[0]["content"] == "You are a helpful assistant."
 
     def test_strip_from_system_blocks(self):
-        from omlx.api.anthropic_utils import _extract_system_text
+        from nmlx.api.anthropic_utils import _extract_system_text
 
         text = _extract_system_text(
             [
@@ -849,14 +849,14 @@ class TestClientBudgetMarkerStripping:
         assert text == "Identity line.\nBody."
 
     def test_system_without_marker_is_untouched(self):
-        from omlx.api.anthropic_utils import _extract_system_text
+        from nmlx.api.anthropic_utils import _extract_system_text
 
         text = "Plain system prompt.\nNo markers here."
 
         assert _extract_system_text(text) == text
 
     def test_strip_from_inline_system_message(self):
-        from omlx.api.anthropic_utils import convert_anthropic_to_internal
+        from nmlx.api.anthropic_utils import convert_anthropic_to_internal
 
         request = MessagesRequest(
             model="minimax-m3-6bit",
@@ -884,7 +884,7 @@ class TestClientBudgetMarkerStripping:
         assert all("<total_tokens>" not in c for c in system_contents)
 
     def test_marker_in_user_content_is_preserved(self):
-        from omlx.api.anthropic_utils import convert_anthropic_to_internal
+        from nmlx.api.anthropic_utils import convert_anthropic_to_internal
 
         request = MessagesRequest(
             model="minimax-m3-6bit",

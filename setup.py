@@ -13,7 +13,7 @@ def _with_custom_kernel() -> bool:
     if CUSTOM_KERNEL_FLAG in sys.argv:
         sys.argv.remove(CUSTOM_KERNEL_FLAG)
         return True
-    return os.environ.get("OMLX_WITH_CUSTOM_KERNEL", "").strip().lower() in TRUTHY
+    return os.environ.get("NMLX_WITH_CUSTOM_KERNEL", "").strip().lower() in TRUTHY
 
 
 def _custom_kernel_build_kwargs() -> dict:
@@ -21,7 +21,7 @@ def _custom_kernel_build_kwargs() -> dict:
         return {}
 
     target = (
-        os.environ.get("OMLX_CUSTOM_KERNEL_DEPLOYMENT_TARGET")
+        os.environ.get("NMLX_CUSTOM_KERNEL_DEPLOYMENT_TARGET")
         or os.environ.get("MACOSX_DEPLOYMENT_TARGET")
         or DEFAULT_CUSTOM_KERNEL_DEPLOYMENT_TARGET
     )
@@ -37,7 +37,7 @@ def _custom_kernel_build_kwargs() -> dict:
 
     extension._HOST_SOURCE_SUFFIXES.add(".mm")
 
-    root = "omlx/custom_kernels"
+    root = "nmlx/custom_kernels"
     shared = f"{root}/include"
     attention = f"{root}/attention/csrc"
     lowbit = f"{root}/lowbit/csrc"
@@ -78,7 +78,7 @@ def _custom_kernel_build_kwargs() -> dict:
     return {
         "ext_modules": [
             extension.MetalExtension(
-                "omlx.custom_kernels.attention._ext",
+                "nmlx.custom_kernels.attention._ext",
                 sources=[
                     f"{attention}/bindings.cpp",
                     f"{attention}/block_mask_attention.cpp",
@@ -110,7 +110,7 @@ def _custom_kernel_build_kwargs() -> dict:
                 ],
             ),
             extension.MetalExtension(
-                "omlx.custom_kernels.lowbit._ext",
+                "nmlx.custom_kernels.lowbit._ext",
                 sources=[f"{lowbit}/bindings.cpp", f"{lowbit}/lowbit_qmv.cpp"],
                 include_dirs=[lowbit, shared],
                 metal_libraries=[
@@ -123,7 +123,7 @@ def _custom_kernel_build_kwargs() -> dict:
                 ],
             ),
             extension.MetalExtension(
-                "omlx.custom_kernels.oqh._ext",
+                "nmlx.custom_kernels.oqh._ext",
                 sources=[f"{oqh}/bindings.cpp", f"{oqh}/oqh.cpp"],
                 include_dirs=[oqh, shared],
                 metal_libraries=[
@@ -134,7 +134,7 @@ def _custom_kernel_build_kwargs() -> dict:
                 ],
             ),
             extension.MetalExtension(
-                "omlx.custom_kernels.quant_matmul._ext",
+                "nmlx.custom_kernels.quant_matmul._ext",
                 sources=[
                     f"{quant}/bindings.cpp",
                     f"{quant}/affine_qmm.cpp",
@@ -159,7 +159,7 @@ def _custom_kernel_build_kwargs() -> dict:
                 ],
             ),
             extension.MetalExtension(
-                "omlx.custom_kernels.sparse_index._ext",
+                "nmlx.custom_kernels.sparse_index._ext",
                 sources=[
                     f"{sparse}/bindings.cpp",
                     f"{sparse}/dsa_indexer.cpp",

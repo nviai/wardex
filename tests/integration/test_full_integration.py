@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """
-Full integration test for oMLX with real models.
+Full integration test for nMLX with real models.
 
 Tests cache consistency, concurrent batching, TurboQuant, VLM image caching,
 and multi-turn VLM conversations across 7 models using both LLM and VLM engines.
@@ -238,8 +238,8 @@ def _generate_tokens(
     vlm_image_hash: Optional[str] = None,
 ) -> Tuple[List[int], int]:
     """Run generation with a single request and return (output_token_ids, cached_tokens)."""
-    from omlx.request import Request, SamplingParams
-    from omlx.scheduler import Scheduler, SchedulerConfig
+    from nmlx.request import Request, SamplingParams
+    from nmlx.scheduler import Scheduler, SchedulerConfig
 
     config_kwargs = dict(
         max_num_seqs=1,
@@ -257,7 +257,7 @@ def _generate_tokens(
     scheduler = Scheduler(config=config, model=model, tokenizer=tokenizer)
 
     if turboquant_bits is not None:
-        from omlx.patches.turboquant_attention import apply_turboquant_attention_patch
+        from nmlx.patches.turboquant_attention import apply_turboquant_attention_patch
         apply_turboquant_attention_patch()
         scheduler._turboquant_kv_bits = turboquant_bits
 
@@ -327,8 +327,8 @@ def _generate_batch(
     Returns:
         List of (request_id, output_token_ids, cached_tokens)
     """
-    from omlx.request import Request, SamplingParams
-    from omlx.scheduler import Scheduler, SchedulerConfig
+    from nmlx.request import Request, SamplingParams
+    from nmlx.scheduler import Scheduler, SchedulerConfig
 
     n = len(prompt_list)
 
@@ -348,7 +348,7 @@ def _generate_batch(
     scheduler = Scheduler(config=config, model=model, tokenizer=tokenizer)
 
     if turboquant_bits is not None:
-        from omlx.patches.turboquant_attention import apply_turboquant_attention_patch
+        from nmlx.patches.turboquant_attention import apply_turboquant_attention_patch
         apply_turboquant_attention_patch()
         scheduler._turboquant_kv_bits = turboquant_bits
 
@@ -468,7 +468,7 @@ def _prepare_vlm_inputs(
     from mlx_vlm.prompt_utils import apply_chat_template as vlm_apply_template
     from mlx_vlm.utils import prepare_inputs
 
-    from omlx.utils.image import compute_image_hash
+    from nmlx.utils.image import compute_image_hash
 
     num_images = len(images)
     tokenizer = getattr(processor, "tokenizer", processor)
@@ -800,7 +800,7 @@ def _test_vlm_image_caching(vlm_model, processor, adapter):
     """Test image caching works across multi-turn VLM conversations."""
     import mlx.core as mx
 
-    from omlx.utils.image import compute_image_hash
+    from nmlx.utils.image import compute_image_hash
 
     print("\n  [Test 5] VLM image caching (5K text + image, 3 turns)...")
 
@@ -1061,8 +1061,8 @@ def test_full_integration(model_path):
     print("Phase 2: VLM engine (mlx-vlm)")
     print(f"{'='*40}")
 
-    from omlx.engine.vlm import _patch_gemma4_vision_tower, _patch_video_processor_bug
-    from omlx.models.vlm import VLMModelAdapter
+    from nmlx.engine.vlm import _patch_gemma4_vision_tower, _patch_video_processor_bug
+    from nmlx.models.vlm import VLMModelAdapter
 
     _patch_video_processor_bug()
     _patch_gemma4_vision_tower(None)

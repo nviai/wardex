@@ -35,14 +35,14 @@ DeepSeek V4.1 and Qwen3.8 ran the helper's layers with INT8 Activation Prefill t
 
 On both Macs:
 
-- The same oMLX version. A different version is refused.
-- **Global Settings > Advanced > Enable Distributed Inference** turned on, then oMLX restarted. This shows the Cluster tab.
-- Local Network access for oMLX allowed when macOS asks (System Settings > Privacy & Security > Local Network).
+- The same nMLX version. A different version is refused.
+- **Global Settings > Advanced > Enable Distributed Inference** turned on, then nMLX restarted. This shows the Cluster tab.
+- Local Network access for nMLX allowed when macOS asks (System Settings > Privacy & Security > Local Network).
 
 On the helper Mac:
 
-- **Remote Login** turned on (System Settings > General > Sharing). Pairing sets up the SSH key the helper is started with; the helper's oMLX app does not need to be open.
-- Room for the model files of the layers it runs. Files the helper already has in its model folders are used in place; otherwise they are copied to `~/.omlx/prefill-helper/models/<model>` after you confirm.
+- **Remote Login** turned on (System Settings > General > Sharing). Pairing sets up the SSH key the helper is started with; the helper's nMLX app does not need to be open.
+- Room for the model files of the layers it runs. Files the helper already has in its model folders are used in place; otherwise they are copied to `~/.nmlx/prefill-helper/models/<model>` after you confirm.
 
 ## Network
 
@@ -59,10 +59,10 @@ The Cluster tab's Prefill Accelerator checks report which of these the Macs use.
 
 ## Setup
 
-1. On both Macs, enable Distributed Inference and restart oMLX, then pair the two Macs in the Cluster tab.
+1. On both Macs, enable Distributed Inference and restart nMLX, then pair the two Macs in the Cluster tab.
 2. After pairing, choose **Prefill Accelerator** and run its checks (SSH, link, version, GPU memory, free disk, power).
 3. Open the model's settings, go to **Acceleration**, and choose the Mac under **Prefill Accelerator**.
-4. If the helper Mac lacks the model files, they are copied to `~/.omlx/prefill-helper/models` there. The copy starts on its own when at least 50 GB stays free. When deleting older copies there would keep 50 GB free, the row names them and **Delete and copy** removes them first. Otherwise the row shows the space left after copying and **Copy anyway** fills the disk past 50 GB. A model that does not fit at all is refused.
+4. If the helper Mac lacks the model files, they are copied to `~/.nmlx/prefill-helper/models` there. The copy starts on its own when at least 50 GB stays free. When deleting older copies there would keep 50 GB free, the row names them and **Delete and copy** removes them first. Otherwise the row shows the space left after copying and **Copy anyway** fills the disk past 50 GB. A model that does not fit at all is refused.
 5. When the model is loaded the helper starts, loads its layers and reports **Ready**. Long prompts then show "via <Mac>" in the prefill progress.
 
 **Layers on the helper** is **Auto** by default. The helper loads every layer that fits, and each prompt is split by the measured speed of both Macs and the link, so a prompt can use fewer layers than the helper holds. The measurements are kept per model and Mac so a restarted helper splits its first prompt the same way. A fixed number asks for that many layers on every prompt instead of splitting by speed. More layers on the helper is not always faster, because the slower side of the split sets the pace: a fixed number above the one Auto picks can be slower than Auto.
@@ -71,10 +71,10 @@ DeepSeek V4.1 **CED prefill** is on unless turned off in the model's settings. *
 
 ## Linux helper with NVIDIA GPUs
 
-`omlx-cuda-helper` (`apps/omlx-cuda-helper/`) turns a Linux machine with NVIDIA GPUs into a helper. This Mac uses it like a helper Mac: choose it under **Prefill Accelerator** in the model's settings. Its README covers the build and the options. What differs from a helper Mac:
+`nmlx-cuda-helper` (`apps/nmlx-cuda-helper/`) turns a Linux machine with NVIDIA GPUs into a helper. This Mac uses it like a helper Mac: choose it under **Prefill Accelerator** in the model's settings. Its README covers the build and the options. What differs from a helper Mac:
 
-- **No SSH and no oMLX on the helper.** The helper is a small daemon without a UI. Pair it in the Cluster tab with the 6-digit code it prints in its log; this Mac then drives it over a control channel that the pairing key protects. In the Cluster tab it has no Join button, because it can only be a prefill helper.
-- **Compatibility is per model family**, not per oMLX version. The checks list the families the helper serves and name the side to update when they disagree. A helper older than the one this oMLX comes with gets a warning with the update command.
+- **No SSH and no nMLX on the helper.** The helper is a small daemon without a UI. Pair it in the Cluster tab with the 6-digit code it prints in its log; this Mac then drives it over a control channel that the pairing key protects. In the Cluster tab it has no Join button, because it can only be a prefill helper.
+- **Compatibility is per model family**, not per nMLX version. The checks list the families the helper serves and name the side to update when they disagree. A helper older than the one this nMLX comes with gets a warning with the update command.
 - **Two GPUs run as a pipeline.** Each GPU holds a range of layers. GPU memory decides how many layers the helper takes, and with it the speedup.
 - **Long prompts drop layers.** When the next chunk's cache would not fit in the helper's GPU memory, the helper drops the layers the prompt does not use first, then its last layers one at a time, and this Mac runs them from that chunk on. The helper loads them again while no prompt waits.
 - **INT8 Activation Prefill** does not apply to the helper's layers.
@@ -84,7 +84,7 @@ DeepSeek V4.1 **CED prefill** is on unless turned off in the model's settings. *
 Setup:
 
 1. On the machine with the NVIDIA GPU, start the helper with Docker. The Cluster tab shows the commands for Linux, Windows and DGX Spark under **Add a PC with an NVIDIA GPU**; building from source is described in the helper's README.
-2. In the Cluster tab, press **Pair** on the helper and type the code from its log (`docker logs omlx-helper`). On Windows the helper asks this Mac to pair instead, because Docker Desktop does not pass discovery through.
+2. In the Cluster tab, press **Pair** on the helper and type the code from its log (`docker logs nmlx-helper`). On Windows the helper asks this Mac to pair instead, because Docker Desktop does not pass discovery through.
 3. Run the Prefill Accelerator checks (control channel, link, model families, GPU memory, free disk).
 4. Choose the helper in the model's settings. Missing model files are copied over the control channel to the helper's models folder.
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from omlx.patches.mlx_lm_mtp.batch_generator import _trunk_norm_module
+from nmlx.patches.mlx_lm_mtp.batch_generator import _trunk_norm_module
 
 
 def _norm():

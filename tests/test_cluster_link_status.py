@@ -8,7 +8,7 @@ from dataclasses import replace
 
 import pytest
 
-from omlx.cluster.transport import (
+from nmlx.cluster.transport import (
     HostInterfaces,
     InterfaceAddress,
     TransportInfo,
@@ -60,15 +60,15 @@ def test_rdma_detection_does_not_invent_a_three_mac_full_mesh(monkeypatch):
             ]
 
     monkeypatch.setattr(
-        "omlx.cluster.transport._import_mlx_config",
+        "nmlx.cluster.transport._import_mlx_config",
         lambda: FakeConfig,
     )
     monkeypatch.setattr(
-        "omlx.cluster.transport._extract_tb_link_speed",
+        "nmlx.cluster.transport._extract_tb_link_speed",
         lambda host: 120,
     )
     monkeypatch.setattr(
-        "omlx.cluster.transport._rdma_available",
+        "nmlx.cluster.transport._rdma_available",
         lambda hosts, ssh_prefix="": True,
     )
 
@@ -108,11 +108,11 @@ def test_a_failed_probe_reports_no_link_instead_of_ethernet(
             return []
 
     monkeypatch.setattr(
-        "omlx.cluster.transport._import_mlx_config",
+        "nmlx.cluster.transport._import_mlx_config",
         lambda: FakeConfig,
     )
     monkeypatch.setattr(
-        "omlx.cluster.transport._rdma_available",
+        "nmlx.cluster.transport._rdma_available",
         lambda hosts, ssh_prefix="": False,
     )
 
@@ -456,7 +456,7 @@ def test_remote_link_probe_reaches_the_peer_shell_intact(monkeypatch):
         seen.append(argv)
         return subprocess.CompletedProcess(argv, 0, "", "")
 
-    monkeypatch.setattr("omlx.cluster.transport.subprocess.run", fake_run)
+    monkeypatch.setattr("nmlx.cluster.transport.subprocess.run", fake_run)
     command = ("python3", "-c", "import socket\ns=(1, 2)", "10.0.0.1")
 
     _run_link_command("Studio.local", command)

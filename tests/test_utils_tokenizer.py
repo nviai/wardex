@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for omlx.utils.tokenizer module."""
+"""Tests for nmlx.utils.tokenizer module."""
 
 import json
 
-from omlx.utils.tokenizer import (
+from nmlx.utils.tokenizer import (
     apply_qwen3_fix,
     create_streaming_detokenizer,
     get_tokenizer_config,

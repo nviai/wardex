@@ -11,12 +11,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omlx.exceptions import PrefillMemoryAbortedError, PrefillMemoryExceededError
+from nmlx.exceptions import PrefillMemoryAbortedError, PrefillMemoryExceededError
 
 
 def _build_test_app():
     """Build a minimal FastAPI app that re-uses the production handler."""
-    import omlx.server as srv
+    import nmlx.server as srv
 
     app = FastAPI()
     app.add_exception_handler(
@@ -137,7 +137,7 @@ class TestPostCommitPrefillMemorySurface:
     async def test_json_keepalive_emits_openai_error_body(self):
         import json
 
-        import omlx.server as srv
+        import nmlx.server as srv
 
         class _Request:
             async def is_disconnected(self):
@@ -167,7 +167,7 @@ class TestPostCommitPrefillMemorySurface:
     async def test_sse_keepalive_emits_openai_error_chunk(self):
         import json
 
-        import omlx.server as srv
+        import nmlx.server as srv
 
         async def _gen():
             raise PrefillMemoryExceededError(
@@ -205,7 +205,7 @@ class TestJsonResponseOrKeepaliveFastPath:
 
     @pytest.mark.asyncio
     async def test_fast_failure_returns_400_not_200(self):
-        import omlx.server as srv
+        import nmlx.server as srv
 
         async def _raise_fast():
             raise PrefillMemoryExceededError(
@@ -225,7 +225,7 @@ class TestJsonResponseOrKeepaliveFastPath:
 
     @pytest.mark.asyncio
     async def test_fast_success_returns_200_with_body(self):
-        import omlx.server as srv
+        import nmlx.server as srv
 
         async def _succeed_fast():
             return '{"ok": true}'
@@ -238,7 +238,7 @@ class TestJsonResponseOrKeepaliveFastPath:
 
     @pytest.mark.asyncio
     async def test_fast_failure_releases_lease(self):
-        import omlx.server as srv
+        import nmlx.server as srv
 
         released = []
 
@@ -264,7 +264,7 @@ class TestJsonResponseOrKeepaliveFastPath:
     ):
         import asyncio
 
-        import omlx.server as srv
+        import nmlx.server as srv
 
         monkeypatch.setattr(srv, "_JSON_KEEPALIVE_GRACE_S", 10.0)
         started = asyncio.Event()
@@ -301,7 +301,7 @@ class TestJsonResponseOrKeepaliveFastPath:
     async def test_slow_task_falls_back_to_streaming_response(self, monkeypatch):
         import asyncio
 
-        import omlx.server as srv
+        import nmlx.server as srv
 
         monkeypatch.setattr(srv, "_JSON_KEEPALIVE_GRACE_S", 0.01)
 
@@ -340,7 +340,7 @@ class TestResponsesEndpointReaches400:
         """
         from unittest.mock import AsyncMock, MagicMock
 
-        import omlx.server as srv
+        import nmlx.server as srv
 
         # Build an engine mock whose preflight_chat raises. The
         # production handler awaits this BEFORE constructing
@@ -381,7 +381,7 @@ class TestResponsesEndpointReaches400:
     def test_v1_responses_returns_400_when_preflight_rejects(self):
         from unittest.mock import MagicMock, patch
 
-        import omlx.server as srv
+        import nmlx.server as srv
 
         original_get_engine = srv.get_engine_for_model
         original_overrides = dict(srv.app.dependency_overrides)
@@ -446,7 +446,7 @@ class TestStreamingErrorPayload:
         )
 
     def test_prefill_exceeded_keeps_structured_body(self):
-        import omlx.server as srv
+        import nmlx.server as srv
 
         body = srv._streaming_error_payload(self._exceeded(), "chat streaming")
         assert body["type"] == "error"
@@ -456,7 +456,7 @@ class TestStreamingErrorPayload:
         assert "prefill memory guard rejected" in body["error"]["message"]
 
     def test_prefill_aborted_keeps_aborted_code(self):
-        import omlx.server as srv
+        import nmlx.server as srv
 
         e = PrefillMemoryAbortedError(
             message=(
@@ -473,7 +473,7 @@ class TestStreamingErrorPayload:
         assert "aborted this request mid-prefill" in body["error"]["message"]
 
     def test_generic_exception_stays_flat_server_error(self):
-        import omlx.server as srv
+        import nmlx.server as srv
 
         body = srv._streaming_error_payload(ValueError("boom"), "chat streaming")
         assert body == {"error": {"message": "boom", "type": "server_error"}}

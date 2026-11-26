@@ -10,17 +10,17 @@ import pytest
 from mlx.utils import tree_flatten
 from mlx_vlm.quantization.nvfp4 import replace_scaled_quantized_linears
 
-import omlx.patches.m5_gather_qmm as m5
-from omlx.patches.deepseek_v4.switch_layers import (
+import nmlx.patches.m5_gather_qmm as m5
+from nmlx.patches.deepseek_v4.switch_layers import (
     NVFP4_GLOBAL_SCALE,
     SwitchGLU,
     install_nvfp4_global_scales,
 )
-from omlx.patches.mlx_vlm_glm5_next_compat import (
+from nmlx.patches.mlx_vlm_glm5_next_compat import (
     apply_mlx_vlm_glm5_next_compat_patch,
 )
-from omlx.patches.mlx_vlm_mtp import glm5_next_vlm_runtime
-from omlx.patches.moe_gate_up_fusion import (
+from nmlx.patches.mlx_vlm_mtp import glm5_next_vlm_runtime
+from nmlx.patches.moe_gate_up_fusion import (
     apply_switch_glu_gate_up_fusion,
     can_fuse,
 )
@@ -246,7 +246,7 @@ def test_glm_sanitize_quantize_and_mtp_preserve_scales(mtp_naming, with_scale):
         mode="nvfp4",
         class_predicate=lambda path, module: path in paths,
     )
-    # mlx-vlm's NVFP4 wrapper step: it must leave the renamed scales to oMLX.
+    # mlx-vlm's NVFP4 wrapper step: it must leave the renamed scales to nMLX.
     replace_scaled_quantized_linears(model, weights)
     model.load_weights(list(weights.items()), strict=False)
     modules = dict(model.named_modules())

@@ -10,7 +10,7 @@ os.environ.setdefault("MLX_ENABLE_TF32", "0")
 
 # SPDX-License-Identifier: Apache-2.0
 """
-Pytest configuration and fixtures for oMLX tests.
+Pytest configuration and fixtures for nMLX tests.
 
 This module provides common fixtures used across test files.
 """
@@ -25,17 +25,17 @@ import pytest
 # decorators that resolve the target at collection time). When real torch is
 # present this is a no-op; in the DMG layout it satisfies xgrammar's
 # import-time torch references so the package can load.
-from omlx._torch_stub import install as _install_torch_stub
+from nmlx._torch_stub import install as _install_torch_stub
 _install_torch_stub()
 
 # Run tests under the same M5 sorted gather_qmm reroute the server
 # installs at model load (issue #2267). Without it, kernel-sensitive
 # tests (e.g. the SwitchGLU fusion bit-exactness test, whose inter=32
 # down_proj runs at K=32) fail on M5 hardware. No-op elsewhere.
-from omlx.patches.m5_gather_qmm import apply_m5_gather_qmm_workaround
+from nmlx.patches.m5_gather_qmm import apply_m5_gather_qmm_workaround
 apply_m5_gather_qmm_workaround()
 
-from omlx.request import Request, SamplingParams
+from nmlx.request import Request, SamplingParams
 
 # Tests that keep the GPU busy for seconds on the CI runner. Under --dist
 # loadgroup they share one worker so concurrent command buffers do not trip the
@@ -164,7 +164,7 @@ def pytest_collection_modifyitems(config, items):
 def glm5_fused_decode():
     """GLM-5.3's fused decode/verify kernels, which run (and replay the
     reference bit for bit) on M3 and newer GPUs."""
-    from omlx.patches.mlx_vlm_glm5_next_compat import (
+    from nmlx.patches.mlx_vlm_glm5_next_compat import (
         apply_mlx_vlm_glm5_next_compat_patch,
     )
 
@@ -183,7 +183,7 @@ def apply_drafter_target(monkeypatch):
     The patch rewrites shared mlx-lm/mlx-vlm model and layer classes, which
     other tests in the session build too.
     """
-    from omlx.patches.mlx_lm_mtp import drafter_target
+    from nmlx.patches.mlx_lm_mtp import drafter_target
 
     model_names = (
         "__call__",
@@ -214,7 +214,7 @@ def apply_drafter_target(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def cluster_home(tmp_path, monkeypatch):
-    from omlx.cluster import ssh_keys, worker_shim
+    from nmlx.cluster import ssh_keys, worker_shim
 
     home = tmp_path / "cluster-home"
     publish = worker_shim.ensure_cluster_python_shim
@@ -336,7 +336,7 @@ def mock_tokenizer() -> MockTokenizer:
 
 @pytest.fixture
 def mock_cluster_ssh(monkeypatch):
-    from omlx.cluster import launch
+    from nmlx.cluster import launch
 
     runner = MagicMock(
         return_value=subprocess.CompletedProcess(
@@ -458,7 +458,7 @@ def _reset_decode_activity_registry():
     without this a scheduler stepped in one test reads as cross-engine
     decode contention in the next.
     """
-    from omlx.decode_activity import get_decode_activity
+    from nmlx.decode_activity import get_decode_activity
 
     get_decode_activity().clear()
     yield
@@ -472,7 +472,7 @@ def _reset_vlm_mtp_attach():
     VLM pre-load patches set it from each checkpoint, so a test that builds a
     patched model directly would otherwise inherit an earlier test's value.
     """
-    mtp = sys.modules.get("omlx.patches.mlx_vlm_mtp")
+    mtp = sys.modules.get("nmlx.patches.mlx_vlm_mtp")
     if mtp is not None:
         mtp.set_mtp_attach_enabled(True)
     yield
@@ -487,11 +487,11 @@ def _reset_batched_decode_qmm():
     Pre-load patches enable it, and it changes multi-row decode numerics for
     every later test in the worker.
     """
-    module = sys.modules.get("omlx.patches.batched_decode_qmm")
+    module = sys.modules.get("nmlx.patches.batched_decode_qmm")
     if module is not None:
         module.remove_batched_decode_qmm_patch()
     yield
-    module = sys.modules.get("omlx.patches.batched_decode_qmm")
+    module = sys.modules.get("nmlx.patches.batched_decode_qmm")
     if module is not None:
         module.remove_batched_decode_qmm_patch()
 
@@ -499,7 +499,7 @@ def _reset_batched_decode_qmm():
 @pytest.fixture(autouse=True)
 def _hermetic_discovery_links(monkeypatch):
     """Classify discovered links by RTT, not by this machine's routing table."""
-    discovery = sys.modules.get("omlx.cluster.discovery")
+    discovery = sys.modules.get("nmlx.cluster.discovery")
     if discovery is not None:
         monkeypatch.setattr(discovery, "interface_link", lambda ip: None)
     yield
@@ -508,11 +508,11 @@ def _hermetic_discovery_links(monkeypatch):
 @pytest.fixture(autouse=True)
 def _reset_api_key_failures():
     """Keep the process-global wrong API key budget hermetic per test."""
-    auth = sys.modules.get("omlx.admin.auth")
+    auth = sys.modules.get("nmlx.admin.auth")
     if auth is not None:
         auth._key_failures.clear()
     yield
-    auth = sys.modules.get("omlx.admin.auth")
+    auth = sys.modules.get("nmlx.admin.auth")
     if auth is not None:
         auth._key_failures.clear()
 
@@ -526,14 +526,14 @@ def _hermetic_metal_release_accounting(monkeypatch):
     discount them unpredictably. Tests of the split patch these explicitly.
     """
     for name in (
-        "omlx.scheduler",
-        "omlx.process_memory_enforcer",
-        "omlx.utils.metal_sync",
+        "nmlx.scheduler",
+        "nmlx.process_memory_enforcer",
+        "nmlx.utils.metal_sync",
     ):
         module = sys.modules.get(name)
         if module is not None and hasattr(module, "get_graphics_footprint"):
             monkeypatch.setattr(module, "get_graphics_footprint", lambda: 0)
-    metal_sync = sys.modules.get("omlx.utils.metal_sync")
+    metal_sync = sys.modules.get("nmlx.utils.metal_sync")
     if metal_sync is not None:
         metal_sync._residuals.clear()
         metal_sync._last_unreleased = (0.0, 0)

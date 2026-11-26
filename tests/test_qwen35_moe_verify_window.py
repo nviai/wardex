@@ -13,9 +13,9 @@ import mlx.core as mx
 import mlx.nn as nn
 import pytest
 
-import omlx.patches.qwen35_moe_routed_decode as routed
-from omlx.patches import qwen35_moe_router as router
-from omlx.patches import qwen35_verify_qmm
+import nmlx.patches.qwen35_moe_routed_decode as routed
+from nmlx.patches import qwen35_moe_router as router
+from nmlx.patches import qwen35_verify_qmm
 
 pytestmark = pytest.mark.skipif(not mx.metal.is_available(), reason="requires Metal")
 
@@ -40,7 +40,7 @@ def _patched(monkeypatch):
     (which installs the verify-window entry). Restores the block class."""
     from mlx_vlm.models.qwen3_5_moe import language as vlm_moe
 
-    from omlx.patches.mlx_vlm_mtp import qwen35_verify_linear
+    from nmlx.patches.mlx_vlm_mtp import qwen35_verify_linear
 
     qwen35_verify_qmm.apply_verify_qmm_patch()
     qwen35_verify_linear.apply()
@@ -104,7 +104,7 @@ def _block(
         return _BLOCKS[key]
     from mlx_vlm.models.qwen3_5_moe.language import Qwen3_5MoeSparseMoeBlock
 
-    from omlx.patches.qwen35_moe_gate_up import apply_qwen35_moe_gate_up_fusion
+    from nmlx.patches.qwen35_moe_gate_up import apply_qwen35_moe_gate_up_fusion
 
     mx.random.seed(seed)
     args = SimpleNamespace(

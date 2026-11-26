@@ -27,8 +27,8 @@ from types import SimpleNamespace
 import mlx.core as mx
 import pytest
 
-from omlx.api.thinking import ThinkingBudgetProcessor
-from omlx.patches.mlx_lm_mtp import batch_generator as bg
+from nmlx.api.thinking import ThinkingBudgetProcessor
+from nmlx.patches.mlx_lm_mtp import batch_generator as bg
 
 VOCAB = 32
 CLOSE = 21  # single-token close-think

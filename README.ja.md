@@ -2,11 +2,11 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/icon-rounded-dark.svg" width="140">
     <source media="(prefers-color-scheme: light)" srcset="docs/images/icon-rounded-light.svg" width="140">
-    <img alt="oMLX" src="docs/images/icon-rounded-light.svg" width="140">
+    <img alt="nMLX" src="docs/images/icon-rounded-light.svg" width="140">
   </picture>
 </p>
 
-<h1 align="center">oMLX</h1>
+<h1 align="center">nMLX</h1>
 <p align="center"><b>Mac向けに最適化されたLLM推論サーバー</b><br>連続バッチングと階層型KVキャッシュを、メニューバーから直接管理します。</p>
 
 <p align="center">
@@ -26,7 +26,7 @@
   <a href="#モデル">モデル</a> ·
   <a href="#cli-設定">CLI 設定</a> ·
   <a href="https://omlx.ai/benchmarks">ベンチマーク</a> ·
-  <a href="https://omlx.ai">oMLX.ai</a>
+  <a href="https://omlx.ai">nMLX.ai</a>
 </p>
 
 <p align="center">
@@ -40,45 +40,45 @@
 ---
 
 <p align="center">
-  <img src="docs/images/omlx_dashboard.png" alt="oMLX 管理画面" width="800">
+  <img src="docs/images/omlx_dashboard.png" alt="nMLX 管理画面" width="800">
 </p>
 
 > *これまで試したLLMサーバーは、利便性とコントロールのどちらかを選ばせるものでした。よく使うモデルをメモリにピン留めし、重いモデルは必要に応じて自動スワップし、コンテキスト制限を設定して、すべてをメニューバーから管理したかったのです。*
 >
-> *oMLXはKVキャッシュをホットなメモリ層とコールドなSSD層の2階層で永続化します。会話中にコンテキストが変わっても、すべての過去のコンテキストはキャッシュされ、リクエスト間で再利用可能です。これによりClaude Codeのようなツールでの実際のコーディング作業において、ローカルLLMが実用的になります。だから作りました。*
+> *nMLXはKVキャッシュをホットなメモリ層とコールドなSSD層の2階層で永続化します。会話中にコンテキストが変わっても、すべての過去のコンテキストはキャッシュされ、リクエスト間で再利用可能です。これによりClaude Codeのようなツールでの実際のコーディング作業において、ローカルLLMが実用的になります。だから作りました。*
 
 ## インストール
 
 ### macOSアプリ
 
-[Releases](https://github.com/jundot/omlx/releases)から`.dmg`をダウンロードし、Applicationsにドラッグするだけです。アプリ内自動アップデートに対応しているので、以降のアップグレードはワンクリックで完了します。macOSアプリは軽量な`~/.omlx/bin/omlx` CLI shimもインストールするため、ターミナルコマンドやApple Shortcutsからアプリ管理のサーバーを制御できます。
+[Releases](https://github.com/jundot/omlx/releases)から`.dmg`をダウンロードし、Applicationsにドラッグするだけです。アプリ内自動アップデートに対応しているので、以降のアップグレードはワンクリックで完了します。macOSアプリは軽量な`~/.nmlx/bin/nmlx` CLI shimもインストールするため、ターミナルコマンドやApple Shortcutsからアプリ管理のサーバーを制御できます。
 
 ### Homebrew
 
 ```bash
 brew tap jundot/omlx https://github.com/jundot/omlx
-brew install omlx --with-custom-kernel   # ネイティブカスタムカーネル込み（フルXcodeが必要）
-# フルXcodeがない場合は brew install omlx でカーネルなしでインストール
+brew install nmlx --with-custom-kernel   # ネイティブカスタムカーネル込み（フルXcodeが必要）
+# フルXcodeがない場合は brew install nmlx でカーネルなしでインストール
 
 # 最新バージョンへアップグレード
-brew update && brew upgrade omlx
+brew update && brew upgrade nmlx
 
 # バックグラウンドサービスとして実行（クラッシュ時に自動再起動）
-brew services start omlx
+brew services start nmlx
 
 # オプション: MCP（Model Context Protocol）サポート。読み込むには再起動
-/opt/homebrew/opt/omlx/libexec/bin/pip install mcp
-omlx restart
+/opt/homebrew/opt/nmlx/libexec/bin/pip install mcp
+nmlx restart
 ```
 
 ### ソースからインストール
 
 ```bash
 git clone https://github.com/jundot/omlx.git
-cd omlx
+cd nmlx
 make install                # Web UIとネイティブカスタムカーネルを含むeditableインストール
 # フルXcodeがない場合は make install-no-kernels でカーネルなしでインストール
-make mcp                    # オプション: MCP サポートを追加。`omlx serve` の再起動で読み込み
+make mcp                    # オプション: MCP サポートを追加。`nmlx serve` の再起動で読み込み
 ```
 
 macOS 15.0+（Sequoia）、Python 3.11–3.13、Apple Silicon（M1/M2/M3/M4/M5）が必要です。
@@ -86,44 +86,44 @@ macOS 15.0+（Sequoia）、Python 3.11–3.13、Apple Silicon（M1/M2/M3/M4/M5�
 > **ネイティブカスタムカーネルについて:** GLM-5.2、MiniMax M3、Qwen3.5にはカーネルが必要で、ないと警告なしにかなり遅い汎用パスにフォールバックします。`make install`はカーネルもビルドし、すべて読み込めるか確認します。これにはMetalツールチェーン入りのフルXcodeが必要です（`xcodebuild -downloadComponent MetalToolchain`）。Command Line Toolsだけでは足りません。Xcodeがない場合は、カーネルがコンパイル済みで同梱されている公式DMGを使うか、`make install-no-kernels`を使ってください。`make kernels`はカーネルだけを最初からビルドし直します。インストールの確認:
 >
 > ```bash
-> python -c "from omlx.custom_kernels import native_kernel_status; print(native_kernel_status())"
+> python -c "from nmlx.custom_kernels import native_kernel_status; print(native_kernel_status())"
 > ```
 
 ## クイックスタート
 
 ### macOSアプリ
 
-ApplicationsフォルダからoMLXを起動します。ウェルカム画面が3つのステップを案内します — モデルディレクトリの設定、サーバー起動、最初のモデルダウンロード。以上です。OpenClaw、OpenCode、Codex、Hermes Agent、Copilot、DeepSeek Harnessに接続するには、[統合](#統合)を参照してください。
+ApplicationsフォルダからnMLXを起動します。ウェルカム画面が3つのステップを案内します — モデルディレクトリの設定、サーバー起動、最初のモデルダウンロード。以上です。OpenClaw、OpenCode、Codex、Hermes Agent、Copilot、DeepSeek Harnessに接続するには、[統合](#統合)を参照してください。
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.36.32.png" alt="oMLX ウェルカム画面" width="360">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.34.30.png" alt="oMLX メニューバー" width="240">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.36.32.png" alt="nMLX ウェルカム画面" width="360">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.34.30.png" alt="nMLX メニューバー" width="240">
 </p>
 
 ### CLI
 
 ```bash
-omlx serve --model-dir ~/models
+nmlx serve --model-dir ~/models
 ```
 
 サーバーがサブディレクトリからLLM、VLM、エンベディングモデル、リランカーを自動的に検出します。OpenAI互換クライアントから`http://localhost:8000/v1`に接続できます。内蔵チャットUIも`http://localhost:8000/admin/chat`で利用可能です。
 
 ### Homebrewサービス
 
-Homebrewでインストールした場合、oMLXをマネージドバックグラウンドサービスとして実行できます：
+Homebrewでインストールした場合、nMLXをマネージドバックグラウンドサービスとして実行できます：
 
 ```bash
-brew services start omlx    # 起動（クラッシュ時に自動再起動）
-brew services stop omlx     # 停止
-brew services restart omlx  # 再起動
-brew services info omlx     # ステータス確認
+brew services start nmlx    # 起動（クラッシュ時に自動再起動）
+brew services stop nmlx     # 停止
+brew services restart nmlx  # 再起動
+brew services info nmlx     # ステータス確認
 ```
 
-サービスはデフォルト設定で`omlx serve`を実行します（`~/.omlx/models`、ポート8000）。カスタマイズするには、環境変数（`OMLX_MODEL_DIR`、`OMLX_PORT`など）を設定するか、`omlx serve --model-dir /your/path`を一度実行して`~/.omlx/settings.json`に設定を保存してください。
+サービスはデフォルト設定で`nmlx serve`を実行します（`~/.nmlx/models`、ポート8000）。カスタマイズするには、環境変数（`NMLX_MODEL_DIR`、`NMLX_PORT`など）を設定するか、`nmlx serve --model-dir /your/path`を一度実行して`~/.nmlx/settings.json`に設定を保存してください。
 
 ログは2か所に記録されます：
-- **サービスログ**: `$(brew --prefix)/var/log/omlx.log`（stdout/stderr）
-- **サーバーログ**: `~/.omlx/logs/server.log`（構造化アプリケーションログ）
+- **サービスログ**: `$(brew --prefix)/var/log/nmlx.log`（stdout/stderr）
+- **サーバーログ**: `~/.nmlx/logs/server.log`（構造化アプリケーションログ）
 
 ## 機能
 
@@ -134,7 +134,7 @@ Apple SiliconでテキストLLM、ビジョン言語モデル（VLM）、OCRモ�
 `/admin`でリアルタイム監視、モデル管理、チャット、ベンチマーク、モデル別設定のためのWeb UIを提供します。英語、韓国語、日本語、中国語、ロシア語に対応。すべてのCDN依存関係がバンドルされ、完全オフラインでの運用が可能です。
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.45.34.png" alt="oMLX 管理画面" width="720">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.45.34.png" alt="nMLX 管理画面" width="720">
 </p>
 
 ### ビジョン言語モデル
@@ -149,7 +149,7 @@ vLLMにインスパイアされたブロックベースのKVキャッシュ管�
 - **コールドキャッシュ（SSD）**: ホットキャッシュが満杯になると、ブロックがsafetensors形式でSSDにオフロードされます。次のリクエストで一致するプレフィックスがあれば、最初から再計算する代わりにディスクから復元されます — サーバー再起動後も維持されます。
 
 <p align="center">
-  <img src="docs/images/omlx_hot_cold_cache.png" alt="oMLX ホット＆コールドキャッシュ" width="720">
+  <img src="docs/images/omlx_hot_cold_cache.png" alt="nMLX ホット＆コールドキャッシュ" width="720">
 </p>
 
 ### 連続バッチング
@@ -179,7 +179,7 @@ Claude Codeで小さなコンテキストモデルを実行するため、トー
 - **プロファイル**: モデルごとの設定に名前を付けて保存し、管理画面から切り替えられます。プロファイルは任意で独立したモデルとして公開できます：`/v1/models` に `<モデル>:<プロファイル>`（例：`qwen3-8b:thinking`）も表示され、ベースモデルと同じエンジン上でプロファイルの設定をリクエストごとに上書きして動作します — 追加のメモリやリロードは不要です。ベースモデルにエイリアスがある場合、公開IDは `<エイリアス>:<プロファイル>` として表示されます。ディレクトリ名の形式もベースモデルと同様に引き続き使用できます。
 
 <p align="center">
-  <img src="docs/images/omlx_ChatTemplateKwargs.png" alt="oMLX チャットテンプレート引数" width="480">
+  <img src="docs/images/omlx_ChatTemplateKwargs.png" alt="nMLX チャットテンプレート引数" width="480">
 </p>
 
 ### 内蔵チャット
@@ -187,7 +187,7 @@ Claude Codeで小さなコンテキストモデルを実行するため、トー
 管理画面からロード済みモデルと直接チャットします。会話履歴、モデル切り替え、ダークモード、推論モデル出力、および VLM/OCR モデルの画像アップロード をサポートします。
 
 <p align="center">
-  <img src="docs/images/ScreenShot_2026-03-14_104350_610.png" alt="oMLX チャット" width="720">
+  <img src="docs/images/ScreenShot_2026-03-14_104350_610.png" alt="nMLX チャット" width="720">
 </p>
 
 
@@ -196,7 +196,7 @@ Claude Codeで小さなコンテキストモデルを実行するため、トー
 管理画面からHuggingFaceのモデルをMLX、GGUF、またはすべての形式で直接検索してダウンロードします。モデルカードを確認してからダウンロードするファイルを選べます。MLXチェックポイントは必要なファイルを常にダウンロードし、GGUFはvision projectorも一緒にダウンロードします。
 
 <p align="center">
-  <img src="docs/images/downloader_omlx.png" alt="oMLX モデルダウンロード" width="720">
+  <img src="docs/images/downloader_omlx.png" alt="nMLX モデルダウンロード" width="720">
 </p>
 
 ### 統合
@@ -204,7 +204,7 @@ Claude Codeで小さなコンテキストモデルを実行するため、トー
 管理画面からOpenClaw、OpenCode、Codex、Hermes Agent、Copilot、Pi、DeepSeek Harnessをワンクリックで設定できます。設定ファイルを手動で編集する必要はありません。
 
 <p align="center">
-  <img src="docs/images/omlx_integrations.png" alt="oMLX 統合" width="720">
+  <img src="docs/images/omlx_integrations.png" alt="nMLX 統合" width="720">
 </p>
 
 ### パフォーマンスベンチマーク
@@ -212,7 +212,7 @@ Claude Codeで小さなコンテキストモデルを実行するため、トー
 管理画面からワンクリックでベンチマークを実行します。プリフィル（PP）とトークン生成（TG）の毎秒トークン数を測定し、現実的なパフォーマンス数値のための部分的プレフィックスキャッシュヒットテストも含まれます。
 
 <p align="center">
-  <img src="docs/images/benchmark_omlx.png" alt="oMLX ベンチマークツール" width="720">
+  <img src="docs/images/benchmark_omlx.png" alt="nMLX ベンチマークツール" width="720">
 </p>
 
 ### macOSメニューバーアプリ
@@ -220,7 +220,7 @@ Claude Codeで小さなコンテキストモデルを実行するため、トー
 ネイティブ Swift / SwiftUI メニューバーアプリ（Electron ではありません）。ターミナルを開かずにサーバーの起動、停止、監視が可能です。永続的な配信統計（再起動後も維持）、クラッシュ時の自動再起動、Sparkle による自動アップデートを含みます。
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.51.54.png" alt="oMLX メニューバー統計" width="400">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.51.54.png" alt="nMLX メニューバー統計" width="400">
 </p>
 
 ### API互換性
@@ -285,32 +285,32 @@ mlx-lmで利用可能なすべての関数呼び出し形式、JSONスキーマ�
 
 ```bash
 # ロード済みモデルのメモリ上限
-omlx serve --model-dir ~/models --max-model-memory 32GB
+nmlx serve --model-dir ~/models --max-model-memory 32GB
 
 # プロセスレベルのメモリ上限（デフォルト: auto = RAM - 8GB）
-omlx serve --model-dir ~/models --max-process-memory 80%
+nmlx serve --model-dir ~/models --max-process-memory 80%
 
 # KVブロック用SSDキャッシュを有効化
-omlx serve --model-dir ~/models --paged-ssd-cache-dir ~/.omlx/cache
+nmlx serve --model-dir ~/models --paged-ssd-cache-dir ~/.nmlx/cache
 
 # メモリ内ホットキャッシュサイズの設定
-omlx serve --model-dir ~/models --hot-cache-max-size 20%
+nmlx serve --model-dir ~/models --hot-cache-max-size 20%
 
 # 最大同時リクエスト数の調整（デフォルト: 8）
-omlx serve --model-dir ~/models --max-concurrent-requests 16
+nmlx serve --model-dir ~/models --max-concurrent-requests 16
 
 # MCPツールの使用
-omlx serve --model-dir ~/models --mcp-config mcp.json
+nmlx serve --model-dir ~/models --mcp-config mcp.json
 
 # APIキー認証
-omlx serve --model-dir ~/models --api-key your-secret-key
+nmlx serve --model-dir ~/models --api-key your-secret-key
 # Localhost専用: 管理画面のグローバル設定で検証をスキップ
 
 # Web UIなしで推論・管理APIのみ起動（設定には保存されません）
-omlx serve --model-dir ~/models --headless
+nmlx serve --model-dir ~/models --headless
 ```
 
-すべての設定は`/admin`のWeb管理画面からも設定できます。設定は`~/.omlx/settings.json`に保存され、CLIフラグが優先されます。
+すべての設定は`/admin`のWeb管理画面からも設定できます。設定は`~/.nmlx/settings.json`に保存され、CLIフラグが優先されます。
 
 <details>
 <summary>アーキテクチャ</summary>
@@ -350,7 +350,7 @@ FastAPI Server (OpenAI / Anthropic API)
 | `make dev` | `make install`と同じで開発ツール付き（`make dev-no-kernels`はカーネルなし） |
 | `make kernels` | 既存のネイティブカスタムカーネルのビルドを削除して再コンパイルし、すべて読み込めるか確認 |
 | `make web` | Web UIのCSSを再ビルドし、翻訳ファイルを正規化 |
-| `make app` | ネイティブカスタムカーネルを新しくコンパイルして含めた`oMLX.app`をステージング |
+| `make app` | ネイティブカスタムカーネルを新しくコンパイルして含めた`nMLX.app`をステージング |
 
 ネイティブカスタムカーネルのビルドにはMetalツールチェーン入りのフルXcodeが必要です（`xcodebuild -downloadComponent MetalToolchain`）。
 
@@ -358,31 +358,31 @@ FastAPI Server (OpenAI / Anthropic API)
 
 ```bash
 git clone https://github.com/jundot/omlx.git
-cd omlx
+cd nmlx
 make dev
 pytest -m "not slow"
 ```
 
 ### Web UI
 
-Web管理UIは`apps/omlx-web/`にあり、同じパッケージに含まれるため`make dev`で一緒にインストールされます。テンプレート、JavaScript、翻訳を編集したら`make web`でCSSを再ビルドし、翻訳ファイルを正規化してください。
+Web管理UIは`apps/nmlx-web/`にあり、同じパッケージに含まれるため`make dev`で一緒にインストールされます。テンプレート、JavaScript、翻訳を編集したら`make web`でCSSを再ビルドし、翻訳ファイルを正規化してください。
 
 ### macOSアプリ
 
-ネイティブ SwiftUI アプリは `apps/omlx-mac/` にあります。Xcode 26.5+ と Python 3.11+ が必要です。venvstacks は dev 依存として宣言されているため、`make dev`（または `uv sync --dev`）でピン留めされたバージョンが入ります。ホスト全体のツールランナーを使いたい場合は `uvx venvstacks` や `pipx run venvstacks` でも動作します。
+ネイティブ SwiftUI アプリは `apps/nmlx-mac/` にあります。Xcode 26.5+ と Python 3.11+ が必要です。venvstacks は dev 依存として宣言されているため、`make dev`（または `uv sync --dev`）でピン留めされたバージョンが入ります。ホスト全体のツールランナーを使いたい場合は `uvx venvstacks` や `pipx run venvstacks` でも動作します。
 
 ```bash
-# 実行可能な oMLX.app をステージング（xcodebuild + venvstacks Python レイヤー + ネイティブカーネル + ad-hoc 署名）
+# 実行可能な nMLX.app をステージング（xcodebuild + venvstacks Python レイヤー + ネイティブカーネル + ad-hoc 署名）
 make app
 
-# 出力は apps/omlx-mac/build/Stage/oMLX.app
-open apps/omlx-mac/build/Stage/oMLX.app
+# 出力は apps/nmlx-mac/build/Stage/nMLX.app
+open apps/nmlx-mac/build/Stage/nMLX.app
 
 # venvstacks を強制的に再ビルド（通常は fingerprint でキャッシュ）
-apps/omlx-mac/Scripts/build.sh release --rebuild-donor
+apps/nmlx-mac/Scripts/build.sh release --rebuild-donor
 ```
 
-初回 cold ビルドは 10–20 分かかります（venvstacks Python レイヤーの組み立て）。以降のビルドは `packaging/_export/` のキャッシュを再利用し、約 4 分で完了します。レイヤー構成は [packaging/README.md](packaging/README.md)、Swift ソースは [apps/omlx-mac/](apps/omlx-mac/) を参照してください。
+初回 cold ビルドは 10–20 分かかります（venvstacks Python レイヤーの組み立て）。以降のビルドは `packaging/_export/` のキャッシュを再利用し、約 4 分で完了します。レイヤー構成は [packaging/README.md](packaging/README.md)、Swift ソースは [apps/nmlx-mac/](apps/nmlx-mac/) を参照してください。
 
 ## コントリビューション
 
@@ -400,7 +400,7 @@ apps/omlx-mac/Scripts/build.sh release --rebuild-donor
 
 - [MLX](https://github.com/ml-explore/mlx)と[mlx-lm](https://github.com/ml-explore/mlx-lm) by Apple
 - [mlx-vlm](https://github.com/Neywa-Labs/mlx-vlm) - Apple Siliconでのビジョン言語モデル推論
-- [vllm-mlx](https://github.com/waybarrios/vllm-mlx) - oMLXはvllm-mlx v0.1.0からスタートし、マルチモデルサービング、階層型KVキャッシュ、完全なページドキャッシュ対応のVLM、管理画面、macOSメニューバーアプリへと大きく進化しました
+- [vllm-mlx](https://github.com/waybarrios/vllm-mlx) - nMLXはvllm-mlx v0.1.0からスタートし、マルチモデルサービング、階層型KVキャッシュ、完全なページドキャッシュ対応のVLM、管理画面、macOSメニューバーアプリへと大きく進化しました
 - [venvstacks](https://venvstacks.lmstudio.ai) - macOSアプリバンドルのためのポータブルPython環境レイヤリング
 - [mlx-embeddings](https://github.com/Blaizzy/mlx-embeddings) - Apple Silicon向けエンベディングモデルサポート
 - [dflash-mlx](https://github.com/bstnxbt/dflash-mlx) - Apple Siliconでのブロック拡散 speculative decoding

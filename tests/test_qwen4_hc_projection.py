@@ -9,7 +9,7 @@ import mlx.core as mx
 import mlx.nn as nn
 import pytest
 
-from omlx.patches import mlx_vlm_qwen4_exp_compat as compat
+from nmlx.patches import mlx_vlm_qwen4_exp_compat as compat
 
 
 def _production_module(bits: int, group_size: int = 64, dtype=mx.bfloat16):

@@ -121,8 +121,8 @@ def _generate_tokens(
     block_size: int = 2048,
 ) -> Tuple[List[int], int]:
     """Run generation and return (output_token_ids, cached_tokens)."""
-    from omlx.request import Request, SamplingParams
-    from omlx.scheduler import Scheduler, SchedulerConfig
+    from nmlx.request import Request, SamplingParams
+    from nmlx.scheduler import Scheduler, SchedulerConfig
 
     config_kwargs = dict(
         max_num_seqs=1,

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Expert offload for the GLM DSA MoE block (omlx/patches/glm_moe_dsa/moe_offload.py).
+"""Expert offload for the GLM DSA MoE block (nmlx/patches/glm_moe_dsa/moe_offload.py).
 
 The adapter swaps the module's projection tensors for resident slots and
 runs the module's own forward on slot indices, so every path the resident
@@ -15,9 +15,9 @@ import mlx.core as mx
 import mlx.nn as nn
 import pytest
 
-from omlx.patches.glm_moe_dsa import moe_offload as glm
-from omlx.patches.glm_moe_dsa.switch_layers import SwitchGLU
-from omlx.patches.moe_expert_offload import (
+from nmlx.patches.glm_moe_dsa import moe_offload as glm
+from nmlx.patches.glm_moe_dsa.switch_layers import SwitchGLU
+from nmlx.patches.moe_expert_offload import (
     apply_moe_expert_offload,
     estimate_offload_admission_bytes,
     materialize_offload_state,
@@ -145,7 +145,7 @@ def kernels(request, monkeypatch):
     """With the native GLM kernels, or without them as on a CI runner: the
     module then returns sorted routes unsummed and the caller applies the
     scores, and the adapter must follow the same rule."""
-    from omlx.patches.glm_moe_dsa import kernels as k
+    from nmlx.patches.glm_moe_dsa import kernels as k
 
     if request.param == "fallback":
         monkeypatch.setattr(k, "_native_modules", ())
@@ -324,9 +324,9 @@ def test_wrap_and_release_return_descriptors_to_baseline(tmp_path, reference):
 
 
 def test_serial_reads_match_reference(tmp_path, reference, monkeypatch):
-    from omlx.patches.moe_expert_offload import _shutdown_io_pool
+    from nmlx.patches.moe_expert_offload import _shutdown_io_pool
 
-    monkeypatch.setattr("omlx.patches.moe_expert_offload._IO_WORKERS", 1)
+    monkeypatch.setattr("nmlx.patches.moe_expert_offload._IO_WORKERS", 1)
     _shutdown_io_pool()
     try:
         wrapped = _wrapped(tmp_path, reference, 0.25)

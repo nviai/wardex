@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for omlx/optimizations.py — a thin hardware/MLX status helper.
+"""Tests for nmlx/optimizations.py — a thin hardware/MLX status helper.
 The re-exported symbols (HardwareInfo, detect_hardware, get_total_memory_gb)
 are covered by test_utils_hardware.py; here we pin the dict shape and the
 flash-attention detection.
@@ -11,22 +11,22 @@ from unittest.mock import MagicMock, patch
 
 import mlx.core as mx
 
-from omlx import optimizations
-from omlx.optimizations import (
+from nmlx import optimizations
+from nmlx.optimizations import (
     HardwareInfo,
     detect_hardware,
     get_optimization_status,
     get_system_memory_gb,
 )
-from omlx.utils.hardware import HardwareInfo as CanonicalInfo
-from omlx.utils.hardware import detect_hardware as canonical_detect
-from omlx.utils.hardware import get_total_memory_gb
+from nmlx.utils.hardware import HardwareInfo as CanonicalInfo
+from nmlx.utils.hardware import detect_hardware as canonical_detect
+from nmlx.utils.hardware import get_total_memory_gb
 
 
 class TestReExports:
     def test_hardware_symbols_importable_from_optimizations(self):
         """The module's docstring promises these names. Removing one
-        would silently break ``from omlx.optimizations import ...``
+        would silently break ``from nmlx.optimizations import ...``
         used by external scripts."""
         assert detect_hardware is canonical_detect
         assert HardwareInfo is CanonicalInfo

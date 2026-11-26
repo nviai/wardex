@@ -1,0 +1,492 @@
+# SPDX-License-Identifier: Apache-2.0
+"""``nmlx claude``, ``nmlx codex``, ``nmlx use``, ``nmlx env``, ``nmlx status``,
+``nmlx doctor``: run coding agents through nMLX without touching global config.
+
+Modelled on nouter's client CLI (MIT): the session's settings travel as a
+``claude --settings`` layer plus the child environment, so ``claude`` in the
+next terminal is unchanged. ``nmlx use gateway`` is the opt-in that writes the
+user's own settings.json, and ``nmlx use direct`` restores exactly what was
+there, from ``~/.nmlx/managed.json``.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+ROUTES = ("local", "claude", "auto")
+# Credentials that would replace Claude Code's own login if left in the env.
+_LOGIN_OVERRIDES = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
+_MANAGED = (("env", "ANTHROPIC_BASE_URL"), ("env", "ANTHROPIC_CUSTOM_HEADERS"))
+_MISSING = "__omlx_missing__"
+
+
+# --------------------------------------------------------------------- shared
+
+
+def _settings():
+    from ..settings import GlobalSettings
+
+    return GlobalSettings.load()
+
+
+def _base_url(settings) -> str:
+    from ..agent_hooks.cli import _base_url
+
+    return _base_url(settings)
+
+
+def _home() -> Path:
+    return Path(os.environ.get("HOME") or Path.home())
+
+
+def _get_json(url: str, key: str | None, timeout: float = 5.0) -> Any:
+    request = urllib.request.Request(url)
+    if key:
+        request.add_header("Authorization", f"Bearer {key}")
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return json.loads(response.read() or b"null")
+
+
+def server_healthy(base: str) -> bool:
+    try:
+        return _get_json(f"{base}/health", None, 3.0).get("status") == "healthy"
+    except (urllib.error.URLError, OSError, ValueError, AttributeError):
+        return False
+
+
+def find_claude() -> str | None:
+    """The claude binary, also where installers put it when PATH is minimal
+    (the app-managed server runs with a launchd-style PATH)."""
+    found = shutil.which("claude")
+    if found:
+        return found
+    for candidate in (
+        _home() / ".local" / "bin" / "claude",
+        _home() / ".claude" / "local" / "claude",
+        Path("/opt/homebrew/bin/claude"),
+        Path("/usr/local/bin/claude"),
+    ):
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return None
+
+
+def claude_auth_status() -> dict[str, Any] | None:
+    """``claude auth status --json`` (only booleans/method are used), or None."""
+    binary = find_claude()
+    if not binary:
+        return None
+    try:
+        out = subprocess.run(
+            [binary, "auth", "status", "--json"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        data = json.loads(out.stdout or "null")
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def merge_custom_headers(existing: str | None, ours: dict[str, str]) -> str:
+    """Replace our X-NMLX-* lines in ANTHROPIC_CUSTOM_HEADERS, keep the rest."""
+    lines = [
+        ln
+        for ln in (existing or "").splitlines()
+        if ln.strip() and not ln.strip().lower().startswith("x-nmlx-")
+    ]
+    lines += [f"{k}: {v}" for k, v in ours.items() if v]
+    return "\n".join(lines)
+
+
+def gateway_env(
+    base: str,
+    key: str | None,
+    route: str | None = None,
+    fallback: str | None = None,
+    local_model: str | None = None,
+    existing_headers: str | None = None,
+) -> dict[str, str]:
+    ours = {"X-NMLX-Key": key or ""}
+    if route:
+        ours["X-NMLX-Route"] = route
+    if fallback is not None:
+        ours["X-NMLX-Fallback"] = fallback
+    if local_model:
+        ours["X-NMLX-Local-Model"] = local_model
+    return {
+        "ANTHROPIC_BASE_URL": f"{base}/gateway/claude",
+        "ANTHROPIC_CUSTOM_HEADERS": merge_custom_headers(existing_headers, ours),
+    }
+
+
+def _write_private(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    with os.fdopen(
+        os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w"
+    ) as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+    os.replace(temp, path)
+
+
+# --------------------------------------------------------------------- claude
+
+
+def claude_command(args, extra: list[str]) -> int:
+    settings = _settings()
+    route = args.route or getattr(settings.claude_code, "route_mode", None)
+    if route not in ROUTES:
+        route = "local" if settings.claude_code.mode == "local" else "claude"
+
+    if route == "local":
+        # The existing local launcher picks models, context and tiers.
+        from ..cli import launch_command
+
+        launch_command(SimpleNamespace(
+            tool="claude",
+            host=None,
+            port=None,
+            model=args.local_model,
+            api_key=None,
+            tools_profile="coding",
+            opus_model=None,
+            sonnet_model=None,
+            haiku_model=None,
+            cross_session=False,
+            ),  # fmt: skip
+            extra_args=extra,
+        )
+        return 0
+
+    base = _base_url(settings)
+    if not server_healthy(base):
+        print(f"nMLX server is not running at {base}. Start it first: nmlx start")
+        return 1
+    binary = shutil.which("claude")
+    if not binary:
+        print("Claude Code is not installed (https://claude.com/claude-code).")
+        return 1
+
+    env = dict(os.environ)
+    dropped = [name for name in _LOGIN_OVERRIDES if env.pop(name, None)]
+    if dropped:
+        print(
+            f"Note: ignoring {', '.join(dropped)} for this session so Claude Code "
+            "uses your own login."
+        )
+    status = claude_auth_status()
+    if status is not None and not status.get("loggedIn"):
+        print("Claude Code is not signed in. It will ask you to log in on start.")
+    layer = gateway_env(
+        base,
+        settings.auth.api_key,
+        route=route,
+        fallback=args.fallback,
+        local_model=args.local_model,
+        existing_headers=env.get("ANTHROPIC_CUSTOM_HEADERS"),
+    )
+    env.update(layer)
+    layer_file = _home() / ".nmlx" / "claude-settings.json"
+    _write_private(layer_file, {"env": layer})
+    print(f"Claude Code → nMLX gateway ({route}) at {layer['ANTHROPIC_BASE_URL']}")
+    argv = [binary, "--settings", str(layer_file), *extra]
+    os.execvpe(binary, argv, env)
+    return 0  # not reached
+
+
+# --------------------------------------------------------------------- codex
+
+
+def codex_command(args, extra: list[str]) -> int:
+    route = args.route or "codex"
+    if route == "local":
+        from ..cli import launch_command
+
+        launch_command(SimpleNamespace(
+            tool="codex",
+            host=None,
+            port=None,
+            model=args.local_model,
+            api_key=None,
+            tools_profile="coding",
+            opus_model=None,
+            sonnet_model=None,
+            haiku_model=None,
+            cross_session=False,
+            ),  # fmt: skip
+            extra_args=extra,
+        )
+        return 0
+    if route == "auto":
+        print(
+            "Auto routing for Codex is not available yet. Use --route codex "
+            "(your ChatGPT login) or --route local."
+        )
+        return 1
+    binary = shutil.which("codex")
+    if not binary:
+        print("Codex CLI is not installed (https://github.com/openai/codex).")
+        return 1
+    os.execvp(binary, [binary, *extra])
+    return 0  # not reached
+
+
+# --------------------------------------------------------------------- use / env
+
+
+def _claude_settings_path() -> Path:
+    config_dir = os.environ.get("CLAUDE_CONFIG_DIR")
+    return (Path(config_dir) if config_dir else _home() / ".claude") / "settings.json"
+
+
+def _get(data: dict, path: tuple[str, ...]) -> Any:
+    node: Any = data
+    for key in path:
+        if not isinstance(node, dict) or key not in node:
+            return _MISSING
+        node = node[key]
+    return node
+
+
+def _set(data: dict, path: tuple[str, ...], value: Any) -> None:
+    node = data
+    for key in path[:-1]:
+        node = node.setdefault(key, {})
+    if value is _MISSING or value == _MISSING:
+        node.pop(path[-1], None)
+    else:
+        node[path[-1]] = value
+
+
+def use_command(args) -> int:
+    from ..agent_hooks.install import InstallError, _read
+
+    target = _claude_settings_path()
+    managed_file = _home() / ".nmlx" / "managed.json"
+    try:
+        data = _read(target)
+    except InstallError as exc:
+        print(exc)
+        return 1
+    managed = json.loads(managed_file.read_text()) if managed_file.exists() else {}
+
+    if args.target == "gateway":
+        settings = _settings()
+        env = gateway_env(
+            _base_url(settings),
+            settings.auth.api_key,
+            route=args.route,
+            existing_headers=(data.get("env") or {}).get("ANTHROPIC_CUSTOM_HEADERS"),
+        )
+        record = managed.get("claude") or {}
+        for path in _MANAGED:
+            dotted = ".".join(path)
+            if dotted not in record:  # keep the first original across re-runs
+                record[dotted] = _get(data, path)
+            _set(data, path, env[path[-1]])
+        record["written"] = {".".join(p): env[p[-1]] for p in _MANAGED}
+        managed["claude"] = record
+        _write_private(target, data)
+        _write_private(managed_file, managed)
+        print(f"`claude` now goes through nMLX ({target}). Undo: nmlx use direct")
+        return 0
+
+    record = managed.get("claude")
+    if not record:
+        print("Nothing to restore: `nmlx use gateway` was not run.")
+        return 0
+    kept = []
+    for path in _MANAGED:
+        dotted = ".".join(path)
+        if _get(data, path) != record.get("written", {}).get(dotted):
+            kept.append(dotted)  # edited since; leave the user's value
+            continue
+        _set(data, path, record.get(dotted, _MISSING))
+    if isinstance(data.get("env"), dict) and not data["env"]:
+        data.pop("env")
+    _write_private(target, data)
+    managed.pop("claude", None)
+    _write_private(managed_file, managed)
+    print(f"`claude` talks to Anthropic directly again ({target}).")
+    if kept:
+        print("Left alone because they changed since: " + ", ".join(kept))
+    return 0
+
+
+def env_command(args) -> int:
+    settings = _settings()
+    env = gateway_env(
+        _base_url(settings),
+        settings.auth.api_key,
+        route=args.route,
+        existing_headers=os.environ.get("ANTHROPIC_CUSTOM_HEADERS"),
+    )
+    print("unset " + " ".join(_LOGIN_OVERRIDES))
+    for name, value in env.items():
+        print(f"export {name}={shell_quote(value)}")
+    return 0
+
+
+def shell_quote(value: str) -> str:
+    """ANSI-C quoting ($'...') so multi-line header values survive eval."""
+    escaped = value.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n")
+    return f"$'{escaped}'"
+
+
+# --------------------------------------------------------------------- status / doctor
+
+
+def _pct(bucket: dict | None) -> str:
+    if not bucket or bucket.get("utilization") is None:
+        return "–"
+    text = f"{bucket['utilization'] * 100:.0f}%"
+    if bucket.get("reset"):
+        text += (
+            " (resets "
+            + time.strftime("%a %H:%M", time.localtime(bucket["reset"]))
+            + ")"
+        )
+    return text
+
+
+def status_command(args) -> int:
+    from ..agent_hooks import install
+
+    settings = _settings()
+    base = _base_url(settings)
+    healthy = server_healthy(base)
+    report: dict[str, Any] = {"server": {"url": base, "healthy": healthy}}
+    if healthy:
+        try:
+            report["gateway"] = _get_json(
+                f"{base}/admin/api/gateway", settings.auth.api_key
+            )
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            report["gateway"] = {"error": str(exc)}
+    auth = claude_auth_status()
+    report["claude_login"] = (
+        {k: auth.get(k) for k in ("loggedIn", "authMethod", "apiProvider")}
+        if auth
+        else None
+    )
+    report["hooks"] = {a: install.status(a)["installed"] for a in ("claude", "codex")}
+    if getattr(args, "json", False):
+        print(json.dumps(report, indent=2))
+        return 0
+
+    print(f"nMLX server   {base}  {'running' if healthy else 'NOT RUNNING'}")
+    gw = report.get("gateway") or {}
+    if "config" in gw:
+        cfg = gw["config"]
+        print(f"Claude route  {cfg['mode']}"
+              + (f"  · fallback {', '.join(cfg['fallback_chain'])}" if cfg["fallback_chain"] else "")
+              + (f"  · local {cfg['local_model']}" if cfg["local_model"] else "  · no local model"))  # fmt: skip
+        quota = gw.get("quota") or {}
+        buckets = quota.get("buckets") or {}
+        print(
+            f"Claude quota  5h {_pct(buckets.get('5h'))}  ·  7d {_pct(buckets.get('7d'))}"
+        )
+        if quota.get("account_blocked_until"):
+            until = time.strftime(
+                "%H:%M", time.localtime(quota["account_blocked_until"])
+            )
+            print(
+                f"              blocked until {until}: {quota.get('account_block_reason')}"
+            )
+        last = gw.get("last_route")
+        if last:
+            print(f"Last route    {last['kind']} {last['model']}"
+                  + (f" ({last['detail']})" if last.get("detail") else ""))  # fmt: skip
+        if gw.get("counters"):
+            print(
+                "Requests      "
+                + ", ".join(f"{k} {v}" for k, v in sorted(gw["counters"].items()))
+            )
+    login = report["claude_login"]
+    if login is None:
+        print("Claude Code   not installed")
+    else:
+        print(f"Claude Code   {'signed in' if login.get('loggedIn') else 'not signed in'}"
+              + (f" ({login.get('authMethod')})" if login.get("loggedIn") else "  → claude auth login"))  # fmt: skip
+    print("Agent hooks   " + ", ".join(
+        f"{a} {'installed' if ok else 'not installed'}" for a, ok in report["hooks"].items()))  # fmt: skip
+    return 0
+
+
+def doctor_command(args) -> int:
+    checks: list[tuple[bool, str, str]] = []
+    settings = _settings()
+    base = _base_url(settings)
+    healthy = server_healthy(base)
+    checks.append((healthy, f"nMLX server at {base}", "Start it: nmlx start"))
+    claude = shutil.which("claude")
+    checks.append((bool(claude), "Claude Code installed", "Install Claude Code"))
+    if claude:
+        auth = claude_auth_status() or {}
+        checks.append(
+            (
+                bool(auth.get("loggedIn")),
+                "Claude Code signed in",
+                "Run: claude auth login",
+            )
+        )
+    overrides = [n for n in _LOGIN_OVERRIDES if os.environ.get(n)]
+    checks.append(
+        (
+            not overrides,
+            "No API key overriding your Claude login",
+            f"{', '.join(overrides)} is set in this shell; `nmlx claude` ignores it, "
+            "plain `claude` would use it instead of your login",
+        )
+    )
+    route = getattr(settings.claude_code, "route_mode", None)
+    local = settings.claude_code.local_model or settings.claude_code.sonnet_model
+    if route in ("auto", "local"):
+        checks.append(
+            (
+                bool(local),
+                f"Local fallback model for {route} mode",
+                "Pick one in the app (Integrations → Claude Code) or set "
+                "claude_code.local_model",
+            )
+        )
+        if healthy and local:
+            try:
+                models = _get_json(f"{base}/v1/models", settings.auth.api_key)
+                ids = {m.get("id") for m in models.get("data", [])}
+                checks.append(
+                    (
+                        local in ids,
+                        f"Local model {local} is available",
+                        "Download it or pick another",
+                    )
+                )
+            except (urllib.error.URLError, OSError, ValueError):
+                pass
+    try:
+        data = json.loads(_claude_settings_path().read_text())
+        env_base = (data.get("env") or {}).get("ANTHROPIC_BASE_URL")
+    except (OSError, ValueError):
+        env_base = None
+    if env_base and "/gateway/claude" not in env_base:
+        checks.append(
+            (False, "~/.claude/settings.json has no other ANTHROPIC_BASE_URL",
+             f"It points to {env_base}; that overrides nMLX for plain `claude`")  # fmt: skip
+        )
+    failed = 0
+    for ok, label, fix in checks:
+        print(f"{'✓' if ok else '✗'} {label}" + ("" if ok else f"\n    → {fix}"))
+        failed += not ok
+    return 1 if failed else 0

@@ -10,8 +10,8 @@ far too early or, when it didn't fire in time, allowing the real prompt to
 exceed the real context window before Claude Code intervened.
 """
 
-import omlx.server as server_module
-from omlx.settings import ClaudeCodeSettings
+import nmlx.server as server_module
+from nmlx.settings import ClaudeCodeSettings
 
 
 class TestScalingMechanismRemoved:

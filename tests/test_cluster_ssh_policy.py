@@ -7,11 +7,11 @@ import subprocess
 
 import pytest
 
-from omlx.cluster.ssh_policy import (
+from nmlx.cluster.ssh_policy import (
     apply_cluster_ssh_policy,
     cluster_ssh_options,
 )
-from omlx.cluster.transport import _mlx_config_ssh_policy
+from nmlx.cluster.transport import _mlx_config_ssh_policy
 
 
 def test_new_aliases_are_accepted_without_weakening_changed_key_checks():

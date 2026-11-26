@@ -47,7 +47,7 @@ class TestVLMModelAdapter:
 
     def test_init(self):
         """Test initialization stores vlm_model reference."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -61,7 +61,7 @@ class TestVLMModelAdapter:
         """Bound ids replace another request's stash at offset 0, nowhere else."""
         from types import SimpleNamespace
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         seen = []
 
@@ -95,7 +95,7 @@ class TestVLMModelAdapter:
 
     def test_release_resources_drops_model_references(self):
         """release_resources drops raw VLM/language model and pending arrays."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -115,7 +115,7 @@ class TestVLMModelAdapter:
 
     def test_layers_property(self):
         """Test layers property delegates to language_model.model.layers."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -125,7 +125,7 @@ class TestVLMModelAdapter:
 
     def test_config_property(self):
         """Test config property returns vlm_model config."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -134,7 +134,7 @@ class TestVLMModelAdapter:
 
     def test_model_type_property(self):
         """Test model_type property returns config.model_type."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -143,7 +143,7 @@ class TestVLMModelAdapter:
 
     def test_args_property(self):
         """Test args property delegates to language_model."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -152,7 +152,7 @@ class TestVLMModelAdapter:
 
     def test_make_cache_delegates(self):
         """Test make_cache delegates to language_model."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         vlm.language_model.make_cache.return_value = [MagicMock()]
@@ -164,7 +164,7 @@ class TestVLMModelAdapter:
 
     def test_set_pending_embeddings(self):
         """Test set_pending_embeddings stores state."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -181,7 +181,7 @@ class TestVLMModelAdapter:
 
     def test_clear_pending_embeddings(self):
         """Test clear_pending_embeddings resets state."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -198,7 +198,7 @@ class TestVLMModelAdapter:
 
     def test_forward_without_embeddings(self):
         """Test forward pass without pending embeddings delegates to language_model."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -216,7 +216,7 @@ class TestVLMModelAdapter:
 
     def test_forward_text_only_uses_language_model_directly(self):
         """Text-only decode passes cache directly to language_model."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -233,7 +233,7 @@ class TestVLMModelAdapter:
 
     def test_forward_with_embeddings(self):
         """Test forward pass with pending embeddings injects inputs_embeds."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -254,7 +254,7 @@ class TestVLMModelAdapter:
 
     def test_embedding_offset_tracks_chunks(self):
         """Test that embed_offset correctly tracks through chunked prefill."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -279,7 +279,7 @@ class TestVLMModelAdapter:
 
     def test_get_input_embeddings_delegates(self):
         """Test get_input_embeddings delegates to vlm_model."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         expected = MagicMock()
@@ -296,7 +296,7 @@ class TestVLMModelAdapter:
 
     def test_forward_with_inputs_embeds_kwarg(self):
         """Test batched VLM path: inputs_embeds kwarg passed to language_model."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -317,7 +317,7 @@ class TestVLMModelAdapter:
 
     def test_inputs_embeds_kwarg_takes_priority_over_pending(self):
         """Test that inputs_embeds kwarg takes priority over _pending_embeds."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -341,7 +341,7 @@ class TestMRoPEDetection:
 
     def test_detect_mrope_via_rope_scaling(self):
         """Detect mRoPE via text_config.rope_scaling.mrope_section (Qwen3-VL)."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = MagicMock(spec=[])
         vlm.config = MagicMock(spec=[])
@@ -356,7 +356,7 @@ class TestMRoPEDetection:
 
     def test_detect_mrope_via_rope_parameters(self):
         """Detect mRoPE via text_config.rope_parameters.mrope_section (Qwen3.5)."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = MagicMock(spec=[])
         vlm.config = MagicMock(spec=[])
@@ -371,7 +371,7 @@ class TestMRoPEDetection:
 
     def test_detect_mrope_false_for_standard_rope(self):
         """Standard RoPE (no mrope_section) should return False."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = MagicMock(spec=[])
         vlm.config = MagicMock(spec=[])
@@ -385,14 +385,14 @@ class TestMRoPEDetection:
 
     def test_detect_mrope_false_for_no_config(self):
         """No config attribute should return False."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = MagicMock(spec=[])
         assert VLMModelAdapter._detect_mrope(vlm) is False
 
     def test_detect_mrope_true_for_minimax_m3_vl(self):
         """MiniMax M3 uses per-row decode positions even without mrope_section."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = MagicMock(spec=[])
         vlm.config = MagicMock(spec=[])
@@ -441,7 +441,7 @@ class TestPerRequestMRoPEDecode:
         """mRoPE decode with batch_rope_deltas should use language_model with position_ids."""
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -465,7 +465,7 @@ class TestPerRequestMRoPEDecode:
         """mRoPE model always uses vlm language_model with position_ids."""
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -482,7 +482,7 @@ class TestPerRequestMRoPEDecode:
         """Verify position_ids = (3, batch, seq) with correct offset+delta values."""
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -512,7 +512,7 @@ class TestPerRequestMRoPEDecode:
         """Singleton KVCache offset should not rely on stale language-model state."""
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -534,7 +534,7 @@ class TestPerRequestMRoPEDecode:
         """Three broadcast-identical text planes stay in QSA's proven shape."""
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_qwen4_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -554,7 +554,7 @@ class TestPerRequestMRoPEDecode:
         import mlx.core as mx
         import pytest
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_qwen4_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -577,7 +577,7 @@ class TestPerRequestMRoPEDecode:
         """The text proof is not widened to an unqualified batched QSA path."""
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_qwen4_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -596,7 +596,7 @@ class TestPerRequestMRoPEDecode:
         """True mRoPE media planes bypass text canonicalization unchanged."""
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_qwen4_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -623,7 +623,7 @@ class TestPerRequestMRoPEDecode:
         """Non-MiniMax mRoPE models keep prior no-position_ids mismatch behavior."""
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -645,7 +645,7 @@ class TestPerRequestMRoPEDecode:
         """MiniMax M3 expects position_ids = (batch, seq), not Qwen-style rank 3."""
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_minimax_m3_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -681,7 +681,7 @@ class TestPerRequestMRoPEDecode:
         """
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -709,7 +709,7 @@ class TestPerRequestMRoPEDecode:
         """get_last_rope_deltas extracts value from language model."""
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -734,7 +734,7 @@ class TestPerRequestMRoPEDecode:
         """
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -755,7 +755,7 @@ class TestPerRequestMRoPEDecode:
         """Same as above for the batch-deltas branch with unusable offsets."""
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -774,12 +774,12 @@ class TestPerRequestMRoPEDecode:
 
     def test_qwen4_text_request_steps_use_rank_two_positions(self, monkeypatch):
         """A scheduler-proven text request keeps (1, T) positions through decode and MTP verify steps."""
-        import omlx.models.vlm as vlm_module
+        import nmlx.models.vlm as vlm_module
 
         monkeypatch.setattr(vlm_module, "_step_text_positions_min_context", lambda: 0)
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_qwen4_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -799,12 +799,12 @@ class TestPerRequestMRoPEDecode:
 
     def test_qwen4_step_positions_stay_rank_three_without_text_proof(self, monkeypatch):
         """Unproven requests and batched steps keep the fail-closed (3, B, T) form."""
-        import omlx.models.vlm as vlm_module
+        import nmlx.models.vlm as vlm_module
 
         monkeypatch.setattr(vlm_module, "_step_text_positions_min_context", lambda: 0)
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_qwen4_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -843,8 +843,8 @@ class TestPerRequestMRoPEDecode:
         null-to-negative there) and switch to (1, T) above it."""
         import mlx.core as mx
 
-        import omlx.models.vlm as vlm_module
-        from omlx.models.vlm import VLMModelAdapter
+        import nmlx.models.vlm as vlm_module
+        from nmlx.models.vlm import VLMModelAdapter
 
         monkeypatch.setattr(
             vlm_module, "_step_text_positions_min_context", lambda: 65536
@@ -878,8 +878,8 @@ class TestPerRequestMRoPEDecode:
         the gathered crossover otherwise."""
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
-        from omlx.patches import mlx_vlm_qwen4_exp_compat as compat
+        from nmlx.models.vlm import VLMModelAdapter
+        from nmlx.patches import mlx_vlm_qwen4_exp_compat as compat
 
         compat.apply_mlx_vlm_qwen4_exp_compat_patch()
         from mlx_vlm.models.qwen4_exp import attn_fused
@@ -905,7 +905,7 @@ class TestPerRequestMRoPEDecode:
     def test_qwen4_unregister_clears_text_positions_proof(self):
         import mlx.core as mx
 
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_qwen4_mrope_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -934,7 +934,7 @@ class TestLogitsExtraction:
 
     def test_logits_extraction_from_language_model_output(self):
         """Test that LanguageModelOutput.logits is extracted for BatchGenerator."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -949,7 +949,7 @@ class TestLogitsExtraction:
 
     def test_return_hidden_preserves_language_model_output(self):
         """MTP backbone calls must keep hidden_states/gdn_states intact."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = self._make_mock_vlm_model()
         adapter = VLMModelAdapter(vlm)
@@ -973,7 +973,7 @@ class TestVLMModelAdapterModelProperty:
 
     def test_model_property(self):
         """Test .model returns language_model.model for BatchGenerator compatibility."""
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         vlm = MagicMock()
         vlm.language_model.model = MagicMock()
@@ -987,7 +987,7 @@ class TestVLMModelAdapterModelProperty:
 def test_adapter_forwards_prefetch_ple_to_the_language_model():
     from unittest.mock import MagicMock
 
-    from omlx.models.vlm import VLMModelAdapter
+    from nmlx.models.vlm import VLMModelAdapter
 
     vlm = MagicMock()
     vlm.config.model_type = "qwen4_exp"
@@ -1008,7 +1008,7 @@ def test_adapter_forwards_prefetch_ple_to_the_language_model():
 def test_adapter_forwards_prefetch_engram_to_the_language_model():
     from unittest.mock import MagicMock
 
-    from omlx.models.vlm import VLMModelAdapter
+    from nmlx.models.vlm import VLMModelAdapter
 
     vlm = MagicMock()
     vlm.config.model_type = "deepseek_v41"
@@ -1032,8 +1032,8 @@ def test_ssd_cache_restore_binds_nested_vlm_caches_and_preserves_quantization():
     from mlx_lm.models import cache as lm_cache
     from mlx_vlm.models import cache as vlm_cache
 
-    from omlx.models.vlm import VLMModelAdapter
-    from omlx.turboquant_kv import TurboQuantKVCache
+    from nmlx.models.vlm import VLMModelAdapter
+    from nmlx.turboquant_kv import TurboQuantKVCache
 
     keys = mx.arange(16 * 64).reshape(1, 1, 16, 64).astype(mx.float16) / 1024
     kv = lm_cache.KVCache()
@@ -1099,8 +1099,8 @@ def test_restored_rotating_cache_uses_vlm_speculative_buffer():
     from mlx_vlm.models import cache as vlm_cache
     from mlx_vlm.speculative.mtp import _buffer_mtp_target_cache
 
-    from omlx.cache.type_handlers import RotatingKVCacheHandler
-    from omlx.models.vlm import VLMModelAdapter
+    from nmlx.cache.type_handlers import RotatingKVCacheHandler
+    from nmlx.models.vlm import VLMModelAdapter
 
     keys = mx.arange(6 * 8).reshape(1, 1, 6, 8).astype(mx.float16)
     source = RotatingKVCacheHandler().reconstruct_cache(
@@ -1140,9 +1140,9 @@ def test_deepseek_v4_pooling_boundary_restore(ratio, boundary_delta, tmp_path):
     import mlx.core as mx
     from mlx_vlm.models import cache as vlm_cache
 
-    from omlx.cache.type_handlers import CacheListHandler
-    from omlx.models.vlm import VLMModelAdapter
-    from omlx.patches.deepseek_v4 import apply_deepseek_v4_patch
+    from nmlx.cache.type_handlers import CacheListHandler
+    from nmlx.models.vlm import VLMModelAdapter
+    from nmlx.patches.deepseek_v4 import apply_deepseek_v4_patch
 
     apply_deepseek_v4_patch()
     count = ratio + boundary_delta
@@ -1225,9 +1225,9 @@ def test_vlm_pooling_restore_rejects_text_overlap_state():
     import mlx.core as mx
     from mlx_vlm.models.cache import PoolingCache
 
-    from omlx.models.vlm import VLMModelAdapter
-    from omlx.patches.deepseek_v4 import apply_deepseek_v4_patch
-    from omlx.patches.deepseek_v4.cache_handlers import PoolingCacheHandler
+    from nmlx.models.vlm import VLMModelAdapter
+    from nmlx.patches.deepseek_v4 import apply_deepseek_v4_patch
+    from nmlx.patches.deepseek_v4.cache_handlers import PoolingCacheHandler
 
     apply_deepseek_v4_patch()
     handler = PoolingCacheHandler()
@@ -1251,7 +1251,7 @@ def test_vlm_pooling_restore_rejects_text_overlap_state():
 def test_deepseek_v4_image_prefix_covers_all_images(tokens, expected):
     from types import SimpleNamespace
 
-    from omlx.models.vlm import VLMModelAdapter
+    from nmlx.models.vlm import VLMModelAdapter
 
     config = SimpleNamespace(
         model_type="deepseek_v4", vision_n_layers=32, vocab_size=16

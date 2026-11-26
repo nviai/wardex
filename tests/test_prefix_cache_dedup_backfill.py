@@ -16,14 +16,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from omlx.cache.paged_cache import BlockTable, PagedCacheManager
-from omlx.cache.paged_ssd_cache import PagedSSDCacheManager
-from omlx.cache.pooling_delta import (
+from nmlx.cache.paged_cache import BlockTable, PagedCacheManager
+from nmlx.cache.paged_ssd_cache import PagedSSDCacheManager
+from nmlx.cache.pooling_delta import (
     POOLING_CACHE_DELTA_CLASS,
     compact_pooling_cache_snapshot,
 )
-from omlx.cache.prefix_cache import BlockAwarePrefixCache
-from omlx.cache.type_registry import CacheTypeRegistry
+from nmlx.cache.prefix_cache import BlockAwarePrefixCache
+from nmlx.cache.type_registry import CacheTypeRegistry
 
 try:
     import mlx.core as mx
@@ -170,7 +170,7 @@ def _delta_pooling_layer(token_count: int) -> list[dict]:
 
 
 def _make_v4_cache(tmp_path):
-    from omlx.patches.deepseek_v4 import apply_deepseek_v4_patch
+    from nmlx.patches.deepseek_v4 import apply_deepseek_v4_patch
 
     apply_deepseek_v4_patch()
     paged = PagedCacheManager(

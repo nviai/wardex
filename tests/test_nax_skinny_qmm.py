@@ -7,9 +7,9 @@ import mlx.core as mx
 import mlx.nn as nn
 import pytest
 
-from omlx.custom_kernels import nax_skinny_qmm as nsq
-from omlx.custom_kernels.nax import is_nax_available
-from omlx.patches import qwen35_verify_qmm as vq
+from nmlx.custom_kernels import nax_skinny_qmm as nsq
+from nmlx.custom_kernels.nax import is_nax_available
+from nmlx.patches import qwen35_verify_qmm as vq
 
 needs_nax = pytest.mark.skipif(not is_nax_available(), reason="needs an M5 (NAX) GPU")
 

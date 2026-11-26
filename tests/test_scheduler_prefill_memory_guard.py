@@ -15,14 +15,14 @@ from unittest.mock import MagicMock, patch
 import mlx.core as mx
 import pytest
 
-from omlx import memory_monitor as mm
-from omlx.cache.paged_cache import PagedCacheManager
-from omlx.cache.paged_ssd_cache import PagedSSDCacheManager
-from omlx.cache.prefix_cache import BlockAwarePrefixCache
-from omlx.exceptions import PrefillMemoryExceededError
-from omlx.memory_monitor import MemoryMonitor
-from omlx.request import Request, SamplingParams
-from omlx.scheduler import Scheduler, SchedulerConfig
+from nmlx import memory_monitor as mm
+from nmlx.cache.paged_cache import PagedCacheManager
+from nmlx.cache.paged_ssd_cache import PagedSSDCacheManager
+from nmlx.cache.prefix_cache import BlockAwarePrefixCache
+from nmlx.exceptions import PrefillMemoryExceededError
+from nmlx.memory_monitor import MemoryMonitor
+from nmlx.request import Request, SamplingParams
+from nmlx.scheduler import Scheduler, SchedulerConfig
 
 
 @pytest.fixture(autouse=True)
@@ -127,8 +127,8 @@ def test_preflight_positive_control_passes_normal_request():
     # Huge limit — even a multi-GB peak fits comfortably.
     scheduler._memory_hard_limit_bytes = 10**18
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=0),
-        patch("omlx.scheduler.get_phys_footprint", return_value=0),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=0),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=0),
     ):
         assert scheduler._preflight_memory_check(_make_request(32768)) is None
 
@@ -139,8 +139,8 @@ def test_preflight_rejects_when_estimated_peak_exceeds_hard_limit():
     scheduler._memory_hard_limit_bytes = 1  # any allocation exceeds
 
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=0),
-        patch("omlx.scheduler.get_phys_footprint", return_value=0),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=0),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=0),
     ):
         rejection = scheduler._preflight_memory_check(_make_request(65536))
 
@@ -159,7 +159,7 @@ def test_preflight_does_not_charge_a_resumed_request_for_its_own_reserve():
     """
     from mlx_lm.models.cache import KVCache
 
-    from omlx import scheduler as sched_mod
+    from nmlx import scheduler as sched_mod
 
     cache = KVCache()
     keys = mx.zeros((1, 1, 256, 8), dtype=mx.float16)
@@ -179,8 +179,8 @@ def test_preflight_does_not_charge_a_resumed_request_for_its_own_reserve():
     # Isolate the admission line from the physical safety cap.
     scheduler._memory_abort_limit_bytes = 10**18
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=0),
-        patch("omlx.scheduler.get_phys_footprint", return_value=spare),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=0),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=spare),
     ):
         assert scheduler._preflight_memory_check(req) is not None
         req.prompt_cache = [cache]
@@ -197,7 +197,7 @@ def test_route_preflight_requests_eviction_before_safety_cap_rejection(monkeypat
     scheduler.memory_monitor.estimate_prompt_kv_bytes = MagicMock(return_value=20)
     scheduler._predicted_chunk_transient = MagicMock(return_value=30)
 
-    import omlx.scheduler as scheduler_mod
+    import nmlx.scheduler as scheduler_mod
 
     monkeypatch.setattr(scheduler_mod.mx, "get_active_memory", lambda: 0)
     monkeypatch.setattr(scheduler_mod, "get_phys_footprint", lambda: 60)
@@ -232,8 +232,8 @@ def test_current_usage_subtracts_shared_hot_cache_bytes_from_phys_side():
     scheduler.config.hot_cache_budget = SimpleNamespace(total_bytes=3 * 1024**3)
 
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=4 * 1024**3),
-        patch("omlx.scheduler.get_phys_footprint", return_value=10 * 1024**3),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=4 * 1024**3),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=10 * 1024**3),
     ):
         assert scheduler._current_usage_bytes() == 7 * 1024**3
 
@@ -243,8 +243,8 @@ def test_current_usage_keeps_mlx_active_as_floor_after_hot_cache_subtract():
     scheduler.config.hot_cache_budget = SimpleNamespace(total_bytes=9 * 1024**3)
 
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=6 * 1024**3),
-        patch("omlx.scheduler.get_phys_footprint", return_value=10 * 1024**3),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=6 * 1024**3),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=10 * 1024**3),
     ):
         assert scheduler._current_usage_bytes() == 6 * 1024**3
 
@@ -254,10 +254,10 @@ def test_current_usage_discounts_pool_release_the_kernel_still_charges():
     gb = 1024**3
     scheduler = _make_scheduler()
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=22 * gb),
-        patch("omlx.scheduler.mx.get_cache_memory", side_effect=[8 * gb, 0]),
-        patch("omlx.scheduler.get_phys_footprint", return_value=40 * gb),
-        patch("omlx.utils.metal_sync.get_graphics_footprint", return_value=30.5 * gb),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=22 * gb),
+        patch("nmlx.scheduler.mx.get_cache_memory", side_effect=[8 * gb, 0]),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=40 * gb),
+        patch("nmlx.utils.metal_sync.get_graphics_footprint", return_value=30.5 * gb),
     ):
         # Settled: 0.5 GB of Metal memory outside MLX, all of it charged.
         assert scheduler._current_usage_bytes() == 40 * gb
@@ -277,8 +277,8 @@ def test_current_usage_falls_back_to_local_hot_cache_counter():
     scheduler.paged_ssd_cache_manager = _LocalHotCacheManager()
 
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=1 * 1024**3),
-        patch("omlx.scheduler.get_phys_footprint", return_value=8 * 1024**3),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=1 * 1024**3),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=8 * 1024**3),
     ):
         assert scheduler._current_usage_bytes() == 6 * 1024**3
 
@@ -314,8 +314,8 @@ def test_preflight_rejects_heavily_cached_long_context():
     req = _make_request(100_000)
     req.cached_tokens = 99_000  # only 1k new tokens but kv_len = 100k
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=0),
-        patch("omlx.scheduler.get_phys_footprint", return_value=0),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=0),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=0),
     ):
         error = scheduler._preflight_memory_check(req)
     assert error is not None, (
@@ -337,8 +337,8 @@ def test_preflight_rejects_uncached_long_context():
     req = _make_request(100_000)
     req.cached_tokens = 1_000  # almost everything is new
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=0),
-        patch("omlx.scheduler.get_phys_footprint", return_value=0),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=0),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=0),
     ):
         error = scheduler._preflight_memory_check(req)
     assert error is not None, "guard must trip on uncached long-context too"
@@ -443,8 +443,8 @@ def test_dict_nested_config_populates_estimator_dims_and_preflight_rejects():
     scheduler._prefill_memory_guard = True
     scheduler._memory_hard_limit_bytes = 2 * 1024**3
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=0),
-        patch("omlx.scheduler.get_phys_footprint", return_value=0),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=0),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=0),
         pytest.raises(PrefillMemoryExceededError),
     ):
         scheduler.preflight_or_raise(num_prompt_tokens=50_000, request_id="dict-cfg")
@@ -593,7 +593,7 @@ def test_preflight_rejection_path_invokes_release_helper():
     # _ensure_batch_generator runs — patch the preflight check to
     # short-circuit on entry and keep this test independent of the
     # batch-generator construction path.
-    from omlx.scheduler import _PreflightRejection
+    from nmlx.scheduler import _PreflightRejection
 
     def _force_reject(_request):
         return _PreflightRejection(
@@ -622,8 +622,8 @@ def test_vlm_preflight_rejects_oversize_request():
     scheduler._memory_hard_limit_bytes = 36 * 1024 * 1024 * 1024  # 36 GiB hard limit
 
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=28 * 1024**3),
-        patch("omlx.scheduler.get_phys_footprint", return_value=28 * 1024**3),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=28 * 1024**3),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=28 * 1024**3),
     ):
         # 100k tokens at head_dim=256 should push (28 GiB baseline + KV+SDPA
         # peak) past the 36 GiB limit.
@@ -896,8 +896,8 @@ def test_admission_estimate_is_the_single_formula():
     scheduler._memory_hard_limit_bytes = 10**18
 
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=0),
-        patch("omlx.scheduler.get_phys_footprint", return_value=0),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=0),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=0),
     ):
         est = scheduler._admission_estimate(
             num_prompt_tokens=32768, cached_tokens=0, current=0
@@ -926,8 +926,8 @@ def test_admission_charges_full_step_under_speed_priority():
     scheduler._memory_hard_limit_bytes = 10**18
 
     patches = (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=0),
-        patch("omlx.scheduler.get_phys_footprint", return_value=0),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=0),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=0),
     )
     with patches[0], patches[1]:
         est_context = scheduler._admission_estimate(
@@ -969,7 +969,7 @@ def test_admission_charges_full_step_under_speed_priority():
 
     # Qwen4-Exp widens later chunks of a long prompt; the widest step is
     # charged, not the configured one.
-    from omlx.scheduler import _QWEN4_WIDE_PREFILL_STEP
+    from nmlx.scheduler import _QWEN4_WIDE_PREFILL_STEP
 
     scheduler._qwen4_wide_prefill_step = _QWEN4_WIDE_PREFILL_STEP
     with patches[0], patches[1]:
@@ -986,9 +986,9 @@ def test_deepseek_v4_200k_native_admission_avoids_81_gib_dense_charge(
     43 full-context K/V layers followed by a dense 200K SDPA."""
     from mlx_lm.models.cache import RotatingKVCache
 
-    import omlx.memory_monitor as memory_monitor
-    from omlx.memory_monitor import estimate_unfused_sdpa_call_bytes
-    from omlx.patches.deepseek_v4 import wsdpa_attention as wsdpa
+    import nmlx.memory_monitor as memory_monitor
+    from nmlx.memory_monitor import estimate_unfused_sdpa_call_bytes
+    from nmlx.patches.deepseek_v4 import wsdpa_attention as wsdpa
 
     monkeypatch.setattr(
         memory_monitor,
@@ -1085,8 +1085,8 @@ def test_preflight_charges_observed_max_transient():
     scheduler._memory_abort_limit_bytes = 10**18
 
     patches = (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=0),
-        patch("omlx.scheduler.get_phys_footprint", return_value=0),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=0),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=0),
     )
     with patches[0], patches[1]:
         est = scheduler._admission_estimate(
@@ -1113,8 +1113,8 @@ def test_admission_compares_against_hard_watermark():
     scheduler._memory_abort_limit_bytes = 10**18  # keep safety cap out
 
     patches = (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=0),
-        patch("omlx.scheduler.get_phys_footprint", return_value=0),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=0),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=0),
     )
     with patches[0], patches[1]:
         est = scheduler._admission_estimate(
@@ -1148,8 +1148,8 @@ def test_admission_plans_against_the_prefill_headroom_line():
     scheduler._memory_abort_limit_bytes = 10**18  # keep safety cap out
 
     patches = (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=0),
-        patch("omlx.scheduler.get_phys_footprint", return_value=0),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=0),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=0),
     )
     with patches[0], patches[1]:
         est = scheduler._admission_estimate(
@@ -1179,8 +1179,8 @@ def test_resumed_prefill_is_not_readmitted_against_the_full_prompt():
     req.prompt_cache = [object()]
     req._prefill_resumed = True
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=0),
-        patch("omlx.scheduler.get_phys_footprint", return_value=0),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=0),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=0),
     ):
         assert scheduler._preflight_memory_check(req) is None
         # One-shot: a later admission of the same request is checked again.
@@ -1188,7 +1188,7 @@ def test_resumed_prefill_is_not_readmitted_against_the_full_prompt():
 
 
 def _qwen4_prefill_profile():
-    from omlx.memory_monitor import make_prefill_memory_profile
+    from nmlx.memory_monitor import make_prefill_memory_profile
 
     return make_prefill_memory_profile(
         SimpleNamespace(
@@ -1247,7 +1247,7 @@ def test_qwen4_admission_prices_the_gathered_route():
 
 
 def test_qwen4_pricing_tracks_execution_route():
-    from omlx.patches import mlx_vlm_qwen4_exp_compat as compat
+    from nmlx.patches import mlx_vlm_qwen4_exp_compat as compat
 
     compat.apply_mlx_vlm_qwen4_exp_compat_patch()
     from mlx_vlm.models.qwen4_exp.language import (
@@ -1306,8 +1306,8 @@ def test_qwen4_preflight_doors_admit_at_the_gathered_price():
     scheduler._memory_hard_limit_bytes = current + est.estimated
     scheduler._memory_abort_limit_bytes = 10**18
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=current),
-        patch("omlx.scheduler.get_phys_footprint", return_value=current),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=current),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=current),
     ):
         scheduler.preflight_or_raise(num_prompt_tokens=233_472)
         assert (
@@ -1338,8 +1338,8 @@ def test_qwen4_image_request_preflight_admits_at_gathered_price():
     request = _make_request(233_472)
     request.vlm_inputs_embeds = object()
     with (
-        patch("omlx.scheduler.mx.get_active_memory", return_value=current),
-        patch("omlx.scheduler.get_phys_footprint", return_value=current),
+        patch("nmlx.scheduler.mx.get_active_memory", return_value=current),
+        patch("nmlx.scheduler.get_phys_footprint", return_value=current),
     ):
         rejection = scheduler._preflight_memory_check(request)
     assert rejection is None

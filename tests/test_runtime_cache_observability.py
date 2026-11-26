@@ -4,8 +4,8 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from omlx.admin import routes as admin_routes
-from omlx.settings import GlobalSettings
+from nmlx.admin import routes as admin_routes
+from nmlx.settings import GlobalSettings
 
 
 def _global_settings(tmp_path):
@@ -216,7 +216,7 @@ def test_engine_returning_none_stats_is_skipped(tmp_path):
 def test_unavailable_ssd_cache_dir_reports_ssd_cache_off(tmp_path):
     not_a_dir = tmp_path / "not-a-dir"
     not_a_dir.write_text("")
-    settings = GlobalSettings(base_path=tmp_path / "omlx")
+    settings = GlobalSettings(base_path=tmp_path / "nmlx")
     settings.cache.ssd_cache_dir = str(not_a_dir / "cache")
     settings.ensure_directories()
 

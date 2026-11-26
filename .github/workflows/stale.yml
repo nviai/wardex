@@ -43,7 +43,7 @@ jobs:
           stale-issue-message: >-
             This issue has had no activity for 60 days.
             It will be closed in 14 days unless there's a new comment.
-            If it still happens on the latest release, a short comment with your oMLX version keeps it open.
+            If it still happens on the latest release, a short comment with your nMLX version keeps it open.
             See #4256 for the policy.
           close-issue-message: >-
             Closing this after 14 more days without activity.

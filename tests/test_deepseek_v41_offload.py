@@ -11,11 +11,11 @@ import numpy as np
 import pytest
 from test_deepseek_v41 import raw_safetensors, write_checkpoint
 
-from omlx.patches.deepseek_v41 import loading, storage
-from omlx.patches.deepseek_v41.convert import convert
-from omlx.patches.deepseek_v41.loading import load
-from omlx.patches.deepseek_v41.residency import deepseek_v41_residency_estimate
-from omlx.patches.deepseek_v41.storage import DiskEngramEmbedding, EngramPrefetch
+from nmlx.patches.deepseek_v41 import loading, storage
+from nmlx.patches.deepseek_v41.convert import convert
+from nmlx.patches.deepseek_v41.loading import load
+from nmlx.patches.deepseek_v41.residency import deepseek_v41_residency_estimate
+from nmlx.patches.deepseek_v41.storage import DiskEngramEmbedding, EngramPrefetch
 
 
 def table(tmp_path):
@@ -262,7 +262,7 @@ def test_converted_modes_match_chunked_prefill_decode_and_cleanup(converted):
                 for layer in resident.language_model.layers
                 if "engram" in layer
             )
-        from omlx.models.vlm import VLMModelAdapter
+        from nmlx.models.vlm import VLMModelAdapter
 
         VLMModelAdapter(disk).release_resources()
         for layer in disk.language_model.layers:
@@ -362,13 +362,13 @@ def test_memory_decision_and_reload_signature(
 ):
     from test_engine_pool import _make_pool
 
-    from omlx.engine_pool import EngineEntry
-    from omlx.model_settings import ModelSettings
-    from omlx.patches.deepseek_v41.residency import EngramResidencyEstimate
+    from nmlx.engine_pool import EngineEntry
+    from nmlx.model_settings import ModelSettings
+    from nmlx.patches.deepseek_v41.residency import EngramResidencyEstimate
 
     estimate = EngramResidencyEstimate(True, 1000, 400, 600)
     monkeypatch.setattr(
-        "omlx.patches.deepseek_v41.residency.deepseek_v41_residency_estimate",
+        "nmlx.patches.deepseek_v41.residency.deepseek_v41_residency_estimate",
         lambda _: estimate,
     )
     pool = _make_pool(ceiling=ceiling)
@@ -403,7 +403,7 @@ def test_memory_decision_and_reload_signature(
 
 
 def test_setting_roundtrip_excludes_shared_profile(tmp_path):
-    from omlx.model_settings import ModelSettingsManager
+    from nmlx.model_settings import ModelSettingsManager
 
     manager = ModelSettingsManager(tmp_path)
     settings = manager.get_settings("v41")
@@ -429,7 +429,7 @@ def test_loader_failure_closes_all_tables(converted, monkeypatch):
 
     monkeypatch.setattr(DiskEngramEmbedding, "__init__", init)
     monkeypatch.setattr(
-        "omlx.patches.deepseek_v41.loading.PreTrainedTokenizerFast.from_pretrained",
+        "nmlx.patches.deepseek_v41.loading.PreTrainedTokenizerFast.from_pretrained",
         fail,
     )
     with pytest.raises(ValueError, match="tokenizer failure"):
@@ -612,7 +612,7 @@ def test_direct_quantized_experts_and_dense_projection_match_export(converted, b
 
 
 def test_source_iterator_releases_mappings_before_yield(converted, monkeypatch):
-    from omlx.patches.deepseek_v41 import convert as converter
+    from nmlx.patches.deepseek_v41 import convert as converter
 
     source = converted.parent / "source"
     config = json.loads((source / "config.json").read_text())

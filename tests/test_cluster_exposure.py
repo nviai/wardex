@@ -6,7 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from omlx.cluster.exposure import distributed_inference_enabled
+from nmlx.cluster.exposure import distributed_inference_enabled
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,7 +27,7 @@ def test_distributed_inference_requires_explicit_opt_in():
 
 
 def test_server_uses_one_startup_snapshot_for_routes_and_bonjour():
-    source = (ROOT / "omlx/server.py").read_text()
+    source = (ROOT / "nmlx/server.py").read_text()
 
     assert (
         "_server_state.distributed_inference_enabled = is_enabled(global_settings)"

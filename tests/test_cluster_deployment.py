@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from omlx.cluster import memory_guard
-from omlx.cluster.deployment import (
+from nmlx.cluster import memory_guard
+from nmlx.cluster.deployment import (
     ClusterDeployment,
     ClusterHost,
     _assignment_from_dict,
@@ -20,9 +20,9 @@ from omlx.cluster.deployment import (
     decode_worker_path_map,
     validate_model_path_map,
 )
-from omlx.cluster.performance import NodePerformanceProfile, execution_profile
-from omlx.cluster.planner import PipelineAssignment, ShardPlan, synthetic_model_layout
-from omlx.cluster.registry import ClusterRegistry
+from nmlx.cluster.performance import NodePerformanceProfile, execution_profile
+from nmlx.cluster.planner import PipelineAssignment, ShardPlan, synthetic_model_layout
+from nmlx.cluster.registry import ClusterRegistry
 
 GIB = 1024**3
 
@@ -164,7 +164,7 @@ def test_deployment_round_trip_preserves_the_selected_context():
 
 def test_deployment_round_trip_preserves_tensor_parallel_size():
     """Tensor parallel size must survive to_dict/from_dict and worker plan encoding."""
-    from omlx.cluster.planner import PipelineAssignment
+    from nmlx.cluster.planner import PipelineAssignment
 
     assignments = (
         PipelineAssignment(
@@ -501,7 +501,7 @@ def test_link_local_zone_ids_are_stripped_from_communication_ips():
 
 
 def test_hostfile_advertises_routable_addresses_before_link_local():
-    from omlx.cluster.deployment import _hostfile_ips
+    from nmlx.cluster.deployment import _hostfile_ips
 
     host = ClusterHost(
         "node",
@@ -512,7 +512,7 @@ def test_hostfile_advertises_routable_addresses_before_link_local():
 
 
 def test_a_link_local_only_host_keeps_its_zone_free_fallback():
-    from omlx.cluster.deployment import _hostfile_ips
+    from nmlx.cluster.deployment import _hostfile_ips
 
     host = ClusterHost("node", "peer.local", ("fe80::1%en4",))
     assert _hostfile_ips(host) == ["fe80::1"]
@@ -642,7 +642,7 @@ def test_plan_to_dict_carries_path_map_without_changing_hash():
 
 
 def test_placement_signature_covers_path_map_only_when_present():
-    from omlx.cluster import routes
+    from nmlx.cluster import routes
 
     plan = ShardPlan(
         model=synthetic_model_layout(total_weight_bytes=1024, layer_count=4),
@@ -710,8 +710,8 @@ def test_registry_round_trip_preserves_path_map(tmp_path):
 
 
 def test_preflight_uses_per_node_model_paths(monkeypatch):
-    from omlx.cluster.launch import _local_runtime_versions, preflight_remote_hosts
-    from omlx.cluster.models import CLUSTER_PROTOCOL_VERSION
+    from nmlx.cluster.launch import _local_runtime_versions, preflight_remote_hosts
+    from nmlx.cluster.models import CLUSTER_PROTOCOL_VERSION
 
     versions = _local_runtime_versions()
     calls = []
@@ -743,7 +743,7 @@ def test_preflight_uses_per_node_model_paths(monkeypatch):
     )
     result = preflight_remote_hosts(
         deployment,
-        python_executable="/opt/omlx/bin/python",
+        python_executable="/opt/nmlx/bin/python",
         runner=runner,
     )
 

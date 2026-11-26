@@ -1,8 +1,8 @@
 """Record a model family's Prefill Accelerator contract fixture.
 
 A fixture holds a tiny checkpoint, one split prompt and every array that
-crossed the link. tests/test_prefill_helper.py checks that oMLX still sends
-those arrays; a helper built from other code (apps/omlx-cuda-helper) loads the
+crossed the link. tests/test_prefill_helper.py checks that nMLX still sends
+those arrays; a helper built from other code (apps/nmlx-cuda-helper) loads the
 checkpoint and must reproduce them.
 
   python tests/fixtures/record_prefill_contract.py <family> [--force]

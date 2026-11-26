@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for omlx.patches.mlx_vlm_mtp.gemma4_vlm_runtime.
+"""Tests for nmlx.patches.mlx_vlm_mtp.gemma4_vlm_runtime.
 
 Covers assistant-config retention through ``TextConfig.from_dict``, head
 attach gating on ``LanguageModel.__init__``, and the Lightning
@@ -18,9 +18,9 @@ import pytest
 pytest.importorskip("mlx_vlm.models.gemma4")
 pytest.importorskip("mlx_vlm.models.gemma4_unified")
 
-from omlx.patches import mlx_lm_mtp as lm_mtp
-from omlx.patches.mlx_vlm_mtp import gemma4_vlm_runtime, set_mtp_attach_enabled
-from omlx.speculative.dflash import attach_drafter
+from nmlx.patches import mlx_lm_mtp as lm_mtp
+from nmlx.patches.mlx_vlm_mtp import gemma4_vlm_runtime, set_mtp_attach_enabled
+from nmlx.speculative.dflash import attach_drafter
 
 TINY_ASSISTANT_CONFIG = {
     "model_type": "gemma4_assistant",

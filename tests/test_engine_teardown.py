@@ -12,19 +12,19 @@ from unittest.mock import AsyncMock, patch
 import mlx.core as mx
 import pytest
 
-import omlx.cache.paged_ssd_cache as ssd
-from omlx.cache.paged_cache import PagedCacheManager
-from omlx.cache.paged_ssd_cache import PagedSSDCacheManager
-from omlx.cache.prefix_cache import BlockAwarePrefixCache
-from omlx.engine.base import _close_engine_core
-from omlx.engine.batched import BatchedEngine
-from omlx.engine.vlm import VLMBatchedEngine
-from omlx.engine_core import EngineCore, _EngineTeardown
-from omlx.model_registry import ModelOwnershipError, get_registry
+import nmlx.cache.paged_ssd_cache as ssd
+from nmlx.cache.paged_cache import PagedCacheManager
+from nmlx.cache.paged_ssd_cache import PagedSSDCacheManager
+from nmlx.cache.prefix_cache import BlockAwarePrefixCache
+from nmlx.engine.base import _close_engine_core
+from nmlx.engine.batched import BatchedEngine
+from nmlx.engine.vlm import VLMBatchedEngine
+from nmlx.engine_core import EngineCore, _EngineTeardown
+from nmlx.model_registry import ModelOwnershipError, get_registry
 
 
 def budget():
-    with patch("omlx.engine_core.time.monotonic", return_value=100.0):
+    with patch("nmlx.engine_core.time.monotonic", return_value=100.0):
         return _EngineTeardown("test")
 
 
@@ -71,8 +71,8 @@ def test_watchdog_logs_every_ten_seconds_with_current_phase(caplog):
 
     with (
         patch.object(guard._done, "wait", side_effect=wait),
-        patch("omlx.engine_core.time.monotonic", side_effect=lambda: now),
-        caplog.at_level("INFO", logger="omlx.engine_core"),
+        patch("nmlx.engine_core.time.monotonic", side_effect=lambda: now),
+        caplog.at_level("INFO", logger="nmlx.engine_core"),
     ):
         guard._watch()
 
@@ -178,7 +178,7 @@ def test_force_ownership_does_not_replace_closing_engine(mock_model, mock_tokeni
 def test_watchdog_terminates_stalled_or_over_budget_process(progressing):
     code = f"""
 import time
-from omlx.engine_core import _EngineTeardown
+from nmlx.engine_core import _EngineTeardown
 with _EngineTeardown("subprocess", 0.2) as guard:
     if {progressing!r}:
         guard.set_phase("primary_ssd", time.monotonic)

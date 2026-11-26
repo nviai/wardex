@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from safetensors.numpy import save_file
 
-from omlx.engine.vlm import (
+from nmlx.engine.vlm import (
     _has_audio_weights,
     _load_optiq_vision_sidecar_on_load,
     _resolve_optiq_vision_sidecar,

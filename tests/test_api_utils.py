@@ -10,7 +10,7 @@ import logging
 
 import pytest
 
-from omlx.api.anthropic_models import (
+from nmlx.api.anthropic_models import (
     AnthropicMessage,
     AnthropicTool,
     ContentBlockDocument,
@@ -21,7 +21,7 @@ from omlx.api.anthropic_models import (
     MessagesRequest,
     SystemContent,
 )
-from omlx.api.anthropic_utils import (
+from nmlx.api.anthropic_utils import (
     convert_anthropic_to_internal,
     convert_anthropic_tools_to_internal,
     convert_internal_to_anthropic_response,
@@ -38,8 +38,8 @@ from omlx.api.anthropic_utils import (
     map_finish_reason_to_stop_reason,
     request_has_cache_control,
 )
-from omlx.api.openai_models import ContentPart, FunctionCall, Message, ToolCall
-from omlx.api.utils import (
+from nmlx.api.openai_models import ContentPart, FunctionCall, Message, ToolCall
+from nmlx.api.utils import (
     SPECIAL_TOKENS_PATTERN,
     _chat_template_supports_tool_role,
     _consolidate_system_messages,
@@ -58,8 +58,8 @@ from omlx.api.utils import (
     prepare_system_messages_for_template,
     uses_native_reasoning_content,
 )
-from omlx.exceptions import InvalidRequestError
-from omlx.model_settings import ModelSettings, merge_chat_template_request_kwargs
+from nmlx.exceptions import InvalidRequestError
+from nmlx.model_settings import ModelSettings, merge_chat_template_request_kwargs
 
 
 class TestReasoningEffortChatTemplateKwargs:
@@ -1235,7 +1235,7 @@ class TestConvertAnthropicToInternal:
         assert len(result) == 1
         content = result[0]["content"]
         assert "manual.pdf" in content
-        assert "oMLX does not provide PDF parsing" in content
+        assert "nMLX does not provide PDF parsing" in content
 
     def test_thinking_block_reconstructed_as_think_tag(self):
         """Single Anthropic thinking block should be reassembled into a <think> wrapper."""
@@ -1637,7 +1637,7 @@ class TestConvertAnthropicToolsToInternal:
             AnthropicTool(type="code_execution_20250825", name="code_execution"),
         ]
 
-        with caplog.at_level(logging.INFO, logger="omlx.api.anthropic_utils"):
+        with caplog.at_level(logging.INFO, logger="nmlx.api.anthropic_utils"):
             convert_anthropic_tools_to_internal(tools)
 
         joined = "\n".join(caplog.messages)
@@ -2382,7 +2382,7 @@ class TestPrepareSystemMessagesForTemplate:
                 return "\n".join(
                     f"{msg['role']}:{msg.get('content', '')}" for msg in messages
                 )
-            return "user:__OMLX_MID_SYSTEM_PROBE_USER__"
+            return "user:__NMLX_MID_SYSTEM_PROBE_USER__"
 
     class ToolHistoryTokenizer(PreserveTokenizer):
         chat_template = "tool-history-mid-system"
@@ -4144,7 +4144,7 @@ class TestCacheReasoningOutput:
         )
 
     def test_follows_history_retention_by_default(self):
-        from omlx.api.utils import cache_reasoning_output
+        from nmlx.api.utils import cache_reasoning_output
 
         assert cache_reasoning_output(None, native_reasoning=False, chat_template_kwargs={}) is False
         assert cache_reasoning_output(None, native_reasoning=True, chat_template_kwargs={}) is True
@@ -4158,7 +4158,7 @@ class TestCacheReasoningOutput:
     def test_model_setting_overrides_detection(self):
         from types import SimpleNamespace
 
-        from omlx.api.utils import cache_reasoning_output
+        from nmlx.api.utils import cache_reasoning_output
 
         forced_on = SimpleNamespace(cache_reasoning_output=True)
         forced_off = SimpleNamespace(cache_reasoning_output=False)

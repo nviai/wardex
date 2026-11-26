@@ -4,8 +4,8 @@ rejecting a local checkpoint, and leave every other outcome untouched."""
 
 import pytest
 
-from omlx.patches import mlx_lm_sharded_load as patch_module
-from omlx.patches.mlx_lm_sharded_load import (
+from nmlx.patches import mlx_lm_sharded_load as patch_module
+from nmlx.patches.mlx_lm_sharded_load import (
     _wrap,
     install_local_sharded_load_fallback,
 )

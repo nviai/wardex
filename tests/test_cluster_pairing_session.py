@@ -11,7 +11,7 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
-from omlx.cluster.pairing import PairingRequestError
+from nmlx.cluster.pairing import PairingRequestError
 from tests.test_cluster_pairing import _loopback_pair, _manager
 
 
@@ -296,7 +296,7 @@ def test_redirect_after_delivered_request_keeps_cancellation_proof(tmp_path):
     from http.server import BaseHTTPRequestHandler, HTTPServer
     from threading import Thread
 
-    from omlx.cluster.pairing import _default_http_post
+    from nmlx.cluster.pairing import _default_http_post
 
     coordinator, joiner, *_ = _loopback_pair(tmp_path)
 
@@ -473,7 +473,7 @@ def test_forget_cleanup_endpoint_is_admin_only_and_reports_storage_failure(
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from omlx.cluster import pairing_routes
+    from nmlx.cluster import pairing_routes
 
     _, joiner, *_ = _loopback_pair(tmp_path)
     monkeypatch.setattr(pairing_routes, "_get_pairing_manager", lambda: joiner)

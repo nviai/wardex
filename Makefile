@@ -31,20 +31,20 @@ dev-no-kernels:
 # Needs full Xcode for the Metal compiler.
 kernels: clean-kernels
 	$(PYTHON) -m pip install --quiet $(KERNEL_BUILD_DEPS)
-	OMLX_WITH_CUSTOM_KERNEL=1 $(PYTHON) setup.py build_ext --inplace --force
-	$(PYTHON) -c "from omlx.custom_kernels import native_kernel_status; \
+	NMLX_WITH_CUSTOM_KERNEL=1 $(PYTHON) setup.py build_ext --inplace --force
+	$(PYTHON) -c "from nmlx.custom_kernels import native_kernel_status; \
 	failed = {k: v['import_error'] for k, v in native_kernel_status().items() if not v['available']}; \
 	print(failed or 'All native custom kernels are available.'); raise SystemExit(1 if failed else 0)"
 
 # Delete compiled custom kernels and their CMake build trees.
 clean-kernels:
-	rm -f omlx/custom_kernels/*/*.so omlx/custom_kernels/*/*.dylib omlx/custom_kernels/*/*.metallib
-	rm -rf build/temp.*/omlx.custom_kernels.* build/lib*/omlx/custom_kernels
+	rm -f nmlx/custom_kernels/*/*.so nmlx/custom_kernels/*/*.dylib nmlx/custom_kernels/*/*.metallib
+	rm -rf build/temp.*/nmlx.custom_kernels.* build/lib*/nmlx/custom_kernels
 
 # Rebuild the web UI CSS and normalize its translation files.
 web:
-	cd apps/omlx-web && $(PYTHON) build_css.py && $(PYTHON) normalize_i18n.py
+	cd apps/nmlx-web && $(PYTHON) build_css.py && $(PYTHON) normalize_i18n.py
 
 # Build a runnable macOS app bundle with freshly compiled native custom kernels.
 app:
-	apps/omlx-mac/Scripts/build.sh release --with-custom-kernel
+	apps/nmlx-mac/Scripts/build.sh release --with-custom-kernel

@@ -7,8 +7,8 @@ import mlx.core as mx
 import pytest
 from mlx_lm.models.switch_layers import SwitchGLU
 
-import omlx.patches.qwen35_moe_gate_up as patch_mod
-from omlx.patches.qwen35_moe_gate_up import apply_qwen35_moe_gate_up_fusion
+import nmlx.patches.qwen35_moe_gate_up as patch_mod
+from nmlx.patches.qwen35_moe_gate_up import apply_qwen35_moe_gate_up_fusion
 
 E, TOPK, HIDDEN, INTER = 8, 2, 64, 32
 
@@ -118,7 +118,7 @@ def test_fused_output_bit_exact(quantize):
 
 def test_laguna_family_fused_bit_exact():
     """The vendored laguna model fuses its nvfp4 SwitchGLU experts."""
-    from omlx.patches.laguna import apply_laguna_patch
+    from nmlx.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -249,7 +249,7 @@ def test_vlm_fused_experts_preserve_decode_verify_and_prefill(length):
 
 
 def test_weighted_sum_route_accepts_fused_layout():
-    from omlx.patches.qwen35_moe_weighted_sum import _should_route
+    from nmlx.patches.qwen35_moe_weighted_sum import _should_route
 
     model = _make_model(n_blocks=1)
     apply_qwen35_moe_gate_up_fusion(model)
@@ -339,7 +339,7 @@ def test_vlm_fused_short_block_matches_native_references_without_copying_views(
 def test_expert_ordered_verify_gather_matches_gather_qmm(bits):
     from mlx_vlm.models.switch_layers import SwitchLinear as VLMSwitchLinear
 
-    from omlx.patches import moe_verify_gather
+    from nmlx.patches import moe_verify_gather
 
     mx.random.seed(bits)
     experts, top_k = 16, 10

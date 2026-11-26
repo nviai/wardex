@@ -10,22 +10,22 @@ from types import SimpleNamespace
 import mlx.core as mx
 import pytest
 
-from omlx.cluster import runtime_optimizations
-from omlx.cluster.deployment import ClusterDeployment, ClusterHost
-from omlx.cluster.launch import run_cluster_performance_probe
-from omlx.cluster.performance import (
+from nmlx.cluster import runtime_optimizations
+from nmlx.cluster.deployment import ClusterDeployment, ClusterHost
+from nmlx.cluster.launch import run_cluster_performance_probe
+from nmlx.cluster.performance import (
     NodePerformanceProfile,
     execution_profile,
     performance_profiles_from_records,
     tune_execution_settings,
 )
-from omlx.cluster.planner import (
+from nmlx.cluster.planner import (
     ModelLayout,
     NodeBudget,
     PipelineAssignment,
     plan_unequal_pipeline,
 )
-from omlx.cluster.runtime_optimizations import (
+from nmlx.cluster.runtime_optimizations import (
     _agree_across_ranks,
     install_runtime_optimizations,
     pipeline_prefill_schedule,
@@ -192,7 +192,7 @@ def test_cluster_performance_probe_uses_ring_connections_and_validates_ranks():
     def runner(argv, *, timeout, env):
         assert timeout == 12.0
         assert argv[argv.index("--connections-per-ip") + 1] == "3"
-        assert "omlx.cluster.performance_worker" in argv
+        assert "nmlx.cluster.performance_worker" in argv
         assert env["SSH_ASKPASS_REQUIRE"] == "never"
         records = [
             {
@@ -218,7 +218,7 @@ def test_cluster_performance_probe_uses_ring_connections_and_validates_ranks():
     report = run_cluster_performance_probe(
         _deployment(),
         timeout=12.0,
-        python_executable="/opt/omlx/bin/python",
+        python_executable="/opt/nmlx/bin/python",
         runner=runner,
     )
 

@@ -19,15 +19,15 @@ import numpy as np
 import pytest
 from mlx.utils import tree_flatten
 
-from omlx.custom_kernels.oqh import fast as oqh_fast
-from omlx.oqh import format as oqh_format
-from omlx.oqh import quantize as oqh_quantize
-from omlx.oqh.modules import OqhSwitchLinear
-from omlx.patches.deepseek_v41 import decode_fused
-from omlx.patches.deepseek_v41.config import ModelConfig
-from omlx.patches.deepseek_v41.language import Block, LanguageModel
-from omlx.patches.deepseek_v41.moe_offload import ExpertOffloadPlan, OffloadedExpert
-from omlx.patches.deepseek_v41.quantization import QuantizedProjection, pack_activation
+from nmlx.custom_kernels.oqh import fast as oqh_fast
+from nmlx.oqh import format as oqh_format
+from nmlx.oqh import quantize as oqh_quantize
+from nmlx.oqh.modules import OqhSwitchLinear
+from nmlx.patches.deepseek_v41 import decode_fused
+from nmlx.patches.deepseek_v41.config import ModelConfig
+from nmlx.patches.deepseek_v41.language import Block, LanguageModel
+from nmlx.patches.deepseek_v41.moe_offload import ExpertOffloadPlan, OffloadedExpert
+from nmlx.patches.deepseek_v41.quantization import QuantizedProjection, pack_activation
 from tests.test_deepseek_v41 import run_two_ranks
 
 _NEEDS_OQH = pytest.mark.skipif(not oqh_fast.has_native(), reason="oQh kernels not built")
@@ -263,8 +263,8 @@ def test_batched_decode_matches_single_requests(monkeypatch, batch, fmt):
     """On the row kernels (below decode_moe.MMA_MIN_BATCH requests without the drafter), B
     single-token requests through decode_block_nb give each request the logits it gets
     decoding alone (per-request arithmetic is the single-request kernels')."""
-    from omlx.patches.deepseek_v41 import decode_moe
-    from omlx.patches.deepseek_v41.cache import DeepseekV41Cache
+    from nmlx.patches.deepseek_v41 import decode_moe
+    from nmlx.patches.deepseek_v41.cache import DeepseekV41Cache
 
     monkeypatch.setattr(decode_moe, "use_mma", lambda nb: False)
     # Affine batches always run on matrix tiles; so do MXFP8 ones once the drafter verifies.
@@ -347,7 +347,7 @@ def test_batched_attention_reads_each_requests_selected_rows():
 
 
 def _aq(rng, nb, k):
-    from omlx.patches.deepseek_v41.quantization import quantize_activation
+    from nmlx.patches.deepseek_v41.quantization import quantize_activation
 
     x = mx.array(rng.normal(0, 1, (nb, k)).astype(np.float32)).astype(mx.bfloat16)
     return quantize_activation(x).astype(mx.float32)
@@ -361,7 +361,7 @@ def test_batched_fp8_mma_projection_within_fp32_summation_of_exact(
     Every product is exact (fp8 weight x act_quant activation), so each output must equal
     the float64 dot product up to fp32 summation rounding (K * 2^-24 * sum|w x|) plus the
     bf16 rounding."""
-    from omlx.patches.deepseek_v41 import decode_layer
+    from nmlx.patches.deepseek_v41 import decode_layer
 
     names = []
     real_kernel = decode_layer.kernel
@@ -387,7 +387,7 @@ def test_batched_fp8_mma_projection_within_fp32_summation_of_exact(
 def test_batched_mma_kernels_match_rows_kernels(monkeypatch, nb):
     """Each simdgroup-matrix kernel (wq_b+RoPE, wo_a+act_quant, MoE shared expert) agrees with
     its fp8_rows_nb counterpart up to summation rounding; MoE routing is untouched."""
-    from omlx.patches.deepseek_v41 import decode_layer as DL, decode_moe
+    from nmlx.patches.deepseek_v41 import decode_layer as DL, decode_moe
 
     model = build()
     c = model._config
@@ -432,7 +432,7 @@ def test_second_column_tile_matches_an_eight_vector_tile(shared_build, fmt):
     """Matrix-tile kernels run vectors 8..15 as a second column tile: every vector gets bit
     for bit what an 8-vector call gives it, so a request's rows do not depend on where they
     sit in a batch (batched decode and shared verify rely on it)."""
-    from omlx.patches.deepseek_v41 import decode_moe
+    from nmlx.patches.deepseek_v41 import decode_moe
 
     model = shared_build(fmt=fmt)
     c = model._config
@@ -463,7 +463,7 @@ def test_second_column_tile_matches_an_eight_vector_tile(shared_build, fmt):
 
 def test_small_batches_keep_rows_kernels(monkeypatch, shared_build):
     """Below MMA_MIN_BATCH the fp8_rows_nb kernels stay in use (faster there)."""
-    from omlx.patches.deepseek_v41 import decode_layer, decode_moe
+    from nmlx.patches.deepseek_v41 import decode_layer, decode_moe
 
     names = []
     real_kernel = decode_layer.kernel
@@ -476,7 +476,7 @@ def test_small_batches_keep_rows_kernels(monkeypatch, shared_build):
 def test_paired_weight_decoders_are_exact():
     """fp8_decode4 / fp4_decode8 give every E4M3 / E2M1 code its value times 2^-8 / 2^-14
     (E4M3FN NaN codes 0x7F / 0xFF read as 480, like the e4m3() helper; weights never hold them)."""
-    from omlx.patches.deepseek_v41 import decode_moe
+    from nmlx.patches.deepseek_v41 import decode_moe
 
     source = r"""
         const uint i = thread_position_in_grid.x;
@@ -511,7 +511,7 @@ def test_batched_moe_matches_single_token_moe(monkeypatch, shared_build, nb, fmt
     """Without matrix tiles, each token of the batched MoE gets the single-token kernels'
     output, routing indices and weights bit for bit, also when tokens share experts: the
     routed kernels then dispatch every token of a row block together (see _UP_NB)."""
-    from omlx.patches.deepseek_v41 import decode_moe
+    from nmlx.patches.deepseek_v41 import decode_moe
 
     monkeypatch.setattr(decode_moe, "use_mma", lambda nb: False)
     model = shared_build(fmt=fmt, n_routed_experts=16, n_activated_experts=4)   # >2 slots: their sum order shows
@@ -538,7 +538,7 @@ def test_batched_engram_projects_each_request_like_a_single_request(batch):
     fp32 sums differently, which made a request's tokens depend on its batch."""
     from test_deepseek_v41 import tiny
 
-    from omlx.patches.deepseek_v41.engram import Engram
+    from nmlx.patches.deepseek_v41.engram import Engram
 
     c = tiny(
         dim=512,   # wkv output 2560 wide: there MLX's B-row kernel rounds differently
@@ -610,7 +610,7 @@ def test_requests_verified_together_match_their_batched_decode(fmt):
     """mtp_verify_rows gives each request bit for bit the logits that decoding the same
     requests token by token as a batch gives, and after rolling back to the same accepted
     count the caches continue exactly like that batch's."""
-    from omlx.patches.deepseek_v41.cache import DeepseekV41Cache
+    from nmlx.patches.deepseek_v41.cache import DeepseekV41Cache
 
     model = verify_exact(build(fmt=fmt, vocab_size=4096, dspark_target_layer_ids=(2, 3, 4)))
     rng = np.random.default_rng(37)
@@ -655,7 +655,7 @@ def test_mtp_generation_matches_greedy_with_fused_kernels(monkeypatch, fmt):
     token (verify blocks are token-exact, rejected drafts roll back exactly)."""
     from mlx_lm.generate import BatchGenerator
 
-    from omlx.patches.mlx_lm_mtp import batch_generator
+    from nmlx.patches.mlx_lm_mtp import batch_generator
 
     batch_generator.apply()
     model = build(
@@ -708,7 +708,7 @@ def test_mtp_generation_of_several_requests_verifies_them_together(monkeypatch, 
     reproduces its own greedy decoding token for token."""
     from mlx_lm.generate import BatchGenerator
 
-    from omlx.patches.mlx_lm_mtp import batch_generator
+    from nmlx.patches.mlx_lm_mtp import batch_generator
 
     batch_generator.apply()
     # Affine projections run on matrix tiles alone and in a batch, so each request's greedy
@@ -778,10 +778,10 @@ group = mx.distributed.init(backend="ring", strict=True)
 sys.path.insert(0, sys.argv[1])
 import test_deepseek_v41_fused_decode as t
 from mlx_lm.generate import BatchGenerator
-from omlx.cluster.control_plane import RankControlPlane
-from omlx.cluster.mtp_sync import ClusterMtpSync
-from omlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
-from omlx.patches.mlx_lm_mtp import batch_generator
+from nmlx.cluster.control_plane import RankControlPlane
+from nmlx.cluster.mtp_sync import ClusterMtpSync
+from nmlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
+from nmlx.patches.mlx_lm_mtp import batch_generator
 
 batch_generator.apply()
 port, rank, limit = int(sys.argv[2]), group.rank(), 12
@@ -880,12 +880,12 @@ from mlx.utils import tree_flatten
 group = mx.distributed.init(backend="ring", strict=True)
 sys.path.insert(0, sys.argv[1])
 import test_deepseek_v41_fused_decode as t
-from omlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
-from omlx.patches.deepseek_v41 import decode_fused, decode_moe
-from omlx.patches.deepseek_v41.cache import DeepseekV41Cache
-from omlx.patches.deepseek_v41.language import Block
-from omlx.patches.deepseek_v41.loading import tensor_slice
-from omlx.patches.deepseek_v41.quantization import QuantizedProjection
+from nmlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
+from nmlx.patches.deepseek_v41 import decode_fused, decode_moe
+from nmlx.patches.deepseek_v41.cache import DeepseekV41Cache
+from nmlx.patches.deepseek_v41.language import Block
+from nmlx.patches.deepseek_v41.loading import tensor_slice
+from nmlx.patches.deepseek_v41.quantization import QuantizedProjection
 
 rng = np.random.default_rng(11)
 prompts = [rng.integers(3, 60, 13 + 2 * r).tolist() for r in range(2)]

@@ -11,8 +11,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 from PIL import Image
 
-from omlx.exceptions import InvalidRequestError
-from omlx.utils.image import (
+from nmlx.exceptions import InvalidRequestError
+from nmlx.utils.image import (
     compute_image_hash,
     compute_per_image_hashes,
     extract_images_from_messages,
@@ -332,7 +332,7 @@ class TestExtractImagesFromMessages:
         """Inline input_audio.data enforces the configured audio limit."""
         import base64 as b64mod
 
-        from omlx.utils import image as image_mod
+        from nmlx.utils import image as image_mod
 
         monkeypatch.setattr(image_mod, "get_max_audio_bytes", lambda: 1024)
         raw = b"\x00\x01" * 4096  # 8 KiB decoded, well past the 1 KiB limit
@@ -603,7 +603,7 @@ class TestLoadImageDecodeCache:
     """Decoded images are cached by content hash across load_image calls."""
 
     def setup_method(self):
-        from omlx.utils.image import clear_image_decode_cache
+        from nmlx.utils.image import clear_image_decode_cache
 
         clear_image_decode_cache()
 
@@ -617,7 +617,7 @@ class TestLoadImageDecodeCache:
             calls["n"] += 1
             return real_open(*args, **kwargs)
 
-        with patch("omlx.utils.image.Image.open", side_effect=counting_open):
+        with patch("nmlx.utils.image.Image.open", side_effect=counting_open):
             first = load_image(uri)
             second = load_image(uri)
 
@@ -636,7 +636,7 @@ class TestLoadImageDecodeCache:
             calls["n"] += 1
             return real_open(*args, **kwargs)
 
-        with patch("omlx.utils.image.Image.open", side_effect=counting_open):
+        with patch("nmlx.utils.image.Image.open", side_effect=counting_open):
             load_image(uri_a)
             load_image(uri_b)
             load_image(uri_a)  # cache hit, no new decode
@@ -653,10 +653,10 @@ class TestLoadImageDecodeCache:
             calls["n"] += 1
             return real_open(*args, **kwargs)
 
-        with patch("omlx.utils.image.Image.open", side_effect=counting_open):
+        with patch("nmlx.utils.image.Image.open", side_effect=counting_open):
             load_image(uri)
             load_image(uri)
-            from omlx.utils.image import clear_image_decode_cache
+            from nmlx.utils.image import clear_image_decode_cache
 
             clear_image_decode_cache()
             load_image(uri)
@@ -676,14 +676,14 @@ class TestLoadImageDecodeCache:
 class TestDecodeCacheFollowup:
     @pytest.fixture(autouse=True)
     def isolate_cache(self):
-        from omlx.utils.image import clear_image_decode_cache
+        from nmlx.utils.image import clear_image_decode_cache
 
         clear_image_decode_cache()
         yield
         clear_image_decode_cache()
 
     def test_rgb_storage_budget_evicts_at_four_bytes_per_pixel(self, monkeypatch):
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(
             module,
@@ -704,7 +704,7 @@ class TestDecodeCacheFollowup:
         assert opened.call_count == 1
 
     def test_over_capacity_history_preserves_hits_and_image_order(self, monkeypatch):
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         # Three screenshots with room for only two decoded images.
         monkeypatch.setattr(
@@ -743,7 +743,7 @@ class TestDecodeCacheFollowup:
             )
 
     def test_clear_during_decode_does_not_repopulate_cache(self):
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         entered, resume = Event(), Event()
         original = _unique_image(201)
@@ -772,7 +772,7 @@ class TestDecodeCacheFollowup:
         assert module._image_decode_cache
 
     def test_concurrent_duplicate_inserts_keep_exact_budget(self):
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         barrier = Barrier(4)
         real_open = Image.open
@@ -797,7 +797,7 @@ class TestDecodeCacheFollowup:
     def test_oversized_image_is_returned_without_evicting_existing_hit(
         self, monkeypatch
     ):
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(module, "_IMAGE_DECODE_CACHE_MAX_BYTES", 2500)
         small = "data:image/png;base64," + _image_to_base64(_unique_image(401))
@@ -820,7 +820,7 @@ class TestImageSizeAndDownscaling:
 
     @pytest.fixture(autouse=True)
     def isolate_cache(self):
-        from omlx.utils.image import clear_image_decode_cache
+        from nmlx.utils.image import clear_image_decode_cache
 
         clear_image_decode_cache()
         yield
@@ -828,7 +828,7 @@ class TestImageSizeAndDownscaling:
 
     def test_rejects_oversized_payload(self, monkeypatch):
         """Images exceeding max payload bytes are rejected before decode."""
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(module, "get_max_image_bytes", lambda: 100)
         img = _make_test_image(64, 64, "blue")
@@ -840,7 +840,7 @@ class TestImageSizeAndDownscaling:
 
     def test_rejects_oversized_encoded_length_early(self, monkeypatch):
         """Massive base64 strings are rejected early before b64decode."""
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(module, "get_max_image_bytes", lambda: 100)
         fake_b64 = "A" * 2000
@@ -851,7 +851,7 @@ class TestImageSizeAndDownscaling:
 
     def test_downscales_oversized_width_preserving_aspect(self, monkeypatch):
         """Wide image exceeding max side length is downscaled preserving aspect ratio."""
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(module, "get_max_image_side_length", lambda: 1024)
         img = _make_test_image(2048, 1024, "red")
@@ -863,7 +863,7 @@ class TestImageSizeAndDownscaling:
 
     def test_downscales_oversized_height_preserving_aspect(self, monkeypatch):
         """Tall image exceeding max side length is downscaled preserving aspect ratio."""
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(module, "get_max_image_side_length", lambda: 1024)
         img = _make_test_image(1024, 2048, "green")
@@ -875,7 +875,7 @@ class TestImageSizeAndDownscaling:
 
     def test_preserves_dimensions_within_limit(self, monkeypatch):
         """Images within limits are not resized."""
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(module, "get_max_image_side_length", lambda: 2048)
         img = _make_test_image(800, 600, "yellow")
@@ -887,7 +887,7 @@ class TestImageSizeAndDownscaling:
 
     def test_downscaling_disabled_when_side_limit_zero(self, monkeypatch):
         """Setting max side length to 0 disables downscaling."""
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(module, "get_max_image_side_length", lambda: 0)
         img = _make_test_image(3000, 1500, "purple")
@@ -950,7 +950,7 @@ class TestImageSizeAndDownscaling:
         self, monkeypatch, mode, orientation
     ):
         """Resizing before orientation and RGB conversion gives the same pixels."""
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(module, "get_max_image_side_length", lambda: 32)
         img = self._gradient_image(120, 80, mode)
@@ -980,7 +980,7 @@ class TestImageSizeAndDownscaling:
 
     def test_palette_image_is_filtered_not_sampled(self, monkeypatch):
         """Thin lines in a palette image survive downscaling as gray, not vanish."""
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(module, "get_max_image_side_length", lambda: 64)
         img = Image.new("L", (192, 192), 255)
@@ -997,7 +997,7 @@ class TestImageSizeAndDownscaling:
         """JPEGs use decoder-assisted downscaling and keep EXIF orientation."""
         from PIL import ImageFile
 
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(module, "get_max_image_side_length", lambda: 64)
         decoded = []
@@ -1032,7 +1032,7 @@ class TestImageSizeAndDownscaling:
 
     def test_images_in_pillow_warning_range_are_downscaled(self, monkeypatch):
         """Images between Pillow's warning and error limits still load."""
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 300)
         monkeypatch.setattr(module, "get_max_image_side_length", lambda: 10)
@@ -1044,7 +1044,7 @@ class TestImageSizeAndDownscaling:
 
     def test_extract_images_from_messages_downscales_oversized(self, monkeypatch):
         """extract_images_from_messages downscales oversized images in messages."""
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(module, "get_max_image_side_length", lambda: 512)
         img = _make_test_image(1024, 512, "blue")
@@ -1068,7 +1068,7 @@ class TestImageSizeAndDownscaling:
 
     def test_extract_images_from_messages_rejects_oversized_payload(self, monkeypatch):
         """extract_images_from_messages rejects images exceeding payload limits."""
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(module, "get_max_image_bytes", lambda: 100)
         img = _make_test_image(64, 64, "blue")
@@ -1090,7 +1090,7 @@ class TestImageSizeAndDownscaling:
 
     def test_cache_stores_downscaled_image_and_accounts_accurately(self, monkeypatch):
         """Cache holds downscaled image and byte accounting reflects downscaled size."""
-        from omlx.utils import image as module
+        from nmlx.utils import image as module
 
         monkeypatch.setattr(module, "get_max_image_side_length", lambda: 100)
         img = _make_test_image(400, 200, "cyan")
@@ -1114,12 +1114,12 @@ class TestImageSizeAndDownscaling:
     ):
         from argparse import Namespace
 
-        from omlx import settings as settings_module
-        from omlx.utils.image import get_max_image_bytes, get_max_image_side_length
+        from nmlx import settings as settings_module
+        from nmlx.utils.image import get_max_image_bytes, get_max_image_side_length
 
         monkeypatch.setattr(settings_module, "_global_settings", None)
-        monkeypatch.setenv("OMLX_MAX_IMAGE_UPLOAD_SIZE", "20MB")
-        monkeypatch.setenv("OMLX_MAX_IMAGE_SIDE_LENGTH", "1500")
+        monkeypatch.setenv("NMLX_MAX_IMAGE_UPLOAD_SIZE", "20MB")
+        monkeypatch.setenv("NMLX_MAX_IMAGE_SIDE_LENGTH", "1500")
         args = Namespace(max_image_upload_size="30MB", max_image_side_length=512)
         settings_module.init_settings(
             base_path=tmp_path, cli_args=args if cli_override else None
@@ -1133,8 +1133,8 @@ class TestImageSizeAndDownscaling:
         assert load_image(uri).size == (side, side // 2)
 
     def test_uninitialized_settings_use_defaults(self, monkeypatch):
-        from omlx import settings as settings_module
-        from omlx.utils.image import get_max_image_bytes, get_max_image_side_length
+        from nmlx import settings as settings_module
+        from nmlx.utils.image import get_max_image_bytes, get_max_image_side_length
 
         monkeypatch.setattr(settings_module, "_global_settings", None)
         assert get_max_image_bytes() == 50 * 1024 * 1024

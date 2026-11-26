@@ -1,4 +1,4 @@
-"""Tests for TurboQuant KV cache (mlx-vlm backend + omlx BatchTurboQuantKVCache)."""
+"""Tests for TurboQuant KV cache (mlx-vlm backend + nmlx BatchTurboQuantKVCache)."""
 
 from contextlib import ExitStack
 from types import SimpleNamespace
@@ -17,10 +17,10 @@ from mlx_vlm.turboquant import (
     turboquant_enabled,
 )
 
-from omlx.prefill_progress import get_prefill_tracker
-from omlx.request import Request, SamplingParams
-from omlx.scheduler import Scheduler, SchedulerConfig
-from omlx.turboquant_kv import (
+from nmlx.prefill_progress import get_prefill_tracker
+from nmlx.request import Request, SamplingParams
+from nmlx.scheduler import Scheduler, SchedulerConfig
+from nmlx.turboquant_kv import (
     BatchTurboQuantKVCache,
     _concat_state,
     _concat_state_token_axis,
@@ -416,7 +416,7 @@ def test_batch_tq_meta_state_round_trip():
 
 
 def test_attention_patch_routes_tq():
-    from omlx.patches.turboquant_attention import apply_turboquant_attention_patch
+    from nmlx.patches.turboquant_attention import apply_turboquant_attention_patch
 
     apply_turboquant_attention_patch()
 
@@ -439,7 +439,7 @@ def test_attention_patch_routes_tq():
 def test_attention_patch_preserves_sinks_with_dequant_fallback(monkeypatch):
     from mlx_lm.models import base as mlx_base
 
-    from omlx.patches.turboquant_attention import apply_turboquant_attention_patch
+    from nmlx.patches.turboquant_attention import apply_turboquant_attention_patch
 
     apply_turboquant_attention_patch()
 
@@ -465,7 +465,7 @@ def test_attention_patch_preserves_sinks_with_dequant_fallback(monkeypatch):
         calls["sdpa_key_shape"] = keys.shape
         return mx.zeros_like(queries)
 
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     # Codecs outside the MMA kernel's envelope take the dequantize fallback.
     monkeypatch.setattr(tq_attention, "_mma_mse_attention", lambda *a, **k: None)
@@ -494,7 +494,7 @@ def test_attention_patch_preserves_sinks_with_dequant_fallback(monkeypatch):
 def test_attention_patch_routes_long_tq_prefill_to_quantized_attention(monkeypatch):
     from mlx_lm.models import base as mlx_base
 
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     tq_attention.apply_turboquant_attention_patch()
     monkeypatch.setattr(tq_attention, "_LONG_PREFILL_QUANTIZED_THRESHOLD", 4)
@@ -549,7 +549,7 @@ def test_attention_patch_routes_long_tq_prefill_to_quantized_attention(monkeypat
 def test_attention_patch_keeps_short_prefill_fast_path(monkeypatch):
     from mlx_lm.models import base as mlx_base
 
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     tq_attention.apply_turboquant_attention_patch()
     monkeypatch.setattr(tq_attention, "_LONG_PREFILL_QUANTIZED_THRESHOLD", 4096)
@@ -588,7 +588,7 @@ def test_attention_patch_keeps_short_prefill_fast_path(monkeypatch):
 def test_attention_patch_falls_back_when_quantized_prefill_fails(monkeypatch):
     from mlx_lm.models import base as mlx_base
 
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     tq_attention.apply_turboquant_attention_patch()
     monkeypatch.setattr(tq_attention, "_LONG_PREFILL_QUANTIZED_THRESHOLD", 4)
@@ -646,8 +646,8 @@ def test_decode_multirow_matches_dequantize_reference(q_len, monkeypatch):
     """MTP-verify-shaped attention (fold path at small q_len, single-chunk
     quantized_attention above the folded-repeat knee) must match the
     dequantize+SDPA reference with an explicit causal tail mask."""
-    from omlx.patches import turboquant_attention as tq_attention
-    from omlx.patches.turboquant_attention import _decode_multirow_attention
+    from nmlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches.turboquant_attention import _decode_multirow_attention
 
     monkeypatch.setattr(tq_attention, "_mma_mse_attention", lambda *a, **k: None)
 
@@ -688,7 +688,7 @@ def test_fused_multirow_kernel_matches_dequantize_reference(q_len, monkeypatch):
     unpacking the whole cache every cycle (issue #4866). The output must
     match the dequantize+SDPA reference with the causal tail mask, and the
     dispatcher must route to it bit-exactly."""
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     monkeypatch.setattr(tq_attention, "_mma_mse_attention", lambda *a, **k: None)
     mx.random.seed(0)
@@ -731,7 +731,7 @@ def test_fused_multirow_kernel_handles_mixed_bit_codecs(bits):
     """Fractional turboquant_kv_bits split into different K/V integer bit
     widths (2.5 -> K=2/V=3); the fused kernel templates the two widths
     independently and must stay parity-correct across them."""
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     mx.random.seed(0)
     B, n_q, n_kv, D = 1, 16, 2, 256
@@ -807,7 +807,7 @@ def test_mma_attention_matches_dequantize_reference(bits, q_len, tokens):
     """The simdgroup-matrix kernel serves decode and verify rows of every GQA
     repeat; it must match dequantize+SDPA with the causal tail, including
     partial token tiles and rows past the last 8-row tile."""
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     mx.random.seed(1)
     B, n_q, n_kv, D = 1, 12, 2, 128
@@ -831,7 +831,7 @@ def test_mma_attention_matches_dequantize_reference(bits, q_len, tokens):
 def test_mma_attention_reads_step_allocated_buffers():
     """After an append the cache's buffers outgrow the attended prefix; the
     kernel reads them in place and must give the result of the sliced state."""
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     mx.random.seed(2)
     n_q, n_kv, D = 8, 2, 128
@@ -857,7 +857,7 @@ def test_mma_attention_applies_sinks(tokens, sink_shift):
     """Sinks add one value-less logit per query head to the denominator; the
     reduction pass must match MLX's sink-aware SDPA over dequantized states,
     including sinks that dominate every score."""
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     mx.random.seed(4)
     n_q, n_kv, D = 32, 4, 128
@@ -884,7 +884,7 @@ def test_mma_attention_applies_sinks(tokens, sink_shift):
 def test_attention_patch_routes_sink_decode_to_mma(monkeypatch):
     from mlx_lm.models import base as mlx_base
 
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     tq_attention.apply_turboquant_attention_patch()
     mx.random.seed(5)
@@ -911,7 +911,7 @@ def test_attention_patch_routes_sink_decode_to_mma(monkeypatch):
 def test_mma_attention_declines_straddling_bits_and_batches():
     """3-bit codes straddle packed words and batches carry per-row padding;
     both stay on the existing kernels."""
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     mx.random.seed(3)
     D = 128
@@ -939,7 +939,7 @@ def test_mma_attention_left_padded_batch_matches_each_row(q_len):
     """With ``starts`` the kernel serves a left-padded batch: each row attends
     only its own columns. The middle row leaves most 2-pass blocks empty and
     the last row holds only the query tokens."""
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     prompt = 9000
     pads = [0, prompt - 5, prompt]
@@ -957,7 +957,7 @@ def test_left_padded_batch_attention_matches_each_row(bits, q_len):
     """Decode and verify on a left-padded batch with the cache's own mask. 3.5
     bits is outside the MMA envelope: decode takes the masked decode_attention
     path and verify returns None for the caller's masked dequantize path."""
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     pads = [0, 250, 590]
     batch, queries, ks, vs, mask = _left_padded_tq_batch(pads, 600, q_len, bits=bits)
@@ -975,7 +975,7 @@ def test_attention_patch_routes_single_token_decode_to_mma(monkeypatch):
     decode keeps decode_attention."""
     from mlx_lm.models import base as mlx_base
 
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     tq_attention.apply_turboquant_attention_patch()
     mx.random.seed(4)
@@ -1007,7 +1007,7 @@ def test_fused_multirow_kernel_respects_token_floor(monkeypatch):
     """Below the token floor the dispatcher must not call the fused helper
     (the fold path is already cheap there and the 2-pass block split needs
     enough tokens per block)."""
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     mx.random.seed(0)
     B, n_q, n_kv, D, T = 1, 16, 2, 256, 512
@@ -1038,7 +1038,7 @@ def test_attention_patch_routes_decode_multirow_causal(monkeypatch):
     #2127 class: those re-scan the whole cache per verify cycle)."""
     from mlx_lm.models import base as mlx_base
 
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     tq_attention.apply_turboquant_attention_patch()
 
@@ -1070,7 +1070,7 @@ def test_attention_patch_routes_decode_multirow_causal(monkeypatch):
 def test_attention_patch_multirow_ignores_non_causal_masks():
     """Array masks and mask=None keep the existing prefill routing (the
     multirow route encodes causal-tail semantics only)."""
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     tq_attention.apply_turboquant_attention_patch()
 
@@ -1105,7 +1105,7 @@ def test_vlm_target_verify_attention_handles_tq_proxies():
     caches through one causal SDPA call with identical per-row semantics."""
     pytest.importorskip("mlx_vlm.models.qwen3_5.language")
 
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     tq_attention.apply_turboquant_attention_patch()
     tq_attention._patch_vlm_target_verify_attention()
@@ -1169,7 +1169,7 @@ def test_vlm_left_padded_decode_keeps_padding_masked(bits):
     mask=None. The padding columns must stay out of every row's softmax."""
     pytest.importorskip("mlx_vlm.models.qwen3_5.language")
 
-    from omlx.patches import turboquant_attention as tq_attention
+    from nmlx.patches import turboquant_attention as tq_attention
 
     tq_attention.apply_turboquant_attention_patch()
     tq_attention._patch_vlm_target_verify_attention()
@@ -1259,7 +1259,7 @@ def test_concat_state_token_axis_mse_matches_pairwise_concat():
 
 def test_ssd_type_map_completeness():
     """All TQ state types from turboquant_kv must be in SSD type_map."""
-    from omlx.turboquant_kv import (
+    from nmlx.turboquant_kv import (
         TurboQuantMSEState,
         TurboQuantPolarProdState,
         TurboQuantPolarState,
@@ -1309,7 +1309,7 @@ def test_turboquant_eligible_gate():
         RotatingKVCache,
     )
 
-    from omlx.scheduler import Scheduler
+    from nmlx.scheduler import Scheduler
 
     # _turboquant_eligible consults the model for MLA architecture (#1613)
     # and attention sinks before checking cache types; inject a compatible stub
@@ -1343,7 +1343,7 @@ def test_turboquant_convert_hybrid_cache_keeps_rotating_passthrough():
 
     from mlx_lm.models.cache import KVCache, RotatingKVCache
 
-    from omlx.scheduler import Scheduler
+    from nmlx.scheduler import Scheduler
 
     first = KVCache()
     first.update_and_fetch(
@@ -1379,7 +1379,7 @@ def test_turboquant_convert_preserves_skip_last_after_partial_tq_restore():
 
     from mlx_lm.models.cache import KVCache, RotatingKVCache
 
-    from omlx.scheduler import Scheduler
+    from nmlx.scheduler import Scheduler
 
     first_fp = KVCache()
     first_fp.update_and_fetch(
@@ -1416,11 +1416,11 @@ def test_from_cache_merge_builds_working_batch():
     """Mirror the scheduler path: fp16 prefill -> from_cache (post-prefill
     quantize) -> _merge_caches builds a BatchTurboQuantKVCache that decodes.
 
-    Importing omlx.scheduler installs the TurboQuantKVCache.merge monkey-patch
+    Importing nmlx.scheduler installs the TurboQuantKVCache.merge monkey-patch
     that _merge_caches() relies on, so caches[0].merge([...]) is what the
     BatchGenerator actually calls at insert() time.
     """
-    import omlx.scheduler  # noqa: F401  (applies the merge monkey-patch)
+    import nmlx.scheduler  # noqa: F401  (applies the merge monkey-patch)
 
     per_request = []
     for length in (8, 4):  # two requests of different prefill lengths
@@ -1465,7 +1465,7 @@ def test_decode_single_token_quantize_is_accurate():
     depth — which garbled generation once TurboQuant decode engaged. It is fixed
     on the pinned mlx-vlm (main). This test fails loudly if that regresses.
     """
-    from omlx.patches.turboquant_attention import apply_turboquant_attention_patch
+    from nmlx.patches.turboquant_attention import apply_turboquant_attention_patch
 
     apply_turboquant_attention_patch()
 
@@ -1498,7 +1498,7 @@ def test_batch_masked_decode_is_accurate():
     """
     from mlx_lm.models import base as mlx_base
 
-    from omlx.patches.turboquant_attention import apply_turboquant_attention_patch
+    from nmlx.patches.turboquant_attention import apply_turboquant_attention_patch
 
     apply_turboquant_attention_patch()
 
@@ -1676,7 +1676,7 @@ def test_batch_tq_append_growth_keeps_content_and_geometry():
     mx.eval(batch.keys, batch.values)
 
     ks, _ = batch.state
-    from omlx.turboquant_kv import _state_length as _sl
+    from nmlx.turboquant_kv import _state_length as _sl
     assert _sl(getattr(ks, "_state", ks)) == 49, (
         f".state exposes {_sl(getattr(ks, '_state', ks))} columns, expected 49"
     )
@@ -1878,8 +1878,8 @@ def restored_prefill():
     model.side_effect = forward
     get_prefill_tracker().clear()
     with ExitStack() as stack:
-        stack.enter_context(patch("omlx.scheduler._sync_and_clear_cache"))
-        stack.enter_context(patch("omlx.scheduler.get_phys_footprint", return_value=0))
+        stack.enter_context(patch("nmlx.scheduler._sync_and_clear_cache"))
+        stack.enter_context(patch("nmlx.scheduler.get_phys_footprint", return_value=0))
         for name, kwargs in (
             ("_adaptive_chunk_size", {"side_effect": lambda n, **_: n}),
             ("_guard_prefill_chunk", {"side_effect": lambda n, **_: n}),

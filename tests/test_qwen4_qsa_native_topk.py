@@ -8,7 +8,7 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from omlx.custom_kernels.sparse_index import fast
+from nmlx.custom_kernels.sparse_index import fast
 
 TOPK = 512
 

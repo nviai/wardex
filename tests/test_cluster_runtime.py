@@ -4,8 +4,8 @@ import json
 import os
 from datetime import UTC, datetime, timedelta
 
-from omlx.cluster.performance import NodePerformanceProfile, execution_profile
-from omlx.cluster.runtime import read_runtime_markers
+from nmlx.cluster.performance import NodePerformanceProfile, execution_profile
+from nmlx.cluster.runtime import read_runtime_markers
 
 
 def _marker(**overrides):

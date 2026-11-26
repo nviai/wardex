@@ -14,7 +14,7 @@ duty bound on heavy models.
 import math
 import random
 
-from omlx.patches.mlx_lm_mtp.batch_generator import _DepthController
+from nmlx.patches.mlx_lm_mtp.batch_generator import _DepthController
 
 
 def _simulate(controller, cycles, p_by_depth, ms_by_depth, seed=0):
@@ -471,7 +471,7 @@ def test_winning_speculation_never_exits():
 def test_exit_margin_arg_overrides_prior_with_clamp():
     # A measured loop tax seeds later controllers; the fallback prior only
     # applies until the first hand-off measured the real ratio.
-    from omlx.patches.mlx_lm_mtp.batch_generator import _STD_TAX_MAX
+    from nmlx.patches.mlx_lm_mtp.batch_generator import _STD_TAX_MAX
 
     c = _DepthController(3, exit_margin=1.06)
     assert math.isclose(c.EXIT_MARGIN, 1.06, rel_tol=1e-9)
@@ -483,8 +483,8 @@ def test_exit_margin_arg_overrides_prior_with_clamp():
 def test_std_tax_probe_measures_and_smooths(monkeypatch):
     from types import SimpleNamespace
 
-    from omlx.patches.mlx_lm_mtp import batch_generator
-    from omlx.patches.mlx_lm_mtp.batch_generator import (
+    from nmlx.patches.mlx_lm_mtp import batch_generator
+    from nmlx.patches.mlx_lm_mtp.batch_generator import (
         _STD_TAX_SAMPLES,
         _STD_TAX_SKIP,
         _arm_std_tax_probe,

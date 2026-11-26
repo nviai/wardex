@@ -8,13 +8,13 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from omlx.admin import ane_tuning
-from omlx.model_settings import ModelSettings
+from nmlx.admin import ane_tuning
+from nmlx.model_settings import ModelSettings
 
 
 @pytest.fixture
 def tuner_pool(monkeypatch, tmp_path):
-    from omlx.custom_kernels.quant_matmul import ane as fast
+    from nmlx.custom_kernels.quant_matmul import ane as fast
 
     base = ModelSettings(qwen35_ane_prefill_enabled=True)
     (tmp_path / "config.json").write_text(json.dumps(dict(num_hidden_layers=3)))
@@ -124,7 +124,7 @@ async def test_k2_cleanup_keeps_run_active(
         await asyncio.wait_for(cleaning.wait(), timeout=2)
         assert run.status == "running" and run.phase == "cleaning_up"
         assert ane_tuning.get_active_run() is run
-        from omlx.admin.routes import cancel_ane_tuning
+        from nmlx.admin.routes import cancel_ane_tuning
 
         response = await cancel_ane_tuning(run.tuning_id, is_admin=True)
         assert response["status"] == "cleaning_up" and not run.task.cancelling()
@@ -179,7 +179,7 @@ def test_tuning_eligibility_uses_mlp_weight_format(dtype, bits, shared):
 async def test_long_prefill_measurement_requires_native_execution(
     monkeypatch, enabled, operations
 ):
-    from omlx.custom_kernels.quant_matmul import ane as fast
+    from nmlx.custom_kernels.quant_matmul import ane as fast
 
     warmups = []
 

@@ -1,6 +1,6 @@
 # Custom kernels
 
-oMLX has optional native Metal kernels in `omlx/custom_kernels`. They make some models faster. If a kernel is not built, the model uses the normal MLX path instead. That path works but can be much slower and use more memory.
+nMLX has optional native Metal kernels in `nmlx/custom_kernels`. They make some models faster. If a kernel is not built, the model uses the normal MLX path instead. That path works but can be much slower and use more memory.
 
 ## Which installs have them
 
@@ -18,14 +18,14 @@ Building them needs full Xcode with the Metal toolchain (`xcodebuild -downloadCo
 Kernels are grouped by what they do, not by model.
 
 ```
-omlx/custom_kernels/
+nmlx/custom_kernels/
   attention/       attention kernels
   sparse_index/    indexer and top-k kernels
   quant_matmul/    quantized matmul kernels, ANE offload
   lowbit/          T5 ternary kernels
   oqh/             oQh rotated row-scale weights
   moe_staging/     MoE offload read buffers (native part is in quant_matmul)
-  include/omlx/    shared C++ helpers
+  include/nmlx/    shared C++ helpers
   _loader.py       loads each extension
   nax.py           M5 tensor unit (NAX) check
 ```
@@ -46,7 +46,7 @@ Each package has:
 
 ANE offload is off by default. See [Qwen ANE/GPU prefill](experimental/qwen35_ane_prefill.md).
 
-Some kernels are not in this directory. Small JIT kernels (`mx.fast.metal_kernel`) live next to the model code in `omlx/patches`. They compile at runtime and need no build.
+Some kernels are not in this directory. Small JIT kernels (`mx.fast.metal_kernel`) live next to the model code in `nmlx/patches`. They compile at runtime and need no build.
 
 ## Build
 
@@ -63,7 +63,7 @@ This removes old builds, builds every package and checks that each one loads.
 ## Check what loaded
 
 ```bash
-python -c "from omlx.custom_kernels import native_kernel_status; print(native_kernel_status())"
+python -c "from nmlx.custom_kernels import native_kernel_status; print(native_kernel_status())"
 ```
 
 The same data is in `GET /api/status` under `custom_kernels`.
@@ -94,7 +94,7 @@ def my_qmm(x, w, *, stream=None):
 
 
 # model patch
-from omlx.custom_kernels.quant_matmul import fast
+from nmlx.custom_kernels.quant_matmul import fast
 
 if fast.has_symbol("my_qmm"):
     y = fast.my_qmm(x, w)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for oQ (oMLX Universal Dynamic Quantization)."""
+"""Tests for oQ (nMLX Universal Dynamic Quantization)."""
 
 import json
 import os
@@ -17,13 +17,13 @@ try:
     import mlx_lm.utils as mlx_lm_utils
     from mlx.utils import tree_flatten
 
-    from omlx.patches.inkling2.vision import VisionArgs, VisionTower
+    from nmlx.patches.inkling2.vision import VisionArgs, VisionTower
 
     HAS_MLX = True
 except ImportError:
     HAS_MLX = False
 
-from omlx.oq import (
+from nmlx.oq import (
     _LEVEL_BITS,
     _LEVEL_EXPERT_DOWN_BOOST,
     _MAX_MODEL_RAM_FRACTION,
@@ -96,7 +96,7 @@ from omlx.oq import (
     universal_quant_predicate,
     validate_quantizable,
 )
-from omlx.utils import model_loading
+from nmlx.utils import model_loading
 
 # =============================================================================
 # Test universal_quant_predicate
@@ -798,13 +798,13 @@ class TestOqDtypeModelSupport:
 
 class TestShouldSkipTensor:
     def test_default_skips_mtp(self):
-        from omlx.oq import _should_skip_tensor
+        from nmlx.oq import _should_skip_tensor
 
         assert _should_skip_tensor("mtp.fc.weight") is True
         assert _should_skip_tensor("language_model.mtp.layers.0.foo") is True
 
     def test_preserve_mtp_keeps_mtp(self):
-        from omlx.oq import _should_skip_tensor
+        from nmlx.oq import _should_skip_tensor
 
         assert _should_skip_tensor("mtp.fc.weight", preserve_mtp=True) is False
         assert (
@@ -813,7 +813,7 @@ class TestShouldSkipTensor:
         )
 
     def test_non_mtp_tensors_never_skipped(self):
-        from omlx.oq import _should_skip_tensor
+        from nmlx.oq import _should_skip_tensor
 
         assert _should_skip_tensor("model.layers.0.attn.q_proj.weight") is False
         assert (
@@ -828,38 +828,38 @@ class TestMtpFcFullPrecision:
     extended to PR 15's DeepSeek-V4 MTPBlock layout."""
 
     def test_qwen_mtp_fc_top_level_returns_none(self):
-        from omlx.oq import _get_predicate_bits
+        from nmlx.oq import _get_predicate_bits
 
         bits, gs, mode = _get_predicate_bits("mtp.fc.weight", {}, 4, 64)
         assert bits is None and gs is None and mode is None
 
     def test_qwen_mtp_fc_nested_returns_none(self):
-        from omlx.oq import _get_predicate_bits
+        from nmlx.oq import _get_predicate_bits
 
         bits, gs, mode = _get_predicate_bits("language_model.mtp.fc.weight", {}, 4, 64)
         assert bits is None and gs is None and mode is None
 
     def test_deepseek_e_proj_protected(self):
-        from omlx.oq import _get_predicate_bits
+        from nmlx.oq import _get_predicate_bits
 
         bits, _, _ = _get_predicate_bits("mtp.0.e_proj.weight", {}, 4, 64)
         assert bits is None
 
     def test_deepseek_h_proj_protected(self):
-        from omlx.oq import _get_predicate_bits
+        from nmlx.oq import _get_predicate_bits
 
         bits, _, _ = _get_predicate_bits("mtp.0.h_proj.weight", {}, 4, 64)
         assert bits is None
 
     def test_deepseek_hc_head_sanitized_protected(self):
-        from omlx.oq import _get_predicate_bits
+        from nmlx.oq import _get_predicate_bits
 
         for k in ("mtp.0.hc_head.fn", "mtp.0.hc_head.base", "mtp.0.hc_head.scale"):
             bits, _, _ = _get_predicate_bits(k, {}, 4, 64)
             assert bits is None, f"{k} should be full precision"
 
     def test_deepseek_hc_head_raw_hf_protected(self):
-        from omlx.oq import _get_predicate_bits
+        from nmlx.oq import _get_predicate_bits
 
         # Raw HF form (before sanitize) — covered too.
         for k in ("mtp.0.hc_head_fn", "mtp.0.hc_head_base", "mtp.0.hc_head_scale"):
@@ -867,7 +867,7 @@ class TestMtpFcFullPrecision:
             assert bits is None, f"{k} should be full precision"
 
     def test_other_mtp_tensors_still_quantized(self):
-        from omlx.oq import _get_predicate_bits
+        from nmlx.oq import _get_predicate_bits
 
         bits, _, _ = _get_predicate_bits(
             "mtp.layers.0.self_attn.q_proj.weight", {}, 4, 64
@@ -875,20 +875,20 @@ class TestMtpFcFullPrecision:
         assert bits is not None and bits >= 4
 
     def test_deepseek_block_attn_still_quantized(self):
-        from omlx.oq import _get_predicate_bits
+        from nmlx.oq import _get_predicate_bits
 
         # MTPBlock 의 내부 attention/ffn 은 backbone 과 같은 양자화 정책
         bits, _, _ = _get_predicate_bits("mtp.0.block.attn.wq_a.weight", {}, 4, 64)
         assert bits is not None
 
     def test_normal_weights_unaffected(self):
-        from omlx.oq import _get_predicate_bits
+        from nmlx.oq import _get_predicate_bits
 
         bits, _, _ = _get_predicate_bits("model.layers.0.attn.q_proj.weight", {}, 4, 64)
         assert bits is not None
 
     def test_non_mtp_e_proj_not_protected(self):
-        from omlx.oq import _get_predicate_bits
+        from nmlx.oq import _get_predicate_bits
 
         # e_proj 가 mtp 밖 (가상 케이스) 이면 보호 안 함
         bits, _, _ = _get_predicate_bits("model.layers.0.e_proj.weight", {}, 4, 64)
@@ -897,7 +897,7 @@ class TestMtpFcFullPrecision:
 
 class TestNormalizeMtpInConfig:
     def test_zeros_top_level_mtp_fields(self):
-        from omlx.oq import _normalize_mtp_in_config
+        from nmlx.oq import _normalize_mtp_in_config
 
         cfg = {"mtp_num_hidden_layers": 1, "num_nextn_predict_layers": 2}
         _normalize_mtp_in_config(cfg)
@@ -905,7 +905,7 @@ class TestNormalizeMtpInConfig:
         assert cfg["num_nextn_predict_layers"] == 0
 
     def test_zeros_nested_text_config_fields(self):
-        from omlx.oq import _normalize_mtp_in_config
+        from nmlx.oq import _normalize_mtp_in_config
 
         cfg = {
             "model_type": "qwen3_5",
@@ -917,7 +917,7 @@ class TestNormalizeMtpInConfig:
         assert cfg["text_config"]["num_hidden_layers"] == 64
 
     def test_removes_dspark_discriminator_fields(self):
-        from omlx.oq import _normalize_mtp_in_config
+        from nmlx.oq import _normalize_mtp_in_config
 
         cfg = {
             "num_nextn_predict_layers": 1,
@@ -931,7 +931,7 @@ class TestNormalizeMtpInConfig:
         assert not any(key.startswith("dspark_") for key in cfg)
 
     def test_no_mtp_fields_is_noop(self):
-        from omlx.oq import _normalize_mtp_in_config
+        from nmlx.oq import _normalize_mtp_in_config
 
         cfg = {"model_type": "llama"}
         _normalize_mtp_in_config(cfg)
@@ -1012,7 +1012,7 @@ class TestValidateQuantizable:
         )
 
     def test_quantized_sensitivity_routing_preserves_glm_fp8_dequant(self):
-        from omlx.oq import _uses_quantized_source_sensitivity
+        from nmlx.oq import _uses_quantized_source_sensitivity
 
         assert (
             _uses_quantized_source_sensitivity(
@@ -1330,7 +1330,7 @@ class TestStreamingHelpers:
         assert (bits, gs, mode) == (4, 64, "affine")
 
     def test_qwen4_ngram_is_exempt_from_strict_imatrix_lookup(self):
-        from omlx.oq import OQImatrixData, _lookup_imatrix_importance
+        from nmlx.oq import OQImatrixData, _lookup_imatrix_importance
 
         path = (
             "model.language_model.layers.1.ple.ple_embedding."
@@ -1352,7 +1352,7 @@ class TestStreamingHelpers:
         assert report["missing"] == []
 
     def test_token_embedding_is_exempt_from_strict_imatrix_lookup(self):
-        from omlx.oq import OQImatrixData, _lookup_imatrix_importance
+        from nmlx.oq import OQImatrixData, _lookup_imatrix_importance
 
         imatrix = OQImatrixData(entries={}, metadata={}, path="unused.npz")
         report = {"missing": [], "mismatched": [], "applied": []}
@@ -1370,7 +1370,7 @@ class TestStreamingHelpers:
         assert report["missing"] == []
 
     def test_glm5_next_indexer_weights_proj_reuses_wk_imatrix(self):
-        from omlx.oq import OQImatrixData, _lookup_imatrix_importance
+        from nmlx.oq import OQImatrixData, _lookup_imatrix_importance
 
         wk_base = "language_model.model.layers.11.self_attn.indexer.wk"
         values = np.arange(64, dtype=np.float32) + 1
@@ -1404,7 +1404,7 @@ class TestStreamingHelpers:
         assert report["missing"] == []
 
     def test_non_glm_weights_proj_still_requires_its_own_imatrix(self):
-        from omlx.oq import OQImatrixData, _lookup_imatrix_importance
+        from nmlx.oq import OQImatrixData, _lookup_imatrix_importance
 
         base = "model.layers.0.self_attn.indexer"
         imatrix = OQImatrixData(
@@ -1432,7 +1432,7 @@ class TestStreamingHelpers:
         assert report["missing"] == [f"{base}.weights_proj"]
 
     def test_vision_tensors_stay_outside_budget_plan(self):
-        from omlx.oq import _budgeted_shapes
+        from nmlx.oq import _budgeted_shapes
 
         # A vision width that group 64 does not divide is priced at 16 bits.
         vision = "vision_tower.blocks.0.mlp.linear_fc2"
@@ -1513,7 +1513,7 @@ class TestStreamingHelpers:
             assert with_head.effective_bpw <= cap
 
     def test_qwen4_ngram_table_stays_outside_budget_plan(self):
-        from omlx.oq import _budgeted_shapes, _get_predicate_bits
+        from nmlx.oq import _budgeted_shapes, _get_predicate_bits
 
         ple = (
             "language_model.model.layers.1.ple.ple_embedding."
@@ -2235,7 +2235,7 @@ class TestGemma4StatefulLayerForward:
         )
 
     def test_imatrix_and_sensitivity_cover_shared_kv_tail(self, monkeypatch):
-        from omlx import oq as oq_module
+        from nmlx import oq as oq_module
 
         model = self._tiny_model("mlx_vlm")
         tokens = mx.array([[1, 2, 3], [3, 2, 1]])
@@ -2369,7 +2369,7 @@ def _tiny_vlm_model(path, config):
     """Build a weightless mlx-vlm model the way oQ's VLM calibration route does."""
     from mlx_vlm.utils import get_model_and_args, update_module_configs
 
-    from omlx.utils.model_loading import maybe_apply_pre_load_patches
+    from nmlx.utils.model_loading import maybe_apply_pre_load_patches
 
     path.mkdir(exist_ok=True)
     (path / "config.json").write_text(json.dumps(config))
@@ -2502,7 +2502,7 @@ class TestCalibrationWalkMatchesNativeForward:
 
     @staticmethod
     def _deepseek_v4(path):
-        from omlx.patches.deepseek_v4 import apply_deepseek_v4_patch
+        from nmlx.patches.deepseek_v4 import apply_deepseek_v4_patch
         from tests.test_deepseek_v4_dspark import _tiny_config
 
         apply_deepseek_v4_patch()
@@ -2666,7 +2666,7 @@ class TestCalibrationWalkMatchesNativeForward:
         ],
     )
     def test_imatrix_matches_native_forward(self, family, tmp_path, monkeypatch):
-        from omlx import oq as oq_module
+        from nmlx import oq as oq_module
 
         model, config, forward, length = getattr(self, f"_{family}")(tmp_path)
         # Two rows: the fused MRoPE kernel reads one position row per batch row.
@@ -3182,7 +3182,7 @@ class TestQuantizeChunked:
         not HAS_MLX or not mx.metal.is_available(), reason="Metal not available"
     )
     def test_gram_collector_builds_per_expert_grams_in_chunks(self, monkeypatch):
-        monkeypatch.setattr("omlx.oq._OQE_REFINE_EXPERT_BYTES", 3 * 20 * 16 * 4)
+        monkeypatch.setattr("nmlx.oq._OQE_REFINE_EXPERT_BYTES", 3 * 20 * 16 * 4)
         module = nn.Module()
         module.weight = mx.zeros((6, 8, 16))
         routes = mx.random.randint(0, 6, (2, 10, 2))
@@ -3240,7 +3240,7 @@ class TestQuantizeChunked:
         assert mx.array_equal(out["model.norm.weight"], tensors["model.norm.weight"])
 
     def test_weighted_3d_expert_importance_chunked(self, monkeypatch):
-        monkeypatch.setattr("omlx.oq._QUANTIZE_CHUNK_BYTES", 128)
+        monkeypatch.setattr("nmlx.oq._QUANTIZE_CHUNK_BYTES", 128)
         w = mx.random.normal((4, 2, 64)).astype(mx.float16)
         importance = mx.arange(4 * 64, dtype=mx.float32).reshape(4, 64) + 1.0
         mx.eval(w, importance)
@@ -3389,7 +3389,7 @@ class TestOQECalibrationData:
         return int(total)
 
     def test_oqe_calibration_json_is_balanced_and_multilingual(self):
-        p = Path(__file__).parent.parent / "omlx" / "oqe_calibration_data.json"
+        p = Path(__file__).parent.parent / "nmlx" / "oqe_calibration_data.json"
         with open(p, encoding="utf-8") as f:
             data = json.load(f)
 
@@ -3964,7 +3964,7 @@ class TestModelExceedsRamGuard:
     def test_qwen4_calibration_charges_only_touched_resident_storage(self, tmp_path):
         from safetensors.numpy import save_file as np_save
 
-        from omlx.oq import _calibration_resident_checkpoint_bytes
+        from nmlx.oq import _calibration_resident_checkpoint_bytes
 
         resident = np.zeros((32, 64), dtype=np.float16)
         ple_weight = np.zeros((256, 20), dtype=np.uint32)
@@ -4005,7 +4005,7 @@ class TestModelExceedsRamGuard:
     def test_non_qwen4_resident_accounting_remains_complete_storage(self, tmp_path):
         from safetensors.numpy import save_file as np_save
 
-        from omlx.oq import _calibration_resident_checkpoint_bytes
+        from nmlx.oq import _calibration_resident_checkpoint_bytes
 
         path = tmp_path / "model.safetensors"
         np_save(
@@ -4027,7 +4027,7 @@ class TestModelExceedsRamGuard:
     def test_budget_reserves_25_percent_on_smaller_systems(
         self, monkeypatch, capacity_gib
     ):
-        from omlx import oq as oq_module
+        from nmlx import oq as oq_module
 
         gib = 1024**3
         capacity = capacity_gib * gib
@@ -4045,7 +4045,7 @@ class TestModelExceedsRamGuard:
         assert budget["reserve_bytes"] == capacity - int(capacity * 0.75)
 
     def test_budget_uses_smaller_metal_working_set(self, monkeypatch):
-        from omlx import oq as oq_module
+        from nmlx import oq as oq_module
 
         gib = 1024**3
         monkeypatch.setattr(
@@ -4062,7 +4062,7 @@ class TestModelExceedsRamGuard:
         assert budget["requires_proxy"] is True
 
     def test_guard_boundary_is_strict(self, monkeypatch):
-        from omlx import oq as oq_module
+        from nmlx import oq as oq_module
 
         capacity = 4000
         monkeypatch.setattr(
@@ -4077,7 +4077,7 @@ class TestModelExceedsRamGuard:
         assert _calibration_memory_budget(at_limit + 1)["requires_proxy"] is True
 
     def test_budget_uses_live_memory_pressure(self, monkeypatch):
-        from omlx import oq as oq_module
+        from nmlx import oq as oq_module
 
         gib = 1024**3
         monkeypatch.setattr(
@@ -4097,7 +4097,7 @@ class TestModelExceedsRamGuard:
 
 class TestOqeCalibrationBatchPlan:
     def test_qwen4_calibration_forces_ssd_ple_and_keeps_mtp(self):
-        from omlx.oq import _calibration_model_settings
+        from nmlx.oq import _calibration_model_settings
 
         settings = _calibration_model_settings(
             {"model_type": "qwen4_exp"},
@@ -4109,7 +4109,7 @@ class TestOqeCalibrationBatchPlan:
         assert settings.mtp_enabled is True
 
     def test_ordinary_non_mtp_calibration_has_no_serving_override(self):
-        from omlx.oq import _calibration_model_settings
+        from nmlx.oq import _calibration_model_settings
 
         assert (
             _calibration_model_settings(
@@ -4121,7 +4121,7 @@ class TestOqeCalibrationBatchPlan:
         )
 
     def test_subtracts_lazy_model_footprint(self, monkeypatch):
-        from omlx import oq as oq_module
+        from nmlx import oq as oq_module
 
         gib = 1024**3
         monkeypatch.setattr(
@@ -4143,7 +4143,7 @@ class TestOqeCalibrationBatchPlan:
         assert plan["fits_one_sample"] is True
 
     def test_near_limit_falls_back_to_one_sample(self, monkeypatch):
-        from omlx import oq as oq_module
+        from nmlx import oq as oq_module
 
         mib = 1024**2
         live = 1024 * mib
@@ -4161,7 +4161,7 @@ class TestOqeCalibrationBatchPlan:
         assert plan["fits_one_sample"] is True
 
     def test_reports_when_one_sample_cannot_fit(self, monkeypatch):
-        from omlx import oq as oq_module
+        from nmlx import oq as oq_module
 
         mib = 1024**2
         live = 1024 * mib
@@ -4179,7 +4179,7 @@ class TestOqeCalibrationBatchPlan:
         assert plan["fits_one_sample"] is False
 
     def test_gemma4_shared_kv_state_reduces_micro_batch(self, monkeypatch):
-        from omlx import oq as oq_module
+        from nmlx import oq as oq_module
 
         gib = 1024**3
         monkeypatch.setattr(
@@ -4259,7 +4259,7 @@ class TestBuildProxyForSensitivity:
 
     def test_invokes_streaming_proxy_builder(self, tmp_path, monkeypatch):
         """Proxy build uses oQ's streaming writer, not mlx_lm.convert."""
-        from omlx import oq as _oq
+        from nmlx import oq as _oq
 
         calls = []
 
@@ -4292,7 +4292,7 @@ class TestBuildProxyForSensitivity:
         """Proxy lives under the system temp dir, not next to the source."""
         import tempfile
 
-        from omlx import oq as _oq
+        from nmlx import oq as _oq
 
         monkeypatch = pytest.MonkeyPatch()
         monkeypatch.setattr(
@@ -4312,7 +4312,7 @@ class TestBuildProxyForSensitivity:
 
     def test_caller_is_responsible_for_cleanup(self, tmp_path):
         """The helper does not auto-delete the proxy; caller cleans up."""
-        from omlx import oq as _oq
+        from nmlx import oq as _oq
 
         monkeypatch = pytest.MonkeyPatch()
         monkeypatch.setattr(
@@ -4331,7 +4331,7 @@ class TestBuildProxyForSensitivity:
 
     def test_propagates_dtype_argument(self, tmp_path):
         """dtype is forwarded so the proxy matches the target output dtype."""
-        from omlx import oq as _oq
+        from nmlx import oq as _oq
 
         captured = {}
 
@@ -4356,7 +4356,7 @@ class TestBuildProxyForSensitivity:
         """
         anchor = tmp_path / "out_volume"
         anchor.mkdir()
-        from omlx import oq as _oq
+        from nmlx import oq as _oq
 
         monkeypatch = pytest.MonkeyPatch()
         monkeypatch.setattr(
@@ -4399,8 +4399,8 @@ class TestBuildProxyForSensitivity:
         )
 
         with (
-            patch("omlx.oq._build_model_sanitizer", return_value=None),
-            patch("omlx.oq._build_non_quantizable_set", return_value=set()),
+            patch("nmlx.oq._build_model_sanitizer", return_value=None),
+            patch("nmlx.oq._build_non_quantizable_set", return_value=set()),
         ):
             _build_streaming_proxy_for_sensitivity(str(src), out, dtype="bfloat16")
 
@@ -4442,8 +4442,8 @@ class TestBuildProxyForSensitivity:
         )
 
         with (
-            patch("omlx.oq._build_model_sanitizer", return_value=None),
-            patch("omlx.oq._build_non_quantizable_set", return_value=set()),
+            patch("nmlx.oq._build_model_sanitizer", return_value=None),
+            patch("nmlx.oq._build_non_quantizable_set", return_value=set()),
         ):
             _build_streaming_proxy_for_sensitivity(str(src), out, dtype="bfloat16")
 
@@ -4505,10 +4505,10 @@ class TestBuildProxyForSensitivity:
             return weights
 
         monkeypatch.setattr(
-            "omlx.oq._build_model_sanitizer",
+            "nmlx.oq._build_model_sanitizer",
             lambda *_args, **_kwargs: qwen4_sanitize,
         )
-        monkeypatch.setattr("omlx.oq._build_non_quantizable_set", lambda _c: set())
+        monkeypatch.setattr("nmlx.oq._build_non_quantizable_set", lambda _c: set())
         _build_streaming_proxy_for_sensitivity(
             str(src),
             out,
@@ -4553,8 +4553,8 @@ class TestSensitivityRequiredEnforcement:
         (src / "config.json").write_text('{"model_type": "llama"}')
 
         # Force proxy admission by pretending no calibration memory is live.
-        from omlx import oq as _oq
-        from omlx import settings as _settings
+        from nmlx import oq as _oq
+        from nmlx import settings as _settings
 
         monkeypatch.setattr(_settings, "get_system_memory", lambda: 0)
         monkeypatch.setattr(_oq, "_system_available_memory_bytes", lambda: 0)
@@ -4592,11 +4592,11 @@ class TestSensitivityRequiredEnforcement:
         )
         (src / "config.json").write_text('{"model_type": "llama"}')
 
-        from omlx import settings as _settings
+        from nmlx import settings as _settings
 
         monkeypatch.setattr(_settings, "get_system_memory", lambda: 0)
 
-        from omlx import oq as _oq
+        from nmlx import oq as _oq
 
         monkeypatch.setattr(_oq, "_system_available_memory_bytes", lambda: 0)
         monkeypatch.setattr(_oq, "_metal_available_memory_bytes", lambda: 0)
@@ -4641,10 +4641,10 @@ class TestSensitivityRequiredEnforcement:
         )
         (src / "config.json").write_text('{"model_type": "llama"}')
 
-        from omlx import settings as _settings
+        from nmlx import settings as _settings
 
         monkeypatch.setattr(_settings, "get_system_memory", lambda: 0)
-        from omlx import oq as _oq
+        from nmlx import oq as _oq
 
         monkeypatch.setattr(_oq, "_system_available_memory_bytes", lambda: 0)
         monkeypatch.setattr(_oq, "_metal_available_memory_bytes", lambda: 0)
@@ -4676,7 +4676,7 @@ class TestSensitivityRequiredEnforcement:
         )
         (src / "config.json").write_text('{"model_type": "llama"}')
 
-        from omlx import oq as oq_module
+        from nmlx import oq as oq_module
 
         monkeypatch.setattr(oq_module, "_system_available_memory_bytes", lambda: 1000)
         monkeypatch.setattr(oq_module, "_metal_available_memory_bytes", lambda: 1000)
@@ -4714,7 +4714,7 @@ class TestSensitivityRequiredEnforcement:
         )
         (src / "config.json").write_text('{"model_type": "llama"}')
 
-        from omlx import oq as oq_module
+        from nmlx import oq as oq_module
 
         system_available = MagicMock(side_effect=[1000, 1])
         monkeypatch.setattr(
@@ -4800,7 +4800,7 @@ class TestOnTheFlyFp8Dequant:
         assert loaded.dtype == mx.bfloat16
         assert mx.array_equal(loaded, dense).item()
 
-        from omlx.oq import _quantize_chunked
+        from nmlx.oq import _quantize_chunked
 
         weight, scales, biases = _quantize_chunked(
             loaded, group_size=32, bits=4, mode="affine"
@@ -4859,7 +4859,7 @@ class TestOnTheFlyFp8Dequant:
         assert decoded.dtype == mx.bfloat16
         assert mx.array_equal(decoded, expected).item()
 
-        from omlx.oq import _quantize_chunked
+        from nmlx.oq import _quantize_chunked
 
         weight, scales, biases = _quantize_chunked(
             decoded, group_size=32, bits=4, mode="affine"
@@ -5148,7 +5148,7 @@ class TestPreQuantizedSource:
         assert mx.array_equal(tid, mx.arange(8, dtype=mx.int32).reshape(2, 4)).item()
 
     def test_muse_spark_nvfp4_experts_pass_through(self, tmp_path):
-        from omlx.patches.muse_spark.oq_layout import sanitize_experts
+        from nmlx.patches.muse_spark.oq_layout import sanitize_experts
 
         prefix = "model.language_model.layers.0.mlp.experts."
         rng = np.random.default_rng(0)
@@ -5197,7 +5197,7 @@ class TestPreQuantizedSource:
         # oQ3 requantizes gate/up and folds their tensor scales into the
         # weights; projections passed through as NVFP4 (all of them at oQ4)
         # keep their scales.
-        from omlx.oq import _fold_nvfp4_tensor_scale, _muse_spark_folded_scales
+        from nmlx.oq import _fold_nvfp4_tensor_scale, _muse_spark_folded_scales
 
         folded = _muse_spark_folded_scales(dp, config, 3, 64)
         assert f"{switch}gate_proj.global_scale" in folded
@@ -5244,7 +5244,7 @@ class TestPreQuantizedSource:
         assert mx.allclose(folded.astype(mx.float32), real, rtol=1e-2, atol=0).item()
 
     def test_muse_spark_imatrix_cache_serves_passthrough_levels(self):
-        from omlx.oq import OQImatrixData, _oqe_cache_covers_capture_skip
+        from nmlx.oq import OQImatrixData, _oqe_cache_covers_capture_skip
 
         experts = ["language_model.model.layers.1.mlp.switch_mlp.gate_proj"]
 
@@ -5860,7 +5860,7 @@ class TestQuantizeOqStreamingFp8:
     @pytest.fixture(autouse=True)
     def _mock_sensitivity(self, monkeypatch):
         """Bypass real sensitivity measurement for synthetic FP8 fixtures."""
-        from omlx import oq as _oq
+        from nmlx import oq as _oq
 
         def _fake_measure(model_path, config, oq_level, **_kw):
             n = (
@@ -5966,7 +5966,7 @@ class TestQuantizeOqStreamingFp8:
         assert not any(key.endswith("weight_scale_inv") for key in out_keys)
 
     def test_mxfp8_source_uses_quantized_sensitivity_path(self, tmp_path, monkeypatch):
-        from omlx import oq as oq_module
+        from nmlx import oq as oq_module
 
         src = tmp_path / "src"
         src.mkdir()
@@ -6034,8 +6034,8 @@ class TestQuantizeOqStreamingFp8:
 
         # Patch live calibration capacity to 1 byte — any model exceeds it.
         with (
-            patch("omlx.oq._system_available_memory_bytes", return_value=1),
-            patch("omlx.oq._metal_available_memory_bytes", return_value=1),
+            patch("nmlx.oq._system_available_memory_bytes", return_value=1),
+            patch("nmlx.oq._metal_available_memory_bytes", return_value=1),
         ):
             quantize_oq_streaming(str(src), str(out), oq_level=4)
 
@@ -6059,8 +6059,8 @@ class TestQuantizeOqStreamingFp8:
         before = set(os.listdir(tmpdir))
 
         with (
-            patch("omlx.oq._system_available_memory_bytes", return_value=1),
-            patch("omlx.oq._metal_available_memory_bytes", return_value=1),
+            patch("nmlx.oq._system_available_memory_bytes", return_value=1),
+            patch("nmlx.oq._metal_available_memory_bytes", return_value=1),
         ):
             quantize_oq_streaming(str(src), str(out), oq_level=4)
 
@@ -6144,8 +6144,8 @@ class TestQuantizeOqStreamingFp8:
         _make_fp8_model(src, n_layers=1, hidden=64, fp8_convention="mxfp")
         out = tmp_path / "proxy"
 
-        monkeypatch.setattr("omlx.oq._build_model_sanitizer", lambda *_a, **_k: None)
-        monkeypatch.setattr("omlx.oq._build_non_quantizable_set", lambda _config: set())
+        monkeypatch.setattr("nmlx.oq._build_model_sanitizer", lambda *_a, **_k: None)
+        monkeypatch.setattr("nmlx.oq._build_non_quantizable_set", lambda _config: set())
 
         _build_streaming_proxy_for_sensitivity(str(src), out, dtype="bfloat16")
 
@@ -6289,9 +6289,9 @@ class TestBuildModelSanitizerTextOnly:
         """Baseline: VLM config without text_only should try the VLM path."""
         from unittest.mock import patch
 
-        from omlx.oq import _build_model_sanitizer
+        from nmlx.oq import _build_model_sanitizer
 
-        with patch("omlx.oq.logger") as mock_logger:
+        with patch("nmlx.oq.logger") as mock_logger:
             _build_model_sanitizer(self.VLM_CONFIG, text_only=False)
 
         debug_messages = [str(c) for c in mock_logger.debug.call_args_list]
@@ -6303,9 +6303,9 @@ class TestBuildModelSanitizerTextOnly:
         """With text_only=True, the VLM path must be skipped entirely."""
         from unittest.mock import patch
 
-        from omlx.oq import _build_model_sanitizer
+        from nmlx.oq import _build_model_sanitizer
 
-        with patch("omlx.oq.logger") as mock_logger:
+        with patch("nmlx.oq.logger") as mock_logger:
             _build_model_sanitizer(self.VLM_CONFIG, text_only=True)
 
         debug_messages = [str(c) for c in mock_logger.debug.call_args_list]
@@ -6318,10 +6318,10 @@ class TestBuildModelSanitizerTextOnly:
         mlx-lm path regardless of text_only."""
         from unittest.mock import patch
 
-        from omlx.oq import _build_model_sanitizer
+        from nmlx.oq import _build_model_sanitizer
 
         for text_only in (True, False):
-            with patch("omlx.oq.logger") as mock_logger:
+            with patch("nmlx.oq.logger") as mock_logger:
                 _build_model_sanitizer(self.LLM_CONFIG, text_only=text_only)
 
             debug_messages = [str(c) for c in mock_logger.debug.call_args_list]
@@ -6337,7 +6337,7 @@ class TestBuildModelSanitizerMiniMaxCompat:
 
         import mlx_vlm.utils as vlm_utils
 
-        from omlx.oq import _build_model_sanitizer
+        from nmlx.oq import _build_model_sanitizer
 
         class _Cfg:
             def __init__(self, **fields):
@@ -6378,7 +6378,7 @@ class TestBuildModelSanitizerMiniMaxCompat:
             unsupported_get_model_and_args,
         )
         monkeypatch.setattr(
-            "omlx.patches.mlx_vlm_minimax_m3_compat."
+            "nmlx.patches.mlx_vlm_minimax_m3_compat."
             "apply_mlx_vlm_minimax_m3_compat_patch",
             apply_compat_patch,
         )
@@ -6406,7 +6406,7 @@ class TestBuildModelSanitizerQwen4Compat:
 
         import mlx_vlm.utils as vlm_utils
 
-        from omlx.oq import _build_model_sanitizer
+        from nmlx.oq import _build_model_sanitizer
 
         class _Cfg:
             def __init__(self, **fields):
@@ -6445,7 +6445,7 @@ class TestBuildModelSanitizerQwen4Compat:
             unsupported_get_model_and_args,
         )
         monkeypatch.setattr(
-            "omlx.patches.mlx_vlm_qwen4_exp_compat."
+            "nmlx.patches.mlx_vlm_qwen4_exp_compat."
             "apply_mlx_vlm_qwen4_exp_compat_patch",
             apply_compat_patch,
         )
@@ -6472,7 +6472,7 @@ class TestBuildModelSanitizerQwen4Compat:
     def test_qwen4_model_path_binds_mmap_and_preserve_mtp(
         self, tmp_path, monkeypatch
     ):
-        from omlx import oq
+        from nmlx import oq
 
         configured = MagicMock(return_value=True)
         monkeypatch.setattr(
@@ -6483,7 +6483,7 @@ class TestBuildModelSanitizerQwen4Compat:
         # The registration behavior itself is covered above; this assertion
         # isolates the path/MTP state passed by quantization call sites.
         monkeypatch.setattr(
-            "omlx.patches.mlx_vlm_qwen4_exp_compat."
+            "nmlx.patches.mlx_vlm_qwen4_exp_compat."
             "apply_mlx_vlm_qwen4_exp_compat_patch",
             lambda: True,
         )
@@ -6521,7 +6521,7 @@ class TestVlmSanitizeProxyAudioAttrs:
         pytest.importorskip("mlx_vlm.utils")
         from types import SimpleNamespace
 
-        from omlx.oq import _build_model_sanitizer
+        from nmlx.oq import _build_model_sanitizer
 
         class _Cfg:
             def __init__(self, **fields):
@@ -6593,11 +6593,11 @@ class TestBuildProxyForSensitivityMtpPatch:
             is_mtp_active=MagicMock(return_value=False),
             set_mtp_active=MagicMock(),
         )
-        monkeypatch.setitem(sys.modules, "omlx.patches.mlx_lm_mtp", mtp_mod)
+        monkeypatch.setitem(sys.modules, "nmlx.patches.mlx_lm_mtp", mtp_mod)
 
         build_mock = MagicMock(side_effect=lambda _m, out, **_kw: out.mkdir())
         monkeypatch.setattr(
-            "omlx.oq._build_streaming_proxy_for_sensitivity",
+            "nmlx.oq._build_streaming_proxy_for_sensitivity",
             build_mock,
         )
 
@@ -6622,7 +6622,7 @@ class TestBuildProxyForSensitivityMtpPatch:
     def test_streaming_helper_error_propagates(self, tmp_path, monkeypatch):
         build_mock = MagicMock(side_effect=RuntimeError("boom"))
         monkeypatch.setattr(
-            "omlx.oq._build_streaming_proxy_for_sensitivity",
+            "nmlx.oq._build_streaming_proxy_for_sensitivity",
             build_mock,
         )
         with pytest.raises(RuntimeError, match="boom"):
@@ -6656,7 +6656,7 @@ class TestMeasureSensitivityVlmMtp:
     def _patch_common(
         self, monkeypatch, has_mtp, has_mtp_weights=None, prev_active=False
     ):
-        from omlx import oq as oq_mod
+        from nmlx import oq as oq_mod
 
         if has_mtp_weights is None:
             has_mtp_weights = has_mtp
@@ -6667,7 +6667,7 @@ class TestMeasureSensitivityVlmMtp:
 
         monkeypatch.setitem(
             sys.modules,
-            "omlx.utils.model_loading",
+            "nmlx.utils.model_loading",
             MagicMock(
                 maybe_apply_pre_load_patches=MagicMock(),
                 _has_mtp_heads=MagicMock(return_value=has_mtp),
@@ -6676,12 +6676,12 @@ class TestMeasureSensitivityVlmMtp:
         )
         monkeypatch.setitem(
             sys.modules,
-            "omlx.patches.mlx_lm_mtp",
+            "nmlx.patches.mlx_lm_mtp",
             MagicMock(is_mtp_active=mock_is_active, set_mtp_active=mock_set_active),
         )
         monkeypatch.setitem(
             sys.modules,
-            "omlx.patches.mlx_vlm_mtp",
+            "nmlx.patches.mlx_vlm_mtp",
             MagicMock(
                 apply_mlx_vlm_mtp_patch=mock_apply_patch,
                 apply_mlx_vlm_mtp_runtime_patch=mock_apply_runtime,
@@ -6806,14 +6806,14 @@ class TestMeasureSensitivityVlmMtp:
 
     def test_text_load_forwards_trust_remote_code(self, monkeypatch):
         """Text sensitivity load forwards the mlx-lm custom-code opt-in."""
-        import omlx.utils.model_loading as real_ml
+        import nmlx.utils.model_loading as real_ml
 
         self._patch_common(monkeypatch, has_mtp=True)
         mock_load = MagicMock(return_value=(MagicMock(), MagicMock()))
         monkeypatch.setitem(sys.modules, "mlx_lm", MagicMock(load=mock_load))
         # _patch_common swapped model_loading for a MagicMock; oq imports
         # lm_load_compat from it, so expose the real shim.
-        sys.modules["omlx.utils.model_loading"].lm_load_compat = real_ml.lm_load_compat
+        sys.modules["nmlx.utils.model_loading"].lm_load_compat = real_ml.lm_load_compat
 
         _measure_sensitivity(
             "/fake/text",
@@ -6828,8 +6828,8 @@ class TestMeasureSensitivityVlmMtp:
 class TestCollectImatrixTextLoad:
     def test_uses_compat_loader_with_trust_remote_code(self, monkeypatch):
         """oQe calibration forwards the custom-code opt-in to mlx-lm."""
-        from omlx import oq as oq_mod
-        import omlx.utils.model_loading as real_ml
+        from nmlx import oq as oq_mod
+        import nmlx.utils.model_loading as real_ml
 
         mock_load = MagicMock(return_value=(MagicMock(), MagicMock()))
         monkeypatch.setitem(sys.modules, "mlx_lm", MagicMock(load=mock_load))
@@ -6853,9 +6853,9 @@ class TestCollectImatrixTextLoad:
         patching Module.load_weights globally did not reliably affect the real
         Qwen4 proxy load and rejected every retained PLE shard.
         """
-        import omlx.utils.model_loading as model_loading
+        import nmlx.utils.model_loading as model_loading
 
-        from omlx import oq as oq_mod
+        from nmlx import oq as oq_mod
 
         vlm_load = MagicMock(return_value=MagicMock())
         tokenizer_load = MagicMock(return_value=MagicMock())
@@ -6890,7 +6890,7 @@ class TestCollectImatrixTextLoad:
         assert vlm_load.call_args.kwargs["trust_remote_code"] is True
 
     def test_empty_collection_reports_the_failed_stage(self, monkeypatch, tmp_path):
-        from omlx import oq as oq_mod
+        from nmlx import oq as oq_mod
 
         monkeypatch.setattr(
             oq_mod,
@@ -6921,12 +6921,12 @@ class TestCollectImatrixTextLoad:
 
 class TestMeasureSensitivityQuantizedVlm:
     def test_quantized_vlm_proxy_uses_vlm_loader(self, monkeypatch):
-        from omlx import oq as oq_mod
+        from nmlx import oq as oq_mod
 
         maybe_apply = MagicMock()
         monkeypatch.setitem(
             sys.modules,
-            "omlx.utils.model_loading",
+            "nmlx.utils.model_loading",
             MagicMock(
                 maybe_apply_pre_load_patches=maybe_apply,
                 _has_mtp_heads=MagicMock(return_value=False),
@@ -7028,11 +7028,11 @@ class TestMeasureSensitivityQuantizedGroupSize:
     """
 
     def _measure(self, monkeypatch, model):
-        from omlx import oq as oq_mod
+        from nmlx import oq as oq_mod
 
         monkeypatch.setitem(
             sys.modules,
-            "omlx.utils.model_loading",
+            "nmlx.utils.model_loading",
             MagicMock(
                 maybe_apply_pre_load_patches=MagicMock(),
                 _has_mtp_heads=MagicMock(return_value=False),
@@ -7042,7 +7042,7 @@ class TestMeasureSensitivityQuantizedGroupSize:
         )
         monkeypatch.setitem(
             sys.modules,
-            "omlx.patches.mlx_lm_mtp",
+            "nmlx.patches.mlx_lm_mtp",
             MagicMock(apply_mlx_lm_mtp_patch=MagicMock(return_value=False)),
         )
         monkeypatch.setattr(
@@ -7134,7 +7134,7 @@ class TestMiniMaxSharedExpertLayout:
         assert "pack_shared_expert" not in config["text_config"]
 
     def test_sanitizer_keeps_router_at_source_precision(self, config):
-        from omlx.oq import _build_model_sanitizer
+        from nmlx.oq import _build_model_sanitizer
 
         predicate = _build_model_sanitizer(config)._omlx_cast_predicate
         layer = "language_model.model.layers.3.block_sparse_moe"
@@ -7151,7 +7151,7 @@ class TestMiniMaxSharedExpertLayout:
         assert "pack_shared_expert" not in config["text_config"]
 
     def test_bundled_dspark_draft_is_copied_to_the_output(self, tmp_path):
-        from omlx.oq import _copy_bundled_drafts
+        from nmlx.oq import _copy_bundled_drafts
 
         source, output = tmp_path / "src", tmp_path / "out"
         draft = source / "dspark"
@@ -7232,7 +7232,7 @@ class TestPrecomputedSensitivityMap:
             json.dumps(sensitivity_map), encoding="utf-8"
         )
 
-        from omlx import oq as _oq
+        from nmlx import oq as _oq
 
         # Stub all measurement functions — they should NOT be called
         monkeypatch.setattr(
@@ -7288,7 +7288,7 @@ class TestPrecomputedSensitivityMap:
             json.dumps({"1": 99.0}), encoding="utf-8"
         )
 
-        from omlx import oq as _oq
+        from nmlx import oq as _oq
 
         for name in (
             "_measure_sensitivity",
@@ -7360,7 +7360,7 @@ class TestPrecomputedSensitivityMap:
             json.dumps(sensitivity_map), encoding="utf-8"
         )
 
-        from omlx import oq as _oq
+        from nmlx import oq as _oq
 
         # Capture the config that flows into _build_quant_plan
         captured_configs = []
@@ -7395,7 +7395,7 @@ class TestPrecomputedSensitivityMap:
         )
         (src / "config.json").write_text('{"model_type": "llama"}')
 
-        from omlx import oq as _oq
+        from nmlx import oq as _oq
 
         monkeypatch.setattr(
             _oq,
@@ -7611,7 +7611,7 @@ class TestTextOnlyMultimodalMetadata:
         ],
     )
     def test_multimodal_key_is_dropped(self, key):
-        from omlx.oq import _normalize_text_only_in_config
+        from nmlx.oq import _normalize_text_only_in_config
 
         config = dict(self.MIMO_LIKE_CONFIG)
         assert key in config, "fixture must actually carry the key under test"
@@ -7621,7 +7621,7 @@ class TestTextOnlyMultimodalMetadata:
         assert key not in config
 
     def test_text_keys_survive(self):
-        from omlx.oq import _normalize_text_only_in_config
+        from nmlx.oq import _normalize_text_only_in_config
 
         config = dict(self.MIMO_LIKE_CONFIG)
 
@@ -7632,7 +7632,7 @@ class TestTextOnlyMultimodalMetadata:
         assert config["num_hidden_layers"] == 48
 
     def test_absent_keys_are_not_an_error(self):
-        from omlx.oq import _normalize_text_only_in_config
+        from nmlx.oq import _normalize_text_only_in_config
 
         config = {"model_type": "qwen3", "hidden_size": 1024}
 
@@ -7657,7 +7657,7 @@ class TestTextOnlyMultimodalMetadata:
         return src
 
     def test_text_only_skips_processor_sidecars(self, tmp_path):
-        from omlx.oq import _copy_model_sidecars
+        from nmlx.oq import _copy_model_sidecars
 
         src = self._make_source(tmp_path)
         out = tmp_path / "out"
@@ -7671,7 +7671,7 @@ class TestTextOnlyMultimodalMetadata:
         assert not (out / "processor_config.json").exists()
 
     def test_lfm3_omni_copies_codec(self, tmp_path):
-        from omlx.oq import _copy_model_sidecars
+        from nmlx.oq import _copy_model_sidecars
 
         src = self._make_source(tmp_path)
         (src / "audio_tokenizer").mkdir()
@@ -7684,7 +7684,7 @@ class TestTextOnlyMultimodalMetadata:
         assert (out / "audio_tokenizer" / "config.json").is_file()
 
     def test_multimodal_keeps_processor_sidecars(self, tmp_path):
-        from omlx.oq import _copy_model_sidecars
+        from nmlx.oq import _copy_model_sidecars
 
         src = self._make_source(tmp_path)
         out = tmp_path / "out"
@@ -7702,7 +7702,7 @@ class TestTextOnlyMultimodalMetadata:
         """SMB sources carry SF_ARCHIVED, which only root may set."""
         import errno
 
-        from omlx.oq import _copy_model_sidecars
+        from nmlx.oq import _copy_model_sidecars
 
         def refuse_flags(*args, **kwargs):
             raise PermissionError(errno.EPERM, "Operation not permitted")
@@ -7729,7 +7729,7 @@ class TestTextOnlyMultimodalMetadata:
         it on load, so dropping the file would silently take the model's
         chat template with it.
         """
-        from omlx.oq import _copy_model_sidecars
+        from nmlx.oq import _copy_model_sidecars
 
         src = self._make_source(
             tmp_path,
@@ -7746,7 +7746,7 @@ class TestTextOnlyMultimodalMetadata:
 
     def test_text_only_keeps_unparseable_processor_config(self, tmp_path):
         """Preserving a file we cannot parse is the cheaper mistake."""
-        from omlx.oq import _copy_model_sidecars
+        from nmlx.oq import _copy_model_sidecars
 
         src = self._make_source(
             tmp_path, **{"preprocessor_config.json": "not json at all"}
@@ -7761,7 +7761,7 @@ class TestTextOnlyMultimodalMetadata:
     @pytest.mark.parametrize("body", ["[]", "null", '"processor"'])
     def test_text_only_keeps_non_mapping_processor_config(self, tmp_path, body):
         """Valid JSON with a non-object root must be preserved, not crash."""
-        from omlx.oq import _copy_model_sidecars
+        from nmlx.oq import _copy_model_sidecars
 
         src = self._make_source(tmp_path, **{"processor_config.json": body})
         out = tmp_path / "out"
@@ -7777,7 +7777,7 @@ class TestTextOnlyMultimodalMetadata:
         Moving either name back into the base list would bypass the guard and
         the text-only skip together, with no test failing on the copy paths.
         """
-        from omlx.oq import _MULTIMODAL_SIDECAR_PATTERNS, _SIDECAR_PATTERNS
+        from nmlx.oq import _MULTIMODAL_SIDECAR_PATTERNS, _SIDECAR_PATTERNS
 
         assert not set(_SIDECAR_PATTERNS) & set(_MULTIMODAL_SIDECAR_PATTERNS)
         assert "preprocessor_config.json" in _MULTIMODAL_SIDECAR_PATTERNS
@@ -7804,7 +7804,7 @@ class TestRecorderRefusesUnreplayableOps:
             return self._logical
 
     def _discover(self, sanitize_fn, logical):
-        from omlx.oq import _discover_sanitize_plan
+        from nmlx.oq import _discover_sanitize_plan
 
         return _discover_sanitize_plan(sanitize_fn, self._Index(logical))
 
@@ -7842,14 +7842,14 @@ class TestRecorderRefusesUnreplayableOps:
 
     def test_scalar_multiply_still_records(self):
         """Only a second tracked tensor poisons; scalars are unaffected."""
-        from omlx.oq import _TrackedTensor
+        from nmlx.oq import _TrackedTensor
 
         tracked = _TrackedTensor((8, 4), "BF16", sources=["w"])
         assert (tracked * 2.0).transform != "nested_unreplayable"
         assert (tracked * tracked).transform == "nested_unreplayable"
 
     def test_binary_op_records_both_operands_as_sources(self):
-        from omlx.oq import _TrackedTensor
+        from nmlx.oq import _TrackedTensor
 
         left = _TrackedTensor((8, 4), "BF16", sources=["w"])
         right = _TrackedTensor((8, 1), "F32", sources=["s"])
@@ -7860,7 +7860,7 @@ class TestRecorderRefusesUnreplayableOps:
     def test_ops_that_reset_the_recipe_poison_instead(self, op):
         """These built a fresh tensor with an empty recipe, discarding any
         lineage recorded before them."""
-        from omlx.oq import _TrackedTensor
+        from nmlx.oq import _TrackedTensor
 
         tracked = _TrackedTensor((256, 128), "BF16", sources=["w"])
         reshaped = tracked.reshape(2, 128, 128)
@@ -7875,7 +7875,7 @@ class TestRecorderRefusesUnreplayableOps:
         assert not result.recipe
 
     def test_poison_survives_a_following_replayable_op(self):
-        from omlx.oq import _TrackedTensor
+        from nmlx.oq import _TrackedTensor
 
         tracked = _TrackedTensor((8, 4), "BF16", sources=["w"])
         poisoned = tracked * _TrackedTensor((8, 1), "F32", sources=["s"])
@@ -7896,7 +7896,7 @@ class TestCalibrationFootprint:
             return self._logical
 
     def test_fp8_weights_are_counted_as_bf16(self):
-        from omlx.oq import _logical_footprint_bytes
+        from nmlx.oq import _logical_footprint_bytes
 
         # An fp8 weight occupies one byte on disk; the logical view reports
         # it as BF16, which is what the calibration forward allocates.
@@ -7911,25 +7911,25 @@ class TestCalibrationFootprint:
         unpacked column count, so one stored byte becomes two bf16 values,
         i.e. 4 bytes -- double what a per-format constant would predict.
         """
-        from omlx.oq import _logical_footprint_bytes
+        from nmlx.oq import _logical_footprint_bytes
 
         on_disk_bytes = 512 * 256
         index = self._FakeIndex({"w": ((512, 256 * 2), "BF16")})
         assert _logical_footprint_bytes(index) == on_disk_bytes * 4
 
     def test_unquantized_source_is_unchanged(self):
-        from omlx.oq import _logical_footprint_bytes
+        from nmlx.oq import _logical_footprint_bytes
 
         index = self._FakeIndex({"w": ((10, 10), "BF16"), "b": ((10,), "F32")})
         assert _logical_footprint_bytes(index) == 10 * 10 * 2 + 10 * 4
 
     def test_index_without_logical_view_contributes_nothing(self):
-        from omlx.oq import _logical_footprint_bytes
+        from nmlx.oq import _logical_footprint_bytes
 
         assert _logical_footprint_bytes(object()) == 0
 
     def test_dequantized_footprint_flips_requires_proxy(self, monkeypatch):
-        import omlx.oq as oq
+        import nmlx.oq as oq
 
         # Fixed capacity 400 -> model_limit = int(0.75 * 400) = 300.
         monkeypatch.setattr(oq, "_system_available_memory_bytes", lambda: 400)
@@ -7956,14 +7956,14 @@ class TestCalibrationFootprint:
         ids=["minimax_mxfp8", "deepseek_v4_fp4"],
     )
     def test_quantized_source_calibration_keeps_packed_footprint(self, config):
-        from omlx.oq import _calibration_footprint_bytes
+        from nmlx.oq import _calibration_footprint_bytes
 
         index = self._FakeIndex({"w": ((200, 1), "BF16")})
 
         assert _calibration_footprint_bytes(index, 100, config) == 100
 
     def test_native_fp8_calibration_uses_dequantized_footprint(self):
-        from omlx.oq import _calibration_footprint_bytes
+        from nmlx.oq import _calibration_footprint_bytes
 
         index = self._FakeIndex({"w": ((200, 1), "BF16")})
         config = {
@@ -8078,7 +8078,7 @@ class TestInklingSanitizeDiscovery:
     def _plan(self, tmp_path):
         import importlib
 
-        from omlx.patches.mlx_vlm_inkling_compat import (
+        from nmlx.patches.mlx_vlm_inkling_compat import (
             apply_mlx_vlm_inkling_compat_patch,
         )
 
@@ -8178,7 +8178,7 @@ class TestInklingSanitizeDiscovery:
         exactly (gate = even rows, up = odd rows of w13)."""
         import importlib
 
-        from omlx.patches.mlx_vlm_inkling_compat import (
+        from nmlx.patches.mlx_vlm_inkling_compat import (
             apply_mlx_vlm_inkling_compat_patch,
         )
 
@@ -8226,7 +8226,7 @@ class TestQwen4ExpLayerWalk:
         config = _tiny_config()
         from mlx_vlm.models.qwen4_exp.language import configure_mtp_runtime
         from mlx_vlm.models.qwen4_exp.qwen4_exp import Model
-        from omlx.oq import _collect_mtp_head_imatrix
+        from nmlx.oq import _collect_mtp_head_imatrix
 
         (tmp_path / "model.safetensors.index.json").write_text(
             json.dumps({"weight_map": {"mtp.fc_hidden.weight": "model.safetensors"}}),
@@ -8278,7 +8278,7 @@ class TestQwen4ExpLayerWalk:
 @pytest.mark.skipif(not HAS_MLX, reason="MLX not available")
 class TestGlm5NextLayerWalk:
     def test_cache_without_checkpoint_mtp_weights_is_reusable(self, tmp_path):
-        from omlx.oq import OQImatrixData, _oqe_cache_missing_mtp_entries
+        from nmlx.oq import OQImatrixData, _oqe_cache_missing_mtp_entries
 
         cache = OQImatrixData(entries={}, metadata={}, path="unused.npz")
         config = {
@@ -8303,8 +8303,8 @@ class TestGlm5NextLayerWalk:
         assert signature["layer_walk"] == "glm5_next_hc_moe_lm_head_v4"
 
     def test_hyper_connections_and_moe_imatrix_hooks_execute(self):
-        from omlx.patches import mlx_vlm_glm5_next_compat
-        from omlx.oq import _collect_language_model_lm_head_imatrix
+        from nmlx.patches import mlx_vlm_glm5_next_compat
+        from nmlx.oq import _collect_language_model_lm_head_imatrix
         from tests.test_mlx_vlm_glm5_next_compat import _tiny_config
 
         mlx_vlm_glm5_next_compat.apply_mlx_vlm_glm5_next_compat_patch()
@@ -8362,9 +8362,9 @@ class TestGlm5NextLayerWalk:
         assert linear_attention.fuse_in
 
     def test_mtp_head_imatrix_hooks_execute(self):
-        from omlx.oq import _collect_mtp_head_imatrix, _run_glm5_next_mtp_blocks
-        from omlx.patches import mlx_vlm_glm5_next_compat
-        from omlx.patches.mlx_vlm_mtp import glm5_next_vlm_runtime
+        from nmlx.oq import _collect_mtp_head_imatrix, _run_glm5_next_mtp_blocks
+        from nmlx.patches import mlx_vlm_glm5_next_compat
+        from nmlx.patches.mlx_vlm_mtp import glm5_next_vlm_runtime
         from tests.test_mlx_vlm_glm5_next_compat import _tiny_config
 
         mlx_vlm_glm5_next_compat.apply_mlx_vlm_glm5_next_compat_patch()
@@ -8423,7 +8423,7 @@ class TestQwen35TextCheckpoint:
         from tokenizers.models import WordLevel
         from transformers import PreTrainedTokenizerFast
 
-        from omlx.patches.mlx_lm_mtp import (
+        from nmlx.patches.mlx_lm_mtp import (
             apply_mlx_lm_mtp_patch,
             is_mtp_active,
             set_mtp_active,
@@ -8483,7 +8483,7 @@ class TestQwen35TextCheckpoint:
         return source, model, config
 
     def test_source_load_matches_the_supported_model(self, checkpoint):
-        from omlx.utils.model_loading import (
+        from nmlx.utils.model_loading import (
             lm_load_compat,
             maybe_apply_pre_load_patches,
         )
@@ -8501,7 +8501,7 @@ class TestQwen35TextCheckpoint:
     ):
         from mlx_lm.utils import load_model
 
-        from omlx import oq
+        from nmlx import oq
 
         source, _, config = checkpoint
         tokens = (mx.arange(128).reshape(8, 16) % 63 + 1).astype(mx.int32)
@@ -8605,7 +8605,7 @@ class TestFlintCalibration:
     def test_layer_walk_matches_native_forward(self, window, length):
         from mlx_vlm.models.flint.flint import Model
 
-        from omlx.oq import (
+        from nmlx.oq import (
             _collect_language_model_lm_head_imatrix,
             _prepare_layer_inputs,
         )
@@ -8634,7 +8634,7 @@ class TestFlintCalibration:
 
     @pytest.mark.parametrize("window", [3, 513])
     def test_streamed_calibration_matches_resident(self, tmp_path, monkeypatch, window):
-        import omlx.oq as oq
+        import nmlx.oq as oq
 
         source = tmp_path / "source"
         model, config = _flint_checkpoint(source, window)
@@ -8686,7 +8686,7 @@ class TestFlintCalibration:
     ):
         from mlx_vlm.utils import load_model
 
-        import omlx.oq as oq
+        import nmlx.oq as oq
 
         source = tmp_path / "source"
         _flint_checkpoint(source)
@@ -8718,7 +8718,7 @@ class TestInklingLayerWalk:
     def _model(self):
         import importlib
 
-        from omlx.patches.mlx_vlm_inkling_compat import (
+        from nmlx.patches.mlx_vlm_inkling_compat import (
             apply_mlx_vlm_inkling_compat_patch,
         )
 
@@ -8729,7 +8729,7 @@ class TestInklingLayerWalk:
     def test_prepare_layer_inputs_uses_inkling_branch(self):
         from types import SimpleNamespace
 
-        from omlx.oq import _prepare_layer_inputs
+        from nmlx.oq import _prepare_layer_inputs
 
         lm = self._model()
         wrapper = SimpleNamespace(model_type="inkling_mm_model")
@@ -8743,7 +8743,7 @@ class TestInklingLayerWalk:
         assert isinstance(state, dict) and state.get("kind") == "inkling"
 
     def test_forward_layer_result_runs_block(self):
-        from omlx.oq import _forward_layer_result
+        from nmlx.oq import _forward_layer_result
 
         lm = self._model()
         inputs = mx.random.normal((1, 6, 32))
@@ -8756,7 +8756,7 @@ class TestInklingLayerWalk:
     def test_find_model_layers_routes_through_embed_norm(self):
         from types import SimpleNamespace
 
-        from omlx.oq import _find_model_layers
+        from nmlx.oq import _find_model_layers
 
         lm = self._model()
         vlm = SimpleNamespace(language_model=lm)
@@ -8771,7 +8771,7 @@ class TestInklingLayerWalk:
         assert float(mx.max(mx.abs(normed - raw))) > 0.0
 
     def test_oqe_capture_matches_vendored_switch_children(self):
-        from omlx.oq import _OQE_SWITCH_LINEAR_CLASSES
+        from nmlx.oq import _OQE_SWITCH_LINEAR_CLASSES
 
         lm = self._model()
         sparse = lm.model.layers[1].mlp
@@ -8788,7 +8788,7 @@ class TestInklingModelSanitizer:
         inkling's sanitize calls sibling instance methods — the proxy must
         resolve them from the model class (regression: proxy AttributeError
         aborted proxy builds for sensitivity/imatrix)."""
-        from omlx.oq import _build_model_sanitizer
+        from nmlx.oq import _build_model_sanitizer
 
         config = {
             "model_type": "inkling_mm_model",
@@ -8827,7 +8827,7 @@ class TestEstimateBpwPostSanitizeNames:
         """Source names without a .weight suffix (experts.w13_weight) must
         be priced through the sanitize plan — the raw scan treated ~97% of
         an inkling checkpoint as fp16 passthrough (15.8 bpw)."""
-        from omlx.patches.mlx_vlm_inkling_compat import (
+        from nmlx.patches.mlx_vlm_inkling_compat import (
             apply_mlx_vlm_inkling_compat_patch,
         )
 
@@ -8911,12 +8911,12 @@ def _qwen3_5_stream_source(path, model_type, *, vlm, mtp):
     from tokenizers.models import WordLevel
     from transformers import PreTrainedTokenizerFast
 
-    from omlx.patches.mlx_lm_mtp import (
+    from nmlx.patches.mlx_lm_mtp import (
         apply_mlx_lm_mtp_patch,
         is_mtp_active,
         set_mtp_active,
     )
-    from omlx.utils.model_loading import maybe_apply_pre_load_patches
+    from nmlx.utils.model_loading import maybe_apply_pre_load_patches
 
     moe = model_type == "qwen3_5_moe"
     text = {
@@ -8957,7 +8957,7 @@ def _qwen3_5_stream_source(path, model_type, *, vlm, mtp):
         if vlm:
             from mlx_vlm.utils import get_model_and_args, update_module_configs
 
-            from omlx.patches.mlx_vlm_mtp import (
+            from nmlx.patches.mlx_vlm_mtp import (
                 apply_mlx_vlm_mtp_runtime_patch,
                 set_mtp_attach_enabled,
             )
@@ -9034,7 +9034,7 @@ class TestStreamedCalibration:
         from dataclasses import asdict
         from mlx.utils import tree_flatten
         from tests.test_mlx_vlm_qwen4_exp_compat import _tiny_config
-        import omlx.oq as oq
+        import nmlx.oq as oq
 
         cfg = _tiny_config()
         cfg.text_config.linear_key_head_dim = 32
@@ -9095,7 +9095,7 @@ class TestStreamedCalibration:
     def test_imatrix_parity_and_cache_reuse(
         self, checkpoint, tmp_path, monkeypatch, keep_mtp
     ):
-        import omlx.oq as oq
+        import nmlx.oq as oq
 
         source, config, model, tokens, _ = checkpoint
         resident, _ = oq._collect_imatrix_from_model(
@@ -9156,8 +9156,8 @@ class TestStreamedCalibration:
     ):
         from mlx.utils import tree_flatten
         from mlx_vlm.utils import load_model
-        from omlx.patches.mlx_vlm_qwen4_exp_compat import configure_qwen4_exp_runtime
-        import omlx.oq as oq
+        from nmlx.patches.mlx_vlm_qwen4_exp_compat import configure_qwen4_exp_runtime
+        import nmlx.oq as oq
 
         source, config, model, tokens, scale_key = checkpoint
 
@@ -9201,7 +9201,7 @@ class TestStreamedCalibration:
         ],
     )
     def test_selection(self, explicit, kind, over_budget, block_fp8, expected):
-        import omlx.oq as oq
+        import nmlx.oq as oq
 
         fp8 = {"quant_method": "fp8", "fmt": "e4m3", "weight_block_size": [128, 128]}
         config = {"quantization_config": fp8 if block_fp8 else {}}
@@ -9216,7 +9216,7 @@ class TestStreamedCalibration:
         )
 
     def test_explicit_unsupported_layout_fails_before_loading(self):
-        import omlx.oq as oq
+        import nmlx.oq as oq
 
         with pytest.raises(ValueError, match="streaming imatrix sourcer"):
             oq._resolve_stream_calibration(
@@ -9224,7 +9224,7 @@ class TestStreamedCalibration:
             )
 
     def test_mmap_ple_is_filtered_before_materialization(self):
-        import omlx.oq as oq
+        import nmlx.oq as oq
 
         prefix = "language_model.model.layers.1."
         skipped = prefix + "ple.ple_embedding.ngram_embedding.shards.0.weight"
@@ -9249,7 +9249,7 @@ class TestStreamedCalibration:
         NVFP4 experts out of the sensitivity qdq.
         """
         from tests.test_mlx_vlm_muse_glimmer_compat import _spark_oq_source
-        import omlx.oq as oq
+        import nmlx.oq as oq
 
         source = tmp_path / "source"
         _spark_oq_source(source, nvfp4=nvfp4)
@@ -9299,7 +9299,7 @@ class TestStreamedCalibration:
 
     def test_streaming_embeds_one_round_at_a_time(self, tmp_path, monkeypatch):
         from tests.test_mlx_vlm_muse_glimmer_compat import _spark_oq_source
-        import omlx.oq as oq
+        import nmlx.oq as oq
 
         _spark_oq_source(tmp_path, nvfp4=False)
         config = json.loads((tmp_path / "config.json").read_text())
@@ -9318,8 +9318,8 @@ class TestStreamedCalibration:
         assert rows and max(rows) <= 2, rows
 
     def test_muse_spark_sensitivity_qdq_skips_passthrough_experts(self, tmp_path):
-        import omlx.oq as oq
-        from omlx.patches.muse_spark import oq_layout
+        import nmlx.oq as oq
+        from nmlx.patches.muse_spark import oq_layout
         from tests.test_mlx_vlm_muse_glimmer_compat import _spark_oq_source
 
         _spark_oq_source(tmp_path, nvfp4=True)
@@ -9338,10 +9338,10 @@ class TestStreamedCalibration:
     def test_minimax_collection_matches_resident(self, tmp_path, monkeypatch):
         from dataclasses import asdict
         from mlx.utils import tree_flatten
-        from omlx.patches.mlx_vlm_minimax_m3_compat import (
+        from nmlx.patches.mlx_vlm_minimax_m3_compat import (
             apply_mlx_vlm_minimax_m3_compat_patch,
         )
-        import omlx.oq as oq
+        import nmlx.oq as oq
 
         apply_mlx_vlm_minimax_m3_compat_patch()
         from tests.test_mlx_vlm_minimax_m3_compat import _tiny_text_config
@@ -9393,7 +9393,7 @@ class TestStreamedCalibration:
         self, tmp_path, monkeypatch, model_type, vlm, mtp
     ):
         """Streamed Qwen3.5 statistics and sensitivity match resident collection."""
-        import omlx.oq as oq
+        import nmlx.oq as oq
 
         source = tmp_path / "source"
         config = _qwen3_5_stream_source(source, model_type, vlm=vlm, mtp=mtp)
@@ -9438,7 +9438,7 @@ class TestStreamedCalibration:
         self, tmp_path, monkeypatch, model_type
     ):
         """Streamed oQe refinement writes the same codes as the resident one."""
-        import omlx.oq as oq
+        import nmlx.oq as oq
 
         # Layers wide enough to be quantized and refined.
         monkeypatch.setitem(_QWEN3_5_STREAM_TEXT, "hidden_size", 256)
@@ -9479,7 +9479,7 @@ class TestStreamedCalibration:
     @pytest.mark.parametrize("model_type", ["qwen3_5_moe", "qwen3_5"])
     def test_qwen3_5_vlm_mtp_rows_keep_their_positions(self, tmp_path, model_type):
         """Two identical rows give the MTP head twice one row's statistics."""
-        import omlx.oq as oq
+        import nmlx.oq as oq
 
         source = tmp_path / "source"
         config = _qwen3_5_stream_source(source, model_type, vlm=True, mtp=True)
@@ -9678,14 +9678,14 @@ def inkling2_loop_source(tmp_path_factory):
 
 def _inkling2_model(path):
     from mlx_lm.utils import load_model
-    from omlx.patches.inkling2 import apply_inkling2_patch
+    from nmlx.patches.inkling2 import apply_inkling2_patch
 
     apply_inkling2_patch()
     return load_model(Path(path), lazy=True)[0]
 
 
 def _quantize_inkling2(source, output, level, **kwargs):
-    import omlx.oq as oq
+    import nmlx.oq as oq
 
     kwargs.setdefault("sensitivity_map_override", {i: 1.0 for i in range(_INK2_LAYERS)})
     oq.quantize_oq_streaming(str(source), str(output), level, **kwargs)
@@ -9702,8 +9702,8 @@ class TestInkling2OQ:
     @pytest.mark.parametrize("text_only", [True, False])
     @pytest.mark.parametrize("looped", [False, True], ids=["plain", "looped"])
     def test_sanitizer_matches_runtime_loader(self, request, looped, text_only):
-        from omlx.patches.inkling2.loader import sanitize_weights
-        from omlx.patches.inkling2.model import ModelArgs
+        from nmlx.patches.inkling2.loader import sanitize_weights
+        from nmlx.patches.inkling2.model import ModelArgs
 
         name = "inkling2_loop_source" if looped else "inkling2_source"
         inkling2_source = request.getfixturevalue(name)
@@ -9872,7 +9872,7 @@ class TestInkling2OQ:
 
     @pytest.mark.parametrize("looped", [False, True], ids=["plain", "looped"])
     def test_layer_walk_reproduces_the_forward(self, request, looped):
-        from omlx.patches.inkling2 import oq_layout
+        from nmlx.patches.inkling2 import oq_layout
 
         name = "inkling2_loop_source" if looped else "inkling2_source"
         model = _inkling2_model(request.getfixturevalue(name))
@@ -9901,7 +9901,7 @@ class TestInkling2OQ:
 
     def test_looped_sensitivity_is_per_layer(self, inkling2_loop_source, monkeypatch):
         tokens = mx.array(np.random.default_rng(1).integers(1, 120, (2, 24)), mx.int32)
-        monkeypatch.setattr("omlx.oq._load_calibration_data", lambda *a, **kw: tokens)
+        monkeypatch.setattr("nmlx.oq._load_calibration_data", lambda *a, **kw: tokens)
         model = _inkling2_model(inkling2_loop_source)
         config = json.loads((inkling2_loop_source / "config.json").read_text())
         sensitivity = _measure_sensitivity_from_model(model, None, config, 4)
@@ -9912,13 +9912,13 @@ class TestInkling2OQ:
         self, inkling2_loop_source, tmp_path, monkeypatch
     ):
         tokens = mx.array(np.random.default_rng(1).integers(1, 120, (3, 24)), mx.int32)
-        monkeypatch.setattr("omlx.oq._load_calibration_data", lambda *a, **kw: tokens)
+        monkeypatch.setattr("nmlx.oq._load_calibration_data", lambda *a, **kw: tokens)
         monkeypatch.setattr(
-            "omlx.utils.model_loading.lm_load_compat",
+            "nmlx.utils.model_loading.lm_load_compat",
             lambda path, **kw: (_inkling2_model(path), object()),
         )
         monkeypatch.setattr(
-            "omlx.utils.model_loading.maybe_apply_pre_load_patches",
+            "nmlx.utils.model_loading.maybe_apply_pre_load_patches",
             lambda *a, **kw: None,
         )
         output = tmp_path / "oqe4"
@@ -9949,8 +9949,8 @@ class TestInkling2OQ:
     def test_oqe_weights_requantized_experts_and_skips_passthrough(
         self, inkling2_source, tmp_path, monkeypatch
     ):
-        import omlx.oq as oq
-        import omlx.utils.model_loading as model_loading
+        import nmlx.oq as oq
+        import nmlx.utils.model_loading as model_loading
 
         tokens = mx.array(np.random.default_rng(1).integers(1, 120, (3, 24)), mx.int32)
         monkeypatch.setattr(oq, "_load_calibration_data", lambda *a, **kw: tokens)
@@ -9987,7 +9987,7 @@ class TestInkling2OQ:
         assert "model.layers.4.mlp.experts.w2" not in skipped
 
     def test_converted_checkpoint_loads_and_runs(self, inkling2_source, tmp_path):
-        from omlx.patches.inkling2.model import ExpertProj
+        from nmlx.patches.inkling2.model import ExpertProj
 
         if not hasattr(ExpertProj, "to_quantized"):
             # mlx-lm hands every per-module quantization entry to nn.quantize,
@@ -10039,7 +10039,7 @@ class TestGemma4AudioConfigSanitize:
         pytest.importorskip("mlx_vlm.models.gemma4")
         import mlx.core as mx
 
-        from omlx.oq import _build_model_sanitizer
+        from nmlx.oq import _build_model_sanitizer
 
         sanitize = _build_model_sanitizer(self.CONFIG, text_only=False)
         key = "audio_tower.subsample_conv_projection.layer1.conv.weight"
@@ -10144,7 +10144,7 @@ class TestLfm3OmniSanitize:
         assert {name: tuple(info["shape"]) for name, info in plan.items()} == expected
 
     def test_speech_modules_stay_float(self):
-        from omlx.oq import _budgeted_shapes
+        from nmlx.oq import _budgeted_shapes
 
         speech = "depth_decoder.model.layers.2.self_attn.q_proj"
         backbone = "language_model.model.layers.0.self_attn.q_proj"
@@ -10162,7 +10162,7 @@ class TestLfm3OmniSanitize:
         from mlx_vlm.models.lfm3.config import ModelConfig
         from mlx_vlm.models.lfm3.language import Lfm3Model
 
-        from omlx.oq import _layer_masks_for_model
+        from nmlx.oq import _layer_masks_for_model
 
         config = ModelConfig.from_dict(
             {

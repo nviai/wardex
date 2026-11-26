@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for omlx.utils.system_sampler."""
+"""Tests for nmlx.utils.system_sampler."""
 
 import sys
 import time
@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
-from omlx.utils.system_sampler import (
+from nmlx.utils.system_sampler import (
     SystemSampler,
     _cluster_map,
     _cluster_map_from_ioreg,
@@ -173,13 +173,13 @@ class TestClusterMap:
                 self.stdout = out
 
         return patch(
-            "omlx.utils.system_sampler.subprocess.run",
+            "nmlx.utils.system_sampler.subprocess.run",
             return_value=Result(stdout),
         )
 
     def test_parses_interleaved_layout(self):
         with self._run_with_ioreg(_ULTRA_IOREG), \
-             patch("omlx.utils.system_sampler.IS_DARWIN", True):
+             patch("nmlx.utils.system_sampler.IS_DARWIN", True):
             assert _cluster_map_from_ioreg() == (
                 True, True, False, False, True, True, False, False
             )
@@ -189,19 +189,19 @@ class TestClusterMap:
         # there are 4 efficiency cores, and assuming they are indices 0-3
         # mislabels half of them on a fused-die part.
         with self._run_with_ioreg(_ULTRA_IOREG), \
-             patch("omlx.utils.system_sampler.IS_DARWIN", True):
+             patch("nmlx.utils.system_sampler.IS_DARWIN", True):
             actual = _cluster_map_from_ioreg()
         prefix_guess = tuple(i < 4 for i in range(8))
         assert actual != prefix_guess
 
     def test_parses_contiguous_layout(self):
         with self._run_with_ioreg(_CONTIGUOUS_IOREG), \
-             patch("omlx.utils.system_sampler.IS_DARWIN", True):
+             patch("nmlx.utils.system_sampler.IS_DARWIN", True):
             assert _cluster_map_from_ioreg() == (True, True, False)
 
     def test_malformed_output_returns_none(self):
         with self._run_with_ioreg("no cpu entries here"), \
-             patch("omlx.utils.system_sampler.IS_DARWIN", True):
+             patch("nmlx.utils.system_sampler.IS_DARWIN", True):
             assert _cluster_map_from_ioreg() is None
 
     def test_gap_in_cpu_ids_returns_none(self):
@@ -212,27 +212,27 @@ class TestClusterMap:
     | |     "logical-cpu-id" = 5
 """
         with self._run_with_ioreg(broken), \
-             patch("omlx.utils.system_sampler.IS_DARWIN", True):
+             patch("nmlx.utils.system_sampler.IS_DARWIN", True):
             assert _cluster_map_from_ioreg() is None
 
     def test_falls_back_to_prefix_when_ioreg_unavailable(self):
         with patch(
-            "omlx.utils.system_sampler._cluster_map_from_ioreg", return_value=None
-        ), patch("omlx.utils.system_sampler._sysctl_int", return_value=4):
+            "nmlx.utils.system_sampler._cluster_map_from_ioreg", return_value=None
+        ), patch("nmlx.utils.system_sampler._sysctl_int", return_value=4):
             assert _cluster_map(8) == (True, True, True, True,
                                        False, False, False, False)
 
     def test_falls_back_to_all_performance_when_nothing_is_known(self):
         with patch(
-            "omlx.utils.system_sampler._cluster_map_from_ioreg", return_value=None
-        ), patch("omlx.utils.system_sampler._sysctl_int", return_value=None):
+            "nmlx.utils.system_sampler._cluster_map_from_ioreg", return_value=None
+        ), patch("nmlx.utils.system_sampler._sysctl_int", return_value=None):
             assert _cluster_map(4) == (False, False, False, False)
 
     def test_ioreg_map_ignored_when_length_disagrees_with_cpu_count(self):
         with patch(
-            "omlx.utils.system_sampler._cluster_map_from_ioreg",
+            "nmlx.utils.system_sampler._cluster_map_from_ioreg",
             return_value=(True, True),
-        ), patch("omlx.utils.system_sampler._sysctl_int", return_value=2):
+        ), patch("nmlx.utils.system_sampler._sysctl_int", return_value=2):
             assert _cluster_map(8) == (True, True, False, False,
                                        False, False, False, False)
 

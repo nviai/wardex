@@ -4,17 +4,17 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omlx.exceptions import SchedulerQueueFullError
+from nmlx.exceptions import SchedulerQueueFullError
 
 
 def _build_test_app():
     """Build a minimal FastAPI app that re-uses the same exception handler.
 
-    Importing omlx.server would pull in heavy server-state init. We pluck the
+    Importing nmlx.server would pull in heavy server-state init. We pluck the
     handler function out of the module and register it against a fresh app
     so the test stays fast and free of state.
     """
-    import omlx.server as srv
+    import nmlx.server as srv
 
     app = FastAPI()
     app.add_exception_handler(

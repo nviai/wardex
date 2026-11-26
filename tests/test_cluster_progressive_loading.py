@@ -9,19 +9,19 @@ from types import SimpleNamespace
 import mlx.nn.layers.distributed as distributed_layers
 import pytest
 
-from omlx.cluster.planner import _supports_tensor_parallel
-from omlx.cluster.progressive_loading import (
+from nmlx.cluster.planner import _supports_tensor_parallel
+from nmlx.cluster.progressive_loading import (
     install_progressive_loader,
     materialize_parameters_progressively,
     progressive_sharded_load,
 )
-from omlx.cluster.tensor_strategies import (
+from nmlx.cluster.tensor_strategies import (
     apply_tensor_strategy,
     native_shard_is_layer_local,
     registered_model_types,
     supports_model_type,
 )
-from omlx.patches.mlx_lm_pipeline_index import (
+from nmlx.patches.mlx_lm_pipeline_index import (
     _JsonProxy,
     _open_with_single_file_index,
 )
@@ -454,7 +454,7 @@ def test_progressive_loader_patch_is_scoped_and_restored(monkeypatch):
     calls = []
 
     monkeypatch.setattr(
-        "omlx.cluster.progressive_loading.progressive_sharded_load",
+        "nmlx.cluster.progressive_loading.progressive_sharded_load",
         lambda *args, **kwargs: calls.append((args, kwargs)) or "progressive",
     )
 
@@ -551,7 +551,7 @@ def test_progressive_loader_checks_tokenizer_trust_before_model_load(tmp_path):
 def test_a_model_with_its_own_stage_loader_bypasses_mlx_lm_loading(
     tmp_path, monkeypatch
 ):
-    """DeepSeek V4.1 checkpoints use oMLX's format, which mlx-lm cannot build."""
+    """DeepSeek V4.1 checkpoints use nMLX's format, which mlx-lm cannot build."""
 
     calls = []
     module = SimpleNamespace(

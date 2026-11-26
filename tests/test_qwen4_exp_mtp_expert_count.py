@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from omlx.patches import mlx_vlm_qwen4_exp_compat as compat
+from nmlx.patches import mlx_vlm_qwen4_exp_compat as compat
 
 compat.apply_mlx_vlm_qwen4_exp_compat_patch()
 

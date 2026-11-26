@@ -2,11 +2,11 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/icon-rounded-dark.svg" width="140">
     <source media="(prefers-color-scheme: light)" srcset="docs/images/icon-rounded-light.svg" width="140">
-    <img alt="oMLX" src="docs/images/icon-rounded-light.svg" width="140">
+    <img alt="nMLX" src="docs/images/icon-rounded-light.svg" width="140">
   </picture>
 </p>
 
-<h1 align="center">oMLX</h1>
+<h1 align="center">nMLX</h1>
 <p align="center"><b>LLM 推理，为你的 Mac 优化</b><br>连续批处理和分层 KV 缓存，直接从菜单栏管理。</p>
 
 <p align="center">
@@ -26,7 +26,7 @@
   <a href="#模型">模型</a> ·
   <a href="#cli-配置">CLI 配置</a> ·
   <a href="https://omlx.ai/benchmarks">基准测试</a> ·
-  <a href="https://omlx.ai">oMLX.ai</a>
+  <a href="https://omlx.ai">nMLX.ai</a>
 </p>
 
 <p align="center">
@@ -40,45 +40,45 @@
 ---
 
 <p align="center">
-  <img src="docs/images/omlx_dashboard.png" alt="oMLX 管理后台" width="800">
+  <img src="docs/images/omlx_dashboard.png" alt="nMLX 管理后台" width="800">
 </p>
 
 > *我试过的每个 LLM 服务器都让我在便利性和可控性之间做选择。我想把常用模型固定在内存中，按需自动切换较重的模型，设置上下文限制，并从菜单栏管理这一切。*
 >
-> *oMLX 将 KV 缓存持久化在热内存层和冷 SSD 层之间。即使对话中途上下文发生变化，所有历史上下文仍然保留在缓存中，可跨请求复用，让本地 LLM 在配合 Claude Code 等工具做实际编码时真正变得可用。这就是我做 oMLX 的原因。*
+> *nMLX 将 KV 缓存持久化在热内存层和冷 SSD 层之间。即使对话中途上下文发生变化，所有历史上下文仍然保留在缓存中，可跨请求复用，让本地 LLM 在配合 Claude Code 等工具做实际编码时真正变得可用。这就是我做 nMLX 的原因。*
 
 ## 安装
 
 ### macOS 应用
 
-从 [Releases](https://github.com/jundot/omlx/releases) 下载 `.dmg`，拖到 Applications 即可。应用支持自动更新，后续升级只需一键完成。macOS 应用也会安装轻量的 `~/.omlx/bin/omlx` CLI shim，因此可以从终端命令或 Apple Shortcuts 控制由应用管理的服务器。
+从 [Releases](https://github.com/jundot/omlx/releases) 下载 `.dmg`，拖到 Applications 即可。应用支持自动更新，后续升级只需一键完成。macOS 应用也会安装轻量的 `~/.nmlx/bin/nmlx` CLI shim，因此可以从终端命令或 Apple Shortcuts 控制由应用管理的服务器。
 
 ### Homebrew
 
 ```bash
 brew tap jundot/omlx https://github.com/jundot/omlx
-brew install omlx --with-custom-kernel   # 包含原生自定义内核（需要完整 Xcode）
-# 没有完整 Xcode 时，用 brew install omlx 安装不含内核的版本
+brew install nmlx --with-custom-kernel   # 包含原生自定义内核（需要完整 Xcode）
+# 没有完整 Xcode 时，用 brew install nmlx 安装不含内核的版本
 
 # 升级到最新版本
-brew update && brew upgrade omlx
+brew update && brew upgrade nmlx
 
 # 作为后台服务运行（崩溃时自动重启）
-brew services start omlx
+brew services start nmlx
 
 # 可选：MCP（Model Context Protocol）支持，安装后重启以加载
-/opt/homebrew/opt/omlx/libexec/bin/pip install mcp
-omlx restart
+/opt/homebrew/opt/nmlx/libexec/bin/pip install mcp
+nmlx restart
 ```
 
 ### 从源码安装
 
 ```bash
 git clone https://github.com/jundot/omlx.git
-cd omlx
+cd nmlx
 make install                # 以 editable 模式安装（含 Web UI 和原生自定义内核）
 # 没有完整 Xcode 时，用 make install-no-kernels 安装不含内核的版本
-make mcp                    # 可选：添加 MCP 支持，重启 `omlx serve` 后加载
+make mcp                    # 可选：添加 MCP 支持，重启 `nmlx serve` 后加载
 ```
 
 需要 macOS 15.0+ (Sequoia)、Python 3.11–3.13 和 Apple Silicon（M1/M2/M3/M4/M5）。
@@ -86,44 +86,44 @@ make mcp                    # 可选：添加 MCP 支持，重启 `omlx serve` �
 > **关于原生自定义内核：** GLM-5.2、MiniMax M3 和 Qwen3.5 需要这些内核，缺少时会在没有提示的情况下回退到慢得多的通用路径。`make install` 会一并构建内核并检查每个内核都能加载，这需要带 Metal 工具链的完整 Xcode（`xcodebuild -downloadComponent MetalToolchain`），仅有 Command Line Tools 不够。没有 Xcode 时，请使用已预编译内核的官方 DMG，或使用 `make install-no-kernels`。`make kernels` 只从头重新构建内核。检查安装：
 >
 > ```bash
-> python -c "from omlx.custom_kernels import native_kernel_status; print(native_kernel_status())"
+> python -c "from nmlx.custom_kernels import native_kernel_status; print(native_kernel_status())"
 > ```
 
 ## 快速开始
 
 ### macOS 应用
 
-从 Applications 文件夹启动 oMLX。欢迎界面会引导你完成三个步骤 — 模型目录设置、服务器启动、首个模型下载。就是这样。要连接 OpenClaw、OpenCode、Codex、Hermes Agent、Copilot 或 DeepSeek Harness，请参阅[集成](#集成)。
+从 Applications 文件夹启动 nMLX。欢迎界面会引导你完成三个步骤 — 模型目录设置、服务器启动、首个模型下载。就是这样。要连接 OpenClaw、OpenCode、Codex、Hermes Agent、Copilot 或 DeepSeek Harness，请参阅[集成](#集成)。
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.36.32.png" alt="oMLX 欢迎界面" width="360">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.34.30.png" alt="oMLX 菜单栏" width="240">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.36.32.png" alt="nMLX 欢迎界面" width="360">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.34.30.png" alt="nMLX 菜单栏" width="240">
 </p>
 
 ### CLI
 
 ```bash
-omlx serve --model-dir ~/models
+nmlx serve --model-dir ~/models
 ```
 
 服务器会自动从子目录中发现 LLM、VLM、嵌入模型和重排序模型。任何 OpenAI 兼容客户端都可以连接到 `http://localhost:8000/v1`。内置聊天 UI 也可在 `http://localhost:8000/admin/chat` 使用。
 
 ### Homebrew 服务
 
-如果通过 Homebrew 安装，可以将 oMLX 作为托管后台服务运行：
+如果通过 Homebrew 安装，可以将 nMLX 作为托管后台服务运行：
 
 ```bash
-brew services start omlx    # 启动（崩溃时自动重启）
-brew services stop omlx     # 停止
-brew services restart omlx  # 重启
-brew services info omlx     # 查看状态
+brew services start nmlx    # 启动（崩溃时自动重启）
+brew services stop nmlx     # 停止
+brew services restart nmlx  # 重启
+brew services info nmlx     # 查看状态
 ```
 
-服务使用默认配置运行 `omlx serve`（`~/.omlx/models`，端口 8000）。要自定义，可以设置环境变量（`OMLX_MODEL_DIR`、`OMLX_PORT` 等），或运行一次 `omlx serve --model-dir /your/path` 将设置保存到 `~/.omlx/settings.json`。
+服务使用默认配置运行 `nmlx serve`（`~/.nmlx/models`，端口 8000）。要自定义，可以设置环境变量（`NMLX_MODEL_DIR`、`NMLX_PORT` 等），或运行一次 `nmlx serve --model-dir /your/path` 将设置保存到 `~/.nmlx/settings.json`。
 
 日志写入两个位置：
-- **服务日志**: `$(brew --prefix)/var/log/omlx.log`（stdout/stderr）
-- **服务器日志**: `~/.omlx/logs/server.log`（结构化应用日志）
+- **服务日志**: `$(brew --prefix)/var/log/nmlx.log`（stdout/stderr）
+- **服务器日志**: `~/.nmlx/logs/server.log`（结构化应用日志）
 
 ## 功能
 
@@ -134,7 +134,7 @@ brew services info omlx     # 查看状态
 在 `/admin` 提供实时监控、模型管理、聊天、基准测试和模型级设置的 Web UI。支持英语、韩语、日语、中文和俄语。所有 CDN 依赖已内置，完全支持离线运行。
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.45.34.png" alt="oMLX 管理后台" width="720">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.45.34.png" alt="nMLX 管理后台" width="720">
 </p>
 
 ### 实验性多 Mac 推理
@@ -153,7 +153,7 @@ brew services info omlx     # 查看状态
 - **冷缓存（SSD）**: 热缓存满时，块会以 safetensors 格式转存到 SSD。下次请求命中相同前缀时，直接从磁盘恢复，无需重新计算 — 即使服务器重启也不会丢失。
 
 <p align="center">
-  <img src="docs/images/omlx_hot_cold_cache.png" alt="oMLX 热缓存与冷缓存" width="720">
+  <img src="docs/images/omlx_hot_cold_cache.png" alt="nMLX 热缓存与冷缓存" width="720">
 </p>
 
 ### 连续批处理
@@ -183,7 +183,7 @@ brew services info omlx     # 查看状态
 - **配置文件**: 保存每个模型的命名设置组合，并在管理后台中切换。配置文件可以选择性地作为独立模型公开：`/v1/models` 随后也会列出 `<模型>:<配置文件>`（例如 `qwen3-8b:thinking`），它在与基础模型相同的引擎上运行，并按请求叠加该配置文件的设置 — 无需额外内存，无需重新加载。当基础模型有别名时，公开的 ID 以 `<别名>:<配置文件>` 形式呈现；目录名形式仍然有效，与基础模型一样。
 
 <p align="center">
-  <img src="docs/images/omlx_ChatTemplateKwargs.png" alt="oMLX 聊天模板参数" width="480">
+  <img src="docs/images/omlx_ChatTemplateKwargs.png" alt="nMLX 聊天模板参数" width="480">
 </p>
 
 ### 内置聊天
@@ -191,7 +191,7 @@ brew services info omlx     # 查看状态
 从管理后台直接与已加载的模型聊天。支持对话历史、模型切换、深色模式、推理模型输出，以及 VLM/OCR 模型的图片上传。
 
 <p align="center">
-  <img src="docs/images/ScreenShot_2026-03-14_104350_610.png" alt="oMLX 聊天" width="720">
+  <img src="docs/images/ScreenShot_2026-03-14_104350_610.png" alt="nMLX 聊天" width="720">
 </p>
 
 
@@ -200,7 +200,7 @@ brew services info omlx     # 查看状态
 在管理后台中直接搜索和下载 HuggingFace 上的 MLX、GGUF 或所有格式的模型。浏览模型卡片后选择要下载的文件：MLX 检查点始终下载所需文件，GGUF 会一并下载其视觉投影器。
 
 <p align="center">
-  <img src="docs/images/downloader_omlx.png" alt="oMLX 模型下载器" width="720">
+  <img src="docs/images/downloader_omlx.png" alt="nMLX 模型下载器" width="720">
 </p>
 
 ### 集成
@@ -208,7 +208,7 @@ brew services info omlx     # 查看状态
 在管理后台中一键设置 OpenClaw、OpenCode、Codex、Hermes Agent、Copilot、Pi 和 DeepSeek Harness。无需手动编辑配置文件。
 
 <p align="center">
-  <img src="docs/images/omlx_integrations.png" alt="oMLX 集成" width="720">
+  <img src="docs/images/omlx_integrations.png" alt="nMLX 集成" width="720">
 </p>
 
 ### 性能基准测试
@@ -216,7 +216,7 @@ brew services info omlx     # 查看状态
 从管理后台一键运行基准测试。测量预填充（PP）和 Token 生成（TG）的每秒 Token 数，包含部分前缀缓存命中测试以获得真实的性能数据。
 
 <p align="center">
-  <img src="docs/images/benchmark_omlx.png" alt="oMLX 基准测试工具" width="720">
+  <img src="docs/images/benchmark_omlx.png" alt="nMLX 基准测试工具" width="720">
 </p>
 
 ### macOS 菜单栏应用
@@ -224,7 +224,7 @@ brew services info omlx     # 查看状态
 原生 Swift / SwiftUI 菜单栏应用（非 Electron）。无需打开终端即可启动、停止和监控服务器。包含持久化服务统计（重启后保留）、崩溃自动重启和基于 Sparkle 的自动更新。
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.51.54.png" alt="oMLX 菜单栏统计" width="400">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.51.54.png" alt="nMLX 菜单栏统计" width="400">
 </p>
 
 ### API 兼容性
@@ -291,35 +291,35 @@ OpenAI 和 Anthropic API 的直接替代品。支持流式使用统计（`stream
 
 ```bash
 # 已加载模型的内存限制
-omlx serve --model-dir ~/models --max-model-memory 32GB
+nmlx serve --model-dir ~/models --max-model-memory 32GB
 
 # 进程级内存限制（默认：auto = RAM - 8GB）
-omlx serve --model-dir ~/models --max-process-memory 80%
+nmlx serve --model-dir ~/models --max-process-memory 80%
 
 # 启用 KV 块的 SSD 缓存
-omlx serve --model-dir ~/models --paged-ssd-cache-dir ~/.omlx/cache
+nmlx serve --model-dir ~/models --paged-ssd-cache-dir ~/.nmlx/cache
 
 # 设置内存热缓存大小
-omlx serve --model-dir ~/models --hot-cache-max-size 20%
+nmlx serve --model-dir ~/models --hot-cache-max-size 20%
 
 # 调整最大并发请求数（默认: 8）
-omlx serve --model-dir ~/models --max-concurrent-requests 16
+nmlx serve --model-dir ~/models --max-concurrent-requests 16
 
 # 使用 MCP 工具
-omlx serve --model-dir ~/models --mcp-config mcp.json
+nmlx serve --model-dir ~/models --mcp-config mcp.json
 
 # HuggingFace 镜像端点（适用于受限地区）
-omlx serve --model-dir ~/models --hf-endpoint https://hf-mirror.com
+nmlx serve --model-dir ~/models --hf-endpoint https://hf-mirror.com
 
 # API 密钥认证
-omlx serve --model-dir ~/models --api-key your-secret-key
+nmlx serve --model-dir ~/models --api-key your-secret-key
 # 仅限 Localhost：在管理后台全局设置中跳过验证
 
 # 仅运行推理和管理 API，不启用 Web UI（不会保存到设置）
-omlx serve --model-dir ~/models --headless
+nmlx serve --model-dir ~/models --headless
 ```
 
-以上所有设置也可以在 `/admin` 的 Web 管理后台中配置。设置保存在 `~/.omlx/settings.json`，CLI 参数优先级更高。
+以上所有设置也可以在 `/admin` 的 Web 管理后台中配置。设置保存在 `~/.nmlx/settings.json`，CLI 参数优先级更高。
 
 <details>
 <summary>架构</summary>
@@ -359,7 +359,7 @@ FastAPI Server (OpenAI / Anthropic API)
 | `make dev` | 与 `make install` 相同，另含开发工具（`make dev-no-kernels` 不含内核） |
 | `make kernels` | 删除已构建的原生自定义内核并重新编译，然后检查每个内核都能加载 |
 | `make web` | 重新构建 Web UI 的 CSS 并规范化翻译文件 |
-| `make app` | 暂存包含新编译原生自定义内核的 `oMLX.app` |
+| `make app` | 暂存包含新编译原生自定义内核的 `nMLX.app` |
 
 构建原生自定义内核需要带 Metal 工具链的完整 Xcode（`xcodebuild -downloadComponent MetalToolchain`）。
 
@@ -367,31 +367,31 @@ FastAPI Server (OpenAI / Anthropic API)
 
 ```bash
 git clone https://github.com/jundot/omlx.git
-cd omlx
+cd nmlx
 make dev
 pytest -m "not slow"
 ```
 
 ### Web UI
 
-Web 管理界面位于 `apps/omlx-web/`，并包含在同一个包中，因此 `make dev` 会一并安装。修改模板、JavaScript 或翻译后，运行 `make web` 重新构建 CSS 并规范化翻译文件。
+Web 管理界面位于 `apps/nmlx-web/`，并包含在同一个包中，因此 `make dev` 会一并安装。修改模板、JavaScript 或翻译后，运行 `make web` 重新构建 CSS 并规范化翻译文件。
 
 ### macOS 应用
 
-原生 SwiftUI 应用位于 `apps/omlx-mac/`，需要 Xcode 26.5+ 和 Python 3.11+。venvstacks 已声明为 dev 依赖，因此 `make dev`（或 `uv sync --dev`）会引入固定版本。若偏好主机全局工具运行器，也可使用 `uvx venvstacks` 或 `pipx run venvstacks`。
+原生 SwiftUI 应用位于 `apps/nmlx-mac/`，需要 Xcode 26.5+ 和 Python 3.11+。venvstacks 已声明为 dev 依赖，因此 `make dev`（或 `uv sync --dev`）会引入固定版本。若偏好主机全局工具运行器，也可使用 `uvx venvstacks` 或 `pipx run venvstacks`。
 
 ```bash
-# 暂存可运行的 oMLX.app（xcodebuild + venvstacks Python 层 + 原生内核 + ad-hoc 签名）
+# 暂存可运行的 nMLX.app（xcodebuild + venvstacks Python 层 + 原生内核 + ad-hoc 签名）
 make app
 
-# 结果在 apps/omlx-mac/build/Stage/oMLX.app
-open apps/omlx-mac/build/Stage/oMLX.app
+# 结果在 apps/nmlx-mac/build/Stage/nMLX.app
+open apps/nmlx-mac/build/Stage/nMLX.app
 
 # 强制重建 venvstacks（默认按指纹缓存）
-apps/omlx-mac/Scripts/build.sh release --rebuild-donor
+apps/nmlx-mac/Scripts/build.sh release --rebuild-donor
 ```
 
-首次 cold 构建需要 10–20 分钟（venvstacks Python 层组装）。后续构建复用 `packaging/_export/` 缓存，约 4 分钟完成。层配置请参阅 [packaging/README.md](packaging/README.md)，Swift 源码请参阅 [apps/omlx-mac/](apps/omlx-mac/)。
+首次 cold 构建需要 10–20 分钟（venvstacks Python 层组装）。后续构建复用 `packaging/_export/` 缓存，约 4 分钟完成。层配置请参阅 [packaging/README.md](packaging/README.md)，Swift 源码请参阅 [apps/nmlx-mac/](apps/nmlx-mac/)。
 
 ## 贡献
 
@@ -409,7 +409,7 @@ apps/omlx-mac/Scripts/build.sh release --rebuild-donor
 
 - [MLX](https://github.com/ml-explore/mlx) 和 [mlx-lm](https://github.com/ml-explore/mlx-lm) by Apple
 - [mlx-vlm](https://github.com/Neywa-Labs/mlx-vlm) - Apple Silicon 上的视觉语言模型推理
-- [vllm-mlx](https://github.com/waybarrios/vllm-mlx) - oMLX 从 vllm-mlx v0.1.0 起步，经过大幅演进，增加了多模型服务、分层 KV 缓存、完整分页缓存支持的 VLM、管理后台和 macOS 菜单栏应用
+- [vllm-mlx](https://github.com/waybarrios/vllm-mlx) - nMLX 从 vllm-mlx v0.1.0 起步，经过大幅演进，增加了多模型服务、分层 KV 缓存、完整分页缓存支持的 VLM、管理后台和 macOS 菜单栏应用
 - [venvstacks](https://venvstacks.lmstudio.ai) - macOS 应用包的便携 Python 环境分层
 - [mlx-embeddings](https://github.com/Blaizzy/mlx-embeddings) - Apple Silicon 嵌入模型支持
 - [dflash-mlx](https://github.com/bstnxbt/dflash-mlx) - Apple Silicon 上的块扩散推测解码 (Block diffusion speculative decoding)

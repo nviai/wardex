@@ -7,11 +7,11 @@ import mlx.core as mx
 import pytest
 from mlx_lm.models.cache import ArraysCache
 
-from omlx.cache.paged_cache import PagedCacheManager
-from omlx.cache.paged_ssd_cache import PagedSSDCacheManager
-from omlx.cache.prefix_cache import BlockAwarePrefixCache
-from omlx.request import Request, SamplingParams
-from omlx.scheduler import Scheduler, SchedulerConfig
+from nmlx.cache.paged_cache import PagedCacheManager
+from nmlx.cache.paged_ssd_cache import PagedSSDCacheManager
+from nmlx.cache.prefix_cache import BlockAwarePrefixCache
+from nmlx.request import Request, SamplingParams
+from nmlx.scheduler import Scheduler, SchedulerConfig
 
 
 @pytest.fixture
@@ -226,7 +226,7 @@ def test_scheduling_fallback_counts_a_miss(cached_scheduler, fallback):
         request.specprefill_system_end = 8
         request._specprefill_system_tokens = 0
     with patch(
-        "omlx.specprefill.target.run_specprefill_target_prefill",
+        "nmlx.specprefill.target.run_specprefill_target_prefill",
         side_effect=RuntimeError("sparse prefill failed mid-append"),
     ):
         scheduled, rejected = scheduler._schedule_waiting()

@@ -32,7 +32,7 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from omlx.oq import (
+from nmlx.oq import (
     _block_dequant_fp8,
     _build_model_sanitizer,
     _discover_sanitize_plan,

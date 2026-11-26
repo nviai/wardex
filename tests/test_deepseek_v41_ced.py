@@ -5,14 +5,14 @@ import numpy as np
 import pytest
 from test_deepseek_v41 import load_reference_weights, tiny_ced
 
-from omlx.cache.paged_ssd_cache import (
+from nmlx.cache.paged_ssd_cache import (
     PagedSSDCacheManager,
     numerics_revision_for_model,
 )
-from omlx.models.vlm import VLMModelAdapter
-from omlx.patches.deepseek_v41.cache import DeepseekV41Cache
-from omlx.patches.deepseek_v41.language import Attention
-from omlx.patches.deepseek_v41.model import Model
+from nmlx.models.vlm import VLMModelAdapter
+from nmlx.patches.deepseek_v41.cache import DeepseekV41Cache
+from nmlx.patches.deepseek_v41.language import Attention
+from nmlx.patches.deepseek_v41.model import Model
 
 
 def make_model(mtp=False, targets=(3, 4, 5), **config):

@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from omlx.admin.context_benchmark import (
+from nmlx.admin.context_benchmark import (
     VALID_TARGET_TOKENS,
     ContextBenchmarkRequest,
     ContextBenchmarkRun,
@@ -20,7 +20,7 @@ from omlx.admin.context_benchmark import (
     next_verify_candidate,
     run_context_benchmark,
 )
-from omlx.exceptions import PrefillMemoryAbortedError, PrefillMemoryExceededError
+from nmlx.exceptions import PrefillMemoryAbortedError, PrefillMemoryExceededError
 
 # =============================================================================
 # Request validation
@@ -125,7 +125,7 @@ class TestRunRegistry:
         assert get_active_run() is None
 
     def test_cleanup_old_runs(self):
-        from omlx.admin.context_benchmark import _context_runs
+        from nmlx.admin.context_benchmark import _context_runs
 
         _context_runs.clear()
         for _ in range(15):
@@ -251,7 +251,7 @@ def _make_run(target_tokens=131072):
 
 
 async def _run_bench(run, pool):
-    with patch("omlx.admin.context_benchmark._cleanup_between_probes", AsyncMock()):
+    with patch("nmlx.admin.context_benchmark._cleanup_between_probes", AsyncMock()):
         await run_context_benchmark(run, pool)
 
 
@@ -581,7 +581,7 @@ class TestRunContextBenchmark:
         pool = _FakePool(engine)
         run = _make_run()
 
-        with patch("omlx.admin.context_benchmark._cleanup_between_probes", AsyncMock()):
+        with patch("nmlx.admin.context_benchmark._cleanup_between_probes", AsyncMock()):
             task = asyncio.create_task(run_context_benchmark(run, pool))
             await asyncio.wait_for(started.wait(), timeout=5)
             task.cancel()

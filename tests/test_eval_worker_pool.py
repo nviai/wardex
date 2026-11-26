@@ -12,10 +12,10 @@ from typing import Any
 
 import pytest
 
-from omlx.eval.base import BaseBenchmark
-from omlx.eval.humaneval import HumanEvalBenchmark
-from omlx.eval.livecodebench import LiveCodeBenchBenchmark
-from omlx.eval.mbpp import MBPPBenchmark
+from nmlx.eval.base import BaseBenchmark
+from nmlx.eval.humaneval import HumanEvalBenchmark
+from nmlx.eval.livecodebench import LiveCodeBenchBenchmark
+from nmlx.eval.mbpp import MBPPBenchmark
 
 WAIT = 1.0
 # Bounds a hang, not a speed: a cold interpreter start on a loaded CI runner

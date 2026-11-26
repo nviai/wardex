@@ -10,7 +10,7 @@ from mlx_lm.tokenizer_utils import TokenizerWrapper
 from tokenizers import Tokenizer, models, pre_tokenizers, processors
 from transformers import PreTrainedTokenizerFast
 
-from omlx.patches.k2_horizon.checkpoint import _patch_tokenizer
+from nmlx.patches.k2_horizon.checkpoint import _patch_tokenizer
 
 
 @pytest.mark.parametrize("model_type", ["k2_horizon", "llama", "gemma4", "qwen3"])

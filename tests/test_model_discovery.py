@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from omlx import gguf
-from omlx.model_discovery import (
+from nmlx import gguf
+from nmlx.model_discovery import (
     DiscoveredModel,
     _is_adapter_dir,
     _is_causal_lm_reranker,
@@ -2255,7 +2255,7 @@ class TestHfCacheDiscovery:
                 False,
             ),
             # Community mlx_lm affine conversions declare their format in a
-            # top-level quantization dict instead of the oMLX spec.
+            # top-level quantization dict instead of the nMLX spec.
             (
                 {
                     "model_type": "deepseek_v41",
@@ -2336,7 +2336,7 @@ class TestHfCacheDiscovery:
         ],
     )
     def test_hf_cache_deepseek_v41_loadable_layouts(self, tmp_path, config, discovered):
-        """oMLX-converted and original V4.1 checkpoints need no MLX metadata."""
+        """nMLX-converted and original V4.1 checkpoints need no MLX metadata."""
         repo = "Jundot/DeepSeek-V4.1-oQ3e-mtp"
         _, snapshot = self._make_hf_cache_entry(
             tmp_path, "Jundot", "DeepSeek-V4.1-oQ3e-mtp"

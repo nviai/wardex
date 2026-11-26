@@ -6,9 +6,9 @@ from __future__ import annotations
 import mlx.core as mx
 import pytest
 
-import omlx.patches.m5_gather_qmm as patch_mod
-from omlx.custom_kernels.nax import is_nax_available
-from omlx.patches.m5_gather_qmm import apply_m5_gather_qmm_workaround
+import nmlx.patches.m5_gather_qmm as patch_mod
+from nmlx.custom_kernels.nax import is_nax_available
+from nmlx.patches.m5_gather_qmm import apply_m5_gather_qmm_workaround
 
 
 @pytest.fixture(autouse=True)

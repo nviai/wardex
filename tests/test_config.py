@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for omlx.config module."""
+"""Tests for nmlx.config module."""
 
 import pytest
 
-from omlx.config import parse_size
+from nmlx.config import parse_size
 
 
 class TestParseSize:

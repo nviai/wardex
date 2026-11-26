@@ -10,7 +10,7 @@ language = pytest.importorskip("mlx_vlm.models.gemma4.language")
 
 from mlx_vlm.models.gemma4.config import TextConfig  # noqa: E402
 
-from omlx.patches import gemma4_moe_decode  # noqa: E402
+from nmlx.patches import gemma4_moe_decode  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
     not mx.metal.is_available(), reason="Gemma 4 MoE decode kernels need Metal"

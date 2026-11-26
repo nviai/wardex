@@ -16,8 +16,8 @@ from mlx.utils import tree_flatten, tree_map
 
 @pytest.fixture(scope="module")
 def dsv4():
-    from omlx.patches.deepseek_v4 import apply_deepseek_v4_patch
-    from omlx.patches.mlx_lm_mtp import apply_mlx_lm_mtp_patch
+    from nmlx.patches.deepseek_v4 import apply_deepseek_v4_patch
+    from nmlx.patches.mlx_lm_mtp import apply_mlx_lm_mtp_patch
 
     apply_deepseek_v4_patch()
     apply_mlx_lm_mtp_patch()

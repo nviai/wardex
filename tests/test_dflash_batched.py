@@ -31,11 +31,11 @@ from mlx_vlm.speculative.drafters.qwen3_dflash.config import (
 )
 from mlx_vlm.speculative.drafters.qwen3_dflash.dflash import DFlashDraftModel
 
-from omlx.model_settings import ModelSettings
-from omlx.request import Request, RequestStatus, SamplingParams
-from omlx.scheduler import Scheduler
-from omlx.speculative import dflash as dd
-from omlx.speculative.dflash import kernels, selection, variants
+from nmlx.model_settings import ModelSettings
+from nmlx.request import Request, RequestStatus, SamplingParams
+from nmlx.scheduler import Scheduler
+from nmlx.speculative import dflash as dd
+from nmlx.speculative.dflash import kernels, selection, variants
 
 VOCAB = 64
 HIDDEN = 32
@@ -618,7 +618,7 @@ def test_reprefill_retry_discards_failed_drafter_context(
 
 def test_sampled_rows_get_sparse_candidate_distributions():
     """Stochastic rows sample from the selector's candidates and expose q."""
-    from omlx.utils.sampling import make_sampler
+    from nmlx.utils.sampling import make_sampler
 
     mx.random.seed(5)
     drafter = _tiny_drafter()
@@ -800,7 +800,7 @@ class _Selector(nn.Module):
 
 def test_fused_selector_matches_candidate_sampling():
     """One-launch selector: q equals ``_sample_candidates`` on the same path."""
-    from omlx.utils.sampling import make_sampler, top_k_indices
+    from nmlx.utils.sampling import make_sampler, top_k_indices
 
     mx.random.seed(8)
     vocab, rank, hidden, batch, length = 600, 64, 32, 2, BLOCK - 1
@@ -889,7 +889,7 @@ def test_verify_mode_selects_adaptive_depth():
 
 
 def _tiny_minimax_dspark(seed=0, depth=None, fixed=False):
-    from omlx.patches.minimax_m3_dspark import (
+    from nmlx.patches.minimax_m3_dspark import (
         MiniMaxDSparkConfig,
         MiniMaxDSparkDraftModel,
         wrap_minimax_dspark,
@@ -1018,7 +1018,7 @@ def test_minimax_dspark_batched_rows_match_rows_drafted_alone():
 
 
 def test_minimax_dspark_sanitize_maps_checkpoint_layout():
-    from omlx.patches.minimax_m3_dspark import sanitize_dspark_weights
+    from nmlx.patches.minimax_m3_dspark import sanitize_dspark_weights
 
     prefix = "language_model.model.dspark."
     raw = mx.zeros((4, 64), dtype=mx.uint8)

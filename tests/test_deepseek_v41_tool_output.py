@@ -4,9 +4,9 @@ import json
 import pytest
 from test_output_parser import CohereTokenizer
 
-from omlx.adapter.output_parser import detect_output_parser
-from omlx.api.tool_calling import extract_tool_calls_with_thinking
-from omlx.patches.deepseek_v41.tool_parser import parse_tool_call
+from nmlx.adapter.output_parser import detect_output_parser
+from nmlx.api.tool_calling import extract_tool_calls_with_thinking
+from nmlx.patches.deepseek_v41.tool_parser import parse_tool_call
 
 
 class Tokenizer(CohereTokenizer):
@@ -110,7 +110,7 @@ def test_http_extraction_reports_rejected_dsml(text, errors):
 
 
 def test_server_thinking_filter_preserves_literal_dsml():
-    from omlx.api.tool_calling import ToolCallStreamFilter
+    from nmlx.api.tool_calling import ToolCallStreamFilter
 
     stream = ToolCallStreamFilter(Tokenizer({}), consume_dsml_separator=False)
     assert "".join(stream.feed(char) for char in CALL) + stream.finish() == CALL
@@ -120,9 +120,9 @@ def test_server_thinking_filter_preserves_literal_dsml():
     "namespace", ["weather", {"name": "weather", "description": "Weather tools"}]
 )
 def test_namespace_survives_request_encoding_completion_and_history(namespace):
-    from omlx.api.openai_models import ToolCall, ToolDefinition
-    from omlx.api.tool_calling import parse_tool_calls
-    from omlx.patches.deepseek_v41 import encoding
+    from nmlx.api.openai_models import ToolCall, ToolDefinition
+    from nmlx.api.tool_calling import parse_tool_calls
+    from nmlx.patches.deepseek_v41 import encoding
 
     raw = {
         "type": "function",
@@ -152,7 +152,7 @@ def test_namespace_survives_request_encoding_completion_and_history(namespace):
 
 
 def test_namespace_conflict_is_rejected_without_affecting_plain_tools():
-    from omlx.api.openai_models import ToolDefinition
+    from nmlx.api.openai_models import ToolDefinition
 
     plain = {"type": "function", "function": {"name": "get"}}
     assert ToolDefinition.model_validate(plain).model_dump() == plain
@@ -180,7 +180,7 @@ def test_namespace_conflict_is_rejected_without_affecting_plain_tools():
 def test_invalid_namespace_fields_raise_validation_errors(namespace, function):
     from pydantic import ValidationError
 
-    from omlx.api.openai_models import ToolDefinition
+    from nmlx.api.openai_models import ToolDefinition
 
     with pytest.raises(ValidationError):
         ToolDefinition.model_validate({"namespace": namespace, "function": function})

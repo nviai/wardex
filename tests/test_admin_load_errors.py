@@ -11,9 +11,9 @@ import asyncio
 import pytest
 from fastapi import HTTPException
 
-import omlx.admin.routes as admin_routes
-import omlx.server  # noqa: F401 — ensure server module is imported first
-from omlx.exceptions import (
+import nmlx.admin.routes as admin_routes
+import nmlx.server  # noqa: F401 — ensure server module is imported first
+from nmlx.exceptions import (
     EnginePoolError,
     InsufficientMemoryError,
     ModelBusyError,

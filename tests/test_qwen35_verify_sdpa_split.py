@@ -13,9 +13,9 @@ import mlx.core as mx
 import pytest
 from mlx_lm.models.cache import BatchKVCache, KVCache
 
-from omlx.patches.mlx_vlm_mtp.qwen35_verify_attention import verify_attention
-from omlx.patches import qwen35_verify_sdpa_split as vs
-from omlx.patches.qwen35_verify_sdpa_split import (
+from nmlx.patches.mlx_vlm_mtp.qwen35_verify_attention import verify_attention
+from nmlx.patches import qwen35_verify_sdpa_split as vs
+from nmlx.patches.qwen35_verify_sdpa_split import (
     _chunked_causal_sdpa,
     _eligible,
     _gqa_causal_sdpa,
@@ -109,7 +109,7 @@ def test_chain_tail_matches_cache_writes(prefix):
 
     from mlx_lm.models.qwen3_next import Qwen3NextAttention
 
-    from omlx.patches.qwen35_verify_sdpa_split import (
+    from nmlx.patches.qwen35_verify_sdpa_split import (
         ChainKVCache,
         install_chain_attention,
     )
@@ -223,7 +223,7 @@ def test_matches_single_query_reductions(
     )
     pads = [0, 3, 7, 11][:batch]
     if cache_kind == "qsa":
-        from omlx.patches.mlx_vlm_qwen4_exp_compat import (
+        from nmlx.patches.mlx_vlm_qwen4_exp_compat import (
             apply_mlx_vlm_qwen4_exp_compat_patch,
         )
 
@@ -283,7 +283,7 @@ def test_future_and_left_padding_are_invisible():
 
 
 def test_cache_buffer_prefix_matches_contiguous_copy():
-    from omlx.patches.mlx_vlm_mtp.qwen35_verify_attention import _cache_buffers
+    from nmlx.patches.mlx_vlm_mtp.qwen35_verify_attention import _cache_buffers
 
     mx.random.seed(21)
     pads = [0, 3, 9]
@@ -363,7 +363,7 @@ def test_causal_padding_and_high_precision_reference(
     )
     pads = [0, 17, size // 3, size - length - 1][:batch]
     if cache_kind == "qsa":
-        from omlx.patches.mlx_vlm_qwen4_exp_compat import (
+        from nmlx.patches.mlx_vlm_qwen4_exp_compat import (
             apply_mlx_vlm_qwen4_exp_compat_patch,
         )
 
@@ -432,7 +432,7 @@ def test_explicit_mask_is_preserved_when_verify_kernel_declines():
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    from omlx.patches.mlx_vlm_mtp.qwen35_verify_attention import apply
+    from nmlx.patches.mlx_vlm_mtp.qwen35_verify_attention import apply
 
     original = Mock(return_value=mx.ones((2, 1, 1, 64)))
     language = SimpleNamespace(_qwen3_5_left_padded_attention=original)
@@ -501,7 +501,7 @@ def test_more_cores_give_more_splits():
 
 
 def test_core_count_comes_from_the_hardware_with_an_m1_max_fallback(monkeypatch):
-    from omlx.utils import hardware
+    from nmlx.utils import hardware
 
     vs._m1_gpu_cores.cache_clear()
     monkeypatch.setattr(hardware, "get_gpu_core_count", lambda: 64)

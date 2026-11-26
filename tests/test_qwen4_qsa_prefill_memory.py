@@ -24,7 +24,7 @@ class QSAQuantizedKVCache(QSAKVCache):
 
 @pytest.mark.parametrize("cache_cls", [QSAKVCache, QSAQuantizedKVCache])
 def test_qsa_cache_is_not_retained_in_boundary_snapshots(cache_cls):
-    from omlx.scheduler import Scheduler
+    from nmlx.scheduler import Scheduler
 
     captured = []
     scheduler = SimpleNamespace(
@@ -54,7 +54,7 @@ def test_qsa_cache_is_not_retained_in_boundary_snapshots(cache_cls):
 
 
 def test_bool_mask_uses_tiled_sdpa_and_matches_dense(monkeypatch):
-    from omlx.patches import sdpa256_attention as sdpa256
+    from nmlx.patches import sdpa256_attention as sdpa256
 
     monkeypatch.setattr(sdpa256, "_SDPA256_MIN_KV_LEN", 64)
     monkeypatch.setattr(sdpa256, "_Q_TILE", 16)
@@ -84,8 +84,8 @@ def test_long_bool_mask_turboquant_prefill_is_tiled_first(monkeypatch):
 
     # Replaces mlx-vlm's from_cache, which cannot unpack mlx-lm's 3-tuple
     # KVCache.state. Import it here so the test does not rely on test order.
-    import omlx.turboquant_kv  # noqa: F401
-    from omlx.patches import turboquant_attention as tq_attention
+    import nmlx.turboquant_kv  # noqa: F401
+    from nmlx.patches import turboquant_attention as tq_attention
 
     tq_attention.apply_turboquant_attention_patch()
     monkeypatch.setattr(tq_attention, "_LONG_PREFILL_QUANTIZED_THRESHOLD", 4)
@@ -127,9 +127,9 @@ def test_qwen4_mask_dense_seam_reaches_bounded_sdpa256(monkeypatch):
     never the default dispatch that unfuses array masks into the O(L^2)
     score matrix. Uses a real Qwen4ExpAttention at production head_dim=256
     with gathered attention disabled by non-broadcast MRoPE positions."""
-    from omlx import memory_monitor
-    from omlx.patches import mlx_vlm_qwen4_exp_compat as compat
-    from omlx.patches import sdpa256_attention as sdpa256
+    from nmlx import memory_monitor
+    from nmlx.patches import mlx_vlm_qwen4_exp_compat as compat
+    from nmlx.patches import sdpa256_attention as sdpa256
 
     compat.apply_mlx_vlm_qwen4_exp_compat_patch()
     from mlx_vlm.models.qwen4_exp import TextConfig

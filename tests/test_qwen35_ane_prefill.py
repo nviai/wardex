@@ -8,15 +8,15 @@ import mlx.core as mx
 import mlx.nn as nn
 import pytest
 
-import omlx.patches.qwen35_ane_prefill as ane_patch
-from omlx.custom_kernels.quant_matmul import ane as fast
-from omlx.patches import qwen35_packed_linear
+import nmlx.patches.qwen35_ane_prefill as ane_patch
+from nmlx.custom_kernels.quant_matmul import ane as fast
+from nmlx.patches import qwen35_packed_linear
 
 
 def test_ane_compile_bindings_release_the_python_gil():
     bindings = (
         Path(__file__).resolve().parents[1]
-        / "omlx/custom_kernels/quant_matmul/csrc/bindings.cpp"
+        / "nmlx/custom_kernels/quant_matmul/csrc/bindings.cpp"
     ).read_text(encoding="utf-8")
     blocks = bindings.split("  m.def(")
     guard = "nb::call_guard<nb::gil_scoped_release>()"
@@ -34,7 +34,7 @@ def test_ane_compile_bindings_release_the_python_gil():
 def test_dual_ane_ticket_acquisition_rolls_back_the_first_ticket():
     source = (
         Path(__file__).resolve().parents[1]
-        / "omlx/custom_kernels/quant_matmul/csrc/ane/ane_hybrid.mm"
+        / "nmlx/custom_kernels/quant_matmul/csrc/ane/ane_hybrid.mm"
     ).read_text(encoding="utf-8")
     helper = source.split("static AneTicketPair begin_ane_ticket_pair(", 1)[1]
     helper = helper.split("bool ane_available()", 1)[0]
@@ -47,7 +47,7 @@ def test_ane_dispatch_guard_transfers_each_ticket_after_thread_spawn():
     """A thread-constructor failure must leave every unowned ticket guarded."""
     source = (
         Path(__file__).resolve().parents[1]
-        / "omlx/custom_kernels/quant_matmul/csrc/ane/ane_hybrid.mm"
+        / "nmlx/custom_kernels/quant_matmul/csrc/ane/ane_hybrid.mm"
     ).read_text(encoding="utf-8")
     dual = source.split("class DualAneHybridPrimitive", 1)[1]
     dual = dual.split("class AneHybridQ4SwiGLUDownPrimitive", 1)[0]
@@ -75,7 +75,7 @@ def test_hybrid_merge_waits_for_gpu_suffix_completion():
     """ANE completion alone must not let merge race an in-flight GPU qmm."""
     source = (
         Path(__file__).resolve().parents[1]
-        / "omlx/custom_kernels/quant_matmul/csrc/ane/ane_hybrid.mm"
+        / "nmlx/custom_kernels/quant_matmul/csrc/ane/ane_hybrid.mm"
     ).read_text(encoding="utf-8")
     single = source.split("class AneHybridQ4Primitive", 1)[1]
     single = single.split("class DualAneHybridPrimitive", 1)[0]
@@ -99,7 +99,7 @@ def test_hybrid_merge_waits_for_gpu_suffix_completion():
 
 @pytest.fixture(autouse=True)
 def _restore_lm_gdn_backend():
-    import omlx.patches.qwen35_q4_mlp as q4_patch
+    import nmlx.patches.qwen35_q4_mlp as q4_patch
 
     previous = q4_patch._LM_GDN_PREFILL_BACKEND
     try:
@@ -337,12 +337,12 @@ def test_configure_scheduler_warns_when_shape_exceeds_delivered_width(caplog):
     )
 
     # Boundary snapshots cap chunks below the compiled shape.
-    with caplog.at_level(logging.WARNING, logger="omlx.patches.qwen35_ane_prefill"):
+    with caplog.at_level(logging.WARNING, logger="nmlx.patches.qwen35_ane_prefill"):
         assert ane_patch.configure_qwen35_ane_prefill_scheduler(scheduler, 4096)
     assert "require eligible tail padding" in caplog.text
 
     caplog.clear()
-    with caplog.at_level(logging.WARNING, logger="omlx.patches.qwen35_ane_prefill"):
+    with caplog.at_level(logging.WARNING, logger="nmlx.patches.qwen35_ane_prefill"):
         assert ane_patch.configure_qwen35_ane_prefill_scheduler(scheduler, 2048)
     assert "require eligible tail padding" not in caplog.text
 
@@ -351,7 +351,7 @@ def test_configure_scheduler_warns_when_shape_exceeds_delivered_width(caplog):
         config=SimpleNamespace(prefill_step_size=2048),
         _qwen35_prefill_floor=4096,
     )
-    with caplog.at_level(logging.WARNING, logger="omlx.patches.qwen35_ane_prefill"):
+    with caplog.at_level(logging.WARNING, logger="nmlx.patches.qwen35_ane_prefill"):
         assert ane_patch.configure_qwen35_ane_prefill_scheduler(no_boundary, 4096)
     assert "require eligible tail padding" not in caplog.text
 
@@ -364,7 +364,7 @@ def test_oversized_shape_recommends_a_valid_sequence_length(caplog, width, recom
         block_aware_cache=object(),
     )
 
-    with caplog.at_level(logging.WARNING, logger="omlx.patches.qwen35_ane_prefill"):
+    with caplog.at_level(logging.WARNING, logger="nmlx.patches.qwen35_ane_prefill"):
         assert ane_patch.configure_qwen35_ane_prefill_scheduler(scheduler, 4096)
 
     assert "require eligible tail padding" in caplog.text
@@ -381,7 +381,7 @@ def test_sub_minimum_width_requires_padding_or_wider_chunks(caplog):
         block_aware_cache=object(),
     )
 
-    with caplog.at_level(logging.WARNING, logger="omlx.patches.qwen35_ane_prefill"):
+    with caplog.at_level(logging.WARNING, logger="nmlx.patches.qwen35_ane_prefill"):
         assert ane_patch.configure_qwen35_ane_prefill_scheduler(scheduler, 2048)
 
     assert "require eligible tail padding" in caplog.text
@@ -412,7 +412,7 @@ def test_validator_and_warning_share_one_minimum(caplog):
         _qwen35_prefill_floor=4096,
         block_aware_cache=object(),
     )
-    with caplog.at_level(logging.WARNING, logger="omlx.patches.qwen35_ane_prefill"):
+    with caplog.at_level(logging.WARNING, logger="nmlx.patches.qwen35_ane_prefill"):
         assert ane_patch.configure_qwen35_ane_prefill_scheduler(exact, minimum)
     assert "require eligible tail padding" not in caplog.text
 
@@ -432,7 +432,7 @@ def test_short_chunks_exit_before_the_tiling_planner(monkeypatch):
 
 
 def test_wide_tile_tail_routes_native_qmm_from_min_tokens(monkeypatch):
-    import omlx.patches.qwen35_q4_mlp as q4_patch
+    import nmlx.patches.qwen35_q4_mlp as q4_patch
 
     routed = []
     monkeypatch.setattr(
@@ -673,7 +673,7 @@ def test_gdn_profitable_tail_is_padded_before_recurrence(monkeypatch):
 
 
 def test_install_dispatch_adds_gdn_projection_hook(monkeypatch):
-    import omlx.patches.qwen35_q4_mlp as q4patch
+    import nmlx.patches.qwen35_q4_mlp as q4patch
 
     calls = []
     monkeypatch.setattr(
@@ -687,7 +687,7 @@ def test_install_dispatch_adds_gdn_projection_hook(monkeypatch):
 
 
 def test_install_dispatch_registers_mlx_lm_gdn_backend(monkeypatch):
-    import omlx.patches.qwen35_q4_mlp as q4patch
+    import nmlx.patches.qwen35_q4_mlp as q4patch
 
     registrations = []
     vlm = SimpleNamespace(Qwen3_5MLP=None)
@@ -924,11 +924,11 @@ def test_ane_bank_memory_headroom_ok_math(monkeypatch):
     48.3GB on a 48GB machine across a bounded 4-attempt retry ladder, each
     attempt individually dropping its own references but racing the ANE
     driver's asynchronous device-mapping release. The gate compares against
-    total system memory (the same ledger jetsam uses), not oMLX's own
+    total system memory (the same ledger jetsam uses), not nMLX's own
     configured ceiling, since it has to work even before any ceiling has
     propagated."""
-    import omlx.utils.hardware as hardware
-    import omlx.utils.proc_memory as proc_memory
+    import nmlx.utils.hardware as hardware
+    import nmlx.utils.proc_memory as proc_memory
 
     gib = 1024**3
     monkeypatch.setattr(hardware, "get_total_memory_bytes", lambda: 48 * gib)
@@ -945,7 +945,7 @@ def test_ane_bank_memory_headroom_ok_math(monkeypatch):
 
 
 def test_ane_bank_memory_headroom_ok_defaults_true_on_error(monkeypatch):
-    import omlx.utils.hardware as hardware
+    import nmlx.utils.hardware as hardware
 
     def boom():
         raise RuntimeError("sysctl unavailable")
@@ -958,8 +958,8 @@ def test_ane_bank_memory_footprint_snapshot_reports_measured_bytes(monkeypatch):
     """The skip-warning log needs the actual measured numbers, not just the
     fixed threshold constant, so a future "why is ANE slow on this box" is
     answerable from one log line."""
-    import omlx.utils.hardware as hardware
-    import omlx.utils.proc_memory as proc_memory
+    import nmlx.utils.hardware as hardware
+    import nmlx.utils.proc_memory as proc_memory
 
     gib = 1024**3
     monkeypatch.setattr(proc_memory, "get_phys_footprint", lambda: 34 * gib)
@@ -969,7 +969,7 @@ def test_ane_bank_memory_footprint_snapshot_reports_measured_bytes(monkeypatch):
 
 
 def test_ane_bank_memory_footprint_snapshot_defaults_zero_on_error(monkeypatch):
-    import omlx.utils.hardware as hardware
+    import nmlx.utils.hardware as hardware
 
     def boom():
         raise RuntimeError("sysctl unavailable")
@@ -1362,7 +1362,7 @@ def test_q6_mlp_is_eligible_and_uses_generic_fused_swiglu(monkeypatch, dual):
         lambda *args: pytest.fail("Q6 must use the generic fused SwiGLU"),
     )
 
-    import omlx.patches.qwen35_q4_mlp as q4_patch
+    import nmlx.patches.qwen35_q4_mlp as q4_patch
 
     monkeypatch.setattr(q4_patch, "_linear_qmm", lambda linear, value, variant: value)
     model0 = object()
@@ -1557,7 +1557,7 @@ def test_q6_gdn_packs_suffix_and_extracts_b_a(group_size, monkeypatch):
         lambda *args: combined,
     )
 
-    import omlx.patches.qwen35_q4_mlp as q4_patch
+    import nmlx.patches.qwen35_q4_mlp as q4_patch
 
     monkeypatch.setattr(
         q4_patch,
@@ -1596,7 +1596,7 @@ def test_backend_dispatches_single_q8_swiglu_with_bits(monkeypatch):
 
     monkeypatch.setattr(fast, "ane_affine_swiglu_t", fused, raising=False)
 
-    import omlx.patches.qwen35_q4_mlp as q4_patch
+    import nmlx.patches.qwen35_q4_mlp as q4_patch
 
     monkeypatch.setattr(q4_patch, "_linear_qmm", lambda linear, value, variant: value)
     state = ane_patch._CombinedMLPState(
@@ -1651,7 +1651,7 @@ def test_backend_dispatches_dual_q8_swiglu_with_bits(monkeypatch):
         raising=False,
     )
 
-    import omlx.patches.qwen35_q4_mlp as q4_patch
+    import nmlx.patches.qwen35_q4_mlp as q4_patch
 
     monkeypatch.setattr(q4_patch, "_linear_qmm", lambda linear, value, variant: value)
     model0, model1 = object(), object()
@@ -1966,7 +1966,7 @@ def test_gdn_backend_routes_cpu_split_through_three_way_native_merge(monkeypatch
         return combined
 
     monkeypatch.setattr(fast, "ane_dual_cpu_fp16_affine_qmm_t", hybrid)
-    import omlx.patches.qwen35_q4_mlp as q4_patch
+    import nmlx.patches.qwen35_q4_mlp as q4_patch
 
     monkeypatch.setattr(
         q4_patch,
@@ -2016,7 +2016,7 @@ def test_gdn_backend_routes_single_ane_cpu_split(monkeypatch):
         return combined
 
     monkeypatch.setattr(fast, "ane_cpu_fp16_affine_qmm_t", hybrid)
-    import omlx.patches.qwen35_q4_mlp as q4_patch
+    import nmlx.patches.qwen35_q4_mlp as q4_patch
 
     monkeypatch.setattr(
         q4_patch,
@@ -2062,7 +2062,7 @@ def test_gdn_backend_restores_projection_order_and_keeps_b_a_exact(monkeypatch):
     captured = []
     monkeypatch.setattr(fast, "ane_affine_qmm_t", lambda *args: combined)
 
-    import omlx.patches.qwen35_q4_mlp as q4_patch
+    import nmlx.patches.qwen35_q4_mlp as q4_patch
 
     def exact(linear, x, variant):
         captured.append((linear, variant))
@@ -2123,7 +2123,7 @@ def test_backend_reassembles_combined_gate_and_up_outputs(monkeypatch):
     monkeypatch.setattr(fast, "has_symbol", lambda name: False)
     monkeypatch.setattr(ane_patch, "swiglu", capture_swiglu)
 
-    import omlx.patches.qwen35_q4_mlp as q4_patch
+    import nmlx.patches.qwen35_q4_mlp as q4_patch
 
     monkeypatch.setattr(q4_patch, "_linear_qmm", lambda linear, x, variant: x)
     state = ane_patch._CombinedMLPState(
@@ -2169,7 +2169,7 @@ def test_backend_uses_fused_merge_swiglu_when_available(monkeypatch):
 
     monkeypatch.setattr(fast, "ane_q4_swiglu_t", fused)
 
-    import omlx.patches.qwen35_q4_mlp as q4_patch
+    import nmlx.patches.qwen35_q4_mlp as q4_patch
 
     def down(linear, value, variant):
         captured["down"] = (linear, value, variant)
@@ -2218,7 +2218,7 @@ def test_backend_uses_both_ane_models_for_one_prompt(monkeypatch):
 
     monkeypatch.setattr(fast, "ane_dual_q4_swiglu_t", dual)
 
-    import omlx.patches.qwen35_q4_mlp as q4_patch
+    import nmlx.patches.qwen35_q4_mlp as q4_patch
 
     monkeypatch.setattr(q4_patch, "_linear_qmm", lambda linear, value, variant: value)
     model0, model1 = object(), object()
@@ -2481,7 +2481,7 @@ def test_install_dispatch_wraps_outer_q4_mlp_dispatch(monkeypatch):
         def __call__(self, x):
             return x
 
-    import omlx.patches.qwen35_q4_mlp as q4patch
+    import nmlx.patches.qwen35_q4_mlp as q4patch
 
     registrations = []
     gdn_registrations = []
@@ -2616,7 +2616,7 @@ def test_enable_warns_when_no_eligible_layers(monkeypatch, caplog):
     )
 
     model = SimpleNamespace(modules=lambda: [])
-    with caplog.at_level(logging.WARNING, logger="omlx.patches.qwen35_ane_prefill"):
+    with caplog.at_level(logging.WARNING, logger="nmlx.patches.qwen35_ane_prefill"):
         count = ane_patch.enable_qwen35_ane_prefill(model)
 
     assert count == 0
@@ -2665,7 +2665,7 @@ def test_enable_survives_warmup_failure(monkeypatch, caplog):
         ],
     )
     model = _Model(2)
-    with caplog.at_level(logging.WARNING, logger="omlx.patches.qwen35_ane_prefill"):
+    with caplog.at_level(logging.WARNING, logger="nmlx.patches.qwen35_ane_prefill"):
         count = ane_patch.enable_qwen35_ane_prefill(
             model,
             sequence_length=2048,
@@ -2922,7 +2922,7 @@ def test_warmup_failure_latches_only_the_owning_module(monkeypatch, caplog):
     monkeypatch.setattr(fast, "ane_compile_linear_bank", compile_bank)
     model = _Model(3)
 
-    with caplog.at_level(logging.WARNING, logger="omlx.patches.qwen35_ane_prefill"):
+    with caplog.at_level(logging.WARNING, logger="nmlx.patches.qwen35_ane_prefill"):
         count = ane_patch.enable_qwen35_ane_prefill(
             model,
             sequence_length=2048,
@@ -3170,7 +3170,7 @@ def test_warm_cpu_sharing_path_dispatches_mlp_and_gdn(monkeypatch):
 
 _ANE_MM_PATH = (
     Path(__file__).resolve().parents[1]
-    / "omlx/custom_kernels/quant_matmul/csrc/ane/ane_hybrid.mm"
+    / "nmlx/custom_kernels/quant_matmul/csrc/ane/ane_hybrid.mm"
 )
 
 
@@ -3182,7 +3182,7 @@ def ane_mm() -> str:
 def test_compile_cache_native_gate_is_exact_opt_in(ane_mm):
     gate = re.search(r"bool ane_compile_cache_enabled\(\) \{.*?\n\}", ane_mm, re.S)
     assert gate, "ane_compile_cache_enabled() is absent from qwen35_ane.mm"
-    assert 'getenv("OMLX_QWEN35_ANE_COMPILE_CACHE")' in gate.group()
+    assert 'getenv("NMLX_QWEN35_ANE_COMPILE_CACHE")' in gate.group()
     assert 'strcmp(value, "1") == 0' in gate.group()
 
 
@@ -3206,7 +3206,7 @@ def test_compile_cache_cleanup_keeps_the_entry_lock_file_stable(ane_mm):
 
 
 def test_compile_cache_keeps_historical_delete_on_unload(ane_mm):
-    """Apple owns the compiled AOT cache; oMLX staging files remain temporary."""
+    """Apple owns the compiled AOT cache; nMLX staging files remain temporary."""
     assert "persistent_" not in ane_mm
     assert ane_mm.count(
         "remove_ane_staging_directory(directory_, cache_lock_entry_)"
@@ -3238,7 +3238,7 @@ def test_compile_cache_hit_load_failure_invalidates_then_compiles_once(ane_mm):
     assert "@selector(purgeCompiledModel)" in ane_mm
     assert ane_mm.count("compile_fresh();") == 2
     assert ane_mm.count("@selector(loadWithQoS:options:error:)") == 2
-    fallback = ane_mm.index('NSLog(@"oMLX: ANE compile cache fallback')
+    fallback = ane_mm.index('NSLog(@"nMLX: ANE compile cache fallback')
     purge = ane_mm.index("@selector(purgeCompiledModel)", fallback)
     recompile = ane_mm.index("compile_fresh();", purge)
     assert fallback < purge < recompile
@@ -3266,7 +3266,7 @@ def test_compile_cache_fails_open_when_root_or_lock_is_unavailable(ane_mm):
 
 def test_compile_cache_telemetry_uses_native_log_prefix(ane_mm):
     for event in ("hit", "miss", "fallback"):
-        assert f'@"oMLX: ANE compile cache {event}' in ane_mm
+        assert f'@"nMLX: ANE compile cache {event}' in ane_mm
 
 
 def test_compile_cache_lock_acquisition_is_bounded(ane_mm):
@@ -3384,7 +3384,7 @@ def test_release_is_idempotent_and_noop_without_slices():
 def test_compile_cache_setting_round_trips_and_defaults_off():
     """The advanced-settings toggle must persist in settings.json and stay
     off for installs that predate it."""
-    from omlx.settings import CacheSettings
+    from nmlx.settings import CacheSettings
 
     cache = CacheSettings(ane_compile_cache=True)
     assert CacheSettings.from_dict(cache.to_dict()).ane_compile_cache is True
@@ -3399,17 +3399,17 @@ def test_compile_cache_setting_exports_the_native_env_gate(monkeypatch):
     import os
 
     source = (
-        Path(__file__).resolve().parents[1] / "omlx/cli.py"
+        Path(__file__).resolve().parents[1] / "nmlx/cli.py"
     ).read_text(encoding="utf-8")
-    assert 'os.environ.setdefault("OMLX_QWEN35_ANE_COMPILE_CACHE", "1")' in source
+    assert 'os.environ.setdefault("NMLX_QWEN35_ANE_COMPILE_CACHE", "1")' in source
 
-    monkeypatch.delenv("OMLX_QWEN35_ANE_COMPILE_CACHE", raising=False)
-    os.environ.setdefault("OMLX_QWEN35_ANE_COMPILE_CACHE", "1")
-    assert os.environ["OMLX_QWEN35_ANE_COMPILE_CACHE"] == "1"
+    monkeypatch.delenv("NMLX_QWEN35_ANE_COMPILE_CACHE", raising=False)
+    os.environ.setdefault("NMLX_QWEN35_ANE_COMPILE_CACHE", "1")
+    assert os.environ["NMLX_QWEN35_ANE_COMPILE_CACHE"] == "1"
 
-    monkeypatch.setenv("OMLX_QWEN35_ANE_COMPILE_CACHE", "0")
-    os.environ.setdefault("OMLX_QWEN35_ANE_COMPILE_CACHE", "1")
-    assert os.environ["OMLX_QWEN35_ANE_COMPILE_CACHE"] == "0"
+    monkeypatch.setenv("NMLX_QWEN35_ANE_COMPILE_CACHE", "0")
+    os.environ.setdefault("NMLX_QWEN35_ANE_COMPILE_CACHE", "1")
+    assert os.environ["NMLX_QWEN35_ANE_COMPILE_CACHE"] == "0"
 
 
 # --- below-floor GDN fraction is explained, not silent (#2899, #2905) ---
@@ -3509,8 +3509,8 @@ def test_warn_gdn_below_floor_stays_quiet_when_the_fraction_is_viable(
 def test_tuner_floor_delegates_to_the_patch_rule():
     """One implementation of the bank rule, so the tuner grid clamp and the
     enable-path warning cannot disagree."""
-    from omlx.admin import ane_tuning
-    from omlx.patches import qwen35_ane_prefill as patch
+    from nmlx.admin import ane_tuning
+    from nmlx.patches import qwen35_ane_prefill as patch
 
     gdn = _floor_gdn(512, 1536)
     assert ane_tuning._min_viable_gdn_fraction(

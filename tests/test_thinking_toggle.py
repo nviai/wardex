@@ -4,12 +4,12 @@ import json
 
 import pytest
 
-from omlx.model_discovery import (
+from nmlx.model_discovery import (
     detect_preserve_thinking,
     detect_reasoning_effort,
     detect_thinking_default,
 )
-from omlx.model_settings import ModelSettings
+from nmlx.model_settings import ModelSettings
 
 # ---------------------------------------------------------------------------
 # detect_thinking_default

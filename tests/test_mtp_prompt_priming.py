@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Unit tests for MTP prompt priming (omlx/patches/mlx_lm_mtp/prompt_priming.py).
+"""Unit tests for MTP prompt priming (nmlx/patches/mlx_lm_mtp/prompt_priming.py).
 
 Uses a tiny random-weight qwen3_5 TextModel (mlx-lm path) so the capture hook
 in the patched ``TextModel.__call__`` and the activation handoff in
@@ -18,9 +18,9 @@ mx = pytest.importorskip("mlx.core")
 
 from mlx_lm.models.cache import KVCache
 
-from omlx.patches.deepseek_v4.cache_extras import PoolingCache
-from omlx.patches.mlx_lm_mtp import prompt_priming
-from omlx.prefill.packed import PackedBatch, PackedRow, PackedRows
+from nmlx.patches.deepseek_v4.cache_extras import PoolingCache
+from nmlx.patches.mlx_lm_mtp import prompt_priming
+from nmlx.prefill.packed import PackedBatch, PackedRow, PackedRows
 
 
 TINY_CONFIG = {
@@ -137,7 +137,7 @@ class _MemoryMtpPrefixCache:
 @pytest.mark.parametrize("boundary", [8, 3, 7])
 def test_block_prefix_cache_mtp_sidecar_uses_live_chain_hash_and_evicts(boundary):
     """The production sidecar is only visible while its backbone tip lives."""
-    from omlx.cache.prefix_cache import BlockAwarePrefixCache
+    from nmlx.cache.prefix_cache import BlockAwarePrefixCache
 
     class _HashMap:
         def __init__(self):
@@ -161,7 +161,7 @@ def test_block_prefix_cache_mtp_sidecar_uses_live_chain_hash_and_evicts(boundary
     snapshot = object()
     assert cache.store_mtp_prefix_snapshot(tokens, boundary, snapshot)
     tip = cache._mtp_prefix_chain_tip(tokens, boundary)
-    from omlx.cache.paged_cache import compute_block_hash
+    from nmlx.cache.paged_cache import compute_block_hash
 
     expected = None
     for start in range(0, boundary, 4):
@@ -188,7 +188,7 @@ def test_block_prefix_cache_mtp_sidecar_uses_live_chain_hash_and_evicts(boundary
 def test_block_prefix_cache_mtp_sidecar_lru_four_and_clear_lifecycle():
     """MTP sidecars remain bounded, a shared tail's sidecar does not take an
     ordinary slot, and sidecars follow wholesale cache clears."""
-    from omlx.cache.prefix_cache import BlockAwarePrefixCache
+    from nmlx.cache.prefix_cache import BlockAwarePrefixCache
 
     class _HashMap:
         def __init__(self):
@@ -345,13 +345,13 @@ def test_pooled_head_keeps_older_snapshot_when_newer_boundary_cannot_rewind():
 @pytest.fixture(autouse=True)
 def _apply_patch():
     try:
-        from omlx.patches.mlx_lm_mtp import qwen35_model, set_mtp_active
+        from nmlx.patches.mlx_lm_mtp import qwen35_model, set_mtp_active
     except ImportError:
-        pytest.skip("omlx.patches.mlx_lm_mtp not importable")
+        pytest.skip("nmlx.patches.mlx_lm_mtp not importable")
     if not qwen35_model.apply():
         pytest.skip("qwen35_model patch refused to apply")
     prev = None
-    from omlx.patches.mlx_lm_mtp import is_mtp_active
+    from nmlx.patches.mlx_lm_mtp import is_mtp_active
 
     prev = is_mtp_active()
     set_mtp_active(True)
@@ -802,7 +802,7 @@ class TestActivationHandoff:
         )
 
     def test_post_init_uses_primed_cache(self, model):
-        from omlx.patches.mlx_lm_mtp import batch_generator as bg
+        from nmlx.patches.mlx_lm_mtp import batch_generator as bg
 
         n = 10
         tokens = _tokens(n, seed=10)
@@ -828,7 +828,7 @@ class TestActivationHandoff:
         assert prompt_priming._find_ctx(model) is None
 
     def test_post_init_without_ctx_is_unprimed(self, model):
-        from omlx.patches.mlx_lm_mtp import batch_generator as bg
+        from nmlx.patches.mlx_lm_mtp import batch_generator as bg
 
         n = 10
         tokens = _tokens(n, seed=11)
@@ -1085,7 +1085,7 @@ def test_retention_requires_an_observed_priming_context():
 
 @pytest.mark.parametrize("frontier", ["queued", "legacy", "missing_main"])
 def test_non_drained_handoff_does_not_start_history_retention(frontier, monkeypatch):
-    from omlx.patches.mlx_lm_mtp import batch_generator as bg
+    from nmlx.patches.mlx_lm_mtp import batch_generator as bg
 
     batch, owner = parked_batch()
     if frontier == "queued":
@@ -1189,7 +1189,7 @@ def test_generator_remove_and_close_release_prefill_uids_only():
 
     from mlx_lm.generate import BatchGenerator
 
-    from omlx.patches.mlx_lm_mtp import batch_generator
+    from nmlx.patches.mlx_lm_mtp import batch_generator
 
     batch_generator.apply()
     host = HeadHost()
@@ -1407,7 +1407,7 @@ def test_dspark_contexts_move_with_their_requests():
 def test_scheduler_teardown_releases_owned_histories(
     mock_model, mock_tokenizer, operation
 ):
-    from omlx.scheduler import Scheduler
+    from nmlx.scheduler import Scheduler
 
     scheduler = Scheduler(model=mock_model, tokenizer=mock_tokenizer)
     mock_model._omlx_mtp_decode_enabled = True
@@ -1423,8 +1423,8 @@ def test_scheduler_teardown_releases_owned_histories(
 
 
 def test_scheduler_abort_releases_only_cancelled_request(mock_model, mock_tokenizer):
-    from omlx.request import Request, SamplingParams
-    from omlx.scheduler import Scheduler
+    from nmlx.request import Request, SamplingParams
+    from nmlx.scheduler import Scheduler
 
     scheduler = Scheduler(model=mock_model, tokenizer=mock_tokenizer)
     mock_model._omlx_mtp_decode_enabled = True
@@ -1444,7 +1444,7 @@ def test_scheduler_abort_releases_only_cancelled_request(mock_model, mock_tokeni
 
 
 def test_scheduler_completion_releases_unused_priming(mock_model, mock_tokenizer):
-    from omlx.scheduler import Scheduler
+    from nmlx.scheduler import Scheduler
 
     scheduler = Scheduler(model=mock_model, tokenizer=mock_tokenizer)
     mock_model._omlx_mtp_decode_enabled = True
@@ -1462,7 +1462,7 @@ def test_generation_scope_uses_uids_after_realignment(monkeypatch):
 
     from mlx_lm.generate import GenerationBatch
 
-    from omlx.patches.mlx_lm_mtp import batch_generator as bg
+    from nmlx.patches.mlx_lm_mtp import batch_generator as bg
 
     bg.apply()
     batch = SimpleNamespace(model=HeadHost(), uids=[11, 12])

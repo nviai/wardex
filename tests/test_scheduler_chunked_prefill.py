@@ -19,15 +19,15 @@ from mlx_lm.models.cache import make_prompt_cache
 from mlx_vlm.models.qwen3_5 import config as qwen3_5_config
 from mlx_vlm.models.qwen3_5 import language as qwen3_5_language
 
-import omlx.scheduler as scheduler_module
-from omlx.exceptions import PrefillMemoryExceededError
-from omlx.models.vlm import VLMModelAdapter
-from omlx.patches import mlx_vlm_qwen4_exp_compat
-from omlx.patches.hy_v3 import apply_hy_v3_patch
-from omlx.patches.mlx_vlm_glm5_next_compat import (
+import nmlx.scheduler as scheduler_module
+from nmlx.exceptions import PrefillMemoryExceededError
+from nmlx.models.vlm import VLMModelAdapter
+from nmlx.patches import mlx_vlm_qwen4_exp_compat
+from nmlx.patches.hy_v3 import apply_hy_v3_patch
+from nmlx.patches.mlx_vlm_glm5_next_compat import (
     apply_mlx_vlm_glm5_next_compat_patch,
 )
-from omlx.prefill.packed import (
+from nmlx.prefill.packed import (
     PackedBatch,
     PackedRow,
     PackedRows,
@@ -36,8 +36,8 @@ from omlx.prefill.packed import (
     packed_min_row_tokens,
     run_packed_prefill,
 )
-from omlx.request import Request, RequestStatus, SamplingParams
-from omlx.scheduler import (
+from nmlx.request import Request, RequestStatus, SamplingParams
+from nmlx.scheduler import (
     PrefillEvictionRequest,
     Scheduler,
     SchedulerConfig,
@@ -159,7 +159,7 @@ def _make_recording_scheduler(
 
 @pytest.mark.parametrize("chunked", [False, True])
 def test_prefill_interrupts_mtp_cost_timing(chunked):
-    from omlx.patches.mlx_lm_mtp.batch_policy import BatchPolicy
+    from nmlx.patches.mlx_lm_mtp.batch_policy import BatchPolicy
 
     scheduler, model = _make_recording_scheduler("qwen3_5_moe")
     policy = BatchPolicy([0, 1], 3)
@@ -168,7 +168,7 @@ def test_prefill_interrupts_mtp_cost_timing(chunked):
     )
     policy.cycle_time_ms("mtp", 1.0, 1.02)
     request = _make_request("timing", n_tokens=9)
-    with patch("omlx.scheduler._sync_and_clear_cache"):
+    with patch("nmlx.scheduler._sync_and_clear_cache"):
         if chunked:
             state = _make_prefill_state(scheduler, request, n_remaining=8)
             scheduler._step_prefill_chunk(state)
@@ -184,7 +184,7 @@ def test_prefill_chunk_forward_is_counted():
     """step() reports ran_prefill_chunk from this counter (#5148)."""
     scheduler, model = _make_recording_scheduler("qwen3_5_moe")
     state = _make_prefill_state(scheduler, _make_request("counted"), n_remaining=8)
-    with patch("omlx.scheduler._sync_and_clear_cache"):
+    with patch("nmlx.scheduler._sync_and_clear_cache"):
         scheduler._step_prefill_chunk(state)
     assert model.chunk_lengths == [8]
     assert scheduler._prefill_forwards == 1
@@ -194,14 +194,14 @@ def test_prefill_progress_keeps_memory_admission_waiting():
     scheduler, _ = _make_recording_scheduler("deepseek_v32")
     state = _make_prefill_state(scheduler, _make_request("active"), n_remaining=4096)
     scheduler.waiting.append(_make_request("waiting"))
-    with patch("omlx.scheduler.time.monotonic", return_value=0.0):
+    with patch("nmlx.scheduler.time.monotonic", return_value=0.0):
         assert scheduler._memory_admission_stall_output("admission_paused") is None
     with (
-        patch("omlx.scheduler._sync_and_clear_cache"),
-        patch("omlx.scheduler.time.monotonic", return_value=30.0),
+        patch("nmlx.scheduler._sync_and_clear_cache"),
+        patch("nmlx.scheduler.time.monotonic", return_value=30.0),
     ):
         assert not scheduler._step_prefill_chunk(state)
-    with patch("omlx.scheduler.time.monotonic", return_value=61.0):
+    with patch("nmlx.scheduler.time.monotonic", return_value=61.0):
         assert scheduler._memory_admission_stall_output("admission_paused") is None
 
 
@@ -349,7 +349,7 @@ class TestChunkedPrefillMRoPE:
         request.rope_deltas = 7.0
         state = _make_prefill_state(scheduler, request, n_remaining=8)
 
-        with patch("omlx.scheduler._sync_and_clear_cache"):
+        with patch("nmlx.scheduler._sync_and_clear_cache"):
             assert not scheduler._step_prefill_chunk(state)
             # Reproduce a concurrent request's completion cleanup.
             model.batch_deltas = None
@@ -395,7 +395,7 @@ class TestChunkedPrefillMRoPE:
         scheduler.request_id_to_uid[request.request_id] = 42
         state = _make_prefill_state(scheduler, request, n_remaining=8)
 
-        with patch("omlx.scheduler._sync_and_clear_cache"):
+        with patch("nmlx.scheduler._sync_and_clear_cache"):
             assert not scheduler._step_prefill_chunk(state)
             assert scheduler._step_prefill_chunk(state)
 
@@ -443,7 +443,7 @@ class TestChunkedPrefillMRoPE:
             total_length=5,
         )
 
-        with patch("omlx.scheduler._sync_and_clear_cache"):
+        with patch("nmlx.scheduler._sync_and_clear_cache"):
             assert scheduler._step_prefill_chunk(state)
 
         assert model.chunk_lengths == [4]
@@ -487,7 +487,7 @@ class TestGLMAdaptiveChunkedPrefill:
         req = _make_request("glm", n_tokens=8194)
         state = _make_prefill_state(sched, req, n_remaining=8193)
 
-        with patch("omlx.scheduler._sync_and_clear_cache"):
+        with patch("nmlx.scheduler._sync_and_clear_cache"):
             done = sched._step_prefill_chunk(state)
 
         assert not done
@@ -501,7 +501,7 @@ class TestGLMAdaptiveChunkedPrefill:
         req = _make_request("deepseek", n_tokens=8193)
         state = _make_prefill_state(sched, req, n_remaining=8192)
 
-        with patch("omlx.scheduler._sync_and_clear_cache"):
+        with patch("nmlx.scheduler._sync_and_clear_cache"):
             done = sched._step_prefill_chunk(state)
 
         assert not done
@@ -527,7 +527,7 @@ class TestMiniMaxM3AdaptiveChunkedPrefill:
         req = _make_request("minimax", n_tokens=4098)
         state = _make_prefill_state(sched, req, n_remaining=4097)
 
-        with patch("omlx.scheduler._sync_and_clear_cache"):
+        with patch("nmlx.scheduler._sync_and_clear_cache"):
             done = sched._step_prefill_chunk(state)
 
         assert not done
@@ -541,7 +541,7 @@ class TestMiniMaxM3AdaptiveChunkedPrefill:
         req = _make_request("minimax-short", n_tokens=4096)
         state = _make_prefill_state(sched, req, n_remaining=4095)
 
-        with patch("omlx.scheduler._sync_and_clear_cache"):
+        with patch("nmlx.scheduler._sync_and_clear_cache"):
             done = sched._step_prefill_chunk(state)
 
         assert not done
@@ -555,7 +555,7 @@ class TestMiniMaxM3AdaptiveChunkedPrefill:
         req = _make_request("minimax-disabled", n_tokens=4098)
         state = _make_prefill_state(sched, req, n_remaining=4097)
 
-        with patch("omlx.scheduler._sync_and_clear_cache"):
+        with patch("nmlx.scheduler._sync_and_clear_cache"):
             done = sched._step_prefill_chunk(state)
 
         assert not done
@@ -572,7 +572,7 @@ class TestMiniMaxM3AdaptiveChunkedPrefill:
         req = _make_request("minimax-adapter", n_tokens=4098)
         state = _make_prefill_state(sched, req, n_remaining=4097)
 
-        with patch("omlx.scheduler._sync_and_clear_cache"):
+        with patch("nmlx.scheduler._sync_and_clear_cache"):
             done = sched._step_prefill_chunk(state)
 
         assert not done
@@ -589,7 +589,7 @@ class TestMiniMaxM3AdaptiveChunkedPrefill:
         req = _make_request("minimax-nested-vlm", n_tokens=4098)
         state = _make_prefill_state(sched, req, n_remaining=4097)
 
-        with patch("omlx.scheduler._sync_and_clear_cache"):
+        with patch("nmlx.scheduler._sync_and_clear_cache"):
             done = sched._step_prefill_chunk(state)
 
         assert not done
@@ -612,7 +612,7 @@ class TestMiniMaxM3AdaptiveChunkedPrefill:
         req = _make_request("minimax-model-path", n_tokens=4098)
         state = _make_prefill_state(sched, req, n_remaining=4097)
 
-        with patch("omlx.scheduler._sync_and_clear_cache"):
+        with patch("nmlx.scheduler._sync_and_clear_cache"):
             done = sched._step_prefill_chunk(state)
 
         assert not done
@@ -967,7 +967,7 @@ class TestScheduleWaitingChunkedFork:
         with patch.object(sched, "_begin_prefill", return_value=fake_state):
             with patch.object(sched, "_step_prefill_chunk", return_value=True):
                 with patch.object(sched, "_emit_final_boundary_if_needed"):
-                    with patch("omlx.scheduler._sync_and_clear_cache"):
+                    with patch("nmlx.scheduler._sync_and_clear_cache"):
                         sched._schedule_waiting()
 
         assert req.request_id not in sched._prefill_states
@@ -992,7 +992,7 @@ class TestScheduleWaitingChunkedFork:
         must pop self.requests, drop the temp uid mappings, remove the
         PrefillProgressTracker entry, and emit a finish_reason=\"error\"
         RequestOutput so the client sees the failure (#1405)."""
-        from omlx.prefill_progress import get_prefill_tracker
+        from nmlx.prefill_progress import get_prefill_tracker
 
         sched, req = self._setup(n_tokens=3, step_size=4)
         rid = req.request_id
@@ -1035,8 +1035,8 @@ class TestScheduleWaitingChunkedFork:
     def _mock_current(self, sched, current_gb):
         """Context manager-ish — patch both memory probes to current_gb."""
         target = int(current_gb * 1024**3)
-        return patch("omlx.scheduler.mx.get_active_memory", return_value=target), patch(
-            "omlx.scheduler.get_phys_footprint", return_value=target
+        return patch("nmlx.scheduler.mx.get_active_memory", return_value=target), patch(
+            "nmlx.scheduler.get_phys_footprint", return_value=target
         )
 
     def test_adaptive_throttle_below_soft_watermark_passthrough(self):
@@ -1105,7 +1105,7 @@ class TestScheduleWaitingChunkedFork:
         RequestOutput. _step_prefill_chunk updates the tracker before the
         hard-limit check, so without this catch the entry would leak
         (#1405)."""
-        from omlx.prefill_progress import get_prefill_tracker
+        from nmlx.prefill_progress import get_prefill_tracker
 
         sched, req = self._setup(n_tokens=10, step_size=4)
         rid = req.request_id
@@ -1276,7 +1276,7 @@ class TestPrefillRejectionReleasesPagedCache:
         sched.add_request(req)
         sched.block_aware_cache.reset_mock()
 
-        from omlx.scheduler import _PreflightRejection
+        from nmlx.scheduler import _PreflightRejection
 
         with patch.object(
             sched,
@@ -1447,7 +1447,7 @@ class TestPrefillCleanupUsesEngineStream:
         """Patch the module-level helper so calls record the stream argument."""
         streams: list = []
         return streams, patch(
-            "omlx.scheduler._sync_and_clear_cache",
+            "nmlx.scheduler._sync_and_clear_cache",
             side_effect=lambda stream=None: streams.append(stream),
         )
 
@@ -1608,7 +1608,7 @@ def test_step_prefill_chunk_announces_the_next_chunk_to_the_model():
     request = _make_request("lookahead", n_tokens=11)
     state = _make_prefill_state(scheduler, request, n_remaining=10)
     state.tokens_remaining = mx.arange(10, 20, dtype=mx.int32)[None]
-    with patch("omlx.scheduler._sync_and_clear_cache"):
+    with patch("nmlx.scheduler._sync_and_clear_cache"):
         while not scheduler._step_prefill_chunk(state):
             pass
     assert model.chunk_lengths == [4, 4, 2]
@@ -1638,7 +1638,7 @@ def test_external_prefill_announces_the_next_chunk_to_the_model():
     tokens = list(range(10, 21))  # 10 prefill tokens, the last token goes to the batch generator
     request = _make_request("lookahead-external", n_tokens=11)
     cache = [types.SimpleNamespace(state=mx.array([0]))]
-    with patch("omlx.scheduler._sync_and_clear_cache"):
+    with patch("nmlx.scheduler._sync_and_clear_cache"):
         scheduler._do_external_prefill(request, tokens, cache)
     assert model.chunk_lengths == [4, 4, 2]
     assert model.seen == [([10, 11, 12, 13], []), ([14, 15, 16, 17], [10, 11, 12, 13]), ([18, 19], [14, 15, 16, 17])]
@@ -1670,7 +1670,7 @@ def test_external_prefill_announces_engram_next_chunk_to_the_model():
     tokens = list(range(10, 21))  # 10 prefill tokens, the last goes to the generator
     request = _make_request("engram-lookahead-external", n_tokens=11)
     cache = [types.SimpleNamespace(state=mx.array([0]))]
-    with patch("omlx.scheduler._sync_and_clear_cache"):
+    with patch("nmlx.scheduler._sync_and_clear_cache"):
         scheduler._do_external_prefill(request, tokens, cache)
     assert model.chunk_lengths == [4, 4, 2]
     assert model.seen == [
@@ -1709,7 +1709,7 @@ def test_step_prefill_chunk_announces_engram_next_chunk_to_the_model():
     state = _make_prefill_state(scheduler, request, n_remaining=10)
     state.tokens_remaining = mx.arange(10, 20, dtype=mx.int32)[None]
     cache = state.cache
-    with patch("omlx.scheduler._sync_and_clear_cache"):
+    with patch("nmlx.scheduler._sync_and_clear_cache"):
         while not scheduler._step_prefill_chunk(state):
             pass
     assert model.chunk_lengths == [4, 4, 2]
@@ -2192,7 +2192,7 @@ def _record_inserted_caches(monkeypatch, scheduler):
 
 def _advance(scheduler):
     scheduled, rejected = [], []
-    with patch("omlx.scheduler._sync_and_clear_cache"):
+    with patch("nmlx.scheduler._sync_and_clear_cache"):
         scheduler._advance_chunked_prefills(scheduled, rejected)
     return [r.request_id for r in scheduled], rejected
 

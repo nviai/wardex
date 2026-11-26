@@ -13,7 +13,7 @@ from mlx_vlm.models.qwen3_5 import language
 from mlx_vlm.models.qwen3_5.speculative_verifier import Qwen3_5BatchInvariantForward
 from mlx_vlm.speculative.cache_state import start_speculative_cache
 
-from omlx.patches import qwen35_gdn_prework as prework
+from nmlx.patches import qwen35_gdn_prework as prework
 
 pytestmark = pytest.mark.skipif(not mx.metal.is_available(), reason="requires Metal")
 

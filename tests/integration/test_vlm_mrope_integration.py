@@ -160,7 +160,7 @@ def _prepare_vlm_inputs(
     from mlx_vlm.prompt_utils import apply_chat_template as vlm_apply_template
     from mlx_vlm.utils import prepare_inputs
 
-    from omlx.utils.image import compute_image_hash
+    from nmlx.utils.image import compute_image_hash
 
     num_images = len(images)
     tokenizer = getattr(processor, "tokenizer", processor)
@@ -240,8 +240,8 @@ def _generate_tokens(
     vlm_extra_kwargs: Optional[Dict[str, Any]] = None,
     vlm_image_hash: Optional[str] = None,
 ) -> Tuple[List[int], int]:
-    from omlx.request import Request, SamplingParams
-    from omlx.scheduler import Scheduler, SchedulerConfig
+    from nmlx.request import Request, SamplingParams
+    from nmlx.scheduler import Scheduler, SchedulerConfig
 
     config_kwargs = dict(
         max_num_seqs=1,
@@ -305,8 +305,8 @@ def _generate_batch(
     block_size: int = 2048,
     vlm_embeds_list: Optional[List[Tuple[Any, Optional[Dict], Optional[str]]]] = None,
 ) -> List[Tuple[str, List[int], int]]:
-    from omlx.request import Request, SamplingParams
-    from omlx.scheduler import Scheduler, SchedulerConfig
+    from nmlx.request import Request, SamplingParams
+    from nmlx.scheduler import Scheduler, SchedulerConfig
 
     n = len(prompt_list)
 
@@ -720,7 +720,7 @@ def _test_mixed_batch_cache(vlm_model, processor, adapter):
 def _test_vision_feature_cache(vlm_model, processor, adapter):
     import mlx.core as mx
 
-    from omlx.utils.image import compute_image_hash
+    from nmlx.utils.image import compute_image_hash
 
     print("\n  [Test 6] Vision feature cache: store → hit → same generation...")
 
@@ -752,7 +752,7 @@ def _test_vision_feature_cache(vlm_model, processor, adapter):
     }
 
     # Try to compute vision features
-    from omlx.engine.vlm import VLMBatchedEngine
+    from nmlx.engine.vlm import VLMBatchedEngine
 
     engine_stub = VLMBatchedEngine.__new__(VLMBatchedEngine)
     engine_stub._vlm_model = vlm_model
@@ -838,8 +838,8 @@ def test_vlm_mrope_integration(model_path):
     print(f"mRoPE VLM Integration Test: {model_name}")
     print(f"{'='*60}")
 
-    from omlx.engine.vlm import _patch_video_processor_bug
-    from omlx.models.vlm import VLMModelAdapter
+    from nmlx.engine.vlm import _patch_video_processor_bug
+    from nmlx.models.vlm import VLMModelAdapter
 
     _patch_video_processor_bug()
 

@@ -9,7 +9,7 @@ import pytest
 
 
 def _require_q4_kernel():
-    from omlx.custom_kernels.quant_matmul import fast
+    from nmlx.custom_kernels.quant_matmul import fast
 
     if not fast.has_symbol("affine_q4_qmm_t"):
         pytest.skip("affine_q4_qmm_t native kernel unavailable")
@@ -17,7 +17,7 @@ def _require_q4_kernel():
 
 
 def _require_qmm_kernels(bits):
-    from omlx.custom_kernels.quant_matmul import fast
+    from nmlx.custom_kernels.quant_matmul import fast
 
     for bit in bits:
         name = f"affine_q{bit}_qmm_t"
@@ -84,9 +84,9 @@ def test_qwen35_q4_mlp_patch_routes_prefill_and_skips_decode(monkeypatch):
     fast = _require_q4_kernel()
     import mlx_lm.models.qwen3_5 as qwen35
 
-    from omlx.patches.qwen35_q4_mlp import apply_qwen35_q4_mlp_patch
+    from nmlx.patches.qwen35_q4_mlp import apply_qwen35_q4_mlp_patch
 
-    monkeypatch.setattr("omlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
+    monkeypatch.setattr("nmlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
 
     mlp = qwen35.MLP(256, 512)
     for name in ("gate_proj", "up_proj", "down_proj"):
@@ -120,9 +120,9 @@ def test_qwen35_mixed_bit_mlp_patch_routes_5_bit_down_proj(monkeypatch):
     fast = _require_qmm_kernels((4, 5))
     import mlx_lm.models.qwen3_5 as qwen35
 
-    from omlx.patches.qwen35_q4_mlp import apply_qwen35_q4_mlp_patch
+    from nmlx.patches.qwen35_q4_mlp import apply_qwen35_q4_mlp_patch
 
-    monkeypatch.setattr("omlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
+    monkeypatch.setattr("nmlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
 
     mlp = qwen35.MLP(256, 512)
     mlp.gate_proj = _quantized_bf16(mlp.gate_proj, bits=4)
@@ -159,7 +159,7 @@ def test_qwen35_mixed_bit_mlp_patch_routes_5_bit_down_proj(monkeypatch):
 def test_qwen35_q8_route_uses_bit_specific_min_tokens():
     _require_qmm_kernels((4, 8))
 
-    import omlx.patches.qwen35_q4_mlp as q4patch
+    import nmlx.patches.qwen35_q4_mlp as q4patch
 
     q4_linear = nn.QuantizedLinear(
         256,
@@ -203,7 +203,7 @@ def test_qwen35_q8_route_uses_bit_specific_min_tokens():
 
 
 def test_post_ane_qmm_or_linear_routes_q8_through_env_threshold(monkeypatch):
-    import omlx.patches.qwen35_q4_mlp as q4patch
+    import nmlx.patches.qwen35_q4_mlp as q4patch
 
     routed = []
     monkeypatch.setattr(
@@ -246,13 +246,13 @@ def test_qwen35_q8_gdn_backend_has_first_refusal_before_gpu_threshold(
 ):
     import mlx_lm.models.qwen3_5 as qwen35
 
-    import omlx.patches.qwen35_q4_mlp as q4patch
+    import nmlx.patches.qwen35_q4_mlp as q4patch
 
     class BackendCalledError(Exception):
         pass
 
     monkeypatch.setattr(q4patch, "_has_native_qmm", lambda: True)
-    monkeypatch.setattr("omlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
+    monkeypatch.setattr("nmlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
 
     class FakeGDN:
         sharding_group = None
@@ -334,8 +334,8 @@ def test_qwen35_qmm_routing_uses_stock_nax_availability(
     nax_qmm_kernels_built,
     expected,
 ):
-    import omlx.patches.qwen35_q4_mlp as q4patch
-    from omlx.custom_kernels.quant_matmul import fast
+    import nmlx.patches.qwen35_q4_mlp as q4patch
+    from nmlx.custom_kernels.quant_matmul import fast
 
     linear = nn.QuantizedLinear(
         256,
@@ -371,9 +371,9 @@ def test_qwen35_q4_mlp_patch_prechecks_down_proj_before_gate_up(monkeypatch):
     fast = _require_q4_kernel()
     import mlx_lm.models.qwen3_5 as qwen35
 
-    from omlx.patches.qwen35_q4_mlp import apply_qwen35_q4_mlp_patch
+    from nmlx.patches.qwen35_q4_mlp import apply_qwen35_q4_mlp_patch
 
-    monkeypatch.setattr("omlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
+    monkeypatch.setattr("nmlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
 
     mlp = qwen35.MLP(256, 512)
     mlp.gate_proj = _quantized_bf16(mlp.gate_proj)
@@ -413,9 +413,9 @@ def test_qwen35_q4_prefill_linear_patch_routes_supported_only(monkeypatch):
     fast = _require_q4_kernel()
     import mlx_vlm.models.qwen3_5.language as qwen35_lang
 
-    from omlx.patches.qwen35_q4_mlp import apply_qwen35_q4_prefill_linear_patch
+    from nmlx.patches.qwen35_q4_mlp import apply_qwen35_q4_prefill_linear_patch
 
-    monkeypatch.setattr("omlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
+    monkeypatch.setattr("nmlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
 
     supported = nn.QuantizedLinear(256, 128, bias=False, group_size=64, bits=4)
     unsupported = nn.QuantizedLinear(256, 48, bias=False, group_size=64, bits=4)
@@ -455,10 +455,10 @@ def test_qwen35_q4_prefill_linear_patch_offers_packed_projections(monkeypatch):
     _require_q4_kernel()
     import mlx_vlm.models.qwen3_5.language as qwen35_lang
 
-    import omlx.patches.qwen35_q4_mlp as q4patch
-    from omlx.patches.qwen35_packed_linear import PackedLinear, _pack
+    import nmlx.patches.qwen35_q4_mlp as q4patch
+    from nmlx.patches.qwen35_packed_linear import PackedLinear, _pack
 
-    monkeypatch.setattr("omlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
+    monkeypatch.setattr("nmlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
     source = nn.QuantizedLinear(256, 128, bias=False, group_size=64, bits=4)
     source.set_dtype(mx.bfloat16)
     routed = mx.ones((1, 32, 128), dtype=mx.bfloat16)
@@ -485,7 +485,7 @@ def test_qwen35_q8_backend_offered_below_a16_floor(monkeypatch):
     fast = _require_qmm_kernels([8])
     import mlx_vlm.models.qwen3_5.language as qwen35_lang
 
-    import omlx.patches.qwen35_q4_mlp as q4patch
+    import nmlx.patches.qwen35_q4_mlp as q4patch
 
     q8 = nn.QuantizedLinear(256, 128, bias=False, group_size=64, bits=8)
     q4 = nn.QuantizedLinear(256, 128, bias=False, group_size=64, bits=4)
@@ -535,9 +535,9 @@ def test_qwen35_q4_lm_attention_uses_sdpa_installed_after_the_patch(monkeypatch)
 
     import mlx_lm.models.qwen3_5 as qwen35
 
-    import omlx.patches.qwen35_q4_mlp as q4patch
+    import nmlx.patches.qwen35_q4_mlp as q4patch
 
-    monkeypatch.setattr("omlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
+    monkeypatch.setattr("nmlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
 
     args = qwen35.TextModelArgs(
         model_type="qwen3_5",
@@ -615,9 +615,9 @@ def test_qwen35_q4_lm_prefill_linear_patch_routes_attention_and_gdn(
     fast = _require_q4_kernel()
     import mlx_lm.models.qwen3_5 as qwen35
 
-    import omlx.patches.qwen35_q4_mlp as q4patch
+    import nmlx.patches.qwen35_q4_mlp as q4patch
 
-    monkeypatch.setattr("omlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
+    monkeypatch.setattr("nmlx.patches.qwen35_q4_mlp._MIN_TOKENS", 16)
 
     args = qwen35.TextModelArgs(
         model_type="qwen3_5",
@@ -811,10 +811,10 @@ def test_qwen35_q4_lm_prefill_linear_patch_routes_attention_and_gdn(
 
 
 def _muse_applied():
-    from omlx.patches.mlx_vlm_muse_glimmer_compat import (
+    from nmlx.patches.mlx_vlm_muse_glimmer_compat import (
         apply_mlx_vlm_muse_glimmer_compat_patch,
     )
-    from omlx.patches.qwen35_q4_mlp import apply_muse_glimmer_q4_prefill_patch
+    from nmlx.patches.qwen35_q4_mlp import apply_muse_glimmer_q4_prefill_patch
 
     apply_mlx_vlm_muse_glimmer_compat_patch()
     if not apply_muse_glimmer_q4_prefill_patch():
@@ -852,14 +852,14 @@ def _quantize_module_linears(module, names, bits=4):
 
 
 def test_muse_glimmer_q4_attention_wrapper_matches_bf16_reference(monkeypatch):
-    from omlx.patches.mlx_vlm_muse_glimmer_compat import (
+    from nmlx.patches.mlx_vlm_muse_glimmer_compat import (
         apply_mlx_vlm_muse_glimmer_compat_patch,
     )
 
     apply_mlx_vlm_muse_glimmer_compat_patch()
     from mlx_vlm.models.muse_glimmer.language import Attention
 
-    import omlx.patches.qwen35_q4_mlp as q4patch
+    import nmlx.patches.qwen35_q4_mlp as q4patch
 
     monkeypatch.setattr(
         q4patch, "_can_route_affine_linear", lambda *args, **kwargs: True
@@ -909,7 +909,7 @@ def _assert_muse_qmm_close(actual, expected):
 
 
 def _install_muse_qmm_spy(monkeypatch):
-    import omlx.patches.qwen35_q4_mlp as q4patch
+    import nmlx.patches.qwen35_q4_mlp as q4patch
 
     calls = {"count": 0}
     original_qmm = q4patch._linear_qmm
@@ -923,8 +923,8 @@ def _install_muse_qmm_spy(monkeypatch):
 
 
 def test_muse_glimmer_q4_patch_leaves_module_to_vendored_load(monkeypatch):
-    from omlx.patches import mlx_vlm_muse_glimmer_compat as muse_compat
-    from omlx.patches import qwen35_q4_mlp as q4patch
+    from nmlx.patches import mlx_vlm_muse_glimmer_compat as muse_compat
+    from nmlx.patches import qwen35_q4_mlp as q4patch
 
     # Other VLMs start before any Muse load; upstream muse_glimmer must not
     # be cached ahead of the vendored module.

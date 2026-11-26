@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import HTTPException
 
-import omlx.admin.routes as admin_routes
+import nmlx.admin.routes as admin_routes
 
 
 def _pool(clear):
@@ -94,7 +94,7 @@ async def test_ssd_clear_removes_unloaded_local_cluster_roots(tmp_path):
 
 
 def test_cold_ssd_clear_resolves_cache_paths_on_each_peer(tmp_path, monkeypatch):
-    from omlx.cluster.deployment import ClusterHost
+    from nmlx.cluster.deployment import ClusterHost
 
     roots = (
         tmp_path / "cache/cluster-prompt-snapshots",
@@ -112,7 +112,7 @@ def test_cold_ssd_clear_resolves_cache_paths_on_each_peer(tmp_path, monkeypatch)
         return subprocess.CompletedProcess(argv, 0, "7\n", "")
 
     monkeypatch.setattr(
-        "omlx.cluster.registry.get_cluster_registry",
+        "nmlx.cluster.registry.get_cluster_registry",
         lambda: registry,
     )
     deleted, ranks = admin_routes._clear_cold_remote_cluster_cache_roots(

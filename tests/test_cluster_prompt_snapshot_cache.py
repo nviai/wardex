@@ -8,12 +8,12 @@ import json
 import mlx.core as mx
 from mlx_lm.models.cache import ArraysCache, CacheList, KVCache, RotatingKVCache
 
-from omlx.cluster.prompt_snapshot_cache import (
+from nmlx.cluster.prompt_snapshot_cache import (
     SSDPromptSnapshotStore,
     agreed_boundary,
     candidate_boundaries,
 )
-from omlx.patches.deepseek_v4.cache_extras import PoolingCache
+from nmlx.patches.deepseek_v4.cache_extras import PoolingCache
 
 MODEL = ("model-path", None, None)
 STEP = 2048
@@ -477,7 +477,7 @@ def test_an_unserialisable_cache_disables_the_store(tmp_path, monkeypatch):
         raise ValueError("Metadata must be a dictionary with string keys")
 
     monkeypatch.setattr(
-        "omlx.cluster.prompt_snapshot_cache._save_prompt_snapshot",
+        "nmlx.cluster.prompt_snapshot_cache._save_prompt_snapshot",
         _unserialisable,
         raising=True,
     )
@@ -498,7 +498,7 @@ def test_a_disk_error_keeps_the_store_live(tmp_path, monkeypatch):
         raise OSError("no space left on device")
 
     monkeypatch.setattr(
-        "omlx.cluster.prompt_snapshot_cache._save_prompt_snapshot", _flaky, raising=True
+        "nmlx.cluster.prompt_snapshot_cache._save_prompt_snapshot", _flaky, raising=True
     )
     assert store.put(MODEL, list(range(STEP)), _kv()) is False
     assert store.put(MODEL, list(range(2 * STEP)), _kv()) is False
@@ -512,7 +512,7 @@ def test_a_failed_write_leaves_the_index_unchanged(tmp_path, monkeypatch):
         raise OSError("disk full")
 
     monkeypatch.setattr(
-        "omlx.cluster.prompt_snapshot_cache._save_prompt_snapshot", _boom, raising=True
+        "nmlx.cluster.prompt_snapshot_cache._save_prompt_snapshot", _boom, raising=True
     )
     assert store.put(MODEL, list(range(STEP)), _kv()) is False
     assert len(store) == 0
@@ -537,7 +537,7 @@ def test_core_batch_and_quantized_wire_states_round_trip(tmp_path):
     from mlx.utils import tree_flatten
     from mlx_lm.models.cache import BatchKVCache, BatchRotatingKVCache, QuantizedKVCache
 
-    from omlx.cluster.prompt_snapshot_cache import (
+    from nmlx.cluster.prompt_snapshot_cache import (
         _load_prompt_snapshot,
         _save_prompt_snapshot,
     )

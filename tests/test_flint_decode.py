@@ -10,7 +10,7 @@ flint = pytest.importorskip("mlx_vlm.models.flint.language")
 
 from mlx_vlm.models.flint.config import ModelConfig  # noqa: E402
 
-from omlx.patches import flint_decode  # noqa: E402
+from nmlx.patches import flint_decode  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
     not mx.metal.is_available(), reason="Flint decode kernels need Metal"

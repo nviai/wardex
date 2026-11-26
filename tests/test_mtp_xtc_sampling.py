@@ -7,10 +7,10 @@ import mlx.core as mx
 import pytest
 from mlx_lm.models.llama import Model, ModelArgs
 
-from omlx.patches.mlx_lm_mtp import batch_generator as mtp
-from omlx.request import SamplingParams
-from omlx.scheduler import Scheduler
-from omlx.utils.sampling import make_sampler
+from nmlx.patches.mlx_lm_mtp import batch_generator as mtp
+from nmlx.request import SamplingParams
+from nmlx.scheduler import Scheduler
+from nmlx.utils.sampling import make_sampler
 
 
 @pytest.fixture

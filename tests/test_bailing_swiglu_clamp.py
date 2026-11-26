@@ -11,13 +11,13 @@ import pytest
 
 mx = pytest.importorskip("mlx.core")
 
-from omlx.patches.bailing_hybrid import apply_bailing_hybrid_patch  # noqa: E402
-from omlx.patches.bailing_hybrid.swiglu_clamp import (  # noqa: E402
+from nmlx.patches.bailing_hybrid import apply_bailing_hybrid_patch  # noqa: E402
+from nmlx.patches.bailing_hybrid.swiglu_clamp import (  # noqa: E402
     bind_limits,
     layer_swiglu_limit,
 )
 
-# The live module may be oMLX's vendored copy or an mlx-lm build that already
+# The live module may be nMLX's vendored copy or an mlx-lm build that already
 # ships bailing_hybrid; apply() resolves whichever and installs the clamp on
 # it. Its return value only says which, so it is not a skip condition.
 apply_bailing_hybrid_patch()

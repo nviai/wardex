@@ -46,7 +46,7 @@ MAX_WAV_CHUNK_SIZE = 0xFFFFFFFF
 
 def _make_mock_tts_engine(wav_bytes: bytes = None) -> MagicMock:
     """Build a mock TTSEngine that returns the given WAV bytes."""
-    from omlx.engine.tts import TTSEngine
+    from nmlx.engine.tts import TTSEngine
 
     engine = MagicMock(spec=TTSEngine)
     engine.synthesize = AsyncMock(return_value=wav_bytes or DUMMY_WAV)
@@ -80,7 +80,7 @@ def _make_mock_pool(tts_engine=None, model_id: str = "qwen3-tts") -> MagicMock:
 
 def _ensure_audio_routes(app):
     """Register audio routes if not already present (e.g., mlx-audio not installed)."""
-    from omlx.api.audio_routes import router as audio_router
+    from nmlx.api.audio_routes import router as audio_router
 
     audio_paths = {"/v1/audio/transcriptions", "/v1/audio/speech", "/v1/audio/process"}
     existing = {getattr(r, "path", "") for r in app.routes}
@@ -90,14 +90,14 @@ def _ensure_audio_routes(app):
 
 @pytest.fixture
 def server_tts_client():
-    """TestClient using the full omlx server app with mocked TTS pool."""
-    from omlx.server import app
+    """TestClient using the full nmlx server app with mocked TTS pool."""
+    from nmlx.server import app
 
     _ensure_audio_routes(app)
 
     mock_pool = _make_mock_pool()
 
-    with patch("omlx.server._server_state") as mock_state:
+    with patch("nmlx.server._server_state") as mock_state:
         mock_state.engine_pool = mock_pool
         mock_state.global_settings = None
         mock_state.distributed_inference_enabled = False
@@ -135,7 +135,7 @@ class TestTTSKokoroLangInference:
         import numpy as np
         from types import SimpleNamespace
 
-        from omlx.engine.tts import TTSEngine
+        from nmlx.engine.tts import TTSEngine
 
         class FakeModel:
             sample_rate = 24000
@@ -153,14 +153,14 @@ class TestTTSKokoroLangInference:
         return engine
 
     def test_helper_covers_all_kokoro_languages(self):
-        from omlx.engine.tts import _infer_kokoro_lang_code
+        from nmlx.engine.tts import _infer_kokoro_lang_code
 
         for code in "abefhijpz":
             assert _infer_kokoro_lang_code(f"{code}f_test") == code
             assert _infer_kokoro_lang_code(f"{code}m_test") == code
 
     def test_helper_rejects_non_kokoro_names(self):
-        from omlx.engine.tts import _infer_kokoro_lang_code
+        from nmlx.engine.tts import _infer_kokoro_lang_code
 
         for name in ("aiden", "eric", "alloy", "zeta", "af", "xf_test", None, ""):
             assert _infer_kokoro_lang_code(name) is None
@@ -203,7 +203,7 @@ class TestTTSPresetVoiceRouting:
 
         import numpy as np
 
-        from omlx.engine.tts import TTSEngine
+        from nmlx.engine.tts import TTSEngine
 
         class FakeQwenTTS:
             sample_rate = 24000
@@ -465,7 +465,7 @@ class TestTTSEndpointErrors:
     def test_unsupported_model_returns_error(self, server_tts_client):
         """Requesting an unknown model returns 4xx."""
         client, mock_pool = server_tts_client
-        from omlx.exceptions import ModelNotFoundError
+        from nmlx.exceptions import ModelNotFoundError
 
         mock_pool.get_engine.side_effect = ModelNotFoundError(
             model_id="nonexistent-tts",
@@ -491,7 +491,7 @@ class TestTTSEndpointErrors:
 
     @pytest.mark.parametrize("stream", [False, True])
     def test_invalid_request_from_model_returns_400(self, server_tts_client, stream):
-        from omlx.exceptions import InvalidRequestError
+        from nmlx.exceptions import InvalidRequestError
 
         client, mock_pool = server_tts_client
         mock_pool.get_engine.return_value.synthesize = AsyncMock(
@@ -776,7 +776,7 @@ class TestTTSStreaming:
 
 class TestTTSLFM3Speech:
     def test_vlm_engine_speech_serves_speech(self, server_tts_client):
-        from omlx.engine.vlm import VLMBatchedEngine
+        from nmlx.engine.vlm import VLMBatchedEngine
 
         client, mock_pool = server_tts_client
         engine = MagicMock(spec=VLMBatchedEngine)
@@ -791,7 +791,7 @@ class TestTTSLFM3Speech:
         assert (kwargs["voice"], kwargs["language"]) == ("male", "ko")
 
     def test_vlm_engine_without_speech_is_rejected(self, server_tts_client):
-        from omlx.engine.vlm import VLMBatchedEngine
+        from nmlx.engine.vlm import VLMBatchedEngine
 
         client, mock_pool = server_tts_client
         engine = MagicMock(spec=VLMBatchedEngine)
@@ -801,8 +801,8 @@ class TestTTSLFM3Speech:
         assert response.status_code == 400
 
     def test_speech_runs_on_engine_executor_and_keeps_engine_active(self):
-        from omlx.engine.lfm3_speech import LFM3Speech
-        from omlx.engine.vlm import VLMBatchedEngine
+        from nmlx.engine.lfm3_speech import LFM3Speech
+        from nmlx.engine.vlm import VLMBatchedEngine
 
         engine = VLMBatchedEngine(model_name="lfm3-audio")
         executor = ThreadPoolExecutor(1, thread_name_prefix="mlx-engine-test")
@@ -830,7 +830,7 @@ class TestTTSLFM3Speech:
             executor.shutdown()
 
     def test_tts_prompt_names_the_locale_and_voice(self):
-        from omlx.engine.lfm3_speech import tts_prompt
+        from nmlx.engine.lfm3_speech import tts_prompt
 
         assert tts_prompt(None, None) == (
             "Perform TTS in American English using a female voice."
@@ -860,7 +860,7 @@ class TestTTSModelAliasResolution:
 
     def test_speech_resolves_alias(self):
         """POST /v1/audio/speech with alias resolves to real model ID."""
-        from omlx.server import app
+        from nmlx.server import app
 
         _ensure_audio_routes(app)
 
@@ -872,7 +872,7 @@ class TestTTSModelAliasResolution:
 
         mock_settings_manager = MagicMock()
 
-        with patch("omlx.server._server_state") as mock_state:
+        with patch("nmlx.server._server_state") as mock_state:
             mock_state.engine_pool = mock_pool
             mock_state.global_settings = None
             mock_state.distributed_inference_enabled = False
@@ -896,7 +896,7 @@ class TestTTSModelAliasResolution:
 
     def test_speech_direct_model_id(self):
         """POST /v1/audio/speech with direct model ID works without alias."""
-        from omlx.server import app
+        from nmlx.server import app
 
         _ensure_audio_routes(app)
 
@@ -905,7 +905,7 @@ class TestTTSModelAliasResolution:
             return_value="Qwen3-TTS-12Hz-1.7B-Base-bf16"
         )
 
-        with patch("omlx.server._server_state") as mock_state:
+        with patch("nmlx.server._server_state") as mock_state:
             mock_state.engine_pool = mock_pool
             mock_state.global_settings = None
             mock_state.distributed_inference_enabled = False
@@ -941,7 +941,7 @@ class TestTTSNativeStreamingCapability:
     def _engine_with_generate_params(self, params):
         import inspect
 
-        from omlx.engine.tts import TTSEngine
+        from nmlx.engine.tts import TTSEngine
 
         sig_params = {
             "text": inspect.Parameter("text", inspect.Parameter.POSITIONAL_OR_KEYWORD),
@@ -992,7 +992,7 @@ class TestTTSVoiceRouting:
         """
         import asyncio
 
-        from omlx.engine.tts import TTSEngine
+        from nmlx.engine.tts import TTSEngine
 
         def _run(
             generate_sig_params,
@@ -1113,7 +1113,7 @@ class TestTTSVoiceRouting:
         import asyncio
         import inspect
 
-        from omlx.engine.tts import TTSEngine
+        from nmlx.engine.tts import TTSEngine
 
         engine = TTSEngine("test-model")
         sig_params = {
@@ -1159,7 +1159,7 @@ class TestTTSVoiceRouting:
         """language stays after existing positional parameters."""
         import inspect
 
-        from omlx.engine.tts import TTSEngine
+        from nmlx.engine.tts import TTSEngine
 
         synth_params = list(inspect.signature(TTSEngine.synthesize).parameters)
         stream_params = list(
@@ -1185,7 +1185,7 @@ class TestTTSVoiceClonePassthrough:
         """Helper: run TTSEngine.synthesize with ref_audio/ref_text and return generate() kwargs."""
         import asyncio
 
-        from omlx.engine.tts import TTSEngine
+        from nmlx.engine.tts import TTSEngine
 
         def _run(ref_audio_path=None, ref_text=None, annotation=None):
             engine = TTSEngine("test-model")
@@ -1299,12 +1299,12 @@ class TestTTSVoiceCloneEndpoint:
     @pytest.fixture
     def clone_client(self):
         """TestClient with mocked TTS pool for voice clone tests."""
-        from omlx.server import app
+        from nmlx.server import app
 
         _ensure_audio_routes(app)
         mock_pool = _make_mock_pool()
 
-        with patch("omlx.server._server_state") as mock_state:
+        with patch("nmlx.server._server_state") as mock_state:
             mock_state.engine_pool = mock_pool
             mock_state.global_settings = None
             mock_state.distributed_inference_enabled = False
@@ -1376,7 +1376,7 @@ class TestTTSVoiceCloneEndpoint:
     def test_oversized_ref_audio_returns_413(self, clone_client):
         """ref_audio exceeding size limit returns 413."""
         client, _ = clone_client
-        from omlx.api.audio_routes import MAX_REF_AUDIO_BASE64_BYTES
+        from nmlx.api.audio_routes import MAX_REF_AUDIO_BASE64_BYTES
 
         # Create a base64 string just over the limit
         huge_b64 = base64.b64encode(b"\x00" * (MAX_REF_AUDIO_BASE64_BYTES)).decode()
@@ -1499,7 +1499,7 @@ class TestTTSGenerationParams:
         """Reuse voice routing fixture pattern for gen param tests."""
         import asyncio
 
-        from omlx.engine.tts import TTSEngine
+        from nmlx.engine.tts import TTSEngine
 
         def _run(generate_sig_params, **synth_kwargs):
             engine = TTSEngine("test-model")
@@ -1645,7 +1645,7 @@ class TestMing3Patches:
     def test_pipelined_loop_matches_eager_loop(
         self, stop_bias, max_steps, temperature, expected_len
     ):
-        from omlx.patches.mlx_audio_ming3 import apply_ming3_patches
+        from nmlx.patches.mlx_audio_ming3 import apply_ming3_patches
 
         bm = pytest.importorskip("mlx_audio.tts.models.bailingmm.bailingmm")
         assert apply_ming3_patches()
@@ -1670,7 +1670,7 @@ class TestMing3Patches:
         "cfg, temperature", [(2.0, 0.5), (1.0, 0.5), (0.0, 0.0)]
     )
     def test_tiny_compiled_flow_matches_eager_flow(self, cfg, temperature):
-        from omlx.patches.mlx_audio_ming3 import apply_ming3_patches
+        from nmlx.patches.mlx_audio_ming3 import apply_ming3_patches
 
         tiny_flow = pytest.importorskip("mlx_audio.tts.models.lingv3_tts.flow")
         assert apply_ming3_patches()
@@ -1692,7 +1692,7 @@ class TestMing3Patches:
         assert mx.array_equal(got, want).item()
 
     def test_tiny_fused_flow_tracks_eager_flow(self):
-        from omlx.patches.mlx_audio_ming3 import _STATE_ATTR, apply_ming3_patches
+        from nmlx.patches.mlx_audio_ming3 import _STATE_ATTR, apply_ming3_patches
 
         tiny_flow = pytest.importorskip("mlx_audio.tts.models.lingv3_tts.flow")
         assert apply_ming3_patches()
@@ -1723,7 +1723,7 @@ class TestMing3Patches:
         ],
     )
     def test_korean_and_japanese_text_is_split(self, text):
-        from omlx.patches.mlx_audio_ming3 import apply_ming3_patches
+        from nmlx.patches.mlx_audio_ming3 import apply_ming3_patches
 
         bm = pytest.importorskip("mlx_audio.tts.models.bailingmm.bailingmm")
         assert apply_ming3_patches()
@@ -1732,8 +1732,8 @@ class TestMing3Patches:
     # The official checkpoint stores rotary inv_freq in f32, mlx-community's in bf16.
     @pytest.mark.parametrize("table_dtype", [mx.float32, mx.bfloat16])
     def test_fused_dit_kernels_match_mlx_modules(self, table_dtype):
-        from omlx.patches import ming3_dit_kernels as fused
-        from omlx.patches.mlx_audio_ming3 import _CachedRope
+        from nmlx.patches import ming3_dit_kernels as fused
+        from nmlx.patches.mlx_audio_ming3 import _CachedRope
 
         bm = pytest.importorskip("mlx_audio.tts.models.bailingmm.bailingmm")
         mx.random.seed(0)
@@ -1770,8 +1770,8 @@ class TestMing3Patches:
         assert rel(got, want) < 2e-2
 
     def test_builtin_voice_with_instructions_is_request_error(self):
-        from omlx.exceptions import InvalidRequestError
-        from omlx.patches.mlx_audio_ming3 import apply_ming3_patches
+        from nmlx.exceptions import InvalidRequestError
+        from nmlx.patches.mlx_audio_ming3 import apply_ming3_patches
 
         bm = pytest.importorskip("mlx_audio.tts.models.bailingmm.bailingmm")
         assert apply_ming3_patches()
@@ -1800,7 +1800,7 @@ class TestTTSIntegration:
         """Real synthesis with actual mlx-audio TTS model produces playable WAV."""
         pytest.importorskip("mlx_audio")
 
-        from omlx.engine.tts import TTSEngine
+        from nmlx.engine.tts import TTSEngine
 
         model_name = "mlx-community/Kokoro-82M-mlx"
 

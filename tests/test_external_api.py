@@ -6,7 +6,7 @@ import json
 import httpx
 import pytest
 
-from omlx.admin.external_api import (
+from nmlx.admin.external_api import (
     _PREFLIGHT_MAX_TOKENS,
     ExternalAPIClient,
     ExternalChatAdapter,

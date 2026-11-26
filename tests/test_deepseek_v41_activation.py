@@ -5,11 +5,11 @@ import mlx.nn as nn
 import numpy as np
 import pytest
 
-from omlx.patches.deepseek_v41.activation import (
+from nmlx.patches.deepseek_v41.activation import (
     pack_fp8_activation,
     quantize_swiglu_activation,
 )
-from omlx.patches.deepseek_v41.quantization import (
+from nmlx.patches.deepseek_v41.quantization import (
     _compiled_quantize_activation,
     _pack_activation,
     quantize_activation,
@@ -137,7 +137,7 @@ def test_swiglu_fusion_preserves_weighted_intermediate_rounding(
 def test_paired_swiglu_preserves_row_and_quantization_boundaries(
     dtype, weighted, limit
 ):
-    from omlx.patches.deepseek_v41.activation import quantize_paired_swiglu_activation
+    from nmlx.patches.deepseek_v41.activation import quantize_paired_swiglu_activation
 
     mx.random.seed(882)
     pair = (mx.random.normal((17, 1, 256)) * 11).astype(dtype)
@@ -156,7 +156,7 @@ def test_paired_swiglu_preserves_row_and_quantization_boundaries(
 
 
 def test_normal_scales_are_exact_and_nonzero():
-    from omlx.patches.deepseek_v41.quantization import _normal_power_of_two
+    from nmlx.patches.deepseek_v41.quantization import _normal_power_of_two
 
     exponent = mx.arange(-126, 128, dtype=mx.float32)
     actual = _normal_power_of_two(exponent)
@@ -170,7 +170,7 @@ def test_normal_scales_are_exact_and_nonzero():
     "bits,group,e4m3", [(8, 32, False), (4, 32, False), (4, 16, True)]
 )
 def test_zero_activation_groups_remain_zero(bits, group, e4m3):
-    from omlx.patches.deepseek_v41.quantization import (
+    from nmlx.patches.deepseek_v41.quantization import (
         _quantize_activation,
         pack_activation,
         unpack_activation,
@@ -219,8 +219,8 @@ def test_rope_kernel_matches_reference_rotation(shape, inverse):
     """The one-pass RoPE kernel rotates the tail pairs like the fp32 reference (_rope_apply;
     FMA contraction may differ by one bf16 ulp), its fused act_quant is quantize_activation of
     that rotation, and the heads-major input of the native attention output gives the same."""
-    from omlx.patches.deepseek_v41.activation import rope_activation
-    from omlx.patches.deepseek_v41.language import _rope_apply
+    from nmlx.patches.deepseek_v41.activation import rope_activation
+    from nmlx.patches.deepseek_v41.language import _rope_apply
 
     rng = np.random.default_rng(len(shape) + shape[1])
     x = mx.array(rng.normal(0, 3, shape).astype(np.float32)).astype(mx.bfloat16)

@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """
-Tests for MCP type definitions (omlx/mcp/types.py).
+Tests for MCP type definitions (nmlx/mcp/types.py).
 """
 
 import pytest
 
-from omlx.mcp.types import (
+from nmlx.mcp.types import (
     MCPConfig,
     MCPServerConfig,
     MCPServerState,
