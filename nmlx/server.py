@@ -826,6 +826,8 @@ _set_websearch_settings(lambda: _server_state.global_settings)
 app.include_router(websearch_router, dependencies=[Depends(verify_inference_api_key)])
 
 # Include agent hook routes (Claude Code / Codex lifecycle hooks)
+from .api.hooks_routes import event_router as hooks_event_router
+from .api.hooks_routes import hook_auth as _hook_auth
 from .api.hooks_routes import router as hooks_router
 from .api.hooks_routes import set_service_getter as _set_hooks_service
 
@@ -849,6 +851,11 @@ def _get_agent_hooks_service():
 
 _set_hooks_service(_get_agent_hooks_service)
 app.include_router(hooks_router, dependencies=[Depends(verify_inference_api_key)])
+# Hook events also accept the hook token that installed http hooks carry.
+app.include_router(
+    hooks_event_router,
+    dependencies=[Depends(_hook_auth(verify_inference_api_key))],
+)
 
 # Include audio routes only when mlx-audio is installed.
 # audio_routes.py itself only imports fastapi/stdlib at module level, so it

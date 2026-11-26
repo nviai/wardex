@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """``nmlx hook`` (agent-side shim) and ``nmlx hooks`` (management) commands.
 
-The shim is what Codex and Claude Code's Bash hook execute: it reads the
-hook JSON on stdin, forwards it to the running server and prints the reply.
-It uses only the standard library so each call stays fast.
+``nmlx hook`` is the Python command shim: it reads the hook JSON on stdin,
+forwards it to the running server and prints the reply. Installed hooks use
+the lighter ``nmlx-hook`` sh/curl shim (see ``install``) and fall back to this
+one only when curl is missing.
 """
 
 from __future__ import annotations
@@ -140,76 +141,29 @@ def _failure(message: str, fail_closed: bool, stderr: TextIO) -> int:
 # ---------------------------------------------------------------------------
 
 
-def claude_config(base_url: str, cli: str) -> dict[str, Any]:
-    """Claude Code ``hooks`` block using HTTP hooks (manual setup).
+def agent_config(agent: str, runtime=None) -> dict[str, Any]:
+    """The ``hooks`` block ``nmlx hooks install`` writes, for manual setup.
 
-    Bash PreToolUse still goes through the command shim: in auto mode Claude
-    Code only accepts a rewritten Bash command from a ``command`` hook. The
-    app's Install button writes the all-command form from ``install`` instead,
-    which needs no NMLX_API_KEY in the agent's environment.
+    Creates the hook token and the ``nmlx-hook`` shim it refers to, so the
+    printed block works as is; nothing in the agent's config is touched.
     """
+    from . import install
+    from .config import ensure_hook_token
 
-    def http(slug: str) -> dict[str, Any]:
-        return {
-            "type": "http",
-            "url": f"{base_url}/v1/hooks/claude/{slug}",
-            "timeout": 10,
-            "headers": {"Authorization": "Bearer $NMLX_API_KEY"},
-            "allowedEnvVars": ["NMLX_API_KEY"],
-        }
-
-    def command(slug: str) -> dict[str, Any]:
-        return {
-            "type": "command",
-            "command": cli,
-            "args": ["hook", slug, "--agent", "claude"],
-            "timeout": 10,
-        }
-
-    return {
-        "hooks": {
-            "PreToolUse": [
-                {"matcher": "Bash", "hooks": [command("pre-tool-use")]},
-                {
-                    "matcher": "Read|Write|Edit|MultiEdit|NotebookEdit",
-                    "hooks": [http("pre-tool-use")],
-                },
-            ],
-            "PostToolUse": [
-                {
-                    "matcher": "Bash|Write|Edit|MultiEdit|WebFetch|mcp__.*",
-                    "hooks": [http("post-tool-use")],
-                }
-            ],
-            "SessionStart": [{"hooks": [http("session-start")]}],
-            "PreModelSwitch": [{"hooks": [http("pre-model-switch")]}],
-        }
-    }
-
-
-def codex_config(cli: str) -> dict[str, Any]:
-    """Codex hooks.json block (command hooks only)."""
-    from .install import build_hooks
-
-    return {"hooks": build_hooks("codex", [cli])}
+    runtime = runtime or install.Runtime.load()
+    token = ensure_hook_token(runtime.base_path)
+    install.write_shim(runtime, token)
+    return {"hooks": install.build_hooks(agent, runtime=runtime, token=token)}
 
 
 def hooks_command(args) -> int:
     action = args.hooks_action
     if action == "config":
-        from ..utils.install import get_cli_prefix
-
-        settings = _load_settings()
-        cli = get_cli_prefix()
+        config = agent_config(args.agent)
         if args.agent == "codex":
-            config = codex_config(cli)
             where = "~/.codex/hooks.json (or <repo>/.codex/hooks.json), then trust it in /hooks"
         else:
-            config = claude_config(_base_url(settings), cli)
-            where = (
-                "~/.claude/settings.json or .claude/settings.json "
-                "(export NMLX_API_KEY if the server requires a key)"
-            )
+            where = "~/.claude/settings.json or .claude/settings.json"
         print(json.dumps(config, indent=2))
         print(f"\n# Merge into {where}", file=sys.stderr)
         return 0
@@ -224,7 +178,8 @@ def hooks_command(args) -> int:
             print(f"{action} failed: {exc}", file=sys.stderr)
             return 1
         state = "installed" if result["installed"] else "not installed"
-        print(f"{args.agent}: {state} in {result['path']}")
+        how = f" ({result['transport']} hooks)" if result.get("transport") else ""
+        print(f"{args.agent}: {state} in {result['path']}{how}")
         if result["installed"] and result.get("needs_trust"):
             print("Open Codex and approve the new hooks in /hooks.")
         return 0
@@ -291,6 +246,7 @@ def _parse_knob(name: str, knob: str, value: str) -> tuple[bool, Any]:
 def _set_mode(target: str, value: str) -> int:
     base_path = _load_settings().base_path
     hooks = load_hooks_settings(base_path)
+    refresh = False
     if target in ("master", "enabled"):
         if value not in ("on", "off"):
             print("master takes on|off", file=sys.stderr)
@@ -301,6 +257,7 @@ def _set_mode(target: str, value: str) -> int:
             print("fail-policy takes open|closed", file=sys.stderr)
             return 1
         hooks.fail_policy = value
+        refresh = True
     elif target in ("claude", "codex"):
         if value not in ("on", "off"):
             print(f"{target} takes on|off", file=sys.stderr)
@@ -353,6 +310,15 @@ def _set_mode(target: str, value: str) -> int:
         return 1
     path = save_hooks_settings(base_path, hooks)
     print(f"{path}: {target} = {value} (applies on the next tool call)")
+    if refresh:
+        # Claude Code gets http hooks only under fail policy "open".
+        from . import install
+
+        try:
+            for agent in install.refresh_installed(install.Runtime.load(base_path)):
+                print(f"Reinstalled {agent} hooks for fail policy {value}")
+        except Exception as exc:  # noqa: BLE001 - the setting itself is saved
+            print(f"Could not refresh installed hooks: {exc}", file=sys.stderr)
     return 0
 
 
@@ -386,7 +352,11 @@ def local_status(base_path) -> dict[str, Any]:
                 "enabled": hooks.agent_enabled(
                     "claude_code" if agent == "claude" else "codex"
                 ),
-                "installed": bool(install.status(agent).get("installed")),
+                **{
+                    k: v
+                    for k, v in install.status(agent).items()
+                    if k in ("installed", "stale", "transport")
+                },
             }
             for agent in AGENT_CHOICES
         },
@@ -406,10 +376,12 @@ def _print_status(args) -> int:
         state = "enabled" if data["enabled"] else "off (nmlx hooks set master on)"
     print(f"Agent hooks: {state} · fail policy {data['fail_policy']}")
     for agent, info in data["agents"].items():
-        print(
-            f"  {agent}: {'installed' if info['installed'] else 'not installed'}"
-            f"{'' if info['enabled'] else ' (switched off)'}"
-        )
+        state = "not installed"
+        if info["installed"]:
+            state = f"installed ({info.get('transport') or 'command'} hooks)"
+            if info.get("stale"):
+                state += ", out of date: nmlx hooks install --agent " + agent
+        print(f"  {agent}: {state}{'' if info['enabled'] else ' (switched off)'}")
     return 0
 
 

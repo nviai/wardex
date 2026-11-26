@@ -1,6 +1,6 @@
 # Đề xuất: Agent Hooks cho Claude Code và Codex
 
-Trạng thái: **Phase 0 + Phase 1 đã triển khai** (T1, T2, T4, C1, C2; xem [agent-hooks.md](../agent-hooks.md) và mục 10). Các phase sau vẫn là đề xuất.
+Trạng thái: **Phase 0–4 đã triển khai** (T1–T5, C1, C2, S1–S5, Q1, giao diện app/web, tầng LLM; xem [agent-hooks.md](../agent-hooks.md) và mục 8, 10). Đã đo end-to-end với Claude Code thật (10.7); Codex mới được đối chiếu với mã nguồn, chưa chạy thật.
 Ngày: 2026-11-21
 Phạm vi: server nMLX (`nmlx/`), CLI (`nmlx hook`), app macOS (`apps/nmlx-mac`), web dashboard (`apps/nmlx-web`)
 
@@ -49,11 +49,11 @@ Nguồn: [Claude Code Hooks](https://code.claude.com/docs/en/hooks), [Claude Cod
 ## 3. Kiến trúc
 
 ```
-Claude Code ──(type: http)───────────────────────────┐
+Claude Code ──(type: http, X-nMLX-Hook-Token)────────┐
                                                      ▼
-Codex ──(type: command)──► nmlx hook <event> ──► POST /v1/hooks/{agent}/{event}
-                           (CLI shim: đọc stdin,         │
-                            in JSON ra stdout,           ├─ 1. Kiểm tra công tắc (master, tính năng, agent, project)
+Codex, Claude Bash/SessionStart ──(type: command)──► <base>/hooks/nmlx-hook ──► POST /v1/hooks/{agent}/{event}
+                           (shim sh + curl: kiểm tra     │
+                            pause, gửi stdin, in JSON,   ├─ 1. Kiểm tra công tắc (master, tính năng, agent, project)
                             trả exit code)               ├─ 2. Luật cố định (regex, parser, giới hạn kích thước)
                                                          ├─ 3. (tùy chọn) Tầng LLM qua engine pool
                                                          ├─ 4. Áp dụng theo mode: on → trả quyết định;
@@ -62,7 +62,7 @@ Codex ──(type: command)──► nmlx hook <event> ──► POST /v1/hooks/
 ```
 
 - **Router:** `nmlx/api/hooks_routes.py`, gắn bằng `Depends(verify_inference_api_key)` giống `websearch_router` (`nmlx/server.py:824`).
-- **CLI:** `nmlx hook <event> --agent codex|claude`. Lệnh này đã có sẵn qua shim `~/.nmlx/bin/nmlx` do app macOS cài.
+- **CLI:** `nmlx hook <event> --agent codex|claude` (shim Python). Từ 2026-11-27, hook được cài dùng shim `sh` + `curl` (`<base>/hooks/nmlx-hook`) thay cho shim Python; shim Python chỉ còn dùng khi máy không có `curl` (xem 10.4).
 - **Cài hook vào agent:** mở rộng `nmlx/integrations/claude.py` và `codex.py`. Có thể ghi vào settings của agent, hoặc truyền lúc launch: phía Claude Code là `--settings`, phía Codex là `-c` hoặc `hooks.json`. Hai cách truyền lúc launch cần thử nghiệm trước.
 - **Tách việc "đăng ký" khỏi việc "bật":** hook luôn được đăng ký trong cấu hình của agent, còn việc bật hay tắt do **server quyết định ở mỗi request**. Tắt một tính năng thì server trả về rỗng (tương đương "không có ý kiến") ngay ở request tiếp theo, không cần sửa cấu hình agent hay khởi động lại.
 
@@ -215,12 +215,12 @@ Ký hiệu agent: **CC** = Claude Code, **CX** = Codex. ✅ hỗ trợ, ⚠️ h
 | Cấp | Ở đâu | Tác dụng |
 |---|---|---|
 | **Master** | `agent_hooks.enabled` (mặc định `false`) | Tắt thì mọi hook trả về rỗng ngay, không chạy luật, không ghi số liệu nội dung |
-| **Kill switch khẩn cấp** | Biến môi trường `NMLX_HOOKS_DISABLE=1`, và nút trên menu bar | CLI shim thoát ngay với exit 0, không gọi server. Dùng khi server bị treo |
+| **Kill switch khẩn cấp** | Biến môi trường `NMLX_HOOKS_DISABLE=1`, và nút trên menu bar (file `<base>/agent_hooks.paused`) | Shim command thoát ngay với exit 0, không gọi server. Hook http của Claude Code thì server trả rỗng (biến môi trường được gửi qua header `X-nMLX-Hooks-Disable`). Dùng khi server bị treo; riêng hook http vẫn phải chờ timeout nếu server treo |
 | **Tính năng** | `agent_hooks.features.<id>.mode` = `off` / `shadow` / `on` | Từng tính năng một |
 | **Agent** | `agent_hooks.agents.claude_code` / `codex` = `true` / `false` | Bật hoặc tắt theo từng agent |
 | **Project** | Danh sách `agent_hooks.projects` (khớp theo `cwd`), hoặc file `.nmlx/hooks.toml` trong repo | Ghi đè mode theo từng dự án. Ví dụ tắt `read_guard` cho repo frontend |
 | **Tầng LLM** | `agent_hooks.llm.enabled` (mặc định `false`), cùng `model` và `timeout_s` | Tắt thì các tính năng cần LLM tự chuyển sang dùng luật cố định hoặc không làm gì |
-| **Khi hook lỗi** | `agent_hooks.fail_policy` = `open` / `closed` (mặc định `open`) | `closed`: phía Claude Code sinh `onFailure: "block"`, phía CLI cho Codex trả exit 2 |
+| **Khi hook lỗi** | `agent_hooks.fail_policy` = `open` / `closed` (mặc định `open`) | `closed`: shim command trả exit 2. Với Claude Code, `closed` cài toàn bộ bằng shim command thay vì http, vì `onFailure: "block"` sẽ chặn cả khi đang pause mà server tắt. Đổi policy thì hook đã cài được cài lại |
 
 Thứ tự áp dụng, từ ưu tiên cao xuống thấp: kill switch → master → agent → project → tính năng.
 
@@ -248,14 +248,14 @@ Theo mẫu dataclass có sẵn trong `nmlx/settings.py`, thêm một mục `agen
     "metrics": { "enabled": true, "store_samples": false, "retention_days": 90 },
     "features": {
       "cmd_rewrite":         { "mode": "shadow" },
-      "output_compress":     { "mode": "shadow", "threshold_tokens": 4000 },
+      "output_compress":     { "mode": "on", "threshold_tokens": 4000 },
       "test_summary":        { "mode": "shadow", "llm_cause": false },
       "read_guard":          { "mode": "shadow", "max_read_tokens": 20000, "action": "deny" },
       "mcp_trim":            { "mode": "shadow" },
       "model_switch_guard":  { "mode": "on", "min_context_tokens": 50000, "action": "confirm" },
       "resume_cache_notice": { "mode": "on", "min_usd": 0.25 },
-      "bash_risk":           { "mode": "shadow", "llm_assist": false },
-      "secret_scan":         { "mode": "shadow" },
+      "bash_risk":           { "mode": "on", "llm_assist": false },
+      "secret_scan":         { "mode": "on" },
       "rules_check":         { "mode": "off" },
       "generated_guard":     { "mode": "shadow", "stage": "pre" },
       "dry_run":             { "mode": "off" },
@@ -358,15 +358,33 @@ Số liệu ở 6.1 là **ước tính phía hook**. Muốn có số liệu th�
 | **4. Tầng LLM** | S3, Q1, tầng LLM cho S1 và T3, T5 | Chỉ làm khi giai đoạn 1–2 đã ổn định |
 | **5. Tùy chọn** | S5 | Theo nhu cầu |
 
+Tình trạng (2026-11-27):
+
+- **Phase 0:** xong. Router, CLI, công tắc, số liệu, `nmlx hooks install`. Hook cài cho Claude Code giờ là http (trừ Bash PreToolUse và SessionStart), có hook token riêng; Codex dùng shim `sh` + `curl` (10.4).
+- **Phase 1:** xong, đã chạy shadow/on với Claude Code thật (10.7). Theo kết quả đó, mặc định khi bật master: T2 `on`, T1 và T4 giữ `shadow`, C1/C2 `on`.
+- **Phase 2:** xong. S1, S2 mặc định `on`; S4 và T3 giữ `shadow`.
+- **Phase 3:** xong (màn Agent Hooks trong app, tab Hooks trên web, nút Pause trên menu bar).
+- **Phase 4:** S3, Q1 và T5 đã làm (S3/Q1 mặc định `off`, T5 `shadow`). Tầng LLM cho S1 và T3 chưa làm.
+- **Phase 5:** S5 đã làm, mặc định `off`.
+- **Còn lại:** chạy Codex thật; đo T1/T3/T4 trên phiên dài hơn; kiểm tra T2 với output Bash rất lớn, loại mà Claude Code 2.1.332 tự lưu ra file và chỉ đưa preview vào context (xem 10.7).
+
 ---
 
 ## 9. Câu hỏi còn mở
 
+Mỗi câu ghi kèm hiện trạng của code (2026-11-27).
+
 1. Codex có hỗ trợ thay output ở PostToolUse (giống `updatedToolOutput`) không? Câu trả lời quyết định T2, T3, T5 có chạy được cho Codex hay không.
+   - **Đã trả lời theo mã nguồn Codex, chưa kiểm bằng Codex thật:** không. Parser của Codex bỏ qua việc thay output (kể cả `updatedMCPToolOutput`) và fail open. Vì vậy với Codex, T2 và T3 chỉ đo (bản ghi `on` được ghi thành `shadow`), không bao giờ thay output. T5 chỉ chạy cho Claude Code. Nếu một bản Codex sau này hỗ trợ, phải sửa `_output_compress` / `_test_summary` trong `dispatcher.py`.
 2. Hook được cài vào agent theo cách nào: ghi thẳng vào settings của người dùng, hay chỉ tiêm lúc chạy `nmlx launch`? Cách thứ hai an toàn hơn nhưng chỉ áp dụng khi agent được launch qua nMLX.
+   - **Đã chọn cách thứ nhất.** `nmlx hooks install` (và nút Install trong app/web) ghi vào `~/.claude/settings.json` hoặc `~/.codex/hooks.json`. Nó chỉ thêm hoặc xoá handler của nMLX (nhận ra qua URL `/v1/hooks/` hoặc lệnh `… hook … --agent … nmlx`), giữ nguyên phần còn lại và lưu bản `.nmlx-backup` trước mỗi lần ghi. `nmlx launch` chưa tiêm hook. Với Codex, người dùng vẫn phải duyệt hook trong `/hooks`.
 3. Model tham chiếu để ước tính token: dùng tokenizer của model đang được agent sử dụng, hay một tokenizer cố định để số liệu so sánh được với nhau?
+   - **Đã chọn ước tính cố định:** số byte UTF-8 ÷ 4 (`rules.estimate_tokens`), giống cách RTK làm. Không dùng tokenizer nào. Số liệu giữa các agent và model so sánh được với nhau, nhưng chỉ là ước tính. Kiểm chứng bằng token thật (mục 6.4) chưa làm.
 4. Có làm cấu hình theo project trong repo (`.nmlx/hooks.toml`) không? Nếu có thì đây là cấu hình nằm trong repo, cần cơ chế trust tương tự `/hooks` của Codex.
+   - **Đã làm.** File bị bỏ qua cho tới khi `nmlx hooks trust [path]` lưu realpath và sha256 vào `agent_hooks.json`. File đổi nội dung thì mất trust cho tới khi trust lại (`nmlx hooks untrust` để gỡ). Mục `projects` trong `agent_hooks.json` của người dùng được ưu tiên hơn file trong repo.
 5. Bộ test chuẩn (lệnh nguy hiểm, mẫu secret, output test runner) đặt ở đâu và ai duy trì.
+   - **Đặt ở đâu: đã có.** `tests/fixtures/agent_hooks/`: `dangerous_commands.txt`, `risky_commands.txt`, `safe_commands.txt`, `secret_samples.txt`, `clean_snippets.txt` và `test_logs/` (log thật của pytest, vitest, jest, go test, cargo, maven). Các file này được chạy trong `tests/test_agent_hooks_*.py`. Trước 2026-11-27, `test_logs/*.log` bị `.gitignore` (`*.log`) bỏ qua nên không có trong git; đã thêm ngoại lệ.
+   - **Ai duy trì: vẫn còn mở.** Chưa có người phụ trách hay quy trình cập nhật mẫu mới.
 
 ---
 
@@ -418,6 +436,22 @@ Trên 1.919 file được git theo dõi: **6 file** bị chặn (đều là `*.m
 
 Mọi đường đi đều dưới ngưỡng p95 <50 ms ở mục 6.2. Riêng shim tốn khoảng 44 ms mỗi lần gọi, chủ yếu do khởi động Python. Shim chỉ được dùng cho Bash PreToolUse của Claude Code và cho Codex.
 
+**Cập nhật 2026-11-27 (transport mới).** Con số 44 ms ở trên đo với `--url` và `--api-key` truyền sẵn. Khi chạy như hook thật, shim còn phải đọc settings của nMLX nên mất khoảng 110 ms (đúng với 10.7). `nmlx hooks install` giờ ghi:
+
+- Claude Code (fail policy `open`): hook `type: "http"` cho PreToolUse Read/Write/Edit/MultiEdit/NotebookEdit, PostToolUse và PreModelSwitch, xác thực bằng hook token riêng (`<base>/agent_hooks.token`, header `X-nMLX-Hook-Token`, server chỉ nhận ở `POST /v1/hooks/{agent}/{event}`). Bash PreToolUse vẫn là command hook (lý do ở 10.5 mục 3). SessionStart cũng là command hook, vì Claude Code không chạy hook http ở SessionStart.
+- Mọi command hook (hai event trên, toàn bộ Codex, và toàn bộ Claude Code khi fail policy `closed`): shim `sh` `<base>/hooks/nmlx-hook`. Shim kiểm tra `NMLX_HOOKS_DISABLE` và file pause trước, rồi gọi `curl`. Khi lỗi, nó chỉ đọc `fail_policy` trong `agent_hooks.json` để quyết định exit 0 hay 2.
+
+Đo bằng `scripts/agent_hooks_e2e/transport_latency.py` với `nmlx serve` local (M5 Max), tính từ lúc spawn hoặc gửi request tới lúc có trả lời:
+
+| Đường đi | p50 | p95 |
+|---|---|---|
+| Shim Python `nmlx hook` (đọc settings + HTTP), trước đây | 114,7 ms | 122,5 ms |
+| Shim `nmlx-hook` (sh + curl) | 12,7 ms | 13,8 ms |
+| HTTP POST, mở kết nối mới (cái hook http gửi đi) | 0,65 ms | 0,81 ms |
+| Shim `nmlx-hook` khi server tắt (fail open) | 15,0 ms | 17,3 ms |
+
+Phần xử lý bên trong Claude Code cho hook http không đo được từ bên ngoài. Đã kiểm với Claude Code 2.1.332 (`claude -p`, 6 lần chạy, $0,37): hook http PreToolUse chặn được `Write` chứa khoá AWS. Hook http PostToolUse thay được log build 5.690 token bằng bản nén 977 token. Shim command cho SessionStart và Bash chạy bình thường. Với `NMLX_HOOKS_DISABLE=1`, `Write` đó đi qua. Khi server tắt, mọi hook bị bỏ qua mà model không thấy lỗi nào.
+
 ### 10.5 Thay đổi so với đề xuất ban đầu (do số liệu đo được)
 
 1. **T4:** rule theo kích thước ban đầu (20.000 token) gắn cờ **67 file mã nguồn**, ví dụ `nmlx/server.py`. Nhưng Read của Claude Code đã tự giới hạn 25.000 token mỗi lần và từ chối file trên 256 KB. Vì vậy rule kích thước giờ chỉ áp dụng cho Read có `allow_large: true`. Lượng tiết kiệm được ghi theo phần Read thực sự trả về.
@@ -428,8 +462,9 @@ Mọi đường đi đều dưới ngưỡng p95 <50 ms ở mục 6.2. Riêng sh
 
 ### 10.6 Chưa đo được
 
-- **Tỷ lệ chạy lại** của T1, **tỷ lệ mở lại file gốc** (`raw_open`) của T2 và **false positive thực tế** của T4. Ba chỉ số này cần phiên agent thật chạy ở chế độ shadow (bước tiếp theo trong mục 8).
-- C1/C2 mới chỉ có unit test với payload mẫu từ docs.
+- ~~**Tỷ lệ chạy lại** của T1, **tỷ lệ mở lại file gốc** (`raw_open`) của T2 và **false positive thực tế** của T4~~. Đã đo một phần ở 10.7 (176 lần chạy Claude Code thật): T2 có `raw_open` = 0 trên 13 lần nén. T1 và T4 không áp dụng lần nào, nên vẫn chưa có tỷ lệ chạy lại hay false positive. Cần phiên dài hơn và Codex thật.
+- C1/C2 mới chỉ có unit test với payload mẫu từ docs (`claude -p` không đổi model và không resume, nên 10.7 không chạm tới hai event này).
+- Độ trễ hook với Claude Code thật **sau khi** đổi transport (10.4) mới đo ở phía nMLX. 10.7 đo bằng wrapper Python bọc shim, nên không đo được hook http.
 - Codex: ~~định dạng payload thật chưa được kiểm tra~~. Đã đối chiếu với schema và parser trong mã nguồn Codex (2026-11-23, xem [agent-hooks.md#codex](../agent-hooks.md#codex)), nhưng chưa chạy với Codex thật. Kết quả: Bash có `tool_input.command` dạng chuỗi và `tool_response` dạng chuỗi. Sửa file đi qua `apply_patch`. `updatedInput` phải đi kèm `permissionDecision: "allow"`. Codex không hỗ trợ `ask` và không cho thay output. Đã sửa 3 lỗi: rewrite bị Codex bỏ qua, S2/S4/S3 không bao giờ chạy cho Codex, và T2/T3 không đo được với output dạng chuỗi.
 
 ### 10.7 Đo end-to-end với Claude Code thật (2026-11-23)
@@ -451,6 +486,11 @@ Kết quả chính:
 - **Độ trễ:** p50 107 ms, p95 115–122 ms mỗi lần gọi hook. Gần như toàn bộ là thời gian khởi động `python -m nmlx.cli` của shim (luật chỉ mất 0,02–1,5 ms). Lỗi: 0.
 
 Kết luận: với model hiện tại, nhóm an toàn (S1, S2) có giá trị rõ nhất. Trong nhóm token, chỉ T2 đáng bật `on`. T1/T3/T4 nên để shadow hoặc tắt cho Claude Code, và nên đo lại trên các phiên dài hơn. Overhead của shim khoảng 0,1 s mỗi lần gọi; muốn giảm thì phải bỏ bước khởi động Python, ví dụ dùng shim viết bằng ngôn ngữ biên dịch.
+
+Đã làm theo kết luận này (2026-11-27):
+- **Mặc định khi bật master:** S1 `bash_risk`, S2 `secret_scan` và T2 `output_compress` chuyển sang `on`. T1, T3, T4 giữ `shadow`, các tính năng khác giữ nguyên. Master vẫn tắt mặc định. `agent_hooks.json` lưu mode của mọi tính năng ngay lần ghi đầu, nên file đã có từ trước vẫn giữ mode cũ.
+- **Overhead:** bỏ bước khởi động Python bằng hook http cho Claude Code và shim `sh` + `curl` cho các command hook, không cần shim biên dịch (10.4). Mỗi lần gọi giảm từ khoảng 115 ms xuống khoảng 13 ms (command) và dưới 1 ms (http, chưa tính phần xử lý trong Claude Code).
+- **Lưu ý về Claude Code 2.1.332:** output Bash khoảng 150 KB được Claude Code tự lưu ra file, và model chỉ nhận preview 2 KB. Hook PostToolUse vẫn được gọi nhưng T2 không áp dụng trong lần thử đó. Lệnh là `python3 build.py`, mà `python` được tính là lệnh nội dung, nên lần thử này chưa đủ để kết luận về output lớn. Với output 22 KB qua `./build.sh`, T2 vẫn nén được (10.4).
 
 ## Nguồn tham khảo
 

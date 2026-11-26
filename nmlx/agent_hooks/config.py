@@ -26,6 +26,16 @@ SETTINGS_FILENAME = "agent_hooks.json"
 # ``nmlx hooks pause`` can flip it without the server (which may be hung) and
 # without touching agent_hooks.json. The shim checks it before any network call.
 PAUSE_FILENAME = "agent_hooks.paused"
+# Hook token (``nmlx hooks install`` creates it): sent by installed hooks in
+# the HOOK_TOKEN_HEADER header and accepted by POST /v1/hooks/{agent}/{event}
+# only. Http hooks carry it literally in the agent's config, so it is a
+# separate secret from the inference API key and grants nothing else.
+TOKEN_FILENAME = "agent_hooks.token"
+HOOK_TOKEN_HEADER = "X-nMLX-Hook-Token"
+# Http hooks forward the agent's NMLX_HOOKS_DISABLE in this header (Claude
+# Code interpolates it from the agent's environment), so the per-process
+# switch still works without a command shim.
+HOOKS_DISABLE_HEADER = "X-nMLX-Hooks-Disable"
 # In-repo project file (proposal Q4): <repo>/.nmlx/hooks.toml. Ignored until
 # ``nmlx hooks trust`` records its realpath + sha256 in agent_hooks.json.
 PROJECT_FILE = os.path.join(".nmlx", "hooks.toml")
@@ -36,13 +46,16 @@ FAIL_POLICIES = ("open", "closed")
 AGENTS = ("claude_code", "codex")
 
 # Default parameters for every implemented feature. ``mode`` is the only key
-# every feature shares; the rest are feature-specific knobs.
+# every feature shares; the rest are feature-specific knobs. The defaults only
+# apply once the master switch is on (off by default). S1, S2 and T2 default
+# to "on" and T1, T3, T4 stay in shadow, from the end-to-end runs with real
+# Claude Code (proposal §10.7).
 FEATURE_DEFAULTS: dict[str, dict[str, Any]] = {
     # T1: rewrite Bash commands to their compact form before they run.
     "cmd_rewrite": {"mode": "shadow"},
     # T2: compress long Bash output after it runs.
     "output_compress": {
-        "mode": "shadow",
+        "mode": "on",
         "threshold_tokens": 4000,
         "keep_head_lines": 40,
         "keep_tail_lines": 60,
@@ -74,9 +87,9 @@ FEATURE_DEFAULTS: dict[str, dict[str, Any]] = {
         "profiles": {},
     },
     # S1: classify Bash commands safe / risky / dangerous.
-    "bash_risk": {"mode": "shadow", "allowlist": []},
+    "bash_risk": {"mode": "on", "allowlist": []},
     # S2: block writes that put a secret into a file.
-    "secret_scan": {"mode": "shadow", "allow_paths": []},
+    "secret_scan": {"mode": "on", "allow_paths": []},
     # S4: ask before editing a generated file.
     "generated_guard": {"mode": "shadow", "action": "ask", "globs": []},
     # S5: rewrite apply-style commands to their dry-run form.
@@ -525,3 +538,41 @@ def save_hooks_settings(base_path: str | Path, settings: AgentHooksSettings) -> 
         temp.unlink(missing_ok=True)
         raise
     return path
+
+
+def token_path(base_path: str | Path) -> Path:
+    return Path(base_path) / TOKEN_FILENAME
+
+
+def load_hook_token(base_path: str | Path) -> str | None:
+    """The hook token, or None when it was never created or is unreadable."""
+    try:
+        token = token_path(base_path).read_text(encoding="utf-8").strip()
+    except (OSError, ValueError, UnicodeDecodeError):
+        return None
+    return token or None
+
+
+def ensure_hook_token(base_path: str | Path) -> str:
+    """Return the hook token, creating it (mode 0600) on first use."""
+    existing = load_hook_token(base_path)
+    if existing:
+        return existing
+    import secrets
+
+    token = secrets.token_urlsafe(32)
+    path = token_path(base_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    try:
+        with os.fdopen(
+            os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600),
+            "w",
+            encoding="utf-8",
+        ) as f:
+            f.write(token + "\n")
+        os.replace(temp, path)
+    except OSError:
+        temp.unlink(missing_ok=True)
+        raise
+    return token

@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from nmlx.agent_hooks import AgentHooksService, AgentHooksSettings, rules
-from nmlx.agent_hooks.cli import claude_config, codex_config, run_hook
+from nmlx.agent_hooks.cli import run_hook
 from nmlx.agent_hooks.config import (
     FEATURE_DEFAULTS,
     load_hooks_settings,
@@ -422,6 +422,7 @@ def service(tmp_path):
 def client(service):
     app = FastAPI()
     app.include_router(hooks_routes.router)
+    app.include_router(hooks_routes.event_router)
     hooks_routes.set_service_getter(lambda: service)
     with TestClient(app) as c:
         yield c
@@ -520,23 +521,6 @@ def test_cli_shim_failure_policy(tmp_path, monkeypatch):
     )
 
 
-def test_generated_configs():
-    claude = claude_config("http://127.0.0.1:8000", "nmlx")["hooks"]
-    bash_pre = claude["PreToolUse"][0]
-    assert bash_pre["matcher"] == "Bash" and bash_pre["hooks"][0]["type"] == "command"
-    assert claude["PostToolUse"][0]["hooks"][0]["type"] == "http"
-    assert set(claude) == {
-        "PreToolUse",
-        "PostToolUse",
-        "SessionStart",
-        "PreModelSwitch",
-    }
-    codex = codex_config("nmlx")["hooks"]
-    assert all(
-        h["hooks"][0]["type"] == "command" for groups in codex.values() for h in groups
-    )
-
-
 # ------------------------------------------------------------ install / admin
 
 
@@ -544,6 +528,7 @@ def test_install_merges_and_uninstall_restores(tmp_path, monkeypatch):
     from nmlx.agent_hooks import install
 
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path / "base"))
     cfg = tmp_path / ".claude" / "settings.json"
     cfg.parent.mkdir()
     mine = {"matcher": "Edit", "hooks": [{"type": "command", "command": "prettier"}]}
@@ -557,8 +542,11 @@ def test_install_merges_and_uninstall_restores(tmp_path, monkeypatch):
     assert data["model"] == "opus"
     post = data["hooks"]["PostToolUse"]
     assert post[0] == mine and len(post) == 2
-    assert len(data["hooks"]["PreToolUse"]) == 1
-    assert data["hooks"]["PreToolUse"][0]["matcher"].startswith("Bash|Read|")
+    # Bash stays a command hook; Read/Write/... go over http.
+    assert [g["matcher"] for g in data["hooks"]["PreToolUse"]] == [
+        "Bash",
+        "Read|Write|Edit|MultiEdit|NotebookEdit",
+    ]
     assert (tmp_path / ".claude" / "settings.json.nmlx-backup").exists()
 
     after = install.uninstall("claude")
@@ -570,6 +558,7 @@ def test_install_refuses_invalid_json(tmp_path, monkeypatch):
     from nmlx.agent_hooks import install
 
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path / "base"))
     cfg = tmp_path / ".codex" / "hooks.json"
     cfg.parent.mkdir()
     cfg.write_text("{oops")

@@ -19,8 +19,10 @@ from .config import (
     FEATURE_DEFAULTS,
     AgentHooksSettings,
     hooks_paused,
+    load_hook_token,
     load_hooks_settings,
     settings_path,
+    token_path,
 )
 from .dispatcher import AGENT_ALIASES, Dispatcher, normalize_event
 from .metrics import FLAG_KINDS, HookMetrics
@@ -53,6 +55,8 @@ class AgentHooksService:
         self._mtime: float | None = None
         self._cached: AgentHooksSettings | None = None
         self._metrics: HookMetrics | None = None
+        self._token: str | None = None
+        self._token_mtime: float | None = None
         self.dispatcher = Dispatcher(self.raw_dir)
         self._prune_raw()
 
@@ -68,6 +72,19 @@ class AgentHooksService:
             self._cached = load_hooks_settings(self.base_path)
             self._mtime = mtime
             return self._cached
+
+    def hook_token(self) -> str | None:
+        """The hook token installed hooks send (re-read when the file changes)."""
+        path = token_path(self.base_path)
+        try:
+            mtime = path.stat().st_mtime
+        except OSError:
+            return None
+        with self._lock:
+            if self._token_mtime != mtime:
+                self._token = load_hook_token(self.base_path)
+                self._token_mtime = mtime
+            return self._token
 
     def paused(self) -> bool:
         """Kill switch: the marker file the app's menu bar / CLI writes."""
