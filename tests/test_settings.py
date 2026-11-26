@@ -2956,6 +2956,10 @@ class TestClaudeCodeRouteIntegration:
             "small_tasks_local",
             "proactive_threshold",
             "upstream_url",
+            # Opt-in Anthropic API-key fallback
+            "api_key_fallback",
+            "anthropic_api_key",
+            "api_key_daily_token_limit",
         }
         assert set(d.keys()) == expected_keys
 

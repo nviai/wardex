@@ -1,6 +1,6 @@
 # Kế hoạch: Hybrid routing (Local / Claude / Auto) + CLI kiểu nouter
 
-Trạng thái: **P1–P4 đã triển khai, P5 (spike Codex) đã xong.** Hướng dẫn sử dụng: [hybrid-gateway.md](../hybrid-gateway.md).
+Trạng thái: **P1–P4 đã triển khai, P5 (spike Codex) đã xong. Fallback sang API key (Q4) đã triển khai ngày 2026-11-27.** Hướng dẫn sử dụng: [hybrid-gateway.md](../hybrid-gateway.md).
 
 ### Kết quả spike Codex (P5)
 
@@ -17,7 +17,7 @@ Ngày: 2026-11-21
 | # | Quyết định |
 |---|---|
 | Q1 | **Không** xoay vòng nhiều tài khoản thuê bao. Auto-route = fallback theo model trong cùng tài khoản, rồi sang model local |
-| Q2 | **Không** fallback sang API key tính tiền theo token |
+| Q2 | ~~**Không** fallback sang API key tính tiền theo token~~ → đổi lại ngày 2026-11-27: **có**, xem Q4 ở mục 9 |
 | Q3 | Codex: làm xong Claude (P1–P4) trước, sau đó spike Codex (P5) và báo kết quả trước khi làm tiếp |
 | Q4 | Logo: **tạm hoãn**. Bạn sẽ đổi tên app và tạo logo mới sau, nên đợt này không đụng tới logo hay tên app |
 
@@ -207,6 +207,13 @@ Code chủ yếu viết mới, chỉ tham khảo cách làm của `nouter_cli/cl
 ## 9. Câu hỏi cần bạn quyết định
 
 - **Q1.** Xoay vòng nhiều tài khoản thuê bao như nouter: (a) không làm, chỉ fallback theo model + local + API key (khuyến nghị), hay (b) vẫn làm?
+  - **Đã chốt (2026-11-27): (a) không làm.** Chỉ dùng một tài khoản thuê bao (phiên đăng nhập của chính Claude Code).
 - **Q2.** Codex: làm trong đợt này (P5), hay để sau khi Claude ổn định?
 - **Q3.** Logo: bạn có hướng thiết kế hay màu chủ đạo mong muốn không, hay để tôi đề xuất 3 phương án?
 - **Q4.** Fallback sang API key (tính tiền theo token): có cần không?
+  - **Đã chốt (2026-11-27): có, và đã triển khai.** Tùy chọn, mặc định tắt. Thứ tự trong Auto: model được yêu cầu → chuỗi fallback (cùng gói thuê bao) → model được yêu cầu trên API key → model local.
+  - Gateway bỏ header `Authorization` (phiên đăng nhập), gửi `x-api-key`, và bỏ các cờ `oauth-*` trong `anthropic-beta`.
+  - Key lưu trong `settings.json` của nMLX (quyền 0600, giống `auth.api_key`), hoặc biến môi trường `NMLX_ANTHROPIC_API_KEY`. Không ghi log, không trả về qua API; chỉ hiện "đã có key" và 4 ký tự cuối.
+  - Mỗi lần chuyển sang API key được ghi thành sự kiện định tuyến; số request và token tính tiền trên key được đếm riêng (`nmlx status`, `GET /admin/api/gateway`, app).
+  - Có giới hạn token theo ngày (tùy chọn); vượt giới hạn thì chuyển sang local.
+  - Chưa làm: giới hạn theo USD, lưu key trong Keychain của macOS (mục 2.3 ban đầu đề xuất Keychain).
