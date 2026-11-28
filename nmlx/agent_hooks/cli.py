@@ -339,8 +339,10 @@ def _reset_modes(dry_run: bool) -> int:
     for name, change in changed.items():
         print(f"{verb} {name}: {change['mode']} -> {change['recommended']}")
     if not dry_run:
-        print("Applies on the next tool call. Master switch, knobs, project "
-              "overrides and installed hooks are unchanged.")
+        print(
+            "Applies on the next tool call. Master switch, knobs, project "
+            "overrides and installed hooks are unchanged."
+        )
     return 0
 
 

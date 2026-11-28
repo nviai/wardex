@@ -1069,7 +1069,9 @@ def cluster_command(args) -> int:
             for rank, definition in enumerate(args.node or []):
                 node_id, separator, raw_size = definition.rpartition("=")
                 if not separator or not node_id.strip() or not raw_size.strip():
-                    raise ValueError("--node must use NAME=SIZE (for example studio=256GB)")
+                    raise ValueError(
+                        "--node must use NAME=SIZE (for example studio=256GB)"
+                    )
                 nodes.append(
                     NodeBudget(
                         node_id=node_id.strip(),
@@ -1596,9 +1598,12 @@ Example directory structure:
     )
     claude_parser.add_argument("--route", choices=("local", "claude", "auto"))
     claude_parser.add_argument(
-        "--fallback", help="Comma-separated Claude models to try after the requested one"
+        "--fallback",
+        help="Comma-separated Claude models to try after the requested one",
     )
-    claude_parser.add_argument("--local-model", help="Local model for local/auto routing")
+    claude_parser.add_argument(
+        "--local-model", help="Local model for local/auto routing"
+    )
     claude_parser.add_argument(
         "--api-key-fallback",
         choices=("on", "off"),

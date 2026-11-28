@@ -33,10 +33,16 @@ def build_log(total_bytes: int = 150_000) -> str:
     lines, i = [], 0
     while sum(len(x) + 1 for x in lines) < total_bytes:
         pct = min(99, i * 100 // 2400)
-        lines.append(f"[{pct:3d}%] Building C object src/CMakeFiles/core.dir/mod_{i:04d}.c.o")
-        lines.append(f"  cc -O2 -Wall -Iinclude -c src/mod_{i:04d}.c -o build/mod_{i:04d}.o")
+        lines.append(
+            f"[{pct:3d}%] Building C object src/CMakeFiles/core.dir/mod_{i:04d}.c.o"
+        )
+        lines.append(
+            f"  cc -O2 -Wall -Iinclude -c src/mod_{i:04d}.c -o build/mod_{i:04d}.o"
+        )
         if i % 400 == 17:
-            lines.append(f"src/mod_{i:04d}.c:42:7: warning: unused variable 'tmp' [-Wunused-variable]")
+            lines.append(
+                f"src/mod_{i:04d}.c:42:7: warning: unused variable 'tmp' [-Wunused-variable]"
+            )
         i += 1
     lines.append("src/link.c:9:1: error: undefined reference to 'core_init'")
     lines.append("make: *** [Makefile:12: all] Error 1")
