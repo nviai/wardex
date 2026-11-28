@@ -584,15 +584,30 @@ def epilogue_calls(monkeypatch):
 
 @pytest.fixture
 def launches(monkeypatch):
-    """Records, per epilogue launch, whether it read rows through a map."""
+    """Records, per epilogue launch, whether it read rows through a map.
+
+    Only the calls' own launches: the one-time self-test canaries (run
+    through ``_checked`` the first time an instantiation is used in the
+    process) are not recorded, so the record does not depend on which
+    tests ran earlier and warmed the verdict cache."""
     calls = []
     real = nax._launch
+    real_checked = nax._checked
+    depth = [0]
+
+    def checked(key, test):
+        depth[0] += 1
+        try:
+            return real_checked(key, test)
+        finally:
+            depth[0] -= 1
 
     def spy(*args, **kwargs):
-        if kwargs.get("epi"):
+        if kwargs.get("epi") and not depth[0]:
             calls.append(kwargs.get("row_map") is not None)
         return real(*args, **kwargs)
 
+    monkeypatch.setattr(nax, "_checked", checked)
     monkeypatch.setattr(nax, "_launch", spy)
     return calls
 
@@ -976,9 +991,8 @@ def test_failed_row_map_self_test_falls_back(monkeypatch, installed, launches):
     got = patch_mod.fused_gate_up_activation(
         proj, x, idx, SwiGLU(), token_rows=(x_tok, row_map)
     )
-    # declined map -> the copy (earlier launches: the unmapped canaries,
-    # re-run after the verdict cache reset)
-    assert launches[-1] is False and True not in launches
+    # declined map -> the copy
+    assert launches == [False]
     _assert_bitwise(got, ref)
 
 
@@ -986,6 +1000,9 @@ def test_failed_row_map_self_test_falls_back(monkeypatch, installed, launches):
 def test_fused_gate_up_activation_reads_token_rows(installed, launches, monkeypatch):
     from nmlx.patches.glm_moe_dsa.switch_layers import SwiGLU
 
+    # A cold verdict cache, as when this test runs alone: the self-test
+    # canaries run here and must not show up in ``launches``.
+    monkeypatch.setattr(nax, "_verified", {})
     proj, h, inds = _dsa_problem()
     x_tok, row_map, idx, _ = sort_routes(mx.expand_dims(h, (-2, -3)), inds)
     x = x_tok[row_map]
