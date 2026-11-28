@@ -366,7 +366,7 @@ Tình trạng (2026-11-27):
 - **Phase 3:** xong (màn Agent Hooks trong app, tab Hooks trên web, nút Pause trên menu bar).
 - **Phase 4:** S3, Q1 và T5 đã làm (S3/Q1 mặc định `off`, T5 `shadow`). Tầng LLM cho S1 và T3 chưa làm.
 - **Phase 5:** S5 đã làm, mặc định `off`.
-- **Còn lại:** chạy Codex thật; đo T1/T3/T4 trên phiên dài hơn; kiểm tra T2 với output Bash rất lớn, loại mà Claude Code 2.1.332 tự lưu ra file và chỉ đưa preview vào context (xem 10.7).
+- **Còn lại:** chạy Codex thật; đo T1/T3/T4 trên phiên dài hơn; T2/T3 với output Bash rất lớn mà Claude Code tự lưu ra file thì đã xử lý: bỏ qua và ghi decision `persisted` (xem 10.7).
 
 ---
 
@@ -490,7 +490,7 @@ Kết luận: với model hiện tại, nhóm an toàn (S1, S2) có giá trị r
 Đã làm theo kết luận này (2026-11-27):
 - **Mặc định khi bật master:** S1 `bash_risk`, S2 `secret_scan` và T2 `output_compress` chuyển sang `on`. T1, T3, T4 giữ `shadow`, các tính năng khác giữ nguyên. Master vẫn tắt mặc định. `agent_hooks.json` lưu mode của mọi tính năng ngay lần ghi đầu, nên file đã có từ trước vẫn giữ mode cũ.
 - **Overhead:** bỏ bước khởi động Python bằng hook http cho Claude Code và shim `sh` + `curl` cho các command hook, không cần shim biên dịch (10.4). Mỗi lần gọi giảm từ khoảng 115 ms xuống khoảng 13 ms (command) và dưới 1 ms (http, chưa tính phần xử lý trong Claude Code).
-- **Lưu ý về Claude Code 2.1.332:** output Bash khoảng 150 KB được Claude Code tự lưu ra file, và model chỉ nhận preview 2 KB. Hook PostToolUse vẫn được gọi nhưng T2 không áp dụng trong lần thử đó. Lệnh là `python3 build.py`, mà `python` được tính là lệnh nội dung, nên lần thử này chưa đủ để kết luận về output lớn. Với output 22 KB qua `./build.sh`, T2 vẫn nén được (10.4).
+- **Lưu ý về Claude Code 2.1.332 và output lớn:** khi output Bash dài hơn `BASH_MAX_OUTPUT_LENGTH` (mặc định 30.000 ký tự), Claude Code lưu toàn bộ output vào thư mục `tool-results` của phiên, và model chỉ nhận preview 2 KB kèm đường dẫn file. Lần thử đầu dùng `python3 build.py`, mà `python` được tính là lệnh nội dung, nên chưa kết luận được. Đã kiểm lại bằng `./build.sh` với log 150.076 byte (`claude -p`, Haiku, 1 lần chạy, $0,002). `tool_response` gửi cho hook PostToolUse chỉ có 29.999 ký tự đầu trong `stdout`, kèm `persistedOutputPath` và `persistedOutputSize`. Đọc mã của Claude Code thì thấy: output thay thế vẫn giữ hai trường này nên cũng chỉ được đưa vào dưới dạng preview 2 KB, và có lúc `stdout` còn kèm dấu cắt cùng vài dòng cuối (`stdoutHoldsOutputEnd`). Nếu T2 nén ở bước này thì nó nén một log không đầy đủ (7.500 → 1.569 token theo ước tính), ghi nhận số token tiết kiệm mà model vốn không nhận, và dòng ghi chú trỏ tới log đầy đủ nằm ngoài preview. Vì vậy T2 và T3 giờ bỏ qua output có `persistedOutputPath` và ghi decision `persisted` (`tests/test_agent_hooks_large_output.py`). Với output dưới ngưỡng, ví dụ 22 KB qua `./build.sh`, T2 vẫn nén như cũ (10.4).
 
 ## Nguồn tham khảo
 
