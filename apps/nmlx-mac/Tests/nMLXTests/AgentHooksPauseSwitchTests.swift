@@ -138,3 +138,52 @@ final class AgentHooksPauseSwitchTests: XCTestCase {
         XCTAssertFalse(vm.paused)
     }
 }
+
+/// "Reset to recommended": the snapshot's `recommended_modes` and the
+/// features whose saved mode differs from it.
+final class AgentHooksRecommendedModesTests: XCTestCase {
+    private func snapshot(recommended: Bool) throws -> AgentHooksSnapshotDTO {
+        let recommendedJSON = recommended ? """
+        , "recommended_modes": {"output_compress": "on", "cmd_rewrite": "shadow", "bash_risk": "on"}
+        """ : ""
+        let json = """
+        {
+          "settings": {
+            "enabled": true, "fail_policy": "open",
+            "agents": {"claude_code": true, "codex": true},
+            "metrics_enabled": true, "retention_days": 90,
+            "features": {
+              "output_compress": {"mode": "shadow", "threshold_tokens": 9000},
+              "cmd_rewrite": {"mode": "shadow"},
+              "bash_risk": {"mode": "off"}
+            },
+            "projects": []
+          },
+          "agents": {"claude": {"agent": "claude", "path": "/x", "installed": true}},
+          "settings_path": "/tmp/base/agent_hooks.json"\(recommendedJSON)
+        }
+        """
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(AgentHooksSnapshotDTO.self, from: Data(json.utf8))
+    }
+
+    @MainActor
+    func testFeaturesOffRecommended() throws {
+        let snap = try snapshot(recommended: true)
+        // Dictionary keys stay snake_case, like the features dictionary.
+        XCTAssertEqual(snap.recommendedModes?["output_compress"], "on")
+        let vm = AgentHooksScreenVM()
+        vm.apply(snap)
+        XCTAssertEqual(vm.recommendedMode(of: "bash_risk"), "on")
+        XCTAssertEqual(Set(vm.featuresOffRecommended.map(\.id)), ["output_compress", "bash_risk"])
+    }
+
+    @MainActor
+    func testOlderServerHasNoRecommendedModes() throws {
+        let vm = AgentHooksScreenVM()
+        vm.apply(try snapshot(recommended: false))
+        XCTAssertNil(vm.recommendedModes)
+        XCTAssertTrue(vm.featuresOffRecommended.isEmpty)
+    }
+}

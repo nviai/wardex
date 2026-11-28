@@ -482,7 +482,18 @@ class Dispatcher:
     def _post_shell(self, agent, payload, settings, cwd) -> Result:
         command, _ = _shell_command(payload.get("tool_input"))
         response = payload.get("tool_response")
-        if rules_output.is_test_command(command):
+        is_test = rules_output.is_test_command(command)
+        if rules.output_persisted(response):
+            # Claude Code already cut the output to a preview: leave it alone.
+            records = []
+            for feature in ("test_summary", "output_compress"):
+                if feature == "test_summary" and not is_test:
+                    continue
+                mode = self._config(settings, feature, cwd, payload)["mode"]
+                if mode != "off":
+                    records.append(Record(feature, mode, "persisted"))
+            return Result(records=records)
+        if is_test:
             config = self._config(settings, "test_summary", cwd, payload)
             if config["mode"] != "off":
                 shaped = rules_output.summarize_tests(response, command, config)

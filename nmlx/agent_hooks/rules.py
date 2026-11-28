@@ -257,6 +257,22 @@ def compress_text(text: str, *, head: int, tail: int, context: int = 2) -> str:
     return "\n".join(out)
 
 
+def output_persisted(response: Any) -> bool:
+    """Claude Code already saved this Bash output to a file.
+
+    Above ``BASH_MAX_OUTPUT_LENGTH`` (30,000 characters by default) Claude
+    Code writes the whole output to its session's tool-results folder and
+    the hook gets ``persistedOutputPath`` / ``persistedOutputSize``, with
+    ``stdout`` holding only the first ~30,000 characters (sometimes plus the
+    last lines). The model then sees a 2 KB preview of ``stdout`` and the
+    file path, also for a replaced output that keeps those fields. So
+    compressing or summarizing here would work on a partial log, save tokens
+    the model never had, and the note pointing at the full log would fall
+    outside the preview (checked against Claude Code 2.1.332).
+    """
+    return isinstance(response, dict) and bool(response.get("persistedOutputPath"))
+
+
 @dataclass
 class Compression:
     stdout: str

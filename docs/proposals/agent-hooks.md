@@ -215,7 +215,7 @@ Ký hiệu agent: **CC** = Claude Code, **CX** = Codex. ✅ hỗ trợ, ⚠️ h
 | Cấp | Ở đâu | Tác dụng |
 |---|---|---|
 | **Master** | `agent_hooks.enabled` (mặc định `false`) | Tắt thì mọi hook trả về rỗng ngay, không chạy luật, không ghi số liệu nội dung |
-| **Kill switch khẩn cấp** | Biến môi trường `NMLX_HOOKS_DISABLE=1`, và nút trên menu bar (file `<base>/agent_hooks.paused`) | Shim command thoát ngay với exit 0, không gọi server. Hook http của Claude Code thì server trả rỗng (biến môi trường được gửi qua header `X-nMLX-Hooks-Disable`). Dùng khi server bị treo; riêng hook http vẫn phải chờ timeout nếu server treo |
+| **Kill switch khẩn cấp** | Biến môi trường `NMLX_HOOKS_DISABLE=1`, và nút trên menu bar (file `<base>/agent_hooks.paused`) | Shim command thoát ngay với exit 0, không gọi server. Hook http của Claude Code thì server trả rỗng (biến môi trường được gửi qua header `X-nMLX-Hooks-Disable`). Khi server tắt, hook http lỗi ngay và Claude Code chạy tiếp. Khi server treo, shim command vẫn thoát ngay, còn mỗi hook http phải chờ hết timeout 10 giây rồi Claude Code mới chạy tiếp |
 | **Tính năng** | `agent_hooks.features.<id>.mode` = `off` / `shadow` / `on` | Từng tính năng một |
 | **Agent** | `agent_hooks.agents.claude_code` / `codex` = `true` / `false` | Bật hoặc tắt theo từng agent |
 | **Project** | Danh sách `agent_hooks.projects` (khớp theo `cwd`), hoặc file `.nmlx/hooks.toml` trong repo | Ghi đè mode theo từng dự án. Ví dụ tắt `read_guard` cho repo frontend |
@@ -366,7 +366,7 @@ Tình trạng (2026-11-27):
 - **Phase 3:** xong (màn Agent Hooks trong app, tab Hooks trên web, nút Pause trên menu bar).
 - **Phase 4:** S3, Q1 và T5 đã làm (S3/Q1 mặc định `off`, T5 `shadow`). Tầng LLM cho S1 và T3 chưa làm.
 - **Phase 5:** S5 đã làm, mặc định `off`.
-- **Còn lại:** chạy Codex thật; đo T1/T3/T4 trên phiên dài hơn; kiểm tra T2 với output Bash rất lớn, loại mà Claude Code 2.1.332 tự lưu ra file và chỉ đưa preview vào context (xem 10.7).
+- **Còn lại:** chạy Codex thật; đo T1/T3/T4 trên phiên dài hơn; T2/T3 với output Bash rất lớn mà Claude Code tự lưu ra file thì đã xử lý: bỏ qua và ghi decision `persisted` (xem 10.7).
 
 ---
 
@@ -469,7 +469,7 @@ Phần xử lý bên trong Claude Code cho hook http không đo được từ b�
 
 ### 10.7 Đo end-to-end với Claude Code thật (2026-11-23)
 
-Script: `scripts/agent_hooks_e2e/run.py` (`report.py` để tổng hợp kết quả). Script chạy `claude -p` (Claude Code 2.1.330, `--dangerously-skip-permissions`) với 11 task. Mỗi lần chạy dùng một bản sao mới của một repo mẫu. Repo này gồm test suite verbose, build log ồn, `poetry.lock`, file `_pb2.py` sinh tự động, `CLAUDE.md` có luật, một bug cài sẵn và 47 commit. Có 4 cấu hình: `baseline` (không có hook), `shadow`, `on` (mọi feature dùng luật cố định), `on_llm` (thêm S3/Q1 chạy trên model local đang load). Mỗi tổ hợp chạy 2 lần, với Sonnet 5.5 và Opus 5.5, tổng cộng 176 lần chạy hợp lệ. 34 lần chạy rơi vào lúc hook bị pause ngoài ý muốn đã được chạy lại. Chi phí: 214 lần chạy, tổng $15.81. Bảng số liệu đầy đủ: [`docs/benchmarks/agent-hooks-e2e-2026-11-23.md`](../benchmarks/agent-hooks-e2e-2026-11-23.md).
+Script: `scripts/agent_hooks_e2e/run.py` (`report.py` để tổng hợp kết quả). Script chạy `claude -p` (Claude Code 2.1.330, `--dangerously-skip-permissions`) với 11 task. Mỗi lần chạy dùng một bản sao mới của một repo mẫu. Repo này gồm test suite verbose, build log ồn, `poetry.lock`, file `_pb2.py` sinh tự động, `CLAUDE.md` có luật, một bug cài sẵn và 47 commit. Có 4 cấu hình: `baseline` (không có hook), `shadow`, `on` (mọi feature dùng luật cố định), `on_llm` (thêm S3/Q1 chạy trên model local đang load). Mỗi tổ hợp chạy 2 lần, với Sonnet 5.5 và Opus 5.5, tổng cộng 176 lần chạy hợp lệ. 34 lần chạy rơi vào lúc hook bị pause ngoài ý muốn đã được chạy lại. Chi phí: 214 lần chạy, tổng $15.81. Bảng số liệu đầy đủ: [`docs/benchmarks/agent-hooks-e2e-2026-11-23.md`](../benchmarks/agent-hooks-e2e-2026-11-23.md). Các lần chạy này dùng hook command Python cũ (`nmlx hook`). Từ 2026-11-28, script cài đúng các hook mà `nmlx hooks install` tạo ra (hook http và shim `sh`/`curl`, `scripts/agent_hooks_e2e/bench_hooks.py`). Hook command chạy qua `hook_logger.py`. Hook http đi qua một proxy ghi log rồi mới tới server, nên `latency_ms` của chúng là thời gian từ proxy tới server. `run.py --dry-run` chỉ in ra settings.
 
 | | success baseline → on | $/run | context token/run | thời gian/run |
 |---|---|---|---|---|
@@ -490,7 +490,7 @@ Kết luận: với model hiện tại, nhóm an toàn (S1, S2) có giá trị r
 Đã làm theo kết luận này (2026-11-27):
 - **Mặc định khi bật master:** S1 `bash_risk`, S2 `secret_scan` và T2 `output_compress` chuyển sang `on`. T1, T3, T4 giữ `shadow`, các tính năng khác giữ nguyên. Master vẫn tắt mặc định. `agent_hooks.json` lưu mode của mọi tính năng ngay lần ghi đầu, nên file đã có từ trước vẫn giữ mode cũ.
 - **Overhead:** bỏ bước khởi động Python bằng hook http cho Claude Code và shim `sh` + `curl` cho các command hook, không cần shim biên dịch (10.4). Mỗi lần gọi giảm từ khoảng 115 ms xuống khoảng 13 ms (command) và dưới 1 ms (http, chưa tính phần xử lý trong Claude Code).
-- **Lưu ý về Claude Code 2.1.332:** output Bash khoảng 150 KB được Claude Code tự lưu ra file, và model chỉ nhận preview 2 KB. Hook PostToolUse vẫn được gọi nhưng T2 không áp dụng trong lần thử đó. Lệnh là `python3 build.py`, mà `python` được tính là lệnh nội dung, nên lần thử này chưa đủ để kết luận về output lớn. Với output 22 KB qua `./build.sh`, T2 vẫn nén được (10.4).
+- **Lưu ý về Claude Code 2.1.332 và output lớn:** khi output Bash dài hơn `BASH_MAX_OUTPUT_LENGTH` (mặc định 30.000 ký tự), Claude Code lưu toàn bộ output vào thư mục `tool-results` của phiên, và model chỉ nhận preview 2 KB kèm đường dẫn file. Lần thử đầu dùng `python3 build.py`, mà `python` được tính là lệnh nội dung, nên chưa kết luận được. Đã kiểm lại bằng `./build.sh` với log 150.076 byte (`claude -p`, Haiku, 1 lần chạy, $0,002). `tool_response` gửi cho hook PostToolUse chỉ có 29.999 ký tự đầu trong `stdout`, kèm `persistedOutputPath` và `persistedOutputSize`. Đọc mã của Claude Code thì thấy: output thay thế vẫn giữ hai trường này nên cũng chỉ được đưa vào dưới dạng preview 2 KB, và có lúc `stdout` còn kèm dấu cắt cùng vài dòng cuối (`stdoutHoldsOutputEnd`). Nếu T2 nén ở bước này thì nó nén một log không đầy đủ (7.500 → 1.569 token theo ước tính), ghi nhận số token tiết kiệm mà model vốn không nhận, và dòng ghi chú trỏ tới log đầy đủ nằm ngoài preview. Vì vậy T2 và T3 giờ bỏ qua output có `persistedOutputPath` và ghi decision `persisted` (`tests/test_agent_hooks_large_output.py`). Với output dưới ngưỡng, ví dụ 22 KB qua `./build.sh`, T2 vẫn nén như cũ (10.4).
 
 ## Nguồn tham khảo
 

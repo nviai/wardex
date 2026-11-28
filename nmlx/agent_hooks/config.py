@@ -116,6 +116,15 @@ FEATURE_ACTIONS = {
 }
 
 
+def recommended_modes() -> dict[str, str]:
+    """Each feature's recommended mode: the current ``FEATURE_DEFAULTS``.
+
+    agent_hooks.json stores every feature's mode on first write, so a file
+    written before a default changed keeps the old mode until reset.
+    """
+    return {name: config["mode"] for name, config in FEATURE_DEFAULTS.items()}
+
+
 def _as_bool(value: Any, default: bool) -> bool:
     if isinstance(value, bool):
         return value
@@ -239,6 +248,33 @@ class AgentHooksSettings:
                 if isinstance(features, dict) and len(root) > best[0]:
                     best = (len(root), features)
         return best[1]
+
+    def modes_off_recommended(self) -> dict[str, dict[str, str]]:
+        """Global feature modes that differ from ``recommended_modes()``:
+        ``{name: {"mode": current, "recommended": mode}}``. Project overrides
+        are deliberate per-repo choices and not compared."""
+        out = {}
+        for name, recommended in recommended_modes().items():
+            mode = self.feature(name)["mode"]
+            if mode != recommended:
+                out[name] = {"mode": mode, "recommended": recommended}
+        return out
+
+    def reset_modes(self) -> dict[str, dict[str, str]]:
+        """Set every global feature mode to its recommended mode.
+
+        Only ``mode`` changes: knobs (thresholds, allowlists...), project
+        overrides, the master switch, agents, fail policy and everything
+        outside agent_hooks.json (token, pause marker, installed hooks) stay
+        as they are. Returns what changed, as ``modes_off_recommended``.
+        """
+        changed = self.modes_off_recommended()
+        for name, change in changed.items():
+            self.features[name] = {
+                **self.feature(name),
+                "mode": change["recommended"],
+            }
+        return changed
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -538,6 +574,20 @@ def save_hooks_settings(base_path: str | Path, settings: AgentHooksSettings) -> 
         temp.unlink(missing_ok=True)
         raise
     return path
+
+
+def reset_hooks_modes(
+    base_path: str | Path, *, dry_run: bool = False
+) -> dict[str, dict[str, str]]:
+    """``AgentHooksSettings.reset_modes`` on agent_hooks.json.
+
+    The file is rewritten only when a mode changes (and not on ``dry_run``).
+    """
+    settings = load_hooks_settings(base_path)
+    changed = settings.reset_modes()
+    if changed and not dry_run:
+        save_hooks_settings(base_path, settings)
+    return changed
 
 
 def token_path(base_path: str | Path) -> Path:

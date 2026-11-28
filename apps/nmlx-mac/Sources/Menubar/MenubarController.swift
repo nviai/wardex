@@ -13,7 +13,8 @@
 //                        browser, signed in via /admin/auto-login)
 //   • Pause Agent Hooks (kill switch; shown once hooks are on or installed,
 //                        checked while paused; writes <base>/agent_hooks.paused
-//                        directly so it works while the server is hung)
+//                        directly so it works while the server is down;
+//                        see AgentHooksPauseSwitch for the hung-server case)
 //   • Settings…         (Cmd-, — opens the SwiftUI AppView window via the
 //                        openAppView callback; available even when stopped)
 //   • About nMLX
@@ -336,7 +337,7 @@ final class MenubarController: NSObject {
                                    action: #selector(toggleAgentHooksPause),
                                    symbol: "pause.circle")
         agentHooksPauseItem.toolTip = String(localized: "menubar.item.pause_agent_hooks.tooltip",
-                                             defaultValue: "While checked, every agent hook answers \"no opinion\" at once, even if the server is down or stuck.",
+                                             defaultValue: "While checked, agent hooks stop acting at once, even with the server stopped. If the server is stuck, some hooks still wait up to 10 s each.",
                                              comment: "Tooltip of the Pause Agent Hooks menubar item")
         agentHooksPauseItem.isHidden = true
         menu.addItem(agentHooksPauseItem)

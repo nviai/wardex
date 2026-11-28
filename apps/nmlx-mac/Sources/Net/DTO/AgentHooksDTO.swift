@@ -72,9 +72,12 @@ struct AgentHooksSnapshotDTO: Decodable, Sendable {
     let settingsPath: String?
     /// Project rule files S3 reads, with their trust state. Newer servers only.
     let projectFiles: [AgentHookProjectFile]?
+    /// Feature → recommended mode (what "Reset to recommended" sets).
+    /// Newer servers only.
+    let recommendedModes: [String: String]?
 
     private enum CodingKeys: String, CodingKey {
-        case settings, agents, settingsPath, projectFiles
+        case settings, agents, settingsPath, projectFiles, recommendedModes
     }
 
     init(from decoder: Decoder) throws {
@@ -83,6 +86,7 @@ struct AgentHooksSnapshotDTO: Decodable, Sendable {
         agents = try c.decode([String: AgentHookInstallStatus].self, forKey: .agents)
         settingsPath = try c.decodeIfPresent(String.self, forKey: .settingsPath)
         projectFiles = (try? c.decodeIfPresent([AgentHookProjectFile].self, forKey: .projectFiles)) ?? nil
+        recommendedModes = (try? c.decodeIfPresent([String: String].self, forKey: .recommendedModes)) ?? nil
     }
 }
 

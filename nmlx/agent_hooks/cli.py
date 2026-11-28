@@ -28,6 +28,7 @@ from .config import (
     load_hooks_settings,
     parse_project_file,
     pause_info,
+    reset_hooks_modes,
     save_hooks_settings,
     set_hooks_paused,
 )
@@ -183,6 +184,8 @@ def hooks_command(args) -> int:
         if result["installed"] and result.get("needs_trust"):
             print("Open Codex and approve the new hooks in /hooks.")
         return 0
+    if action == "reset-modes":
+        return _reset_modes(getattr(args, "dry_run", False))
     if action in ("pause", "resume"):
         return _pause(action == "pause")
     if action == "status":
@@ -322,6 +325,27 @@ def _set_mode(target: str, value: str) -> int:
     return 0
 
 
+def _reset_modes(dry_run: bool) -> int:
+    base_path = _load_settings().base_path
+    try:
+        changed = reset_hooks_modes(base_path, dry_run=dry_run)
+    except OSError as exc:
+        print(f"reset-modes failed: {exc}", file=sys.stderr)
+        return 1
+    if not changed:
+        print("Every feature already uses its recommended mode.")
+        return 0
+    verb = "Would set" if dry_run else "Set"
+    for name, change in changed.items():
+        print(f"{verb} {name}: {change['mode']} -> {change['recommended']}")
+    if not dry_run:
+        print(
+            "Applies on the next tool call. Master switch, knobs, project "
+            "overrides and installed hooks are unchanged."
+        )
+    return 0
+
+
 def _pause(paused: bool) -> int:
     base_path = _load_settings().base_path
     try:
@@ -331,6 +355,12 @@ def _pause(paused: bool) -> int:
         return 1
     if paused:
         print(f"Agent hooks paused ({path}); every hook now answers no opinion.")
+        from .install import HOOK_TIMEOUT_S
+
+        print(
+            "If the server is hung rather than stopped, Claude Code's http "
+            f"hooks still wait up to {HOOK_TIMEOUT_S} s each; restart it."
+        )
         print("Resume with: nmlx hooks resume")
     else:
         print("Agent hooks resumed; settings in agent_hooks.json apply again.")
@@ -347,6 +377,9 @@ def local_status(base_path) -> dict[str, Any]:
         "pause": pause_info(base_path),
         "env_disabled": hooks_disabled_by_env(),
         "fail_policy": hooks.fail_policy,
+        # Global modes that differ from the current recommended defaults
+        # (an older agent_hooks.json keeps the defaults it was written with).
+        "modes_off_recommended": hooks.modes_off_recommended(),
         "agents": {
             agent: {
                 "enabled": hooks.agent_enabled(
@@ -382,6 +415,14 @@ def _print_status(args) -> int:
             if info.get("stale"):
                 state += ", out of date: nmlx hooks install --agent " + agent
         print(f"  {agent}: {state}{'' if info['enabled'] else ' (switched off)'}")
+    off = data["modes_off_recommended"]
+    if off:
+        changes = ", ".join(
+            f"{name} {c['mode']} (recommended {c['recommended']})"
+            for name, c in off.items()
+        )
+        print(f"  Modes not at recommended: {changes}")
+        print("  Reset them with: nmlx hooks reset-modes")
     return 0
 
 

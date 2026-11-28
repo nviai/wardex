@@ -143,6 +143,8 @@ final class AgentHooksScreenVM {
     private(set) var settingsPath: String?
     /// nil: the server does not report project rule files.
     private(set) var projectFiles: [AgentHookProjectFile]?
+    /// Feature → recommended mode. nil: the server can't reset modes.
+    private(set) var recommendedModes: [String: String]?
     private(set) var stats: AgentHooksStatsDTO?
     var statsDays: Int = 7
     /// Benefit assumptions sent with every stats query.
@@ -209,12 +211,13 @@ final class AgentHooksScreenVM {
         }
     }
 
-    private func apply(_ snapshot: AgentHooksSnapshotDTO) {
+    func apply(_ snapshot: AgentHooksSnapshotDTO) {
         loaded = snapshot.settings
         draft = snapshot.settings
         agents = snapshot.agents
         settingsPath = snapshot.settingsPath
         projectFiles = snapshot.projectFiles
+        recommendedModes = snapshot.recommendedModes
         refreshPause()
     }
 
@@ -419,6 +422,48 @@ final class AgentHooksScreenVM {
             var config = settings.features[feature] ?? AgentHookFeatureConfig()
             config.mode = mode
             settings.features[feature] = config
+        }
+    }
+
+    /// The recommended mode of a feature, when the server reports one.
+    func recommendedMode(of feature: String) -> String? {
+        recommendedModes?[feature]
+    }
+
+    /// Known features whose saved mode differs from the recommended one.
+    var featuresOffRecommended: [AgentHookFeatureInfo] {
+        guard let recommendedModes, let features = loaded?.features else { return [] }
+        return knownFeatures.filter { info in
+            guard let recommended = recommendedModes[info.id],
+                  let mode = features[info.id]?.mode else { return false }
+            return mode != recommended
+        }
+    }
+
+    /// Server-side reset of every feature mode to the recommended one. The
+    /// master switch, knobs, projects, token and installed hooks stay as they
+    /// are; unsaved numeric edits in the draft are kept.
+    func resetModes(client: NMLXClient) async {
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            let snapshot = try await client.resetAgentHookModes()
+            loaded = snapshot.settings
+            agents = snapshot.agents
+            recommendedModes = snapshot.recommendedModes ?? recommendedModes
+            if var current = draft {
+                for (feature, config) in snapshot.settings.features {
+                    current.features[feature, default: config].mode = config.mode
+                }
+                draft = current
+            } else {
+                draft = snapshot.settings
+            }
+            notice = String(localized: "agent_hooks.notice.modes_reset",
+                            defaultValue: "Features reset to the recommended modes.")
+            lastError = nil
+        } catch {
+            lastError = error.nmlxDescription
         }
     }
 

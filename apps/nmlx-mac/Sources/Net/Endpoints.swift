@@ -28,6 +28,7 @@ enum AdminAPI {
     static let agentHooks        = "\(prefix)/agent-hooks"
     static let agentHooksStats   = "\(agentHooks)/stats"
     static let agentHooksFlag    = "\(agentHooks)/flag"
+    static let agentHooksResetModes = "\(agentHooks)/reset-modes"
     static let agentHooksSamples = "\(agentHooks)/samples"
     static func agentHooksInstall(_ agent: String) -> String { "\(agentHooks)/install/\(agent)" }
     static func agentHooksUninstall(_ agent: String) -> String { "\(agentHooks)/uninstall/\(agent)" }
