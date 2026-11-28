@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-import omlx.admin.accuracy_upload as accuracy_upload
-from omlx.admin.accuracy_upload import (
+import nmlx.admin.accuracy_upload as accuracy_upload
+from nmlx.admin.accuracy_upload import (
     build_upload_context,
     trim_question_results,
     upload_intelligence_result,
@@ -183,7 +183,7 @@ def _ctx(**overrides) -> dict:
         "chip_variant": "Max",
         "memory_gb": 128,
         "gpu_cores": 40,
-        "omlx_version": "0.9.9",
+        "nmlx_version": "0.9.9",
         "os_version": "macOS 15.5",
         "model_name": "Qwen3-4bit",
         "model_repo": "mlx-community/Qwen3-4bit",
@@ -246,7 +246,7 @@ class TestUploadIntelligenceResult:
 
         # Summary POST: correct endpoint, no question_results, full metadata.
         post_call = mock_to_thread.await_args_list[0]
-        assert post_call.args[1] == accuracy_upload.OMLX_AI_INTEL_API_URL
+        assert post_call.args[1] == accuracy_upload.NMLX_AI_INTEL_API_URL
         payload = post_call.kwargs["json"]
         assert "question_results" not in payload
         assert payload["benchmark"] == "mmlu"
@@ -266,7 +266,7 @@ class TestUploadIntelligenceResult:
         # question text anywhere in the decompressed records.
         put_call = mock_to_thread.await_args_list[1]
         assert put_call.args[1] == (
-            f"{accuracy_upload.OMLX_AI_INTEL_API_URL}/abc12345/raw"
+            f"{accuracy_upload.NMLX_AI_INTEL_API_URL}/abc12345/raw"
             f"?owner_hash={'h' * 64}"
         )
         raw = gzip.decompress(put_call.kwargs["data"])
@@ -361,7 +361,7 @@ class TestUploadIntelligenceResult:
         mock_to_thread.assert_not_awaited()
 
     def test_category_counts_derivation(self):
-        from omlx.admin.accuracy_upload import _category_counts
+        from nmlx.admin.accuracy_upload import _category_counts
 
         questions = [
             _question(0, category="anatomy", correct=True),

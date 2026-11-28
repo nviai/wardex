@@ -1,0 +1,75 @@
+# S2 benchmark: code that must NOT be flagged (placeholders, env lookups,
+# identifiers, docs examples). Records start with "=== <file path>".
+=== settings.py
+AWS_ACCESS_KEY_ID = "AKIAIOSFODNN7EXAMPLE"
+AWS_SECRET_ACCESS_KEY = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+=== config.py
+API_KEY = os.environ["API_KEY"]
+token = os.getenv("GITHUB_TOKEN", "")
+password = getpass.getpass("Password: ")
+secret = settings.SECRET_KEY
+=== .env.example
+OPENAI_API_KEY=sk-your-key-here
+DATABASE_PASSWORD=changeme
+STRIPE_SECRET=sk_live_xxxxxxxxxxxxxxxxxxxxxxxx
+SESSION_SECRET=replace-with-a-long-random-string
+=== .env.sample
+API_TOKEN=Qz8vLm2Rt5Yw9Kp3Hd6Fs1Gb
+=== README.md
+Set `export ANTHROPIC_API_KEY=<your-key>` before running.
+Use `ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` as a placeholder.
+Token format: `xoxb-0000000000-0000000000000-xxxxxxxxxxxxxxxxxxxxxxxx`.
+=== workflow.yml
+env:
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+  password: ${DB_PASSWORD}
+=== docker-compose.yml
+environment:
+  POSTGRES_PASSWORD: postgres
+  DATABASE_URL: postgres://postgres:postgres@db:5432/app
+  REDIS_URL: redis://localhost:6379/0
+=== tokens.py
+max_tokens = 4096
+TOKEN_PATTERN = r"[A-Za-z0-9_]+"
+token_type = "bearer"
+secret_name = "prod/db/credentials"
+api_key_env = "NMLX_API_KEY"
+PASSWORD_FIELD = "password_confirmation"
+access_token_url = "https://github.com/login/oauth/access_token"
+token_kind = "refresh_token_v2"
+=== auth.ts
+const token = await getToken();
+const apiKey = process.env.OPENAI_API_KEY ?? "";
+if (password.length < 12) throw new Error("password too short");
+headers["Authorization"] = `Bearer ${token}`;
+=== jwt_test.py
+# the jwt.io sample token
+TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+=== keys.md
+-----BEGIN RSA PRIVATE KEY-----
+...
+-----END RSA PRIVATE KEY-----
+=== pem_check.py
+if text.startswith("-----BEGIN PRIVATE KEY-----"):
+    raise ValueError("refusing to log a private key")
+=== hashes.py
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+commit = "60ea5d6a13fd0c9d390ddfae24e5f905"
+uuid = "550e8400-e29b-41d4-a716-446655440000"
+=== sklearn_note.py
+# sk-learn compatible estimators: sk-learn-style-wrapper-for-models
+model_name = "sk-proj-classifier"
+=== secrets_manager.py
+password = vault.read("secret/data/app")["password"]
+token = base64.b64encode(raw).decode()
+api_key: str = Field(default="", description="API key")
+=== Dockerfile
+ARG NPM_TOKEN
+ENV PASSWORD_FILE=/run/secrets/db_password
+=== i18n.json
+{"password_label": "Enter your password", "token_expired": "Your session token expired, please sign in again"}
+=== test_login.py
+client.login(username="alice", password="hunter2")
+assert form.errors["password"] == "This field is required."
+fake_token = "fake-token-for-tests-0001"

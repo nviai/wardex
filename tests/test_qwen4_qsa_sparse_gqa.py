@@ -7,9 +7,9 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from omlx.custom_kernels.attention import fast
-from omlx.custom_kernels.nax import is_nax_available
-from omlx.patches import mlx_vlm_qwen4_exp_compat as compat
+from nmlx.custom_kernels.attention import fast
+from nmlx.custom_kernels.nax import is_nax_available
+from nmlx.patches import mlx_vlm_qwen4_exp_compat as compat
 
 compat.apply_mlx_vlm_qwen4_exp_compat_patch()
 from mlx_vlm.models.qwen4_exp import qsa_fast, qsa_nax  # noqa: E402

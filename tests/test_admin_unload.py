@@ -9,11 +9,11 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from omlx import server
-from omlx.admin import routes as admin_routes
-from omlx.engine_core import _raise_request_output_error
-from omlx.exceptions import RequestAbortedError
-from omlx.request import RequestOutput
+from nmlx import server
+from nmlx.admin import routes as admin_routes
+from nmlx.engine_core import _raise_request_output_error
+from nmlx.exceptions import RequestAbortedError
+from nmlx.request import RequestOutput
 
 UNLOAD_ABORT_MESSAGE = "Request aborted because model 'model-a' is being unloaded"
 

@@ -11,8 +11,8 @@ import mlx.nn as nn
 import numpy as np
 import pytest
 
-from omlx.custom_kernels.nax import is_nax_available
-from omlx.patches import mlx_vlm_qwen4_exp_compat as compat
+from nmlx.custom_kernels.nax import is_nax_available
+from nmlx.patches import mlx_vlm_qwen4_exp_compat as compat
 from tests.test_mlx_vlm_qwen4_exp_compat import _tiny_config
 
 
@@ -182,7 +182,7 @@ def test_fused_norm_is_bit_identical_to_rms_norm(hidden):
     x = (mx.random.normal((1, 4, width)) * 3).astype(mx.bfloat16)
     flat = x.reshape(4, width)
     normed = hc_fused._kernel(
-        "omlx_qwen4_hc_fused_norm", ["x", "w", "eps"], ["xn"], hc_fused._N_SOURCE
+        "nmlx_qwen4_hc_fused_norm", ["x", "w", "eps"], ["xn"], hc_fused._N_SOURCE
     )(
         inputs=[flat, module.hc_norm.weight, hc_fused._eps_array(module)],
         template=[("T", mx.bfloat16), ("K", width), ("H", hidden)],
@@ -253,7 +253,7 @@ def test_fused_path_takes_precedence_over_exact_hybrid_projection(monkeypatch):
     from mlx_vlm.models.qwen4_exp import hc_fused
 
     module = _module(4)
-    module._omlx_exact_hybrid_projection = True
+    module._nmlx_exact_hybrid_projection = True
     module._compiled_forward = lambda h: pytest.fail(
         "compiled single-token path must not run"
     )
@@ -521,7 +521,7 @@ def test_prefill_tail_inject_keeps_reference_bits(bits, rows, seed, group_size):
         "test_reference_tail_inject", _REFERENCE_TAIL_INJECT, hc_fused._HEADER
     )
     actual = run(
-        "omlx_qwen4_hc_prefill_tail_inject",
+        "nmlx_qwen4_hc_prefill_tail_inject",
         hc_fused._TI_SOURCE,
         hc_fused._HEADER + hc_fused._TG_HEADER,
     )

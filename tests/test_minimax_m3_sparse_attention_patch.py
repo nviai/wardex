@@ -6,7 +6,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from omlx.custom_kernels.nax import is_nax_available
+from nmlx.custom_kernels.nax import is_nax_available
 
 mx = pytest.importorskip("mlx.core")
 nn = pytest.importorskip("mlx.nn")
@@ -17,7 +17,7 @@ TOPK = 3
 
 @pytest.fixture(scope="module")
 def language():
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -258,11 +258,11 @@ def test_short_calls_fuse_input_projections_bit_exactly(language, monkeypatch, m
 
     monkeypatch.setattr(language, "_FUSED_PROJECTION_MAX_ROWS", 0)
     separate = run()
-    assert "_omlx_fused_projections" not in attention.__dict__
+    assert "_nmlx_fused_projections" not in attention.__dict__
     monkeypatch.undo()
     fused = run()
 
-    groups = attention.__dict__["_omlx_fused_projections"]
+    groups = attention.__dict__["_nmlx_fused_projections"]
     names = [group.names for group in groups]
     if mixed:
         assert names == [
@@ -294,7 +294,7 @@ def test_short_calls_fuse_mlp_gate_and_up_bit_exactly(language, monkeypatch, mod
     fused = [mlp(x) for x in xs]
     mx.eval(fused)
 
-    groups = mlp.__dict__["_omlx_fused_projections"]
+    groups = mlp.__dict__["_nmlx_fused_projections"]
     assert [group.names for group in groups] == [("gate_proj", "up_proj")]
     assert language._A8_PREPARED not in mlp.gate_proj.__dict__
     for a, b in zip(separate, fused):
@@ -325,7 +325,7 @@ def test_short_row_mxfp8_matmul_matches_one_row_decode(language, monkeypatch, ro
 def test_row_exact_verify_router_and_mxfp8_match_one_row_decode(language):
     import mlx_vlm.models.minimax_m3_vl.qmv_rows as qmv_rows
 
-    from omlx.patches.qwen35_verify_qmm import set_verify_qmm_armed
+    from nmlx.patches.qwen35_verify_qmm import set_verify_qmm_armed
 
     mx.random.seed(8)
     rows = 2
@@ -357,7 +357,7 @@ def test_row_exact_verify_router_and_mxfp8_match_one_row_decode(language):
 def test_row_exact_verify_dense_head_matches_one_row_decode(language, rows, armed):
     import mlx_vlm.models.minimax_m3_vl.qmv_rows as qmv_rows
 
-    from omlx.patches.qwen35_verify_qmm import set_verify_qmm_armed
+    from nmlx.patches.qwen35_verify_qmm import set_verify_qmm_armed
 
     mx.random.seed(10)
     head = nn.Linear(6144, 4096, bias=False)
@@ -380,7 +380,7 @@ def test_row_exact_verify_attention_matches_one_row_decode(language, prompt):
     rows. Up to 64 keys the attention is dense; a 60-token prompt puts the
     verify across that threshold. Quantized projections keep the projections
     row-exact, so only the attention can differ."""
-    from omlx.patches.qwen35_verify_qmm import set_verify_qmm_armed
+    from nmlx.patches.qwen35_verify_qmm import set_verify_qmm_armed
 
     mx.random.seed(1)
     args = _tiny_args(
@@ -426,7 +426,7 @@ def test_row_exact_verify_affine_projection_matches_one_row_decode(
 ):
     import mlx_vlm.models.minimax_m3_vl.qmv_rows as qmv_rows
 
-    from omlx.patches.qwen35_verify_qmm import set_verify_qmm_armed
+    from nmlx.patches.qwen35_verify_qmm import set_verify_qmm_armed
 
     mx.random.seed(9)
     linear = nn.Linear(512, columns, bias=False)
@@ -803,7 +803,7 @@ def _moe_block(language, experts=64, hidden=1024, inter=64):
 def test_short_calls_route_bit_exactly(language, monkeypatch, rows, armed):
     import mlx_vlm.models.minimax_m3_vl.decode_kernels as dk
 
-    from omlx.patches.qwen35_verify_qmm import set_verify_qmm_armed
+    from nmlx.patches.qwen35_verify_qmm import set_verify_qmm_armed
 
     mx.random.seed(23)
     block = _moe_block(language)

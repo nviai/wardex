@@ -4,11 +4,11 @@ import json
 
 import pytest
 
-from omlx.cluster.pipeline_compat import (
+from nmlx.cluster.pipeline_compat import (
     install_pipeline_compatibility,
     pipeline_assignment_is_honored,
 )
-from omlx.cluster.planner import PipelineAssignment
+from nmlx.cluster.planner import PipelineAssignment
 from tests.test_deepseek_v41 import run_two_ranks
 
 
@@ -66,7 +66,7 @@ def test_deepseek_v32_inherits_the_pipeline_contract(tmp_path):
 
 
 def test_minimax_declares_its_wrapped_assigned_stage_contract(tmp_path):
-    from omlx.utils.model_loading import maybe_apply_pre_load_patches
+    from nmlx.utils.model_loading import maybe_apply_pre_load_patches
 
     model = _model_config(tmp_path, "minimax_m3_vl")
     maybe_apply_pre_load_patches(str(model))
@@ -76,7 +76,7 @@ def test_minimax_declares_its_wrapped_assigned_stage_contract(tmp_path):
 
 @pytest.mark.parametrize("model_type", ["glm5_next", "deepseek_v41"])
 def test_cluster_adapters_inherit_the_pipeline_contract(tmp_path, model_type):
-    from omlx.utils.model_loading import maybe_apply_pre_load_patches
+    from nmlx.utils.model_loading import maybe_apply_pre_load_patches
 
     model = _model_config(tmp_path, model_type)
     maybe_apply_pre_load_patches(str(model))
@@ -131,7 +131,7 @@ def test_glm5_next_sanitize_maps_hf_and_mlx_names_to_the_text_model():
     import mlx.core as mx
     from mlx.utils import tree_flatten
 
-    from omlx.patches.glm5_next_mlx_lm import apply_glm5_next_mlx_lm_patch
+    from nmlx.patches.glm5_next_mlx_lm import apply_glm5_next_mlx_lm_patch
 
     assert apply_glm5_next_mlx_lm_patch()
     from mlx_lm.models import glm5_next
@@ -171,9 +171,9 @@ import sys
 import mlx.core as mx
 import mlx.nn as nn
 group = mx.distributed.init(backend="ring", strict=True)
-from omlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
-from omlx.cluster.tensor_strategies import apply_tensor_strategy
-from omlx.patches.glm5_next_mlx_lm import apply_glm5_next_mlx_lm_patch
+from nmlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
+from nmlx.cluster.tensor_strategies import apply_tensor_strategy
+from nmlx.patches.glm5_next_mlx_lm import apply_glm5_next_mlx_lm_patch
 assert apply_glm5_next_mlx_lm_patch()
 from mlx_lm.models import glm5_next
 from mlx_vlm.models.glm5_next import language
@@ -265,19 +265,19 @@ import sys
 import mlx.core as mx
 group = mx.distributed.init(backend="ring", strict=True)
 from mlx_lm.generate import BatchGenerator
-from omlx.cluster.control_plane import RankControlPlane
-from omlx.cluster.mtp_sync import ClusterMtpSync
-from omlx.cluster.performance import execution_profile
-from omlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
-from omlx.cluster.runtime_optimizations import (
+from nmlx.cluster.control_plane import RankControlPlane
+from nmlx.cluster.mtp_sync import ClusterMtpSync
+from nmlx.cluster.performance import execution_profile
+from nmlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
+from nmlx.cluster.runtime_optimizations import (
     install_runtime_optimizations,
     wait_for_pipeline_peers_on_host,
 )
-from omlx.cluster.tensor_strategies import apply_tensor_strategy
-from omlx.patches import mlx_lm_mtp
-from omlx.patches.glm5_next_mlx_lm import apply_glm5_next_mlx_lm_patch
-from omlx.patches.mlx_lm_mtp import batch_generator as bg
-from omlx.patches.mlx_lm_mtp import prompt_priming
+from nmlx.cluster.tensor_strategies import apply_tensor_strategy
+from nmlx.patches import mlx_lm_mtp
+from nmlx.patches.glm5_next_mlx_lm import apply_glm5_next_mlx_lm_patch
+from nmlx.patches.mlx_lm_mtp import batch_generator as bg
+from nmlx.patches.mlx_lm_mtp import prompt_priming
 assert apply_glm5_next_mlx_lm_patch() and mlx_lm_mtp.apply_mlx_lm_mtp_patch()
 from mlx_lm.models import glm5_next
 from mlx_vlm.models.glm5_next import language
@@ -298,7 +298,7 @@ def build():
     mx.eval(model.parameters())
     lm = model.language_model
     assert (getattr(lm, "mtp", None) is not None) == (rank == 0)
-    assert lm._omlx_mtp_decode_enabled and lm._omlx_mtp_chain
+    assert lm._nmlx_mtp_decode_enabled and lm._nmlx_mtp_chain
     return model
 
 mx.random.seed(7)
@@ -371,7 +371,7 @@ with (
     wait_for_pipeline_peers_on_host(model),
 ):
     assert optimizations["rank_zero_logits"]["active"] == rank_zero
-    model._omlx_cluster_mtp = ClusterMtpSync(rank=rank, control_plane=plane)
+    model._nmlx_cluster_mtp = ClusterMtpSync(rank=rank, control_plane=plane)
     gen = BatchGenerator(model, sampler=lambda lp: mx.argmax(lp, -1), max_tokens=limit)
     tokens = []
     try:

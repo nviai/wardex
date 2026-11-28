@@ -7,11 +7,11 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from omlx.integrations.base import IntegrationContext
-from omlx.integrations.copilot import copilot_provider_config
-from omlx.model_settings import ModelSettings, ModelSettingsManager
-from omlx.server import ServerState, app
-from omlx.settings import GlobalSettings
+from nmlx.integrations.base import IntegrationContext
+from nmlx.integrations.copilot import copilot_provider_config
+from nmlx.model_settings import ModelSettings, ModelSettingsManager
+from nmlx.server import ServerState, app
+from nmlx.settings import GlobalSettings
 
 
 class _Pool:
@@ -55,8 +55,8 @@ def _state(models: list[dict], tmp_path, *, hide_helpers: bool = False) -> Serve
 
 def _list_ids(state) -> list[str]:
     with (
-        patch("omlx.server._server_state", state),
-        patch("omlx.server.get_max_context_window", return_value=None),
+        patch("nmlx.server._server_state", state),
+        patch("nmlx.server.get_max_context_window", return_value=None),
     ):
         client = TestClient(app, raise_server_exceptions=False)
         response = client.get("/v1/models")
@@ -86,8 +86,8 @@ def test_public_model_types_support_copilot_discovery(tmp_path):
         "vision", "fast", "Fast", None, {"temperature": 0.1}, expose_as_model=True
     )
     with (
-        patch("omlx.server._server_state", state),
-        patch("omlx.server.get_max_context_window", return_value=8192),
+        patch("nmlx.server._server_state", state),
+        patch("nmlx.server.get_max_context_window", return_value=8192),
     ):
         response = TestClient(app).get("/v1/models")
     assert response.status_code == 200
@@ -101,7 +101,7 @@ def test_public_model_types_support_copilot_discovery(tmp_path):
         "speech": "stt",
         "vision-alias:fast": "vlm",
     }
-    with patch("omlx.integrations.base.requests.get") as get:
+    with patch("nmlx.integrations.base.requests.get") as get:
         get.return_value.json.return_value = inventory
         config = copilot_provider_config(
             IntegrationContext(host="127.0.0.1", port=8000)

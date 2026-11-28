@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from omlx.engine_pool import EngineEntry, EnginePool
+from nmlx.engine_pool import EngineEntry, EnginePool
 
 
 def _engine_pool_with_ceiling(ceiling=None):
@@ -88,7 +88,7 @@ class TestAudioMemoryTracking:
         mock_engine.start = AsyncMock()
         mock_engine.stop = AsyncMock()
 
-        with patch("omlx.engine_pool.STTEngine", return_value=mock_engine, create=True):
+        with patch("nmlx.engine_pool.STTEngine", return_value=mock_engine, create=True):
             await pool.get_engine("whisper-tiny")
 
         assert pool.current_model_memory > 0
@@ -102,7 +102,7 @@ class TestAudioMemoryTracking:
         mock_engine.start = AsyncMock()
         mock_engine.stop = AsyncMock()
 
-        with patch("omlx.engine_pool.TTSEngine", return_value=mock_engine, create=True):
+        with patch("nmlx.engine_pool.TTSEngine", return_value=mock_engine, create=True):
             await pool.get_engine("kokoro-tts")
 
         assert pool.current_model_memory > 0
@@ -116,7 +116,7 @@ class TestAudioMemoryTracking:
         mock_engine.start = AsyncMock()
         mock_engine.stop = AsyncMock()
 
-        with patch("omlx.engine_pool.STTEngine", return_value=mock_engine, create=True):
+        with patch("nmlx.engine_pool.STTEngine", return_value=mock_engine, create=True):
             await pool.get_engine("whisper-tiny")
             memory_after_load = pool.current_model_memory
             assert memory_after_load > 0
@@ -134,7 +134,7 @@ class TestAudioMemoryTracking:
         mock_engine.start = AsyncMock()
         mock_engine.stop = AsyncMock()
 
-        with patch("omlx.engine_pool.STTEngine", return_value=mock_engine, create=True):
+        with patch("nmlx.engine_pool.STTEngine", return_value=mock_engine, create=True):
             await pool.get_engine("whisper-tiny")
             await pool._unload_engine("whisper-tiny")
 
@@ -159,7 +159,7 @@ class TestAudioLastAccess:
         mock_engine = MagicMock()
         mock_engine.start = AsyncMock()
 
-        with patch("omlx.engine_pool.STTEngine", return_value=mock_engine, create=True):
+        with patch("nmlx.engine_pool.STTEngine", return_value=mock_engine, create=True):
             with patch("time.time", return_value=1234.0):
                 await pool.get_engine("whisper-tiny")
 
@@ -173,7 +173,7 @@ class TestAudioLastAccess:
         mock_engine = MagicMock()
         mock_engine.start = AsyncMock()
 
-        with patch("omlx.engine_pool.STTEngine", return_value=mock_engine, create=True):
+        with patch("nmlx.engine_pool.STTEngine", return_value=mock_engine, create=True):
             with patch("time.time", return_value=1000.0):
                 await pool.get_engine("whisper-tiny")
 
@@ -315,11 +315,11 @@ class TestAudioPreLoadEviction:
         # against the byte-sized synthetic ceiling matches the test's intent
         # (real phys_footprint is ~100 MB and would dominate).
         monkeypatch.setattr(
-            "omlx.engine_pool.get_phys_footprint",
+            "nmlx.engine_pool.get_phys_footprint",
             lambda: pool._current_model_memory,
         )
         monkeypatch.setattr(
-            "omlx.engine_pool.mx.get_active_memory", lambda: 0
+            "nmlx.engine_pool.mx.get_active_memory", lambda: 0
         )
 
         mock_llm = MagicMock()
@@ -332,10 +332,10 @@ class TestAudioPreLoadEviction:
         mock_stt.stop = AsyncMock()
         mock_stt.has_active_requests.return_value = False
 
-        with patch("omlx.engine_pool.BatchedEngine", return_value=mock_llm):
+        with patch("nmlx.engine_pool.BatchedEngine", return_value=mock_llm):
             await pool.get_engine("llama-3b")
 
-        with patch("omlx.engine_pool.STTEngine", return_value=mock_stt, create=True):
+        with patch("nmlx.engine_pool.STTEngine", return_value=mock_stt, create=True):
             await pool.get_engine("whisper-tiny")
 
         # llama-3b should have been evicted

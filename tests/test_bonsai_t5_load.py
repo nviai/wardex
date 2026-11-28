@@ -25,9 +25,9 @@ import pytest
 from mlx.utils import tree_flatten
 from mlx_vlm.quantization.one_bit import OneBitEmbedding, OneBitLinear
 
-import omlx.patches.bonsai_t5_load as bonsai_t5_load
-from omlx.models.vlm import restore_bonsai_quantized_modules
-from omlx.patches.bonsai_t5_load import (
+import nmlx.patches.bonsai_t5_load as bonsai_t5_load
+from nmlx.models.vlm import restore_bonsai_quantized_modules
+from nmlx.patches.bonsai_t5_load import (
     _is_t5_weight_replacement,
     _patched_load_weights,
     _t5_quantized_matmul,
@@ -35,7 +35,7 @@ from omlx.patches.bonsai_t5_load import (
     free_t5_biases,
     remove_bonsai_t5_load_patch,
 )
-from omlx.utils.model_loading import maybe_apply_pre_load_patches
+from nmlx.utils.model_loading import maybe_apply_pre_load_patches
 from scripts.repack_ternary_t5 import pack_t5, unpack_mlx_2bit, unpack_t5
 
 

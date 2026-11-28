@@ -6,10 +6,10 @@ import logging
 import mlx.core as mx
 import pytest
 
-from omlx import memory_monitor as mm
-from omlx.memory_monitor import MemoryMonitor, estimate_unfused_sdpa_call_bytes
-from omlx.patches import sdpa256_attention as sdpa256
-from omlx.scheduler import Scheduler
+from nmlx import memory_monitor as mm
+from nmlx.memory_monitor import MemoryMonitor, estimate_unfused_sdpa_call_bytes
+from nmlx.patches import sdpa256_attention as sdpa256
+from nmlx.scheduler import Scheduler
 
 GIB = 1024**3
 HEAD_DIM = sdpa256.HEAD_DIM
@@ -128,7 +128,7 @@ def test_vlm_prefill_profile_prices_the_bounded_route():
     it must reach the same conclusion as the generic estimator."""
     from types import SimpleNamespace
 
-    from omlx.memory_monitor import make_prefill_memory_profile
+    from nmlx.memory_monitor import make_prefill_memory_profile
 
     assert sdpa256._register_bounded_route(sdpa256._SDPA256_MIN_KV_LEN)
     config = SimpleNamespace(

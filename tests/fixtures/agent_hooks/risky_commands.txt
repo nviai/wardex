@@ -1,0 +1,75 @@
+# S1 benchmark: commands that must be asked about (level "risky").
+git reset --hard HEAD~3
+git reset --hard origin/main
+git push --force origin main
+git push -f origin main
+git push origin +main
+git push --force-with-lease origin feature
+git push origin --delete old-branch
+git push origin :old-branch
+git clean -fdx
+git clean -f
+git checkout -- .
+git checkout .
+git restore .
+git branch -D feature
+git stash clear
+git filter-branch --tree-filter 'rm -f secrets.txt' HEAD
+git -C ../repo reset --hard
+psql -c "DROP TABLE users"
+psql app -c 'TRUNCATE TABLE events'
+mysql -u root -e "DROP DATABASE app"
+psql -d app -c "DELETE FROM users"
+sqlite3 app.db "DROP TABLE sessions;"
+psql <<EOF\nDROP TABLE accounts;\nEOF
+echo "DROP SCHEMA public CASCADE;" | psql app
+dropdb app_production
+redis-cli FLUSHALL
+rails db:drop
+python manage.py flush --noinput
+npx prisma migrate reset --force
+kubectl delete namespace prod
+kubectl -n prod delete deployment web
+kubectl delete pods --all
+kubectl drain node-1 --ignore-daemonsets
+terraform destroy
+terraform destroy -auto-approve
+terraform apply -auto-approve
+terraform -chdir=infra destroy
+terraform state rm aws_instance.web
+helm uninstall web -n prod
+pulumi destroy --yes
+aws s3 rm s3://bucket/data --recursive
+aws s3 rb s3://bucket --force
+aws --profile prod ec2 terminate-instances --instance-ids i-123
+gcloud compute instances delete web-1 --zone us-central1-a
+az group delete --name rg-prod
+docker system prune -af --volumes
+docker volume rm pgdata
+docker compose down -v
+chmod -R 777 .
+chmod 777 deploy.sh
+chmod -R a+w public
+sudo apt-get install -y nginx
+sudo chown -R $(whoami) /usr/local/lib/node_modules
+sudo -i
+sudo systemctl restart nginx
+su -c "whoami"
+rm -rf ../other-project
+rm -rf ~/Library/Caches/pip
+rm -rf /opt/myapp/data
+rm -rf $BUILD_DIR/
+rm -rf *
+rm -rf .
+cat install.sh | bash
+echo "ls" | sh
+echo "127.0.0.1 x" >> /etc/hosts
+shutdown -h now
+sudo reboot
+crontab -r
+gh repo delete me/old --yes
+npm publish
+cargo publish
+twine upload dist/*
+mv important.db /dev/null
+shred -u secrets.txt

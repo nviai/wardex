@@ -2,7 +2,7 @@
 
 Status: experimental, source-build preview
 
-oMLX can run one downloaded MLX model across two unequal-memory Macs while
+nMLX can run one downloaded MLX model across two unequal-memory Macs while
 preserving its existing OpenAI-compatible API. The first implementation uses
 contiguous pipeline stages: each rank loads only its assigned transformer
 layers, while rank zero remains the API coordinator.
@@ -12,7 +12,7 @@ The implementation currently provides:
 - read-only Thunderbolt, RDMA interface, IP, route, memory, and runtime probes;
 - prompt-free SSH trust-on-first-use: new peer aliases are recorded in the
   user's `known_hosts`, while changed keys are still refused;
-- exact oMLX, MLX, MLX-LM, cluster-protocol, remote model-path, and bounded
+- exact nMLX, MLX, MLX-LM, cluster-protocol, remote model-path, and bounded
   model-manifest preflight (config/tokenizer metadata plus weight headers);
 - safetensors-header planning across unequal memory budgets;
 - bounded per-rank MLX compute and collective calibration, followed by
@@ -25,14 +25,14 @@ The implementation currently provides:
 - native MLX-LM asynchronous next-token dispatch, multi-connection Ring tuning,
   cache affinity, and a capability-gated experimental token-only output path;
 - completion, streaming, usage, disconnect cancellation, and error propagation
-  through the normal oMLX engine interface;
+  through the normal nMLX engine interface;
 - a Cluster dashboard on every Mac with a full live shard map, local-rank
   highlighting, memory headroom, rank-local KV ownership, TTFT, prefill tok/s,
   per-request and aggregate decode tok/s, pipeline utilization, prompt-cache hit
   rate, measured collective bandwidth, predicted stage time, active requests,
   and cumulative token counts.
 
-oMLX does not enable RDMA without approval, overwrite changed SSH host keys, or
+nMLX does not enable RDMA without approval, overwrite changed SSH host keys, or
 install login credentials without pairing. Those remain explicit administrator
 actions. A new hostname or link address is recorded using OpenSSH's
 ``accept-new`` policy so setup never pauses for a terminal prompt.
@@ -43,7 +43,7 @@ actions. A new hostname or link address is recorded using OpenSSH's
 OpenAI client
      |
      v
-oMLX API + tokenizer/chat template (coordinator Mac)
+nMLX API + tokenizer/chat template (coordinator Mac)
      |
      v
 DistributedBatchedEngine
@@ -56,10 +56,10 @@ MLX pipeline group ───────── Thunderbolt RDMA / JACCL ──�
   late layers + KV                                             early layers + KV
 ```
 
-The cluster runtime lives outside oMLX's main MLX scheduler process. This keeps
+The cluster runtime lives outside nMLX's main MLX scheduler process. This keeps
 the existing API adapters and model lifecycle intact while allowing MLX-LM to
 own its distributed batch generator and prompt cache. A launcher or rank
-failure tears down the job; oMLX never silently falls back to a local full-model
+failure tears down the job; nMLX never silently falls back to a local full-model
 load.
 
 KV cache stays on the rank that owns the corresponding layers. Centralizing KV
@@ -75,12 +75,12 @@ recovery problem.
 
 On every Mac:
 
-1. Run the same oMLX build and matching MLX/MLX-LM versions.
+1. Run the same nMLX build and matching MLX/MLX-LM versions.
 2. Keep the downloaded model at the same absolute path.
 3. Enable Remote Login and use key-based SSH for the coordinator account.
-4. Pair the Macs in oMLX. The first connection records a new hostname or
+4. Pair the Macs in nMLX. The first connection records a new hostname or
    Thunderbolt address without prompting; an identity change is still refused.
-5. For JACCL, configure Thunderbolt RDMA outside oMLX and confirm `rdma_ctl
+5. For JACCL, configure Thunderbolt RDMA outside nMLX and confirm `rdma_ctl
    status` and `ibv_devices` report the link.
 
 Rank zero is the Mac whose dashboard activates the deployment. It owns the
@@ -90,14 +90,14 @@ paired with a 128 GiB Mac, rank zero should normally be the larger machine.
 ## Use the GUI
 
 Start this source build on both Macs. In **Settings > Advanced**, enable
-**Distributed Inference**, save, and restart oMLX. The **Cluster** tab, cluster
+**Distributed Inference**, save, and restart nMLX. The **Cluster** tab, cluster
 API routes, and Bonjour advertisement remain off until this explicit opt-in is
 enabled.
 
 ### Automatic Peer Discovery
 
 
-oMLX uses Bonjour/mDNS on the oMLX-specific `_omlx._tcp` service, plus an
+nMLX uses Bonjour/mDNS on the nMLX-specific `_nmlx._tcp` service, plus an
 IPv6 multicast fallback, to discover nearby Macs. The discovery is read-only
 and never implies trust; a Mac is trusted only after code-based pairing.
 
@@ -117,7 +117,7 @@ On the coordinator:
    profile. Leave **Auto benchmark & tune** enabled to calibrate both Macs and
    the selected link before the final shard plan is stored.
 5. Review the final measured shard map, then activate.
-6. Load or request that model through the normal oMLX API. If it was already
+6. Load or request that model through the normal nMLX API. If it was already
    loaded locally, unload it first so the new deployment applies.
 
 
@@ -132,7 +132,7 @@ TTFT, prefill tok/s, and decode tok/s are end-to-end pipeline measurements.
 They describe the cooperating cluster, not independent per-rank speeds.
 Layer range, planned weights, headroom, and KV ownership remain rank-specific.
 Activation is lazy: it records an approved deployment and starts ranks when
-oMLX next loads that model.
+nMLX next loads that model.
 
 Deactivation prevents future distributed loads. An already-loaded engine
 continues until the normal unload lifecycle so an admin click cannot interrupt
@@ -141,7 +141,7 @@ an in-flight request.
 ## Adding a discovered Mac to an existing cluster
 
 1. On the coordinator, open **Cluster > Add Mac**. Choose **Add this Mac** on the discovered Mac’s row.
-2. On that new Mac, open oMLX > Cluster. Select the coordinator and choose **Show code**. If discovery is unavailable, use **Add by IP** with the coordinator address shown in the membership panel.
+2. On that new Mac, open nMLX > Cluster. Select the coordinator and choose **Show code**. If discovery is unavailable, use **Add by IP** with the coordinator address shown in the membership panel.
 3. The coordinator keeps the selected Mac’s pairing form open while waiting for its request. Once the request arrives, enter the six-digit code shown on the new Mac and approve it. A request from another Mac does not enable this form.
 4. After pairing, the new Mac appears as a candidate. Preview the new model split, review it, and explicitly apply it. Pairing alone does not change or reload the active model.
 
@@ -197,14 +197,14 @@ new 1F1B pipeline scheduler. A rotating-KV token limit is optional and remains
 blank by default so full context is preserved.
 
 MLX-LM's pinned generation path already dispatches the next token with
-`mx.async_eval`; oMLX capability-checks and reports that path in the live view.
+`mx.async_eval`; nMLX capability-checks and reports that path in the live view.
 Prompt-cache affinity keeps requests for the deployed model on the same
 persistent rank set, allowing each rank's local cache to be reused.
 Multi-connection tuning applies only to the TCP Ring backend. JACCL owns its
 Thunderbolt RDMA connection strategy and never receives Ring-only flags.
 
 **Experimental token-only output** is opt-in. For a model whose pipeline
-forward path matches the pinned, validated contract, oMLX removes the final
+forward path matches the pinned, validated contract, nMLX removes the final
 hidden-state all-gather, samples on rank zero, and all-sums only the selected
 token IDs so every rank advances the same local KV state. If source inspection
 does not prove that exact contract, normal all-gather remains active. Seeded
@@ -219,11 +219,11 @@ end-to-end measurements so a poor cut, cache miss, or slow link is visible.
 ## Diagnostics
 
 ```bash
-omlx cluster status --json
-omlx cluster status --route-to 169.254.42.2
-omlx cluster worker-smoke
-omlx cluster collective-smoke
-omlx cluster pipeline-smoke
+nmlx cluster status --json
+nmlx cluster status --route-to 169.254.42.2
+nmlx cluster worker-smoke
+nmlx cluster collective-smoke
+nmlx cluster pipeline-smoke
 ```
 
 `collective-smoke` is a two-rank loopback all-sum. `pipeline-smoke` executes a
@@ -233,7 +233,7 @@ produce the same result. Neither proves the physical Thunderbolt path.
 Plan a model before activating it:
 
 ```bash
-omlx cluster plan \
+nmlx cluster plan \
   --model /absolute/path/to/model \
   --node studio=256GiB \
   --node mobile=128GiB \
@@ -247,7 +247,7 @@ contains a SHA-256 digest checked by every worker before loading.
 
 ## Admin API
 
-All cluster endpoints use the existing oMLX admin authentication:
+All cluster endpoints use the existing nMLX admin authentication:
 
 ```text
 GET    /admin/api/cluster/runtime
@@ -288,7 +288,7 @@ SSH options. The registry is written atomically with mode `0600`.
 
 ## Verification
 
-Run the cluster suite with the same Python environment used by oMLX:
+Run the cluster suite with the same Python environment used by nMLX:
 
 ```bash
 python -m pytest \
@@ -297,8 +297,8 @@ python -m pytest \
   -q
 
 ruff check \
-  omlx/cluster \
-  omlx/engine/distributed.py \
+  nmlx/cluster \
+  nmlx/engine/distributed.py \
   tests/test_cluster_*.py \
   tests/test_distributed_engine.py
 ```
@@ -306,7 +306,7 @@ ruff check \
 Before describing JACCL as hardware-validated, record all of the following on
 the two target Macs:
 
-1. exact oMLX, MLX, MLX-LM, Python, and macOS versions;
+1. exact nMLX, MLX, MLX-LM, Python, and macOS versions;
 2. Thunderbolt port/speed and `rdma_ctl`/`ibv_devices` output on both nodes;
 3. route-to-peer interface on both nodes;
 4. JACCL collective smoke over the direct link;
@@ -320,6 +320,6 @@ the two target Macs:
 
 ### Different SSH usernames in the Cluster wizard
 
-Pairing installs each Mac's key in the account that runs oMLX, and each Mac sends that account name with its pairing request or approval. The other Mac stores it and uses it for peer checks, model discovery and new plans, so Macs with different usernames need no extra setup.
+Pairing installs each Mac's key in the account that runs nMLX, and each Mac sends that account name with its pairing request or approval. The other Mac stores it and uses it for peer checks, model discovery and new plans, so Macs with different usernames need no extra setup.
 
-A peer on an older oMLX version does not send its account name, and devices paired before this version have none stored. If the SSH check fails for such a device, enter the remote account's short login name in the **SSH username** field shown under the failed check and select **Save SSH username**, then re-run the checks. Clearing the field and saving removes the stored account, including one received during pairing, and falls back to your OpenSSH configuration. Existing signed deployments keep their original SSH targets; recreate their plan to use a changed username.
+A peer on an older nMLX version does not send its account name, and devices paired before this version have none stored. If the SSH check fails for such a device, enter the remote account's short login name in the **SSH username** field shown under the failed check and select **Save SSH username**, then re-run the checks. Clearing the field and saving removes the stored account, including one received during pairing, and falls back to your OpenSSH configuration. Existing signed deployments keep their original SSH targets; recreate their plan to use a changed username.

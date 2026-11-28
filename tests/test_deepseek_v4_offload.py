@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Expert offload for the DeepSeek V4 / glm5_next MoE block.
 
-(omlx/patches/deepseek_v4/moe_offload.py)
+(nmlx/patches/deepseek_v4/moe_offload.py)
 
 The adapter swaps the module's projection tensors for resident slots and
 runs the module's own forward on slot indices, so every path the resident
@@ -18,9 +18,9 @@ import mlx.core as mx
 import mlx.nn as nn
 import pytest
 
-from omlx.patches.deepseek_v4 import moe_offload as dsv4
-from omlx.patches.deepseek_v4.switch_layers import SwitchGLU
-from omlx.patches.moe_expert_offload import (
+from nmlx.patches.deepseek_v4 import moe_offload as dsv4
+from nmlx.patches.deepseek_v4.switch_layers import SwitchGLU
+from nmlx.patches.moe_expert_offload import (
     apply_moe_expert_offload,
     estimate_offload_admission_bytes,
     materialize_offload_state,
@@ -123,7 +123,7 @@ def kernels(request, monkeypatch):
     """With the native GLM/DSv4 kernels, or without them as on a CI runner:
     the module then returns sorted routes unsummed and the caller applies the
     scores, and the adapter must follow the same rule."""
-    from omlx.custom_kernels.quant_matmul import fast as k
+    from nmlx.custom_kernels.quant_matmul import fast as k
 
     if request.param == "fallback":
         monkeypatch.setattr(k, "_ext", None)
@@ -427,9 +427,9 @@ def test_wrap_and_release_return_descriptors_to_baseline(
     import gc
     import os
 
-    from omlx.patches.moe_expert_offload import _shutdown_io_pool
+    from nmlx.patches.moe_expert_offload import _shutdown_io_pool
 
-    monkeypatch.setattr("omlx.patches.moe_expert_offload._IO_WORKERS", workers)
+    monkeypatch.setattr("nmlx.patches.moe_expert_offload._IO_WORKERS", workers)
     _shutdown_io_pool()
 
     def cycle():

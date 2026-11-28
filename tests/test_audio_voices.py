@@ -18,7 +18,7 @@ def voices_client(tmp_path):
     """TestClient for the audio router with a pool entry backed by tmp_path."""
     from fastapi import FastAPI
 
-    from omlx.api.audio_routes import router
+    from nmlx.api.audio_routes import router
 
     app = FastAPI()
     app.include_router(router)
@@ -32,9 +32,9 @@ def voices_client(tmp_path):
     )
 
     with (
-        patch("omlx.api.audio_routes._get_engine_pool", return_value=pool),
+        patch("nmlx.api.audio_routes._get_engine_pool", return_value=pool),
         patch(
-            "omlx.api.audio_routes._resolve_model",
+            "nmlx.api.audio_routes._resolve_model",
             side_effect=lambda m: m,
         ),
         TestClient(app, raise_server_exceptions=False) as client,

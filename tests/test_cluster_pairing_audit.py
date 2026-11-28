@@ -6,7 +6,7 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
-from omlx.cluster.pairing import PairingRequestError
+from nmlx.cluster.pairing import PairingRequestError
 from tests.test_cluster_pairing import _loopback_pair
 
 

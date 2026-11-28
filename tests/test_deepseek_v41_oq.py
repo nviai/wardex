@@ -8,12 +8,12 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from omlx.patches.deepseek_v41.oq import copy_engram, quantize_engram, source_budget
-from omlx.patches.deepseek_v41.storage import DiskEngramEmbedding, EngramPrefetch
+from nmlx.patches.deepseek_v41.oq import copy_engram, quantize_engram, source_budget
+from nmlx.patches.deepseek_v41.storage import DiskEngramEmbedding, EngramPrefetch
 
 
 def test_shards_pack_small_groups_without_splitting_quantized_projection(tmp_path):
-    from omlx.patches.deepseek_v41.sharding import ShardWriter
+    from nmlx.patches.deepseek_v41.sharding import ShardWriter
 
     writer = ShardWriter(tmp_path, max_shard_bytes=160)
     groups = [
@@ -44,7 +44,7 @@ def test_shards_pack_small_groups_without_splitting_quantized_projection(tmp_pat
 
 
 def test_shard_writer_keeps_oversized_projection_intact(tmp_path):
-    from omlx.patches.deepseek_v41.sharding import ShardWriter
+    from nmlx.patches.deepseek_v41.sharding import ShardWriter
 
     writer = ShardWriter(tmp_path, max_shard_bytes=16)
     writer.add({"big.weight": mx.ones((16,)), "big.scales": mx.ones((2,))})
@@ -150,7 +150,7 @@ def test_copied_fp8_engram_keeps_source_bytes_and_rows(tmp_path):
 
 
 def test_exported_shards_declare_mlx_format(tmp_path):
-    from omlx.patches.deepseek_v41.sharding import ShardWriter
+    from nmlx.patches.deepseek_v41.sharding import ShardWriter
 
     writer = ShardWriter(tmp_path, max_shard_bytes=16)
     writer.add({"a.weight": mx.ones((16,), mx.bfloat16)})
@@ -196,7 +196,7 @@ def test_exported_shards_declare_mlx_format(tmp_path):
 
 @pytest.mark.parametrize("switched", [False, True])
 def test_affine_projection_respects_bias_and_group_size(switched):
-    from omlx.patches.deepseek_v41.quantization import (
+    from nmlx.patches.deepseek_v41.quantization import (
         QuantizedProjection,
         quantize_activation,
     )
@@ -294,7 +294,7 @@ def test_chunked_engram_affine_matches_mlx_with_prefetch(tmp_path, resident, bit
 
 
 def test_engram_does_not_hide_remaining_budget_failure(tmp_path):
-    from omlx.patches.deepseek_v41.oq import quantize
+    from nmlx.patches.deepseek_v41.oq import quantize
 
     source = tmp_path / "source"
     source.mkdir()
@@ -317,8 +317,8 @@ def test_oq_entrypoint_preserves_dspark_and_separate_report(tmp_path):
     from mlx.utils import tree_flatten
     from test_deepseek_v41 import write_checkpoint
 
-    from omlx.oq import quantize_oq_streaming
-    from omlx.patches.deepseek_v41.loading import load
+    from nmlx.oq import quantize_oq_streaming
+    from nmlx.patches.deepseek_v41.loading import load
 
     source, original = write_checkpoint(
         tmp_path,
@@ -360,9 +360,9 @@ def test_oq_entrypoint_preserves_dspark_and_separate_report(tmp_path):
 def test_unified_index_engram_and_mixed_shard_offload(tmp_path, monkeypatch):
     from test_deepseek_v41 import write_checkpoint
 
-    from omlx.patches.deepseek_v41.loading import load
-    from omlx.patches.deepseek_v41.oq import quantize
-    from omlx.patches.deepseek_v41.residency import deepseek_v41_residency_estimate
+    from nmlx.patches.deepseek_v41.loading import load
+    from nmlx.patches.deepseek_v41.oq import quantize
+    from nmlx.patches.deepseek_v41.residency import deepseek_v41_residency_estimate
 
     source, _ = write_checkpoint(
         tmp_path,
@@ -381,7 +381,7 @@ def test_unified_index_engram_and_mixed_shard_offload(tmp_path, monkeypatch):
     config = json.loads((output / "config.json").read_text())
     index = json.loads((output / "model.safetensors.index.json").read_text())
     mapping = index["weight_map"]
-    tables = config["omlx_deepseek_v41"]["engram_tables"]
+    tables = config["nmlx_deepseek_v41"]["engram_tables"]
     table_keys = {
         table[key]
         for table in tables.values()
@@ -390,7 +390,7 @@ def test_unified_index_engram_and_mixed_shard_offload(tmp_path, monkeypatch):
     assert table_keys <= set(mapping)
     assert all("/" not in name for name in mapping.values())
     before = deepseek_v41_residency_estimate(output)
-    report = config["omlx_deepseek_v41"]["quantization_report"]
+    report = config["nmlx_deepseek_v41"]["quantization_report"]
     assert before.engram_bytes == report["engram"]["tensor_bytes"]
     assert (
         before.mmap_bytes
@@ -438,9 +438,9 @@ def test_preserved_ngram_table_changes_only_engram_shards(tmp_path):
     from mlx.utils import tree_flatten
     from test_deepseek_v41 import write_checkpoint
 
-    from omlx.patches.deepseek_v41.loading import load
-    from omlx.patches.deepseek_v41.oq import quantize
-    from omlx.patches.deepseek_v41.residency import deepseek_v41_residency_estimate
+    from nmlx.patches.deepseek_v41.loading import load
+    from nmlx.patches.deepseek_v41.oq import quantize
+    from nmlx.patches.deepseek_v41.residency import deepseek_v41_residency_estimate
 
     source, original = write_checkpoint(
         tmp_path,
@@ -465,7 +465,7 @@ def test_preserved_ngram_table_changes_only_engram_shards(tmp_path):
             preserve_ngram_table=preserve,
         )
     configs = {
-        preserve: json.loads((path / "config.json").read_text())["omlx_deepseek_v41"]
+        preserve: json.loads((path / "config.json").read_text())["nmlx_deepseek_v41"]
         for preserve, path in outputs.items()
     }
     maps = {
@@ -510,8 +510,8 @@ def test_preserved_ngram_table_changes_only_engram_shards(tmp_path):
 @pytest.mark.parametrize("bits", [2, 3, 4, 6, 8])
 @pytest.mark.parametrize("rank", [2, 3])
 def test_requantize_projection_uses_weighted_oq_arithmetic(bits, rank):
-    from omlx.oq import _quantize_chunked
-    from omlx.patches.deepseek_v41.oq import requantize_projection
+    from nmlx.oq import _quantize_chunked
+    from nmlx.patches.deepseek_v41.oq import requantize_projection
 
     with mx.stream(mx.cpu):
         shape = (16, 64) if rank == 2 else (2, 16, 64)
@@ -537,7 +537,7 @@ def test_requantize_projection_uses_weighted_oq_arithmetic(bits, rank):
 def test_requantize_packed_source_preserves_activation_policy(
     source_bits, mode, quantize_input
 ):
-    from omlx.patches.deepseek_v41.oq import requantize_projection
+    from nmlx.patches.deepseek_v41.oq import requantize_projection
 
     with mx.stream(mx.cpu):
         dense = mx.cos(mx.arange(2048).reshape(2, 16, 64)).astype(mx.bfloat16)
@@ -560,9 +560,9 @@ def test_official_oq3_streams_affine_weights_and_unified_engram(
 ):
     from test_deepseek_v41 import write_checkpoint
 
-    from omlx import oq
-    from omlx.patches.deepseek_v41 import oq as converter
-    from omlx.patches.deepseek_v41.loading import load
+    from nmlx import oq
+    from nmlx.patches.deepseek_v41 import oq as converter
+    from nmlx.patches.deepseek_v41.loading import load
 
     with mx.stream(mx.cpu):
         source, original = write_checkpoint(
@@ -632,7 +632,7 @@ def test_official_oq3_streams_affine_weights_and_unified_engram(
         assert received["imatrix_cache_path"] == "selected-cache"
         assert received["sensitivity_model_path"] == "selected-proxy"
         config = json.loads((output / "config.json").read_text())
-        spec = config["omlx_deepseek_v41"]
+        spec = config["nmlx_deepseek_v41"]
         assert spec["quantized_modules"][name]["bits"] == 3
         assert spec["quantized_modules"][name]["quantize_input"] is False
         assert all(table["bits"] == 4 for table in spec["engram_tables"].values())
@@ -655,7 +655,7 @@ def test_official_oq3_streams_affine_weights_and_unified_engram(
 
 
 def test_ui_source_filter_excludes_converted_v41():
-    from omlx.oq import validate_quantizable
+    from nmlx.oq import validate_quantizable
 
     source = {
         "model_type": "deepseek_v41",
@@ -663,13 +663,13 @@ def test_ui_source_filter_excludes_converted_v41():
     }
     assert validate_quantizable(source)
     assert not validate_quantizable(
-        {"model_type": "deepseek_v41", "omlx_deepseek_v41": {"version": 1}}
+        {"model_type": "deepseek_v41", "nmlx_deepseek_v41": {"version": 1}}
     )
 
 
 @pytest.mark.parametrize("level", [2.5, 3, 4])
 def test_v41_estimate_uses_independent_engram_budget(tmp_path, level):
-    from omlx.oq import _OQ_BPW_TARGETS, estimate_bpw_and_size
+    from nmlx.oq import _OQ_BPW_TARGETS, estimate_bpw_and_size
 
     source = tmp_path / "source"
     source.mkdir()
@@ -706,8 +706,8 @@ def test_official_oq3_reuses_signed_imatrix_and_applies_real_plan(
 ):
     from test_deepseek_v41 import write_checkpoint
 
-    from omlx import oq
-    from omlx.patches.deepseek_v41 import loading
+    from nmlx import oq
+    from nmlx.patches.deepseek_v41 import loading
 
     with mx.stream(mx.cpu):
         source, original = write_checkpoint(tmp_path, vision=False, dim=64)
@@ -759,7 +759,7 @@ def test_official_oq3_reuses_signed_imatrix_and_applies_real_plan(
             report["remaining_weights"]["tensor_bytes"]
             == report["calibration"]["tensor_bytes"]
         )
-        saved = json.loads((output / "config.json").read_text())["omlx_deepseek_v41"]
+        saved = json.loads((output / "config.json").read_text())["nmlx_deepseek_v41"]
         assert saved["quantized_modules"][name]["bits"] in (2, 3, 4, 6, 8)
         assert all(table["bits"] == 4 for table in saved["engram_tables"].values())
 
@@ -768,9 +768,9 @@ def test_official_oq3_refines_routed_expert_codes_in_place(tmp_path, monkeypatch
     """oQ3e re-picks the routed experts' codes and leaves every other tensor alone."""
     from test_deepseek_v41 import write_checkpoint
 
-    from omlx import oq
-    from omlx.patches.deepseek_v41 import oq as converter
-    from omlx.patches.deepseek_v41.loading import load
+    from nmlx import oq
+    from nmlx.patches.deepseek_v41 import oq as converter
+    from nmlx.patches.deepseek_v41.loading import load
 
     source, _ = write_checkpoint(tmp_path, vision=False, dim=64)
     tokens = mx.array([[3, 4, 5, 6, 7, 8, 9, 10], [9, 8, 7, 6, 5, 4, 3, 11]])
@@ -821,7 +821,7 @@ def test_official_oq3_refines_routed_expert_codes_in_place(tmp_path, monkeypatch
 
 
 def test_expert_requantization_cancellation_does_not_process_remaining_experts():
-    from omlx.patches.deepseek_v41.oq import requantize_projection
+    from nmlx.patches.deepseek_v41.oq import requantize_projection
 
     with mx.stream(mx.cpu):
         weight = mx.ones((3, 16, 64), mx.bfloat16)
@@ -840,8 +840,8 @@ def test_expert_requantization_cancellation_does_not_process_remaining_experts()
 
 
 def test_unobserved_expert_uses_affine_three_bits_without_importance():
-    from omlx import oq
-    from omlx.patches.deepseek_v41.oq import requantize_projection
+    from nmlx import oq
+    from nmlx.patches.deepseek_v41.oq import requantize_projection
 
     with mx.stream(mx.cpu):
         weight = mx.sin(mx.arange(2048).reshape(2, 16, 64)).astype(mx.bfloat16)

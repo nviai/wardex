@@ -92,6 +92,8 @@ venv.bak/
 # Logs
 *.log
 logs/
+# Test-runner log fixtures for agent hooks T3 (test_summary).
+!tests/fixtures/agent_hooks/test_logs/*.log
 
 # Temporary files
 tmp/
@@ -108,13 +110,13 @@ packaging/_build/
 *.dmg
 
 # Generated engine commit metadata (build-time artifact)
-omlx/_engine_commits.json
+nmlx/_engine_commits.json
 
 # Generated build info (build-time artifact)
-omlx/_build_info.py
+nmlx/_build_info.py
 
 # Tailwind CSS standalone CLI binary (download on demand via build_css.py).
-# Unanchored so a copy left at the old omlx/admin/ location stays ignored.
+# Unanchored so a copy left at the old nmlx/admin/ location stays ignored.
 tailwindcss-*
 
 # Git worktrees

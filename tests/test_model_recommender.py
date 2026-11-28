@@ -7,9 +7,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-import omlx.settings
-from omlx.admin import model_recommender as rec
-from omlx.admin.model_recommender import Build, Family, MemoryInputs
+import nmlx.settings
+from nmlx.admin import model_recommender as rec
+from nmlx.admin.model_recommender import Build, Family, MemoryInputs
 
 GiB = 1024**3
 
@@ -101,7 +101,7 @@ CATALOG = [QWEN_27B, GEMMA_31B, QWEN_35B_A3B, FLASH_NEXT, GLM]
 def mac(monkeypatch, ram_gib, *, metal_gib=None, tier="balanced", guard=True):
     """MemoryInputs for a Mac whose Metal cap is macOS's default unless given."""
     ram = ram_gib * GiB
-    monkeypatch.setattr(omlx.settings, "get_system_memory", lambda: ram)
+    monkeypatch.setattr(nmlx.settings, "get_system_memory", lambda: ram)
     if metal_gib is None:
         metal_gib = ram_gib * (2 / 3 if ram_gib <= 32 else 0.75)
     return MemoryInputs(ram, tier, guard, 0, int(metal_gib * GiB))
@@ -385,7 +385,7 @@ class TestCatalog:
             "Jundot/DeepSeek-V4.1-Flash-oQ4e-mtp": {
                 "config": {
                     **dense,
-                    "omlx_deepseek_v41": {"quantization_report": report},
+                    "nmlx_deepseek_v41": {"quantization_report": report},
                 },
                 "model_type": "deepseek_v41",
                 "table_bytes": 122883656000,

@@ -1,0 +1,268 @@
+[INFO] Scanning for projects...
+[INFO]
+[INFO] -------------------< com.acme:billing >--------------------
+[INFO] Building billing 2.3.0-SNAPSHOT
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib0/lib0/1.0.0/lib0-1.0.0.jar (625 kB at 2.0 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib1/lib1/1.1.0/lib1-1.1.0.jar (858 kB at 2.1 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib2/lib2/1.2.0/lib2-1.2.0.jar (633 kB at 8.2 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib3/lib3/1.3.0/lib3-1.3.0.jar (789 kB at 5.3 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib4/lib4/1.4.0/lib4-1.4.0.jar (189 kB at 4.4 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib5/lib5/1.5.0/lib5-1.5.0.jar (150 kB at 4.5 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib6/lib6/1.6.0/lib6-1.6.0.jar (606 kB at 5.6 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib7/lib7/1.7.0/lib7-1.7.0.jar (217 kB at 1.7 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib8/lib8/1.8.0/lib8-1.8.0.jar (77 kB at 9.8 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib9/lib9/1.9.0/lib9-1.9.0.jar (427 kB at 1.9 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib10/lib10/1.10.0/lib10-1.10.0.jar (540 kB at 6.10 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib11/lib11/1.11.0/lib11-1.11.0.jar (353 kB at 5.11 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib12/lib12/1.12.0/lib12-1.12.0.jar (872 kB at 8.12 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib13/lib13/1.13.0/lib13-1.13.0.jar (102 kB at 1.13 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib14/lib14/1.14.0/lib14-1.14.0.jar (429 kB at 8.14 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib15/lib15/1.15.0/lib15-1.15.0.jar (146 kB at 5.15 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib16/lib16/1.16.0/lib16-1.16.0.jar (264 kB at 3.16 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib17/lib17/1.17.0/lib17-1.17.0.jar (586 kB at 6.17 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib18/lib18/1.18.0/lib18-1.18.0.jar (47 kB at 3.18 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib19/lib19/1.19.0/lib19-1.19.0.jar (729 kB at 6.19 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib20/lib20/1.20.0/lib20-1.20.0.jar (598 kB at 1.20 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib21/lib21/1.21.0/lib21-1.21.0.jar (374 kB at 9.21 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib22/lib22/1.22.0/lib22-1.22.0.jar (466 kB at 9.22 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib23/lib23/1.23.0/lib23-1.23.0.jar (83 kB at 2.23 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib24/lib24/1.24.0/lib24-1.24.0.jar (375 kB at 4.24 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib25/lib25/1.25.0/lib25-1.25.0.jar (846 kB at 6.25 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib26/lib26/1.26.0/lib26-1.26.0.jar (807 kB at 7.26 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib27/lib27/1.27.0/lib27-1.27.0.jar (600 kB at 1.27 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib28/lib28/1.28.0/lib28-1.28.0.jar (308 kB at 2.28 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib29/lib29/1.29.0/lib29-1.29.0.jar (758 kB at 8.29 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib30/lib30/1.30.0/lib30-1.30.0.jar (467 kB at 9.30 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib31/lib31/1.31.0/lib31-1.31.0.jar (36 kB at 9.31 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib32/lib32/1.32.0/lib32-1.32.0.jar (833 kB at 9.32 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib33/lib33/1.33.0/lib33-1.33.0.jar (147 kB at 1.33 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib34/lib34/1.34.0/lib34-1.34.0.jar (259 kB at 2.34 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib35/lib35/1.35.0/lib35-1.35.0.jar (239 kB at 3.35 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib36/lib36/1.36.0/lib36-1.36.0.jar (181 kB at 2.36 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib37/lib37/1.37.0/lib37-1.37.0.jar (329 kB at 5.37 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib38/lib38/1.38.0/lib38-1.38.0.jar (578 kB at 1.38 MB/s)
+[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/lib39/lib39/1.39.0/lib39-1.39.0.jar (29 kB at 2.39 MB/s)
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.acme.billing.InvoiceTest
+[DEBUG] com.acme.billing.InvoiceTest#case0 ok
+[DEBUG] com.acme.billing.InvoiceTest#case1 ok
+[DEBUG] com.acme.billing.InvoiceTest#case2 ok
+[DEBUG] com.acme.billing.InvoiceTest#case3 ok
+[DEBUG] com.acme.billing.InvoiceTest#case4 ok
+[DEBUG] com.acme.billing.InvoiceTest#case5 ok
+[DEBUG] com.acme.billing.InvoiceTest#case6 ok
+[DEBUG] com.acme.billing.InvoiceTest#case7 ok
+[DEBUG] com.acme.billing.InvoiceTest#case8 ok
+[DEBUG] com.acme.billing.InvoiceTest#case9 ok
+[DEBUG] com.acme.billing.InvoiceTest#case10 ok
+[DEBUG] com.acme.billing.InvoiceTest#case11 ok
+[DEBUG] com.acme.billing.InvoiceTest#case12 ok
+[DEBUG] com.acme.billing.InvoiceTest#case13 ok
+[DEBUG] com.acme.billing.InvoiceTest#case14 ok
+[DEBUG] com.acme.billing.InvoiceTest#case15 ok
+[DEBUG] com.acme.billing.InvoiceTest#case16 ok
+[DEBUG] com.acme.billing.InvoiceTest#case17 ok
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.815 s -- in com.acme.billing.InvoiceTest
+[INFO] Running com.acme.billing.TaxTest
+[DEBUG] com.acme.billing.TaxTest#case0 ok
+[DEBUG] com.acme.billing.TaxTest#case1 ok
+[DEBUG] com.acme.billing.TaxTest#case2 ok
+[DEBUG] com.acme.billing.TaxTest#case3 ok
+[DEBUG] com.acme.billing.TaxTest#case4 ok
+[DEBUG] com.acme.billing.TaxTest#case5 ok
+[DEBUG] com.acme.billing.TaxTest#case6 ok
+[DEBUG] com.acme.billing.TaxTest#case7 ok
+[DEBUG] com.acme.billing.TaxTest#case8 ok
+[DEBUG] com.acme.billing.TaxTest#case9 ok
+[DEBUG] com.acme.billing.TaxTest#case10 ok
+[DEBUG] com.acme.billing.TaxTest#case11 ok
+[DEBUG] com.acme.billing.TaxTest#case12 ok
+[DEBUG] com.acme.billing.TaxTest#case13 ok
+[DEBUG] com.acme.billing.TaxTest#case14 ok
+[DEBUG] com.acme.billing.TaxTest#case15 ok
+[DEBUG] com.acme.billing.TaxTest#case16 ok
+[DEBUG] com.acme.billing.TaxTest#case17 ok
+[ERROR] Tests run: 18, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.214 s <<< FAILURE! -- in com.acme.billing.TaxTest
+[ERROR] com.acme.billing.TaxTest.roundsHalfEven -- Time elapsed: 0.012 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <10.24> but was: <10.25>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+	at com.acme.billing.TaxTest.roundsHalfEven(TaxTest.java:57)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+
+[INFO] Running com.acme.billing.CurrencyTest
+[DEBUG] com.acme.billing.CurrencyTest#case0 ok
+[DEBUG] com.acme.billing.CurrencyTest#case1 ok
+[DEBUG] com.acme.billing.CurrencyTest#case2 ok
+[DEBUG] com.acme.billing.CurrencyTest#case3 ok
+[DEBUG] com.acme.billing.CurrencyTest#case4 ok
+[DEBUG] com.acme.billing.CurrencyTest#case5 ok
+[DEBUG] com.acme.billing.CurrencyTest#case6 ok
+[DEBUG] com.acme.billing.CurrencyTest#case7 ok
+[DEBUG] com.acme.billing.CurrencyTest#case8 ok
+[DEBUG] com.acme.billing.CurrencyTest#case9 ok
+[DEBUG] com.acme.billing.CurrencyTest#case10 ok
+[DEBUG] com.acme.billing.CurrencyTest#case11 ok
+[DEBUG] com.acme.billing.CurrencyTest#case12 ok
+[DEBUG] com.acme.billing.CurrencyTest#case13 ok
+[DEBUG] com.acme.billing.CurrencyTest#case14 ok
+[DEBUG] com.acme.billing.CurrencyTest#case15 ok
+[DEBUG] com.acme.billing.CurrencyTest#case16 ok
+[DEBUG] com.acme.billing.CurrencyTest#case17 ok
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.856 s -- in com.acme.billing.CurrencyTest
+[INFO] Running com.acme.billing.LedgerTest
+[DEBUG] com.acme.billing.LedgerTest#case0 ok
+[DEBUG] com.acme.billing.LedgerTest#case1 ok
+[DEBUG] com.acme.billing.LedgerTest#case2 ok
+[DEBUG] com.acme.billing.LedgerTest#case3 ok
+[DEBUG] com.acme.billing.LedgerTest#case4 ok
+[DEBUG] com.acme.billing.LedgerTest#case5 ok
+[DEBUG] com.acme.billing.LedgerTest#case6 ok
+[DEBUG] com.acme.billing.LedgerTest#case7 ok
+[DEBUG] com.acme.billing.LedgerTest#case8 ok
+[DEBUG] com.acme.billing.LedgerTest#case9 ok
+[DEBUG] com.acme.billing.LedgerTest#case10 ok
+[DEBUG] com.acme.billing.LedgerTest#case11 ok
+[DEBUG] com.acme.billing.LedgerTest#case12 ok
+[DEBUG] com.acme.billing.LedgerTest#case13 ok
+[DEBUG] com.acme.billing.LedgerTest#case14 ok
+[DEBUG] com.acme.billing.LedgerTest#case15 ok
+[DEBUG] com.acme.billing.LedgerTest#case16 ok
+[DEBUG] com.acme.billing.LedgerTest#case17 ok
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.299 s -- in com.acme.billing.LedgerTest
+[INFO] Running com.acme.billing.RefundTest
+[DEBUG] com.acme.billing.RefundTest#case0 ok
+[DEBUG] com.acme.billing.RefundTest#case1 ok
+[DEBUG] com.acme.billing.RefundTest#case2 ok
+[DEBUG] com.acme.billing.RefundTest#case3 ok
+[DEBUG] com.acme.billing.RefundTest#case4 ok
+[DEBUG] com.acme.billing.RefundTest#case5 ok
+[DEBUG] com.acme.billing.RefundTest#case6 ok
+[DEBUG] com.acme.billing.RefundTest#case7 ok
+[DEBUG] com.acme.billing.RefundTest#case8 ok
+[DEBUG] com.acme.billing.RefundTest#case9 ok
+[DEBUG] com.acme.billing.RefundTest#case10 ok
+[DEBUG] com.acme.billing.RefundTest#case11 ok
+[DEBUG] com.acme.billing.RefundTest#case12 ok
+[DEBUG] com.acme.billing.RefundTest#case13 ok
+[DEBUG] com.acme.billing.RefundTest#case14 ok
+[DEBUG] com.acme.billing.RefundTest#case15 ok
+[DEBUG] com.acme.billing.RefundTest#case16 ok
+[DEBUG] com.acme.billing.RefundTest#case17 ok
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.367 s -- in com.acme.billing.RefundTest
+[INFO] Running com.acme.billing.PayoutTest
+[DEBUG] com.acme.billing.PayoutTest#case0 ok
+[DEBUG] com.acme.billing.PayoutTest#case1 ok
+[DEBUG] com.acme.billing.PayoutTest#case2 ok
+[DEBUG] com.acme.billing.PayoutTest#case3 ok
+[DEBUG] com.acme.billing.PayoutTest#case4 ok
+[DEBUG] com.acme.billing.PayoutTest#case5 ok
+[DEBUG] com.acme.billing.PayoutTest#case6 ok
+[DEBUG] com.acme.billing.PayoutTest#case7 ok
+[DEBUG] com.acme.billing.PayoutTest#case8 ok
+[DEBUG] com.acme.billing.PayoutTest#case9 ok
+[DEBUG] com.acme.billing.PayoutTest#case10 ok
+[DEBUG] com.acme.billing.PayoutTest#case11 ok
+[DEBUG] com.acme.billing.PayoutTest#case12 ok
+[DEBUG] com.acme.billing.PayoutTest#case13 ok
+[DEBUG] com.acme.billing.PayoutTest#case14 ok
+[DEBUG] com.acme.billing.PayoutTest#case15 ok
+[DEBUG] com.acme.billing.PayoutTest#case16 ok
+[DEBUG] com.acme.billing.PayoutTest#case17 ok
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.118 s -- in com.acme.billing.PayoutTest
+[INFO] Running com.acme.billing.DiscountTest
+[DEBUG] com.acme.billing.DiscountTest#case0 ok
+[DEBUG] com.acme.billing.DiscountTest#case1 ok
+[DEBUG] com.acme.billing.DiscountTest#case2 ok
+[DEBUG] com.acme.billing.DiscountTest#case3 ok
+[DEBUG] com.acme.billing.DiscountTest#case4 ok
+[DEBUG] com.acme.billing.DiscountTest#case5 ok
+[DEBUG] com.acme.billing.DiscountTest#case6 ok
+[DEBUG] com.acme.billing.DiscountTest#case7 ok
+[DEBUG] com.acme.billing.DiscountTest#case8 ok
+[DEBUG] com.acme.billing.DiscountTest#case9 ok
+[DEBUG] com.acme.billing.DiscountTest#case10 ok
+[DEBUG] com.acme.billing.DiscountTest#case11 ok
+[DEBUG] com.acme.billing.DiscountTest#case12 ok
+[DEBUG] com.acme.billing.DiscountTest#case13 ok
+[DEBUG] com.acme.billing.DiscountTest#case14 ok
+[DEBUG] com.acme.billing.DiscountTest#case15 ok
+[DEBUG] com.acme.billing.DiscountTest#case16 ok
+[DEBUG] com.acme.billing.DiscountTest#case17 ok
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.957 s -- in com.acme.billing.DiscountTest
+[INFO] Running com.acme.billing.CouponTest
+[DEBUG] com.acme.billing.CouponTest#case0 ok
+[DEBUG] com.acme.billing.CouponTest#case1 ok
+[DEBUG] com.acme.billing.CouponTest#case2 ok
+[DEBUG] com.acme.billing.CouponTest#case3 ok
+[DEBUG] com.acme.billing.CouponTest#case4 ok
+[DEBUG] com.acme.billing.CouponTest#case5 ok
+[DEBUG] com.acme.billing.CouponTest#case6 ok
+[DEBUG] com.acme.billing.CouponTest#case7 ok
+[DEBUG] com.acme.billing.CouponTest#case8 ok
+[DEBUG] com.acme.billing.CouponTest#case9 ok
+[DEBUG] com.acme.billing.CouponTest#case10 ok
+[DEBUG] com.acme.billing.CouponTest#case11 ok
+[DEBUG] com.acme.billing.CouponTest#case12 ok
+[DEBUG] com.acme.billing.CouponTest#case13 ok
+[DEBUG] com.acme.billing.CouponTest#case14 ok
+[DEBUG] com.acme.billing.CouponTest#case15 ok
+[DEBUG] com.acme.billing.CouponTest#case16 ok
+[DEBUG] com.acme.billing.CouponTest#case17 ok
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.713 s -- in com.acme.billing.CouponTest
+[INFO] Running com.acme.billing.PlanTest
+[DEBUG] com.acme.billing.PlanTest#case0 ok
+[DEBUG] com.acme.billing.PlanTest#case1 ok
+[DEBUG] com.acme.billing.PlanTest#case2 ok
+[DEBUG] com.acme.billing.PlanTest#case3 ok
+[DEBUG] com.acme.billing.PlanTest#case4 ok
+[DEBUG] com.acme.billing.PlanTest#case5 ok
+[DEBUG] com.acme.billing.PlanTest#case6 ok
+[DEBUG] com.acme.billing.PlanTest#case7 ok
+[DEBUG] com.acme.billing.PlanTest#case8 ok
+[DEBUG] com.acme.billing.PlanTest#case9 ok
+[DEBUG] com.acme.billing.PlanTest#case10 ok
+[DEBUG] com.acme.billing.PlanTest#case11 ok
+[DEBUG] com.acme.billing.PlanTest#case12 ok
+[DEBUG] com.acme.billing.PlanTest#case13 ok
+[DEBUG] com.acme.billing.PlanTest#case14 ok
+[DEBUG] com.acme.billing.PlanTest#case15 ok
+[DEBUG] com.acme.billing.PlanTest#case16 ok
+[DEBUG] com.acme.billing.PlanTest#case17 ok
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.752 s -- in com.acme.billing.PlanTest
+[INFO] Running com.acme.billing.UsageTest
+[DEBUG] com.acme.billing.UsageTest#case0 ok
+[DEBUG] com.acme.billing.UsageTest#case1 ok
+[DEBUG] com.acme.billing.UsageTest#case2 ok
+[DEBUG] com.acme.billing.UsageTest#case3 ok
+[DEBUG] com.acme.billing.UsageTest#case4 ok
+[DEBUG] com.acme.billing.UsageTest#case5 ok
+[DEBUG] com.acme.billing.UsageTest#case6 ok
+[DEBUG] com.acme.billing.UsageTest#case7 ok
+[DEBUG] com.acme.billing.UsageTest#case8 ok
+[DEBUG] com.acme.billing.UsageTest#case9 ok
+[DEBUG] com.acme.billing.UsageTest#case10 ok
+[DEBUG] com.acme.billing.UsageTest#case11 ok
+[DEBUG] com.acme.billing.UsageTest#case12 ok
+[DEBUG] com.acme.billing.UsageTest#case13 ok
+[DEBUG] com.acme.billing.UsageTest#case14 ok
+[DEBUG] com.acme.billing.UsageTest#case15 ok
+[DEBUG] com.acme.billing.UsageTest#case16 ok
+[DEBUG] com.acme.billing.UsageTest#case17 ok
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.690 s -- in com.acme.billing.UsageTest
+[INFO]
+[INFO] Results:
+[INFO]
+[ERROR] Failures: 
+[ERROR]   TaxTest.roundsHalfEven:57 expected: <10.24> but was: <10.25>
+[INFO]
+[ERROR] Tests run: 180, Failures: 1, Errors: 0, Skipped: 0
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.2.5:test (default-test) on project billing: There are test failures.

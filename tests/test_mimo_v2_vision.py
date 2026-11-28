@@ -8,13 +8,13 @@ import mlx.core as mx
 import pytest
 from mlx.utils import tree_flatten
 
-from omlx.patches.mimo_v2.omnimodal import (
+from nmlx.patches.mimo_v2.omnimodal import (
     MiMoLanguageAdapter,
     MiMoOmnimodalModel,
     has_vision_sidecar,
     load,
 )
-from omlx.patches.mimo_v2.vision import VisionAttention, VisionConfig, VisionModel
+from nmlx.patches.mimo_v2.vision import VisionAttention, VisionConfig, VisionModel
 
 
 def _tiny_config(**overrides):
@@ -188,7 +188,7 @@ def test_sidecar_loader_composes_text_vision_and_processor(
         return processor
 
     monkeypatch.setattr(
-        "omlx.utils.model_loading.load_text_model",
+        "nmlx.utils.model_loading.load_text_model",
         lambda *_args, **_kwargs: (text_model, tokenizer),
     )
     monkeypatch.setattr(
@@ -323,7 +323,7 @@ def test_image_feature_merge_is_batch_ordered_and_strict():
 
 
 def test_export_sidecars_keeps_original_media_weights_and_audio_tokenizer(tmp_path):
-    from omlx.patches.mimo_v2.omnimodal import export_sidecars
+    from nmlx.patches.mimo_v2.omnimodal import export_sidecars
 
     source = tmp_path / "source"
     output = tmp_path / "output"

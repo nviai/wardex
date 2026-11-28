@@ -22,11 +22,11 @@ import numpy as np
 
 SOURCE = (
     Path(__file__).resolve().parents[1]
-    / "omlx/patches/mlx_vlm_qwen4_exp_compat/vendor/mlx_vlm/models/qwen4_exp/language.py"
+    / "nmlx/patches/mlx_vlm_qwen4_exp_compat/vendor/mlx_vlm/models/qwen4_exp/language.py"
 )
 
 
-class NoMLX:
+class NnMLX:
     def __getattr__(self, name):
         raise AssertionError("MLX touched: " + name)
 
@@ -67,7 +67,7 @@ def load_runtime():
         wait=wait,
         register_ple_resource=lambda *a, **k: None,
         logger=logging.getLogger(__name__),
-        mx=NoMLX(),
+        mx=NnMLX(),
         nn=types.SimpleNamespace(Module=object),
     )
     module = ast.Module(

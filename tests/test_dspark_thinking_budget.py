@@ -27,8 +27,8 @@ from types import SimpleNamespace
 import mlx.core as mx
 import pytest
 
-from omlx.api.thinking import ThinkingBudgetProcessor
-from omlx.patches.mlx_lm_mtp import batch_generator as bg
+from nmlx.api.thinking import ThinkingBudgetProcessor
+from nmlx.patches.mlx_lm_mtp import batch_generator as bg
 
 VOCAB = 32
 CLOSE = 21  # single-token close-think
@@ -103,8 +103,8 @@ def _make_batch(proc, emitted: int, k: int):
         return _logits_for([FILL] * n), mx.zeros((1, n, 8), dtype=mx.float32)
 
     model = SimpleNamespace(
-        _omlx_mtp_commit_align=0,
-        _omlx_mtp_head_prenorm=True,  # skip trunk-norm path in draft-gen
+        _nmlx_mtp_commit_align=0,
+        _nmlx_mtp_head_prenorm=True,  # skip trunk-norm path in draft-gen
         mtp_forward=mtp_forward,
     )
     buf = _Counter()

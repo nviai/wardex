@@ -16,13 +16,13 @@ import numpy as np
 import pytest
 from mlx_lm.server import ToolCallFormatter
 
-from omlx.api.utils import extract_text_content, uses_native_reasoning_content
-from omlx.cache.deepseek_v41_delta import compact_state
-from omlx.patches.deepseek_v41.cache import DeepseekV41Cache
-from omlx.patches.deepseek_v41.config import ModelConfig
-from omlx.patches.deepseek_v41.encoding import IMAGE_PLACEHOLDER, encode_messages
-from omlx.patches.deepseek_v41.language import LanguageModel
-from omlx.patches.deepseek_v41.processing import Processor
+from nmlx.api.utils import extract_text_content, uses_native_reasoning_content
+from nmlx.cache.deepseek_v41_delta import compact_state
+from nmlx.patches.deepseek_v41.cache import DeepseekV41Cache
+from nmlx.patches.deepseek_v41.config import ModelConfig
+from nmlx.patches.deepseek_v41.encoding import IMAGE_PLACEHOLDER, encode_messages
+from nmlx.patches.deepseek_v41.language import LanguageModel
+from nmlx.patches.deepseek_v41.processing import Processor
 
 
 def tiny(**kwargs):
@@ -148,7 +148,7 @@ def test_official_prefill_decode(expected, length):
 
 
 def test_in_place_cache_growth_matches_concatenation(monkeypatch):
-    from omlx.patches.deepseek_v41 import growth
+    from nmlx.patches.deepseek_v41 import growth
 
     model = LanguageModel(tiny())
     load_reference_weights(model)
@@ -329,7 +329,7 @@ def test_left_padding():
 
 
 def test_engram_hash_history_and_image_boundary(expected):
-    from omlx.patches.deepseek_v41.engram import NgramHash
+    from nmlx.patches.deepseek_v41.engram import NgramHash
 
     c = tiny(
         engram_layer_ids=(1,),
@@ -354,7 +354,7 @@ def test_engram_hash_history_and_image_boundary(expected):
 
 
 def test_vision_and_aligner_reference(expected):
-    from omlx.patches.deepseek_v41.vision import Aligner, ViT
+    from nmlx.patches.deepseek_v41.vision import Aligner, ViT
 
     c = tiny(
         vision_n_layers=2,
@@ -381,7 +381,7 @@ def test_vision_and_aligner_reference(expected):
 def test_image_processor_matches_reference(expected, shape):
     from PIL import Image
 
-    from omlx.patches.deepseek_v41.processing import image_patches
+    from nmlx.patches.deepseek_v41.processing import image_patches
 
     c = tiny(
         vision_n_layers=1,
@@ -400,7 +400,7 @@ def test_image_processor_matches_reference(expected, shape):
 
 
 def test_fp8_and_fp4_roundtrip():
-    from omlx.patches.deepseek_v41.quantization import quantize_activation
+    from nmlx.patches.deepseek_v41.quantization import quantize_activation
 
     rng = np.random.default_rng(8)
     raw = np.concatenate([rng.normal(0, 4, (4, 32)), np.zeros((1, 32))]).astype(
@@ -419,7 +419,7 @@ def test_fp8_and_fp4_roundtrip():
 
 
 def test_mmap_engram_selected_rows_and_close(tmp_path):
-    from omlx.patches.deepseek_v41.storage import DiskEngramEmbedding
+    from nmlx.patches.deepseek_v41.storage import DiskEngramEmbedding
 
     path = tmp_path / "table.safetensors"
     # Byte-compatible E4M3 data and E8M0 scales represented by source dtypes.
@@ -436,8 +436,8 @@ def test_mmap_engram_selected_rows_and_close(tmp_path):
 
 
 def test_cache_handler_restores_type_and_continuation():
-    from omlx.cache.type_registry import CacheTypeRegistry
-    from omlx.patches.deepseek_v41 import apply_patch
+    from nmlx.cache.type_registry import CacheTypeRegistry
+    from nmlx.patches.deepseek_v41 import apply_patch
 
     apply_patch()
     model = LanguageModel(tiny())
@@ -464,7 +464,7 @@ def write_checkpoint(tmp_path, vision=True, **config_overrides):
     from tokenizers import Tokenizer, models, pre_tokenizers
     from transformers import PreTrainedTokenizerFast
 
-    from omlx.patches.deepseek_v41.model import Model
+    from nmlx.patches.deepseek_v41.model import Model
 
     vision_defaults = dict(
         vision_n_layers=1 if vision else 0,
@@ -658,8 +658,8 @@ def test_convert_preserves_complete_dspark(tmp_path, preserve):
 
     from mlx.utils import tree_flatten
 
-    from omlx.patches.deepseek_v41.convert import convert
-    from omlx.patches.deepseek_v41.loading import load
+    from nmlx.patches.deepseek_v41.convert import convert
+    from nmlx.patches.deepseek_v41.loading import load
 
     source, before = write_checkpoint(
         tmp_path,
@@ -686,7 +686,7 @@ def test_convert_preserves_complete_dspark(tmp_path, preserve):
                 np.testing.assert_array_equal(value, expected[name])
             assert loaded.config.preserve_mtp == preserve
         config = json.loads((target / "config.json").read_text())
-        assert config["omlx_deepseek_v41"]["preserve_mtp"] == preserve
+        assert config["nmlx_deepseek_v41"]["preserve_mtp"] == preserve
     finally:
         after.close()
         direct.close()
@@ -695,9 +695,9 @@ def test_convert_preserves_complete_dspark(tmp_path, preserve):
 def test_conversion_loading_and_image_path(tmp_path):
     from PIL import Image
 
-    from omlx.models.vlm import VLMModelAdapter
-    from omlx.patches.deepseek_v41.convert import convert
-    from omlx.patches.deepseek_v41.loading import load
+    from nmlx.models.vlm import VLMModelAdapter
+    from nmlx.patches.deepseek_v41.convert import convert
+    from nmlx.patches.deepseek_v41.loading import load
 
     source, before = write_checkpoint(tmp_path)
     target = tmp_path / "converted"
@@ -764,9 +764,9 @@ def test_batch_generator_ragged_prefill_and_admission():
 
 
 def test_dsml_and_reasoning_encoding(tmp_path):
-    from omlx.api.tool_calling import ToolCallStreamFilter, parse_tool_calls
-    from omlx.patches.deepseek_v41.convert import convert
-    from omlx.patches.deepseek_v41.loading import load
+    from nmlx.api.tool_calling import ToolCallStreamFilter, parse_tool_calls
+    from nmlx.patches.deepseek_v41.convert import convert
+    from nmlx.patches.deepseek_v41.loading import load
 
     source, _ = write_checkpoint(tmp_path, vision=False)
     convert(source, tmp_path / "mlx")
@@ -786,7 +786,7 @@ def test_dsml_and_reasoning_encoding(tmp_path):
 
 
 def test_mxfp_repacking_has_exact_source_values():
-    from omlx.patches.deepseek_v41.convert import repack_weight
+    from nmlx.patches.deepseek_v41.convert import repack_weight
 
     raw = np.arange(128, dtype=np.uint8).reshape(4, 32)
     scale = np.full((1, 1), 125, np.uint8)
@@ -806,7 +806,7 @@ def test_mxfp_repacking_has_exact_source_values():
 
 
 def test_engram_gate_matches_official(expected):
-    from omlx.patches.deepseek_v41.engram import Engram
+    from nmlx.patches.deepseek_v41.engram import Engram
 
     c = tiny(
         engram_layer_ids=(1,),
@@ -830,7 +830,7 @@ def test_engram_gate_matches_official(expected):
 def test_engram_dedupes_prefill_rows_but_not_request_batches():
     """Rows of several requests (batched decode, shared verify blocks, up to DECODE_ROWS)
     stay one per request; a single request's prefill chunk dedupes repeated tuples."""
-    from omlx.patches.deepseek_v41.storage import DECODE_ROWS, dedupe_tuple_ids
+    from nmlx.patches.deepseek_v41.storage import DECODE_ROWS, dedupe_tuple_ids
 
     rng = np.random.default_rng(5)
     batch = rng.integers(0, 97, (DECODE_ROWS, 1, 24))
@@ -845,9 +845,9 @@ def test_engram_dedupes_prefill_rows_but_not_request_batches():
 def test_prefill_engram_dedupe_matches_undeduped(monkeypatch):
     from mlx.nn import Module
 
-    from omlx.patches.deepseek_v41 import engram as engram_mod
-    from omlx.patches.deepseek_v41.quantization import QuantizedProjection
-    from omlx.patches.deepseek_v41.storage import dedupe_tuple_ids
+    from nmlx.patches.deepseek_v41 import engram as engram_mod
+    from nmlx.patches.deepseek_v41.quantization import QuantizedProjection
+    from nmlx.patches.deepseek_v41.storage import dedupe_tuple_ids
 
     class RecordingWkv(Module):
         def __init__(self, inner):
@@ -908,9 +908,9 @@ async def _run_vlm_engine(tmp_path):
 
     from PIL import Image
 
-    from omlx.engine.vlm import VLMBatchedEngine
-    from omlx.patches.deepseek_v41.convert import convert
-    from omlx.scheduler import SchedulerConfig
+    from nmlx.engine.vlm import VLMBatchedEngine
+    from nmlx.patches.deepseek_v41.convert import convert
+    from nmlx.scheduler import SchedulerConfig
 
     source, _ = write_checkpoint(tmp_path)
     target = tmp_path / "mlx"
@@ -982,7 +982,7 @@ def raw_safetensors(path, tensors):
 
 
 def test_mmap_fp8_rows_use_per_channel_scales(tmp_path):
-    from omlx.patches.deepseek_v41.storage import DiskEngramEmbedding
+    from nmlx.patches.deepseek_v41.storage import DiskEngramEmbedding
 
     raw = np.arange(5 * 64, dtype=np.uint8).reshape(5, 64) % 120
     scales = np.arange(10, dtype=np.uint8).reshape(5, 2) + 120
@@ -1001,9 +1001,9 @@ def test_mmap_fp8_rows_use_per_channel_scales(tmp_path):
 def test_quantized_conversion_and_loaded_projection(tmp_path):
     import json
 
-    from omlx.patches.deepseek_v41.convert import convert
-    from omlx.patches.deepseek_v41.loading import load
-    from omlx.patches.deepseek_v41.quantization import QuantizedProjection
+    from nmlx.patches.deepseek_v41.convert import convert
+    from nmlx.patches.deepseek_v41.loading import load
+    from nmlx.patches.deepseek_v41.quantization import QuantizedProjection
 
     source, _ = write_checkpoint(tmp_path, vision=False)
     name = "layers.0.attn.wq_a"
@@ -1071,7 +1071,7 @@ asyncio.run(asyncio.wait_for(t._run_vlm_engine(Path(sys.argv[2])), timeout=60))
 )
 @pytest.mark.parametrize("dtype", [mx.float32, mx.bfloat16])
 def test_packed_cache_arithmetic_and_bytes(bits, group, e4, dtype):
-    from omlx.patches.deepseek_v41.quantization import (
+    from nmlx.patches.deepseek_v41.quantization import (
         pack_activation,
         quantize_activation,
         unpack_activation,
@@ -1098,7 +1098,7 @@ def test_persistent_cache_is_packed_and_decode_only_unpacks_selected_rows(monkey
         for slot, width in [(1, 33), (2, 18), (3, 17)]:
             assert state[slot].dtype == mx.uint8
             assert state[slot].shape[-1] == width
-    from omlx.patches.deepseek_v41 import quantization
+    from nmlx.patches.deepseek_v41 import quantization
 
     def no_expansion(*args, **kwargs):
         raise AssertionError("Production attention must decode inside Metal")
@@ -1117,7 +1117,7 @@ def test_persistent_cache_is_packed_and_decode_only_unpacks_selected_rows(monkey
     "bits,group,e4m3", [(8, 32, False), (4, 32, False), (4, 16, True)]
 )
 def test_compiled_activation_is_exact(dtype, bits, group, e4m3):
-    from omlx.patches.deepseek_v41.quantization import (
+    from nmlx.patches.deepseek_v41.quantization import (
         _quantize_activation,
         quantize_activation,
     )
@@ -1137,8 +1137,8 @@ def test_compiled_activation_is_exact(dtype, bits, group, e4m3):
 
 @pytest.mark.parametrize("quantized", [False, True])
 def test_sorted_prefill_preserves_weighted_expert_output(quantized):
-    from omlx.patches.deepseek_v41.language import MoE
-    from omlx.patches.deepseek_v41.quantization import QuantizedProjection
+    from nmlx.patches.deepseek_v41.language import MoE
+    from nmlx.patches.deepseek_v41.quantization import QuantizedProjection
 
     mx.random.seed(1204)
     layer = MoE(tiny())
@@ -1181,8 +1181,8 @@ def test_sorted_prefill_preserves_weighted_expert_output(quantized):
 
 
 def test_load_preserves_bf16_head_without_changing_prefill_logits(tmp_path):
-    from omlx.patches.deepseek_v41.convert import convert
-    from omlx.patches.deepseek_v41.loading import load
+    from nmlx.patches.deepseek_v41.convert import convert
+    from nmlx.patches.deepseek_v41.loading import load
 
     source, _ = write_checkpoint(tmp_path, vision=False)
     filename = source / "model.safetensors"
@@ -1251,9 +1251,9 @@ def test_ced_preserves_encoder_and_global_kv_bitwise():
     ids = mx.array([[5, 9, 3, 12, 20, 7, 33, 41, 2, 18]])
     co, cn = off.make_cache(), on.make_cache()
     off(ids, cache=co)
-    ln = np.asarray(on._omlx_prefill(ids, cache=cn)[:, -1])
+    ln = np.asarray(on._nmlx_prefill(ids, cache=cn)[:, -1])
     # Determinism: two CED runs are bit-identical.
-    ln2 = np.asarray(on._omlx_prefill(ids, cache=on.make_cache())[:, -1])
+    ln2 = np.asarray(on._nmlx_prefill(ids, cache=on.make_cache())[:, -1])
     np.testing.assert_array_equal(ln, ln2)
     # Encoder caches are untouched by CED.
     for i in range(3):
@@ -1273,7 +1273,7 @@ def test_ced_preserves_encoder_and_global_kv_bitwise():
 def test_ced_inactive_within_window_is_bitwise_full_compute():
     off, on = ced_pair()
     ids = mx.array([[5, 9, 3, 12, 20, 7]])
-    ln = np.asarray(on._omlx_prefill(ids, cache=on.make_cache()))
+    ln = np.asarray(on._nmlx_prefill(ids, cache=on.make_cache()))
     # Cache-only prefill returns computed tail logits, not fabricated zeros.
     assert ln.shape == (1, 4, 64)
     assert np.isfinite(ln).all()
@@ -1283,7 +1283,7 @@ def test_ced_inactive_within_window_is_bitwise_full_compute():
     short = mx.array([[5, 9, 3, 12]])
     np.testing.assert_array_equal(
         np.asarray(off(short, cache=off.make_cache())),
-        np.asarray(on._omlx_prefill(short, cache=on.make_cache())),
+        np.asarray(on._nmlx_prefill(short, cache=on.make_cache())),
     )
 
 
@@ -1291,8 +1291,8 @@ def test_ced_chunked_continuity_and_decode_seam():
     _, on = ced_pair()
     full = mx.array([[5, 9, 3, 12, 20, 7, 33, 41, 2, 18]])
     ca = on.make_cache()
-    first = np.asarray(on._omlx_prefill(full[:, :6], cache=ca))
-    second = np.asarray(on._omlx_prefill(full[:, 6:], cache=ca))
+    first = np.asarray(on._nmlx_prefill(full[:, :6], cache=ca))
+    second = np.asarray(on._nmlx_prefill(full[:, 6:], cache=ca))
     assert first.shape[1] == second.shape[1] == 4
     decoded = np.asarray(on(mx.array([[11]]), cache=ca))[:, -1]
     assert np.isfinite(decoded).all()
@@ -1301,7 +1301,7 @@ def test_ced_chunked_continuity_and_decode_seam():
         assert ca[i][1].shape[1] == 4
     # A short suffix extends the contiguous replay window normally.
     cb = on.make_cache()
-    on._omlx_prefill(full[:, :6], cache=cb)
+    on._nmlx_prefill(full[:, :6], cache=cb)
     on(full[:, 6:], cache=cb)
     solo = np.asarray(on(mx.array([[11]]), cache=cb))[:, -1]
     np.testing.assert_array_equal(decoded, solo)
@@ -1318,7 +1318,7 @@ import numpy as np
 group = mx.distributed.init(backend="ring", strict=True)
 sys.path.insert(0, sys.argv[1])
 import test_deepseek_v41 as t
-from omlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
+from nmlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
 
 # Engram layer 3 opens rank 0's stage, which keeps its own n-gram history.
 config = t.tiny(**t._ENGRAM)
@@ -1417,10 +1417,10 @@ _ENGRAM = dict(
 def test_cluster_stage_loads_only_its_text_weights(tmp_path):
     from mlx.utils import tree_flatten
 
-    from omlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
-    from omlx.patches.deepseek_v41.convert import convert
-    from omlx.patches.deepseek_v41.loading import load
-    from omlx.patches.deepseek_v41_mlx_lm import apply_deepseek_v41_mlx_lm_patch
+    from nmlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
+    from nmlx.patches.deepseek_v41.convert import convert
+    from nmlx.patches.deepseek_v41.loading import load
+    from nmlx.patches.deepseek_v41_mlx_lm import apply_deepseek_v41_mlx_lm_patch
 
     # Converted Engram tables live in their own file under unprefixed keys.
     source, _ = write_checkpoint(tmp_path, **_ENGRAM)
@@ -1473,10 +1473,10 @@ def test_cluster_stage_loads_only_its_text_weights(tmp_path):
 def test_cluster_lightning_mtp_head_loads_on_rank_zero_only(tmp_path):
     from mlx.utils import tree_flatten
 
-    from omlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
-    from omlx.patches import mlx_lm_mtp
-    from omlx.patches.deepseek_v41.convert import convert
-    from omlx.patches.deepseek_v41_mlx_lm import apply_deepseek_v41_mlx_lm_patch
+    from nmlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
+    from nmlx.patches import mlx_lm_mtp
+    from nmlx.patches.deepseek_v41.convert import convert
+    from nmlx.patches.deepseek_v41_mlx_lm import apply_deepseek_v41_mlx_lm_patch
 
     source, _ = write_checkpoint(
         tmp_path,
@@ -1514,21 +1514,21 @@ def test_cluster_lightning_mtp_head_loads_on_rank_zero_only(tmp_path):
     finally:
         mlx_lm_mtp.set_mtp_active(was_active)
     try:
-        assert holds_head(drafter) and drafter.language_model._omlx_mtp_decode_enabled
+        assert holds_head(drafter) and drafter.language_model._nmlx_mtp_decode_enabled
         assert not holds_head(follower)
-        assert follower.language_model._omlx_mtp_verify_only
+        assert follower.language_model._nmlx_mtp_verify_only
         # Rank zero without target layer 2 cannot draft, so MTP stays off.
-        assert not short.language_model._omlx_mtp_decode_enabled
-        assert not short.language_model._omlx_dspark_decode_enabled
+        assert not short.language_model._nmlx_mtp_decode_enabled
+        assert not short.language_model._nmlx_dspark_decode_enabled
     finally:
         for model in (drafter, follower, short):
             model.close()
 
 
 def test_cluster_layout_of_converted_and_source_checkpoints(tmp_path, monkeypatch):
-    from omlx.cluster.catalogue import assess_model_path
-    from omlx.cluster.planner import NodeBudget, complete_model_layout
-    from omlx.patches.deepseek_v41.convert import convert
+    from nmlx.cluster.catalogue import assess_model_path
+    from nmlx.cluster.planner import NodeBudget, complete_model_layout
+    from nmlx.patches.deepseek_v41.convert import convert
 
     source, _ = write_checkpoint(tmp_path, **_ENGRAM)
     target = tmp_path / "converted"
@@ -1571,8 +1571,8 @@ import mlx.core as mx
 import numpy as np
 
 group = mx.distributed.init(backend="ring", strict=True)
-from omlx.patches.deepseek_v41.config import TensorSplit
-from omlx.patches.deepseek_v41.loading import load
+from nmlx.patches.deepseek_v41.config import TensorSplit
+from nmlx.patches.deepseek_v41.loading import load
 
 split = TensorSplit.from_dict(json.loads(sys.argv[2]))
 ids = np.random.default_rng(16).integers(3, 60, (2, 14), dtype=np.int32)
@@ -1607,7 +1607,7 @@ def pack_split_projections(target):
     tensors = dict(mx.load(str(shard)))
     config = json.loads((target / "config.json").read_text())
     index = json.loads((target / "model.safetensors.index.json").read_text())
-    modules = config["omlx_deepseek_v41"].setdefault("quantized_modules", {})
+    modules = config["nmlx_deepseek_v41"].setdefault("quantized_modules", {})
     for key in [k for k in tensors if k.endswith(".weight")]:
         name = key.removesuffix(".weight")
         if not name.endswith(
@@ -1641,7 +1641,7 @@ def pack_split_projections(target):
     ],
 )
 def test_tensor_parallel_ranks_match_single_process(tmp_path, shape, split):
-    from omlx.patches.deepseek_v41.convert import convert
+    from nmlx.patches.deepseek_v41.convert import convert
 
     # Some random weights put a discrete choice (routing, top-k) within
     # rounding of a tie, so even an equal split differs. Fix the weights.
@@ -1655,7 +1655,7 @@ def test_tensor_parallel_ranks_match_single_process(tmp_path, shape, split):
 
 
 def test_uneven_tensor_shard_shapes():
-    from omlx.patches.deepseek_v41.config import TensorSplit
+    from nmlx.patches.deepseek_v41.config import TensorSplit
 
     config = ModelConfig(n_heads=64, o_groups=8, moe_inter_dim=2304)
     shard = config.tensor_shard(2, 1, TensorSplit((5, 3), (12, 6)))
@@ -1678,8 +1678,8 @@ def test_uneven_tensor_shard_shapes():
     ],
 )
 def test_uneven_tensor_slices_partition_each_split_axis(key, shape, axis, first):
-    from omlx.patches.deepseek_v41.config import TensorSplit
-    from omlx.patches.deepseek_v41.loading import tensor_slice
+    from nmlx.patches.deepseek_v41.config import TensorSplit
+    from nmlx.patches.deepseek_v41.loading import tensor_slice
 
     split = TensorSplit((5, 3), (25, 11))
     value = mx.arange(int(np.prod(shape))).reshape(shape)
@@ -1708,11 +1708,11 @@ import numpy as np
 
 group = mx.distributed.init(backend="ring", strict=True)
 from mlx_lm.generate import BatchGenerator
-from omlx.cluster.inference_worker import _cache_only_prompt_prefill
-from omlx.custom_kernels.quant_matmul import fast as quant_fast
-from omlx.patches.deepseek_v41 import language
-from omlx.patches.deepseek_v41.loading import load
-from omlx.patches.deepseek_v41_mlx_lm import apply_deepseek_v41_mlx_lm_patch
+from nmlx.cluster.inference_worker import _cache_only_prompt_prefill
+from nmlx.custom_kernels.quant_matmul import fast as quant_fast
+from nmlx.patches.deepseek_v41 import language
+from nmlx.patches.deepseek_v41.loading import load
+from nmlx.patches.deepseek_v41_mlx_lm import apply_deepseek_v41_mlx_lm_patch
 
 assert apply_deepseek_v41_mlx_lm_patch()
 from mlx_lm.models import deepseek_v41
@@ -1723,7 +1723,7 @@ full, _ = load(sys.argv[1], ced_prefill=True)
 lm = full.language_model
 cache = lm.make_cache()
 for a, b in ((0, 7), (7, 12)):
-    lm._omlx_prefill(mx.array([prompt[a:b]]), cache=cache)
+    lm._nmlx_prefill(mx.array([prompt[a:b]]), cache=cache)
 reference = lm(mx.array([prompt[12:]]), cache=cache)[0, -1].astype(mx.float32)
 full.close()
 
@@ -1778,7 +1778,7 @@ print(json.dumps({"rank": group.rank(), "ok": True}), flush=True)
 
 @pytest.mark.slow
 def test_tensor_parallel_ranks_run_ced_prefill(tmp_path):
-    from omlx.patches.deepseek_v41.convert import convert
+    from nmlx.patches.deepseek_v41.convert import convert
 
     source, _ = write_checkpoint(
         tmp_path,
@@ -1799,7 +1799,7 @@ def test_tensor_parallel_ranks_run_ced_prefill(tmp_path):
 def test_mlx_lm_tokenizer_gets_the_v41_protocol(tmp_path):
     from mlx_lm.utils import load_tokenizer
 
-    from omlx.patches.deepseek_v41.processing import install_tokenizer_protocol
+    from nmlx.patches.deepseek_v41.processing import install_tokenizer_protocol
 
     source, model = write_checkpoint(tmp_path)
     config = {"model_type": "deepseek_v41", "text_config": asdict(model.config)}
@@ -1837,19 +1837,19 @@ import mlx.core as mx
 
 group = mx.distributed.init(backend="ring", strict=True)
 from mlx_lm.generate import BatchGenerator
-from omlx.cluster.control_plane import RankControlPlane
-from omlx.cluster.inference_worker import _cache_only_prompt_prefill
-from omlx.cluster.mtp_sync import ClusterMtpSync
-from omlx.cluster.performance import execution_profile
-from omlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
-from omlx.cluster.runtime_optimizations import (
+from nmlx.cluster.control_plane import RankControlPlane
+from nmlx.cluster.inference_worker import _cache_only_prompt_prefill
+from nmlx.cluster.mtp_sync import ClusterMtpSync
+from nmlx.cluster.performance import execution_profile
+from nmlx.cluster.planner import PipelineAssignment, install_unequal_pipeline_plan
+from nmlx.cluster.runtime_optimizations import (
     install_runtime_optimizations,
     wait_for_pipeline_peers_on_host,
 )
-from omlx.patches import mlx_lm_mtp
-from omlx.patches.deepseek_v41.loading import load
-from omlx.patches.deepseek_v41_mlx_lm import apply_deepseek_v41_mlx_lm_patch
-from omlx.patches.mlx_lm_mtp import batch_generator as bg
+from nmlx.patches import mlx_lm_mtp
+from nmlx.patches.deepseek_v41.loading import load
+from nmlx.patches.deepseek_v41_mlx_lm import apply_deepseek_v41_mlx_lm_patch
+from nmlx.patches.mlx_lm_mtp import batch_generator as bg
 
 assert apply_deepseek_v41_mlx_lm_patch() and mlx_lm_mtp.apply_mlx_lm_mtp_patch()
 from mlx_lm.models import deepseek_v41
@@ -1862,7 +1862,7 @@ prompt = [5, 9, 13, 2, 40, 7, 33, 21, 8, 17, 44, 3]
 full, _ = load(target, ced_prefill=ced)
 cache = full.language_model.make_cache()
 if ced:
-    full.language_model._omlx_prefill(mx.array([prompt[:-1]]), cache=cache)
+    full.language_model._nmlx_prefill(mx.array([prompt[:-1]]), cache=cache)
     logits = full.language_model(mx.array([prompt[-1:]]), cache=cache)
 else:
     logits = full.language_model(mx.array([prompt]), cache=cache)
@@ -1927,7 +1927,7 @@ with (
         else nullcontext()
     ),
 ):
-    model._omlx_cluster_mtp = ClusterMtpSync(rank=rank, control_plane=plane)
+    model._nmlx_cluster_mtp = ClusterMtpSync(rank=rank, control_plane=plane)
     gen = BatchGenerator(model, sampler=lambda lp: mx.argmax(lp, -1), max_tokens=limit)
     tokens = []
     try:
@@ -1962,7 +1962,7 @@ print(json.dumps({"rank": rank, "ok": True, "cycles": len(cycles)}), flush=True)
 def test_cluster_lightning_mtp_matches_greedy_decoding(tmp_path, drafts, split, ced):
     import socket
 
-    from omlx.patches.deepseek_v41.convert import convert
+    from nmlx.patches.deepseek_v41.convert import convert
 
     tensor = {"moe_inter_dim": 64, "o_lora_rank": 32} if split == "tensor" else {}
     # CED needs the midpoint layer to start the ratio-1 half; the DSpark targets

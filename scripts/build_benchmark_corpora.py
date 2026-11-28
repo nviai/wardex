@@ -2,7 +2,7 @@
 """Build the bundled throughput-benchmark context corpora.
 
 This script is a maintainer tool, not part of the runtime. It creates stable
-UTF-8 snapshots from oMLX source and pinned public literary sources.
+UTF-8 snapshots from nMLX source and pinned public literary sources.
 """
 
 from __future__ import annotations
@@ -18,8 +18,8 @@ import zipfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-OUTPUT_DIR = REPO_ROOT / "omlx" / "admin" / "bench_corpora"
-WEB_ROOT = REPO_ROOT / "apps" / "omlx-web" / "omlx_web"
+OUTPUT_DIR = REPO_ROOT / "nmlx" / "admin" / "bench_corpora"
+WEB_ROOT = REPO_ROOT / "apps" / "nmlx-web" / "nmlx_web"
 KNOTE_COMMIT = "add4f9dd99db7e322018d9993c86aadd8e8f4335"
 KNOTE_TREE_URL = (
     "https://api.github.com/repos/AKS-DHLAB/KNoTE/git/trees/"
@@ -28,7 +28,7 @@ KNOTE_TREE_URL = (
 MOBY_DICK_URL = (
     "https://raw.githubusercontent.com/jundot/omlx/"
     "34e9e985b753509e0172d31b99331419436e575f/"
-    "omlx/admin/bench_corpus.txt"
+    "nmlx/admin/bench_corpus.txt"
 )
 AOZORA_WORKS = (
     (
@@ -59,7 +59,7 @@ REPRESENTATIVE_TOKEN_COUNTS = {
 
 
 def _read_url(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": "omlx-corpus-builder"})
+    request = urllib.request.Request(url, headers={"User-Agent": "nmlx-corpus-builder"})
     with urllib.request.urlopen(request, timeout=60) as response:
         return response.read()
 
@@ -74,7 +74,7 @@ def _source_stream(paths: list[Path]) -> str:
 
 
 def _python_corpus() -> str:
-    paths = sorted((REPO_ROOT / "omlx").rglob("*.py"))
+    paths = sorted((REPO_ROOT / "nmlx").rglob("*.py"))
     stream = _source_stream(paths)
     # Around 350K tokens in Qwen3.6 while avoiding unnecessary wheel growth.
     return stream[:1_500_000]
@@ -82,13 +82,13 @@ def _python_corpus() -> str:
 
 def _mixed_corpus() -> str:
     buckets = [
-        sorted((REPO_ROOT / "omlx").rglob("*.py")),
-        sorted((REPO_ROOT / "apps" / "omlx-mac" / "Sources").rglob("*.swift")),
+        sorted((REPO_ROOT / "nmlx").rglob("*.py")),
+        sorted((REPO_ROOT / "apps" / "nmlx-mac" / "Sources").rglob("*.swift")),
         sorted((WEB_ROOT / "static" / "js").rglob("*.js"))
         + sorted((WEB_ROOT / "templates").rglob("*.html")),
-        sorted((REPO_ROOT / "omlx" / "custom_kernels").rglob("*.cpp"))
-        + sorted((REPO_ROOT / "omlx" / "custom_kernels").rglob("*.h"))
-        + sorted((REPO_ROOT / "omlx" / "custom_kernels").rglob("*.metal")),
+        sorted((REPO_ROOT / "nmlx" / "custom_kernels").rglob("*.cpp"))
+        + sorted((REPO_ROOT / "nmlx" / "custom_kernels").rglob("*.h"))
+        + sorted((REPO_ROOT / "nmlx" / "custom_kernels").rglob("*.metal")),
     ]
     streams = [_source_stream(paths) for paths in buckets]
     chunk_size = 4096
@@ -198,8 +198,8 @@ def main() -> None:
         "corpora": entries,
         "representative_token_counts": REPRESENTATIVE_TOKEN_COUNTS,
         "sources": {
-            "code_python": "oMLX production Python source snapshot",
-            "code_mixed": "oMLX Python, Swift, JavaScript/Jinja, C++/Metal source snapshot",
+            "code_python": "nMLX production Python source snapshot",
+            "code_mixed": "nMLX Python, Swift, JavaScript/Jinja, C++/Metal source snapshot",
             "novel_ko": {
                 "repository": "https://github.com/AKS-DHLAB/KNoTE",
                 "commit": KNOTE_COMMIT,

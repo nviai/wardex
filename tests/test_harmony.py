@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for Harmony streaming parser (omlx.adapter.harmony)."""
+"""Tests for Harmony streaming parser (nmlx.adapter.harmony)."""
 
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
 
-from omlx.adapter.harmony import (
+from nmlx.adapter.harmony import (
     HarmonyStreamingParser,
     load_harmony_gpt_oss_encoding,
     parse_tool_calls_from_tokens,
@@ -458,10 +458,10 @@ class TestParseToolCallsFromTokens:
                 pass
 
         monkeypatch.setattr(
-            "omlx.adapter.harmony.load_harmony_gpt_oss_encoding",
+            "nmlx.adapter.harmony.load_harmony_gpt_oss_encoding",
             lambda: FakeEncoding(),
         )
-        monkeypatch.setattr("omlx.adapter.harmony.StreamableParser", FakeParser)
+        monkeypatch.setattr("nmlx.adapter.harmony.StreamableParser", FakeParser)
 
         output_text, analysis_text, tool_calls = parse_tool_calls_from_tokens([99])
 

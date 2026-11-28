@@ -12,17 +12,17 @@ import anyio
 import pytest
 from fastapi import HTTPException
 
-from omlx import server
-from omlx.api.responses_models import ResponsesRequest
-from omlx.engine.base import GenerationOutput
-from omlx.server import (
+from nmlx import server
+from nmlx.api.responses_models import ResponsesRequest
+from nmlx.engine.base import GenerationOutput
+from nmlx.server import (
     ClientDisconnectTrackingMiddleware,
     _ResponsesStreamState,
     _with_json_keepalive,
     _with_request_disconnect_abort,
     _with_sse_keepalive,
 )
-from omlx.settings import GlobalSettings
+from nmlx.settings import GlobalSettings
 
 
 async def _collect(gen):
@@ -259,7 +259,7 @@ class TestKeepaliveChunkFormats:
 
     @pytest.mark.asyncio
     async def test_chat_chunk_format_is_valid_chat_completion_chunk(self):
-        from omlx.server import _KEEPALIVE_CHAT_CHUNK
+        from nmlx.server import _KEEPALIVE_CHAT_CHUNK
 
         async def gen():
             yield "data: real\n\n"
@@ -277,7 +277,7 @@ class TestKeepaliveChunkFormats:
 
     @pytest.mark.asyncio
     async def test_completion_chunk_format_is_valid_text_completion(self):
-        from omlx.server import _KEEPALIVE_COMPLETION_CHUNK
+        from nmlx.server import _KEEPALIVE_COMPLETION_CHUNK
 
         async def gen():
             yield "data: real\n\n"
@@ -293,7 +293,7 @@ class TestKeepaliveChunkFormats:
 
     @pytest.mark.asyncio
     async def test_anthropic_ping_event_format(self):
-        from omlx.server import _KEEPALIVE_ANTHROPIC_PING
+        from nmlx.server import _KEEPALIVE_ANTHROPIC_PING
 
         async def gen():
             yield "event: message_start\ndata: {}\n\n"
@@ -316,7 +316,7 @@ class TestKeepaliveChunkFormats:
 
 class TestCompletionKeepaliveSharesStreamId:
     def test_frame_uses_given_response_id(self):
-        from omlx.server import _completion_keepalive_chunk
+        from nmlx.server import _completion_keepalive_chunk
 
         frame = _completion_keepalive_chunk("cmpl-abc123", "test-model")
         assert frame.startswith("data: ")
@@ -328,7 +328,7 @@ class TestCompletionKeepaliveSharesStreamId:
         assert payload["choices"][0]["finish_reason"] is None
 
     def test_frame_does_not_use_sentinel_id(self):
-        from omlx.server import _completion_keepalive_chunk
+        from nmlx.server import _completion_keepalive_chunk
 
         payload = json.loads(
             _completion_keepalive_chunk("cmpl-real", "test-model")
@@ -349,7 +349,7 @@ class TestChatKeepaliveSharesStreamId:
     """
 
     def test_frame_uses_given_response_id(self):
-        from omlx.server import _chat_keepalive_chunk
+        from nmlx.server import _chat_keepalive_chunk
 
         frame = _chat_keepalive_chunk("chatcmpl-abc123", "test-model")
         assert frame.startswith("data: ")
@@ -362,7 +362,7 @@ class TestChatKeepaliveSharesStreamId:
         assert payload["choices"][0]["finish_reason"] is None
 
     def test_frame_does_not_use_sentinel_id(self):
-        from omlx.server import _chat_keepalive_chunk
+        from nmlx.server import _chat_keepalive_chunk
 
         payload = json.loads(
             _chat_keepalive_chunk("chatcmpl-real", "test-model")
@@ -398,7 +398,7 @@ class TestKeepaliveSharesModelAndCreated:
         ],
     )
     def test_frame_uses_given_model(self, builder, model):
-        import omlx.server as server
+        import nmlx.server as server
 
         frame = getattr(server, builder)("stream-id", model)
         assert frame.startswith("data: ")
@@ -411,7 +411,7 @@ class TestKeepaliveSharesModelAndCreated:
 
     @pytest.mark.parametrize("builder", _KEEPALIVE_BUILDERS)
     def test_frame_stamps_creation_time(self, builder):
-        import omlx.server as server
+        import nmlx.server as server
 
         before = int(time.time())
         frame = getattr(server, builder)("stream-id", "test-model")
@@ -439,8 +439,8 @@ class TestStreamingRoutesShareKeepaliveIdentity:
     def client(self):
         from fastapi.testclient import TestClient
 
-        from omlx.server import ServerState, app
-        from omlx.settings import GlobalSettings
+        from nmlx.server import ServerState, app
+        from nmlx.settings import GlobalSettings
         from tests.integration.test_e2e_streaming import (
             MockBaseEngine,
             MockEnginePool,
@@ -459,7 +459,7 @@ class TestStreamingRoutesShareKeepaliveIdentity:
         state.default_model = resolved
         state.global_settings = GlobalSettings()
         state.global_settings.server.sse_keepalive_mode = "chunk"
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             yield TestClient(app)
 
     @staticmethod
@@ -537,12 +537,12 @@ class TestChatKeepaliveCarriesRole:
         return payload["choices"][0]["delta"].get("role")
 
     def test_static_sentinel_frame_carries_assistant_role(self):
-        from omlx.server import _KEEPALIVE_CHAT_CHUNK
+        from nmlx.server import _KEEPALIVE_CHAT_CHUNK
 
         assert self._first_chunk_role(_KEEPALIVE_CHAT_CHUNK) == "assistant"
 
     def test_id_sharing_frame_carries_assistant_role(self):
-        from omlx.server import _chat_keepalive_chunk
+        from nmlx.server import _chat_keepalive_chunk
 
         assert (
             self._first_chunk_role(_chat_keepalive_chunk("chatcmpl-x", "test-model"))
@@ -554,14 +554,14 @@ class TestResolveKeepalive:
     """Tests for _resolve_keepalive helper that maps settings to wire format."""
 
     def _set_mode(self, mode: str):
-        from omlx.server import _server_state
+        from nmlx.server import _server_state
 
         if _server_state.global_settings is None:
             pytest.skip("global_settings not initialized")
         _server_state.global_settings.server.sse_keepalive_mode = mode
 
     def test_chunk_mode_returns_protocol_specific_frames(self):
-        from omlx.server import (
+        from nmlx.server import (
             _KEEPALIVE_ANTHROPIC_PING,
             _KEEPALIVE_CHAT_CHUNK,
             _KEEPALIVE_COMPLETION_CHUNK,
@@ -590,7 +590,7 @@ class TestResolveKeepalive:
             _server_state.global_settings.server.sse_keepalive_mode = original
 
     def test_comment_mode_returns_legacy_comment(self):
-        from omlx.server import _KEEPALIVE_COMMENT, _resolve_keepalive, _server_state
+        from nmlx.server import _KEEPALIVE_COMMENT, _resolve_keepalive, _server_state
 
         if _server_state.global_settings is None:
             pytest.skip("global_settings not initialized")
@@ -608,7 +608,7 @@ class TestResolveKeepalive:
             _server_state.global_settings.server.sse_keepalive_mode = original
 
     def test_off_mode_returns_none(self):
-        from omlx.server import _resolve_keepalive, _server_state
+        from nmlx.server import _resolve_keepalive, _server_state
 
         if _server_state.global_settings is None:
             pytest.skip("global_settings not initialized")

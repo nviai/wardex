@@ -2,7 +2,7 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from omlx.patches.deepseek_v41.routing import combine_sorted_experts as combine
+from nmlx.patches.deepseek_v41.routing import combine_sorted_experts as combine
 
 
 @pytest.mark.parametrize(
@@ -53,7 +53,7 @@ def test_moe_dispatch_preserves_sorted_reference(monkeypatch):
     from mlx.utils import tree_flatten
     from test_deepseek_v41 import tiny
 
-    import omlx.patches.deepseek_v41.language as language
+    import nmlx.patches.deepseek_v41.language as language
 
     mx.random.seed(417)
     layer = language.MoE(tiny(n_routed_experts=8, n_activated_experts=6))

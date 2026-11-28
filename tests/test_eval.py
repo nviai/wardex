@@ -7,18 +7,18 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from omlx.engine.base import GenerationOutput
-from omlx.eval.base import BaseBenchmark
-from omlx.eval.cmmlu import CMMLUBenchmark
-from omlx.eval.datasets import deterministic_sample, stratified_sample
-from omlx.eval.gsm8k import GSM8KBenchmark, _extract_numeric_answer, _normalize_number
-from omlx.eval.hellaswag import HellaSwagBenchmark
-from omlx.eval.jmmlu import JMMLUBenchmark
-from omlx.eval.kmmlu import KMMLUBenchmark
-from omlx.eval.livecodebench import LiveCodeBenchBenchmark, _extract_code
-from omlx.eval.mmlu import MMLUBenchmark, _parse_choices
-from omlx.eval.sandbox import limited_python_command
-from omlx.eval.truthfulqa import TruthfulQABenchmark
+from nmlx.engine.base import GenerationOutput
+from nmlx.eval.base import BaseBenchmark
+from nmlx.eval.cmmlu import CMMLUBenchmark
+from nmlx.eval.datasets import deterministic_sample, stratified_sample
+from nmlx.eval.gsm8k import GSM8KBenchmark, _extract_numeric_answer, _normalize_number
+from nmlx.eval.hellaswag import HellaSwagBenchmark
+from nmlx.eval.jmmlu import JMMLUBenchmark
+from nmlx.eval.kmmlu import KMMLUBenchmark
+from nmlx.eval.livecodebench import LiveCodeBenchBenchmark, _extract_code
+from nmlx.eval.mmlu import MMLUBenchmark, _parse_choices
+from nmlx.eval.sandbox import limited_python_command
+from nmlx.eval.truthfulqa import TruthfulQABenchmark
 
 
 # --- MMLU Tests ---
@@ -334,14 +334,14 @@ class TestLiveCodeBench:
 
 class TestHumanEval:
     def test_extract_code_with_block(self):
-        from omlx.eval.humaneval import _extract_code
+        from nmlx.eval.humaneval import _extract_code
         prompt = "def add(a, b):\n    "
         response = "```python\ndef add(a, b):\n    return a + b\n```"
         code = _extract_code(response, prompt)
         assert "return a + b" in code
 
     def test_extract_code_body_only(self):
-        from omlx.eval.humaneval import _extract_code
+        from nmlx.eval.humaneval import _extract_code
         prompt = "def add(a, b):\n    "
         response = "return a + b"
         code = _extract_code(response, prompt)
@@ -350,7 +350,7 @@ class TestHumanEval:
 
     def test_extract_code_preserves_imports(self):
         """Model returns def only — imports from prompt must be prepended."""
-        from omlx.eval.humaneval import _extract_code
+        from nmlx.eval.humaneval import _extract_code
         prompt = "from typing import List\n\ndef foo(x: List[int]) -> int:\n    "
         response = "def foo(x: List[int]) -> int:\n    return sum(x)"
         code = _extract_code(response, prompt)
@@ -358,21 +358,21 @@ class TestHumanEval:
         assert "return sum(x)" in code
 
     def test_execute_with_tests(self):
-        from omlx.eval.humaneval import _execute_with_tests
+        from nmlx.eval.humaneval import _execute_with_tests
         code = "def add(a, b):\n    return a + b"
         test = "def check(candidate):\n    assert candidate(1, 2) == 3\n    assert candidate(0, 0) == 0"
         passed, error = _execute_with_tests(code, test, "add")
         assert passed is True
 
     def test_execute_with_tests_fail(self):
-        from omlx.eval.humaneval import _execute_with_tests
+        from nmlx.eval.humaneval import _execute_with_tests
         code = "def add(a, b):\n    return a - b"  # wrong
         test = "def check(candidate):\n    assert candidate(1, 2) == 3"
         passed, error = _execute_with_tests(code, test, "add")
         assert passed is False
 
     def test_close_only_thinking_draft_does_not_pollute_answer(self):
-        from omlx.eval.humaneval import HumanEvalBenchmark
+        from nmlx.eval.humaneval import HumanEvalBenchmark
 
         benchmark = HumanEvalBenchmark()
         item = {
@@ -406,7 +406,7 @@ class TestHumanEval:
         ],
     )
     def test_body_only_answer_lands_in_the_function(self, response):
-        from omlx.eval.humaneval import HumanEvalBenchmark
+        from nmlx.eval.humaneval import HumanEvalBenchmark
 
         benchmark = HumanEvalBenchmark()
         item = {
@@ -425,26 +425,26 @@ class TestHumanEval:
 
 class TestStripThinkTags:
     def test_strip_think_block(self):
-        from omlx.eval.base import BaseBenchmark
+        from nmlx.eval.base import BaseBenchmark
         text = "<think>\nLet me think about this...\nThe answer should be A.\n</think>\nA"
         assert BaseBenchmark._strip_think_tags(text) == "A"
 
     def test_strip_empty_think(self):
-        from omlx.eval.base import BaseBenchmark
+        from nmlx.eval.base import BaseBenchmark
         assert BaseBenchmark._strip_think_tags("<think></think>B") == "B"
 
     def test_strip_think_block_with_open_tag_in_prompt(self):
-        from omlx.eval.base import BaseBenchmark
+        from nmlx.eval.base import BaseBenchmark
 
         text = "reasoning draft\n</think>\nfinal answer"
         assert BaseBenchmark._strip_think_tags(text) == "final answer"
 
     def test_no_think_tags(self):
-        from omlx.eval.base import BaseBenchmark
+        from nmlx.eval.base import BaseBenchmark
         assert BaseBenchmark._strip_think_tags("A") == "A"
 
     def test_incomplete_think_tag(self):
-        from omlx.eval.base import BaseBenchmark
+        from nmlx.eval.base import BaseBenchmark
         # Incomplete think tag (no closing) — should be left as-is
         assert BaseBenchmark._strip_think_tags("<think>still thinking") == "<think>still thinking"
 
@@ -454,7 +454,7 @@ class TestStripThinkTags:
 
 class TestThinkingMode:
     def test_benchmark_result_thinking_used_default(self):
-        from omlx.eval.base import BenchmarkResult
+        from nmlx.eval.base import BenchmarkResult
         result = BenchmarkResult(
             benchmark_name="test",
             accuracy=0.5,
@@ -465,7 +465,7 @@ class TestThinkingMode:
         assert result.thinking_used is False
 
     def test_benchmark_result_thinking_used_true(self):
-        from omlx.eval.base import BenchmarkResult
+        from nmlx.eval.base import BenchmarkResult
         result = BenchmarkResult(
             benchmark_name="test",
             accuracy=0.5,
@@ -477,14 +477,14 @@ class TestThinkingMode:
         assert result.thinking_used is True
 
     def test_thinking_token_constants(self):
-        from omlx.eval.base import THINKING_MIN_TOKENS, THINKING_MAX_TOKENS
+        from nmlx.eval.base import THINKING_MIN_TOKENS, THINKING_MAX_TOKENS
         assert THINKING_MIN_TOKENS == 8192
         assert THINKING_MAX_TOKENS == 32768
         assert THINKING_MIN_TOKENS < THINKING_MAX_TOKENS
 
     def test_strip_think_tags_with_answer(self):
         """Thinking content is stripped, leaving only the answer."""
-        from omlx.eval.base import BaseBenchmark
+        from nmlx.eval.base import BaseBenchmark
         text = "<think>\nLet me analyze option A vs B.\nA seems correct.\n</think>\nThe answer is A"
         result = BaseBenchmark._strip_think_tags(text)
         assert "<think>" not in result
@@ -503,7 +503,7 @@ class TestLocalStopReason:
         model_type = None
 
         async def chat(self, messages, **kwargs):
-            from omlx.engine.base import GenerationOutput
+            from nmlx.engine.base import GenerationOutput
 
             if messages[0]["content"] == "cut":
                 return GenerationOutput(
@@ -626,26 +626,26 @@ class TestBenchmarkRegistry:
 
     def test_parity(self):
         """BENCHMARKS dict and VALID_BENCHMARKS list must be in sync."""
-        from omlx.admin.accuracy_benchmark import VALID_BENCHMARKS
-        from omlx.eval import BENCHMARKS
+        from nmlx.admin.accuracy_benchmark import VALID_BENCHMARKS
+        from nmlx.eval import BENCHMARKS
         assert set(BENCHMARKS.keys()) == set(VALID_BENCHMARKS)
 
     def test_instantiate_all(self):
         """Every registered class instantiates without error."""
-        from omlx.eval import BENCHMARKS
+        from nmlx.eval import BENCHMARKS
         for cls in BENCHMARKS.values():
             cls()
 
 
 def _registered_benchmark_names():
-    from omlx.eval import BENCHMARKS
+    from nmlx.eval import BENCHMARKS
     return sorted(BENCHMARKS.keys())
 
 
 @pytest.mark.parametrize("name", _registered_benchmark_names())
 async def test_load_sample_per_benchmark(name):
     """Each registered benchmark loads a 10-row sample without crashing."""
-    from omlx.eval import BENCHMARKS
+    from nmlx.eval import BENCHMARKS
     bench = BENCHMARKS[name]()
     items = await bench.load_dataset(sample_size=10)
     assert items, f"{name} returned empty list"
@@ -759,7 +759,7 @@ class TestExternalEvalDiagnostics:
     async def _run(self, output):
         from unittest.mock import AsyncMock
 
-        from omlx.eval.cmmlu import CMMLUBenchmark
+        from nmlx.eval.cmmlu import CMMLUBenchmark
 
         engine = MagicMock(is_external_api=True, model_type=None)
         engine.chat = AsyncMock(return_value=output)
@@ -817,7 +817,7 @@ class TestExternalEvalDiagnostics:
         assert engine.chat.await_count == 1
 
     def test_missing_extracted_answer_is_parse_error(self):
-        from omlx.eval.cmmlu import CMMLUBenchmark
+        from nmlx.eval.cmmlu import CMMLUBenchmark
 
         benchmark = CMMLUBenchmark()
         benchmark.extract_answer = MagicMock(return_value=None)
@@ -840,9 +840,9 @@ async def test_code_benchmark_custom_runners_accept_diagnostic_result(
 ):
     from unittest.mock import AsyncMock
 
-    from omlx.eval.humaneval import HumanEvalBenchmark
-    from omlx.eval.livecodebench import LiveCodeBenchBenchmark
-    from omlx.eval.mbpp import MBPPBenchmark
+    from nmlx.eval.humaneval import HumanEvalBenchmark
+    from nmlx.eval.livecodebench import LiveCodeBenchBenchmark
+    from nmlx.eval.mbpp import MBPPBenchmark
 
     benchmark_classes = {
         "humaneval": HumanEvalBenchmark,

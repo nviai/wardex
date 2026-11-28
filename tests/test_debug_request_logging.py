@@ -3,7 +3,7 @@
 
 import pytest
 
-from omlx.server import DebugRequestLoggingMiddleware, _is_textual_body
+from nmlx.server import DebugRequestLoggingMiddleware, _is_textual_body
 
 TRACE = 5
 
@@ -60,7 +60,7 @@ class TestDebugRequestLoggingMiddleware:
 
         binary = b"\x00\x01RIFFBINARYJUNK\xff\xfe" * 4
         middleware = DebugRequestLoggingMiddleware(inner_app)
-        caplog.set_level(TRACE, logger="omlx.server")
+        caplog.set_level(TRACE, logger="nmlx.server")
 
         await middleware(
             _make_scope("multipart/form-data; boundary=xyz"),
@@ -85,7 +85,7 @@ class TestDebugRequestLoggingMiddleware:
 
         body = b'{"model": "whisper", "stream": true}'
         middleware = DebugRequestLoggingMiddleware(inner_app)
-        caplog.set_level(TRACE, logger="omlx.server")
+        caplog.set_level(TRACE, logger="nmlx.server")
 
         await middleware(
             _make_scope("application/json"),

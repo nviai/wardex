@@ -9,11 +9,11 @@ disable the native symbols instead of letting each routed call raise.
 
 import pytest
 
-from omlx.custom_kernels import _loader
-from omlx.custom_kernels.attention import fast as attention_fast
-from omlx.custom_kernels.lowbit import fast as lowbit_fast
-from omlx.custom_kernels.quant_matmul import fast as quant_fast
-from omlx.custom_kernels.sparse_index import fast as index_fast
+from nmlx.custom_kernels import _loader
+from nmlx.custom_kernels.attention import fast as attention_fast
+from nmlx.custom_kernels.lowbit import fast as lowbit_fast
+from nmlx.custom_kernels.quant_matmul import fast as quant_fast
+from nmlx.custom_kernels.sparse_index import fast as index_fast
 
 ALL_FAST = (attention_fast, index_fast, quant_fast, lowbit_fast)
 

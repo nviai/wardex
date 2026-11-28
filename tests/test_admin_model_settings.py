@@ -12,10 +12,10 @@ import pydantic
 import pytest
 from fastapi import HTTPException
 
-import omlx.server  # noqa: F401 - ensure server module is imported first
-from omlx.admin import routes as admin_routes
-from omlx.engine_pool import EngineEntry, EnginePool
-from omlx.model_settings import ModelSettings
+import nmlx.server  # noqa: F401 - ensure server module is imported first
+from nmlx.admin import routes as admin_routes
+from nmlx.engine_pool import EngineEntry, EnginePool
+from nmlx.model_settings import ModelSettings
 
 
 def _failed_pool() -> tuple[EnginePool, EngineEntry]:
@@ -79,9 +79,9 @@ async def _update_settings(
     state = MagicMock()
 
     with (
-        patch("omlx.admin.routes._get_engine_pool", return_value=pool),
-        patch("omlx.admin.routes._get_settings_manager", return_value=manager),
-        patch("omlx.admin.routes._get_server_state", return_value=state),
+        patch("nmlx.admin.routes._get_engine_pool", return_value=pool),
+        patch("nmlx.admin.routes._get_settings_manager", return_value=manager),
+        patch("nmlx.admin.routes._get_server_state", return_value=state),
     ):
         result = await admin_routes.update_model_settings(
             "ling", request, is_admin=True
@@ -156,8 +156,8 @@ async def test_lora_adapter_is_checked_when_it_changes(tmp_path):
     manager = MagicMock()
     manager.get_settings.return_value = settings
     with (
-        patch("omlx.admin.routes._get_engine_pool", return_value=pool),
-        patch("omlx.admin.routes._get_settings_manager", return_value=manager),
+        patch("nmlx.admin.routes._get_engine_pool", return_value=pool),
+        patch("nmlx.admin.routes._get_settings_manager", return_value=manager),
     ):
         listed = await admin_routes.list_lora_adapters("ling", is_admin=True)
     assert [(a["path"], a["problem"]) for a in listed["adapters"]] == [
@@ -305,9 +305,9 @@ async def test_legacy_turboquant_bits_only_block_kv_changes():
     manager = MagicMock()
     manager.get_settings.return_value = ModelSettings(turboquant_kv_bits=5)
     with (
-        patch("omlx.admin.routes._get_engine_pool", return_value=pool),
-        patch("omlx.admin.routes._get_settings_manager", return_value=manager),
-        patch("omlx.admin.routes._get_server_state", return_value=MagicMock()),
+        patch("nmlx.admin.routes._get_engine_pool", return_value=pool),
+        patch("nmlx.admin.routes._get_settings_manager", return_value=manager),
+        patch("nmlx.admin.routes._get_server_state", return_value=MagicMock()),
         pytest.raises(HTTPException) as exc,
     ):
         await admin_routes.update_model_settings(
@@ -462,7 +462,7 @@ async def test_qwen_ane_prefill_accepts_qwen38_config_type():
     ],
 )
 async def test_oq_a8_is_refused_while_ane_prefill_is_on(tmp_path, initial, update):
-    from omlx.model_settings import ModelSettingsManager
+    from nmlx.model_settings import ModelSettingsManager
 
     pool, entry = _failed_pool()
     entry.config_model_type = "qwen3_5"
@@ -549,7 +549,7 @@ async def test_oq_a8_is_refused_outside_validated_families(config_type):
 
 @pytest.mark.asyncio
 async def test_oq_a8_for_qwen4_exp_still_conflicts_with_ane_prefill(tmp_path):
-    from omlx.model_settings import ModelSettingsManager
+    from nmlx.model_settings import ModelSettingsManager
 
     pool, entry = _failed_pool()
     entry.config_model_type = "qwen4_exp"
@@ -612,7 +612,7 @@ def test_model_options_report_oq_a8_support(config_type, kernels, expected):
 @pytest.mark.parametrize("field", ["a8_prefill_enabled", "qwen35_ane_prefill_enabled"])
 async def test_oqh_checkpoint_refuses_a8_and_ane_prefill(tmp_path, field):
     (tmp_path / "config.json").write_text(
-        json.dumps({"model_type": "qwen3_5", "omlx_oqh": {"version": 1}})
+        json.dumps({"model_type": "qwen3_5", "nmlx_oqh": {"version": 1}})
     )
     pool, entry = _failed_pool()
     entry.config_model_type = "qwen3_5"
@@ -1015,7 +1015,7 @@ def test_runtime_signature_gates_mtp_depth_on_lightning_mtp():
     """mtp_adaptive_max_depth must be part of the engine runtime signature only
     while Lightning MTP (mtp_enabled) is active (review feedback), so a depth
     change reloads a loaded engine, but a stale value never forces one."""
-    from omlx.engine_pool import EnginePool
+    from nmlx.engine_pool import EnginePool
 
     pool = EnginePool()
 
@@ -1097,9 +1097,9 @@ async def test_enabling_dflash_over_a_deleted_draft_path_is_rejected(tmp_path):
     )
 
     with (
-        patch("omlx.admin.routes._get_engine_pool", return_value=pool),
-        patch("omlx.admin.routes._get_settings_manager", return_value=manager),
-        patch("omlx.admin.routes._get_server_state", return_value=MagicMock()),
+        patch("nmlx.admin.routes._get_engine_pool", return_value=pool),
+        patch("nmlx.admin.routes._get_settings_manager", return_value=manager),
+        patch("nmlx.admin.routes._get_server_state", return_value=MagicMock()),
         patch.object(admin_routes, "dflash_compatibility", return_value=(True, "")),
     ):
         for payload in (

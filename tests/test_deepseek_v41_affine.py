@@ -4,10 +4,10 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from omlx.custom_kernels.quant_matmul import fast
-from omlx.patches.deepseek_v41.config import ModelConfig
-from omlx.patches.deepseek_v41.language import Expert
-from omlx.patches.deepseek_v41.quantization import QuantizedProjection
+from nmlx.custom_kernels.quant_matmul import fast
+from nmlx.patches.deepseek_v41.config import ModelConfig
+from nmlx.patches.deepseek_v41.language import Expert
+from nmlx.patches.deepseek_v41.quantization import QuantizedProjection
 
 
 def expert_for(bits):
@@ -74,9 +74,9 @@ def test_affine_decode_grouped_matches_stock(monkeypatch, bits):
     reason="Requires the native extension",
 )
 def test_affine_prefill_native_blocks_and_pair(monkeypatch, bits):
-    from omlx.patches.deepseek_v4 import switch_layers
+    from nmlx.patches.deepseek_v4 import switch_layers
 
-    from omlx.patches.deepseek_v41 import quantization
+    from nmlx.patches.deepseek_v41 import quantization
 
     # Exercise the native kernels even on GPUs that prefer stock prefill GEMMs.
     monkeypatch.setattr(switch_layers, "_nax_prefers_stock", lambda num_routes: False)

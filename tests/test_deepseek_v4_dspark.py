@@ -13,8 +13,8 @@ import pytest
 
 @pytest.fixture(scope="module")
 def dsv4():
-    from omlx.patches.deepseek_v4 import apply_deepseek_v4_patch
-    from omlx.patches.mlx_lm_mtp import apply_mlx_lm_mtp_patch
+    from nmlx.patches.deepseek_v4 import apply_deepseek_v4_patch
+    from nmlx.patches.mlx_lm_mtp import apply_mlx_lm_mtp_patch
 
     apply_deepseek_v4_patch()
     apply_mlx_lm_mtp_patch()
@@ -65,7 +65,7 @@ def test_model_args_preserve_dspark_tail_compress_ratios(dsv4):
 
 
 def test_ratio128_verify_boundary_matches_m1_pooling(dsv4):
-    from omlx.patches.deepseek_v4.cache_extras import BatchPoolingCache
+    from nmlx.patches.deepseek_v4.cache_extras import BatchPoolingCache
 
     config = _tiny_config(dsv4)
     compressor = dsv4.Compressor(config, compress_ratio=128, head_dim=4)
@@ -106,7 +106,7 @@ def test_ratio128_verify_boundary_matches_m1_pooling(dsv4):
 
 
 def test_dspark_wins_over_legacy_nextn_discriminator(dsv4):
-    from omlx.patches.mlx_lm_mtp import set_mtp_active, set_mtp_depth
+    from nmlx.patches.mlx_lm_mtp import set_mtp_active, set_mtp_depth
 
     set_mtp_active(True)
     set_mtp_depth(3)
@@ -115,14 +115,14 @@ def test_dspark_wins_over_legacy_nextn_discriminator(dsv4):
     finally:
         set_mtp_active(False)
 
-    assert model._omlx_dspark_decode_enabled is True
+    assert model._nmlx_dspark_decode_enabled is True
     assert len(model.mtp) == 3
     assert all(isinstance(stage, dsv4.DSparkBlock) for stage in model.mtp)
     assert not any(isinstance(stage, dsv4.MTPBlock) for stage in model.mtp)
 
 
 def test_dspark_target_tap_and_parallel_draft_shapes(dsv4):
-    from omlx.patches.mlx_lm_mtp import set_mtp_active, set_mtp_depth
+    from nmlx.patches.mlx_lm_mtp import set_mtp_active, set_mtp_depth
 
     set_mtp_active(True)
     set_mtp_depth(3)
@@ -154,7 +154,7 @@ def test_dspark_target_tap_and_parallel_draft_shapes(dsv4):
 
 
 def test_dspark_query_block_matches_requested_depth(dsv4, monkeypatch):
-    from omlx.patches.mlx_lm_mtp import set_mtp_active, set_mtp_depth
+    from nmlx.patches.mlx_lm_mtp import set_mtp_active, set_mtp_depth
 
     set_mtp_active(True)
     set_mtp_depth(3)
@@ -226,8 +226,8 @@ def test_dspark_sanitize_keeps_direct_stage_layout(dsv4):
             o_lora_rank=4,
         ),
         mtp=[object(), object(), object()],
-        _omlx_dspark_decode_enabled=True,
-        _omlx_mtp_decode_enabled=True,
+        _nmlx_dspark_decode_enabled=True,
+        _nmlx_mtp_decode_enabled=True,
     )
     weights = {
         "mtp.0.main_proj.weight": mx.zeros((8, 24)),
@@ -254,8 +254,8 @@ def test_dspark_sanitize_keeps_direct_stage_layout(dsv4):
 
 
 def test_dspark_generation_batch_samples_markov_chain(dsv4):
-    from omlx.patches.mlx_lm_mtp import set_mtp_active, set_mtp_depth
-    from omlx.patches.mlx_lm_mtp.batch_generator import (
+    from nmlx.patches.mlx_lm_mtp import set_mtp_active, set_mtp_depth
+    from nmlx.patches.mlx_lm_mtp.batch_generator import (
         _dspark_next_drafts,
         _MtpState,
     )
@@ -298,7 +298,7 @@ def test_dspark_generation_batch_samples_markov_chain(dsv4):
     [("affine", 8, 64), ("mxfp8", 8, 32)],
 )
 def test_verify_singleton_batch_qmv_matches_decode_rows(mode, bits, group_size):
-    from omlx.patches.deepseek_v4.decode_consistency import (
+    from nmlx.patches.deepseek_v4.decode_consistency import (
         _batched_singleton_qmv,
     )
 
@@ -341,7 +341,7 @@ def test_verify_singleton_batch_qmv_matches_decode_rows(mode, bits, group_size):
 )
 @pytest.mark.parametrize("rows", [2, 3, 4, 5, 6])
 def test_verify_exact_qmv_kernel_matches_decode_rows(mode, group_size, rows):
-    from omlx.patches.deepseek_v4.verify_qmv import exact_verify_qmv
+    from nmlx.patches.deepseek_v4.verify_qmv import exact_verify_qmv
 
     mx.random.seed(31 + rows)
     input_dims, output_dims = 4096, 1024
@@ -371,7 +371,7 @@ def test_verify_exact_qmv_kernel_matches_decode_rows(mode, group_size, rows):
 
 @pytest.mark.parametrize("rows", [2, 3, 5, 6])
 def test_verify_exact_mxfp8_qmv_pair_matches_decode_rows(rows):
-    from omlx.patches.deepseek_v4.verify_qmv import (
+    from nmlx.patches.deepseek_v4.verify_qmv import (
         exact_verify_qmv_pair,
         pair_eligible,
     )
@@ -413,14 +413,14 @@ def test_verify_exact_mxfp8_qmv_pair_matches_decode_rows(rows):
 
 
 def test_verify_qmv_pair_rejects_dense_linears():
-    from omlx.patches.deepseek_v4.verify_qmv import pair_eligible
+    from nmlx.patches.deepseek_v4.verify_qmv import pair_eligible
 
     inputs = mx.zeros((1, 3, 512), dtype=mx.bfloat16)
     assert not pair_eligible(nn.Linear(512, 512), nn.Linear(512, 512), inputs)
 
 
 def test_verify_batched_gemv_matches_decode_rows():
-    from omlx.patches.deepseek_v4.decode_consistency import (
+    from nmlx.patches.deepseek_v4.decode_consistency import (
         matmul,
         set_armed,
     )
@@ -444,7 +444,7 @@ def test_verify_batched_gemv_matches_decode_rows():
 
 @pytest.mark.parametrize("rows", [2, 3, 4, 5, 6])
 def test_verify_exact_dense_gemv_matches_decode_rows(rows):
-    from omlx.patches.deepseek_v4.verify_qmv import exact_verify_gemv
+    from nmlx.patches.deepseek_v4.verify_qmv import exact_verify_gemv
 
     mx.random.seed(47 + rows)
     input_dims, output_dims = 512, 4096
@@ -468,7 +468,7 @@ def test_verify_exact_dense_gemv_matches_decode_rows(rows):
 
 @pytest.mark.parametrize("rows", [1, 3, 5])
 def test_dspark_head_gemv_matches_promoted_fp32_projection(rows):
-    from omlx.patches.deepseek_v4.verify_qmv import dspark_head_gemv
+    from nmlx.patches.deepseek_v4.verify_qmv import dspark_head_gemv
 
     mx.random.seed(53 + rows)
     input_dims, output_dims = 512, 4096
@@ -498,7 +498,7 @@ def test_dspark_head_gemv_matches_promoted_fp32_projection(rows):
 @pytest.mark.parametrize("rows", [2, 3, 4, 5, 6])
 def test_verify_exact_multi_qmv_matches_decode_rows(rows):
     from mlx_lm.models.mla import MultiLinear
-    from omlx.patches.deepseek_v4.verify_qmv import exact_verify_multi_qmv
+    from nmlx.patches.deepseek_v4.verify_qmv import exact_verify_multi_qmv
 
     mx.random.seed(59 + rows)
     groups, input_dims, output_dims = 8, 512, 128
@@ -525,7 +525,7 @@ def test_verify_exact_multi_qmv_matches_decode_rows(rows):
 @pytest.mark.parametrize("head_dim", [128, 512])
 @pytest.mark.parametrize("rows", [2, 3, 4, 5, 6])
 def test_dspark_attention_kernel_matches_its_decode_path(head_dim, rows):
-    from omlx.patches.deepseek_v4.verify_attention import exact_attention
+    from nmlx.patches.deepseek_v4.verify_attention import exact_attention
 
     mx.random.seed(71 + head_dim + rows)
     heads, key_length = 64, 128
@@ -561,8 +561,8 @@ def test_dspark_attention_kernel_matches_its_decode_path(head_dim, rows):
 def test_dspark_ring_gemm_matches_materialized_decode_rows(rows):
     """The gated ring GEMM (packed kernel where it is bit-exact, materialized rowwise
     path elsewhere) must equal the exact materialized decode rows bitwise."""
-    from omlx.custom_kernels.attention import fast
-    from omlx.patches.deepseek_v4.verify_attention import (
+    from nmlx.custom_kernels.attention import fast
+    from nmlx.patches.deepseek_v4.verify_attention import (
         ring_gemm,
         rowwise_gemm,
         steel_rowwise_available,
@@ -602,8 +602,8 @@ def test_dspark_ring_gemm_matches_materialized_decode_rows(rows):
 
 @pytest.mark.parametrize("rows", [2, 3, 5])
 def test_dspark_ring_sparse_attention_matches_materialized_path(dsv4, rows):
-    from omlx.custom_kernels.attention import fast
-    from omlx.patches.deepseek_v4.verify_attention import steel_rowwise_available
+    from nmlx.custom_kernels.attention import fast
+    from nmlx.patches.deepseek_v4.verify_attention import steel_rowwise_available
 
     if not fast.has_symbol("ring_gemm"):
         pytest.skip("native DSpark physical-ring GEMM is unavailable")
@@ -694,7 +694,7 @@ def test_dspark_multitoken_prefill_uses_vectorized_sparse_attention(dsv4):
 
 
 def test_dspark_attention_keeps_pool_boundary_lengths_separate():
-    from omlx.patches.deepseek_v4.verify_attention import exact_attention
+    from nmlx.patches.deepseek_v4.verify_attention import exact_attention
 
     mx.random.seed(907)
     heads, head_dim = 64, 512
@@ -762,7 +762,7 @@ def test_dspark_indexer_batches_adjacent_pool_lengths(dsv4):
 @pytest.mark.parametrize("key_length", [156, 512, 640, 1024])
 @pytest.mark.parametrize("rows", [2, 3, 6])
 def test_dspark_attention_matches_stock_m1_fallback(dsv4, key_length, rows):
-    from omlx.patches.deepseek_v4.verify_attention import exact_attention
+    from nmlx.patches.deepseek_v4.verify_attention import exact_attention
 
     mx.random.seed(811 + key_length + rows)
     heads, head_dim = 64, 512
@@ -857,7 +857,7 @@ def test_vectorized_verify_ring_snapshots_match_m1_updates(dsv4, batch_cache):
     assert len(actual_rows) == len(expected_rows)
     for actual, expected in zip(actual_rows, expected_rows):
         assert mx.array_equal(actual, expected).item()
-    from omlx.cache.type_registry import CacheTypeRegistry
+    from nmlx.cache.type_registry import CacheTypeRegistry
 
     handler = CacheTypeRegistry.get_handler_for_object(actual_cache)
     assert handler.serialize_meta_state(actual_cache) == handler.serialize_meta_state(
@@ -876,7 +876,7 @@ def test_vectorized_verify_ring_snapshots_match_m1_updates(dsv4, batch_cache):
 @pytest.mark.parametrize("batch_cache", [False, True])
 def test_vectorized_verify_ring_rollback_matches_accepted_prefix(dsv4, batch_cache):
     from mlx_lm.models.cache import BatchRotatingKVCache
-    from omlx.patches.mlx_lm_mtp.cache_rollback import set_undo_armed
+    from nmlx.patches.mlx_lm_mtp.cache_rollback import set_undo_armed
 
     def make_cache():
         if batch_cache:
@@ -926,7 +926,7 @@ def test_vectorized_verify_ring_rollback_matches_accepted_prefix(dsv4, batch_cac
     assert actual.trim(2) == 2
     mx.eval(expected.keys, expected.values, actual.keys, actual.values)
 
-    from omlx.cache.type_registry import CacheTypeRegistry
+    from nmlx.cache.type_registry import CacheTypeRegistry
 
     handler = CacheTypeRegistry.get_handler_for_object(actual)
     assert handler.serialize_meta_state(actual) == handler.serialize_meta_state(
@@ -942,24 +942,24 @@ def test_vectorized_verify_ring_rollback_matches_accepted_prefix(dsv4, batch_cac
 def test_exact_verify_host_covers_lightning_deepseek_v4(dsv4):
     """A Lightning MTP head on deepseek_v4 must verify with the decode-exact kernels,
     not only an embedded DSpark host; models of other families stay on the stock path."""
-    from omlx.patches.mlx_lm_mtp import batch_generator as bg
+    from nmlx.patches.mlx_lm_mtp import batch_generator as bg
 
     Host = type("Host", (), {})
     Host.__module__ = dsv4.__name__  # module ships set_dspark_verify_armed
     lightning = Host()
-    lightning._omlx_mtp_decode_enabled = True
+    lightning._nmlx_mtp_decode_enabled = True
     assert bg._exact_verify_host(lightning) is lightning
 
     off = Host()
-    off._omlx_mtp_decode_enabled = False
+    off._nmlx_mtp_decode_enabled = False
     assert bg._exact_verify_host(off) is None
 
     dspark = Host()
-    dspark._omlx_dspark_decode_enabled = True
+    dspark._nmlx_dspark_decode_enabled = True
     assert bg._exact_verify_host(dspark) is dspark
 
     class Other:  # this test module has no set_dspark_verify_armed
-        _omlx_mtp_decode_enabled = True
+        _nmlx_mtp_decode_enabled = True
 
     assert bg._exact_verify_host(Other()) is None
 
@@ -970,7 +970,7 @@ def test_exact_verify_host_covers_lightning_deepseek_v4(dsv4):
 
 def test_rowwise_gemm_is_bitwise_equal_to_single_row_matmul(dsv4):
     """Whatever kernel rowwise_gemm picks, its rows must equal MLX's one-row matmul bitwise."""
-    from omlx.patches.deepseek_v4 import verify_attention as va
+    from nmlx.patches.deepseek_v4 import verify_attention as va
 
     for rows, keys in ((2, 156), (3, 1024), (6, 640)):
         mx.random.seed(900 + rows + keys)
@@ -985,7 +985,7 @@ def test_rowwise_gemm_is_bitwise_equal_to_single_row_matmul(dsv4):
 def test_lightning_hosts_get_decode_consistent_attention(dsv4, monkeypatch):
     """A Lightning MTP load (MTP active, nextn head declared, not DSpark) marks every
     attention module decode-consistent, so one-row decode and the exact verify agree."""
-    from omlx.patches import mlx_lm_mtp
+    from nmlx.patches import mlx_lm_mtp
 
     config = dsv4.ModelArgs.from_dict({
         "model_type": "deepseek_v4", "hidden_size": 256, "num_hidden_layers": 2,

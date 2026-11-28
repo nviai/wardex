@@ -10,9 +10,9 @@ import math
 import mlx.core as mx
 import pytest
 
-from omlx.custom_kernels.attention import fast as attention_fast
-from omlx.custom_kernels.sparse_index import fast
-from omlx.patches import mlx_vlm_qwen4_exp_compat as compat
+from nmlx.custom_kernels.attention import fast as attention_fast
+from nmlx.custom_kernels.sparse_index import fast
+from nmlx.patches import mlx_vlm_qwen4_exp_compat as compat
 
 
 compat.apply_mlx_vlm_qwen4_exp_compat_patch()

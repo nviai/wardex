@@ -8,15 +8,15 @@ import numpy as np
 import pytest
 from test_k2_horizon import small_config
 
-from omlx.oq import (
+from nmlx.oq import (
     OQ_LEVELS,
     OQImatrixCollector,
     _collect_k2_horizon_lm_head_imatrix,
     quantize_oq_streaming,
     universal_quant_predicate,
 )
-from omlx.patches.k2_horizon import apply_k2_horizon_patch
-from omlx.patches.k2_horizon.k2_horizon_model import Model, ModelArgs
+from nmlx.patches.k2_horizon import apply_k2_horizon_patch
+from nmlx.patches.k2_horizon.k2_horizon_model import Model, ModelArgs
 
 
 @pytest.mark.parametrize("level", sorted(OQ_LEVELS))

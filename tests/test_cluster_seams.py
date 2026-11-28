@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for the seams *between* units, where every real bug has lived so far.
 
-Each unit in ``omlx/cluster`` has had good unit coverage throughout, and the
+Each unit in ``nmlx/cluster`` has had good unit coverage throughout, and the
 suite has been green through a dashboard that called endpoints with a `params`
 option `fetch` ignores, a pairing token whose verifier could never succeed, a
 planner nothing called, and a `shard_linear` import that resolved to nothing.
@@ -11,7 +11,7 @@ These tests cross the boundaries instead:
   * every generate/verify and encode/decode pair round-trips
   * no public function in the package is unreachable
 
-The dashboard URL checks live in apps/omlx-web/tests/test_cluster_seams_ui.py.
+The dashboard URL checks live in apps/nmlx-web/tests/test_cluster_seams_ui.py.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from pathlib import Path
 import pytest
 
 _REPO = Path(__file__).resolve().parents[1]
-_CLUSTER = _REPO / "omlx" / "cluster"
+_CLUSTER = _REPO / "nmlx" / "cluster"
 
 # Template literals interpolate with ${...}, which may contain calls and nested
 # parens: /deployments/${encodeURIComponent(id)}
@@ -33,9 +33,9 @@ _CLUSTER = _REPO / "omlx" / "cluster"
 def test_worker_contract_round_trips_with_tensor_parallelism():
     """Encode/decode must preserve TP, and the hash must notice a change."""
 
-    from omlx.cluster.deployment import decode_worker_contract
+    from nmlx.cluster.deployment import decode_worker_contract
 
-    planner = pytest.importorskip("omlx.cluster.planner")
+    planner = pytest.importorskip("nmlx.cluster.planner")
     model = planner.ModelLayout(
         source="test",
         fixed_weight_bytes=1 * 1024**3,
@@ -53,7 +53,7 @@ def test_worker_contract_round_trips_with_tensor_parallelism():
     ]
     plan = planner.plan_hybrid(model, nodes, tensor_parallel_size=2)
 
-    from omlx.cluster.deployment import ClusterDeployment, ClusterHost
+    from nmlx.cluster.deployment import ClusterDeployment, ClusterHost
 
     deployment = ClusterDeployment(
         deployment_id="seam-test",
@@ -130,7 +130,7 @@ def test_no_unreachable_functions_in_the_cluster_package():
 
     name_counts = Counter(
         name
-        for path in (_REPO / "omlx").rglob("*.py")
+        for path in (_REPO / "nmlx").rglob("*.py")
         for name in re.findall(r"\w+", path.read_text())
     )
 
@@ -200,7 +200,7 @@ def test_every_get_route_answers_without_a_server_error(cluster_home):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from omlx.cluster import routes
+    from nmlx.cluster import routes
 
     app = FastAPI()
     app.include_router(routes.router)
@@ -228,7 +228,7 @@ def test_post_routes_reject_a_bad_body_rather_than_crashing():
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from omlx.cluster import routes
+    from nmlx.cluster import routes
 
     app = FastAPI()
     app.include_router(routes.router)

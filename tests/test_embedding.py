@@ -27,24 +27,24 @@ from mlx_vlm.models.embedding_gemma2 import ModelConfig as EmbeddingGemma2Config
 from PIL import Image
 from safetensors.numpy import save_file
 
-from omlx.api.embedding_models import (
+from nmlx.api.embedding_models import (
     EmbeddingData,
     EmbeddingInputItem,
     EmbeddingRequest,
     EmbeddingResponse,
     EmbeddingUsage,
 )
-from omlx.api.embedding_utils import (
+from nmlx.api.embedding_utils import (
     count_tokens,
     encode_embedding_base64,
     normalize_embedding_items,
     normalize_input,
     truncate_embedding,
 )
-from omlx.engine.embedding import EmbeddingEngine
-from omlx.exceptions import InvalidRequestError
-from omlx.model_discovery import detect_model_type
-from omlx.models.embedding import EmbeddingOutput, MLXEmbeddingModel
+from nmlx.engine.embedding import EmbeddingEngine
+from nmlx.exceptions import InvalidRequestError
+from nmlx.model_discovery import detect_model_type
+from nmlx.models.embedding import EmbeddingOutput, MLXEmbeddingModel
 
 
 def _wav_data_uri(seconds: float = 0.25, sample_rate: int = 16000) -> str:
@@ -450,7 +450,7 @@ class TestExtractEmbeddingsArray:
     def test_extract_text_embeds(self):
         """Test extraction from text_embeds field."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         outputs = MagicMock(spec=[])
@@ -464,7 +464,7 @@ class TestExtractEmbeddingsArray:
     def test_extract_pooler_output(self):
         """Test extraction from pooler_output when text_embeds is absent."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         outputs = MagicMock(spec=[])
@@ -477,7 +477,7 @@ class TestExtractEmbeddingsArray:
     def test_extract_last_hidden_state_mean_pool(self):
         """Test mean pooling fallback from last_hidden_state."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         outputs = MagicMock(spec=[])
@@ -489,7 +489,7 @@ class TestExtractEmbeddingsArray:
 
     def test_extract_raises_when_no_fields(self):
         """Test ValueError when no embedding fields are present."""
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         outputs = MagicMock(spec=[])
@@ -500,7 +500,7 @@ class TestExtractEmbeddingsArray:
     def test_extract_text_embeds_3d_mean_pool(self):
         """Per-token text_embeds (e.g. ModernBERT MaskedLM) should be mean pooled."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         outputs = MagicMock(spec=[])
@@ -517,7 +517,7 @@ class TestExtractEmbeddingsArray:
     def test_extract_pooler_output_3d_mean_pool(self):
         """Per-token pooler_output should also be mean pooled to 2D."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         outputs = MagicMock(spec=[])
@@ -535,7 +535,7 @@ class TestEmbeddingCompileFallback:
     def test_compiled_path_fallback_on_failure(self):
         """Test that embed() falls back to eager when compiled path raises."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         class StandardTokenizer:
             def encode(self, text, add_special_tokens=True):
@@ -569,7 +569,7 @@ class TestEmbeddingCompileFallback:
     def test_is_compiled_false_uses_eager_path(self):
         """Test that embed() uses eager path when _is_compiled is False."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model._loaded = True
@@ -591,7 +591,7 @@ class TestEmbeddingCompileFallback:
     def test_default_max_length_uses_model_config(self):
         """Omitted max_length should use model context metadata, not 512."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model._loaded = True
@@ -640,7 +640,7 @@ class TestEmbeddingCompileFallback:
     def test_default_max_length_uses_tokenizer_config_fallback(self):
         """Tokenizer model_max_length is used when model config lacks a limit."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model._loaded = True
@@ -662,7 +662,7 @@ class TestEmbeddingCompileFallback:
     def test_unknown_default_max_length_falls_back_to_512(self):
         """Keep a conservative final fallback when no metadata exists."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model._loaded = True
@@ -684,7 +684,7 @@ class TestEmbeddingCompileFallback:
     def test_explicit_max_length_is_respected(self):
         """Explicit max_length should override metadata."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model._loaded = True
@@ -708,7 +708,7 @@ class TestEmbeddingCompileFallback:
     def test_max_length_is_capped_at_position_table(self):
         """XLM-R declares 8194 positions but only 8192 inputs fit after the offset."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model._loaded = True
@@ -735,7 +735,7 @@ class TestEmbeddingCompileFallback:
     def test_custom_processor_compiled_path_uses_prepare_embedding_inputs(self):
         """Custom embedding processors should use their own prepare API."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model._loaded = True
@@ -764,7 +764,7 @@ class TestEmbeddingCompileFallback:
     def test_custom_processor_eager_path_bypasses_generate(self):
         """Custom embedding processors should bypass mlx_embeddings.generate()."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model._loaded = True
@@ -799,7 +799,7 @@ class TestEmbeddingCompileFallback:
     def test_custom_processor_eager_path_remaps_input_ids_for_inputs_signature(self):
         """Models that accept `inputs` instead of `input_ids` should still work."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         class InputsOnlyModel:
             def __call__(self, inputs, attention_mask=None):
@@ -837,7 +837,7 @@ class TestEmbeddingCompileFallback:
     def test_custom_processor_receives_valid_image_items_unchanged(self):
         """Custom processors should receive validated data URI strings unchanged."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model._loaded = True
@@ -876,7 +876,7 @@ class TestEmbeddingCompileFallback:
 
     def test_custom_processor_rejects_remote_image_url(self):
         """Image embedding refs reject remote URLs before processor handling."""
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model._loaded = True
@@ -891,7 +891,7 @@ class TestEmbeddingCompileFallback:
     def test_custom_processor_counts_image_only_tokens_from_prepared_inputs(self):
         """Image-only custom processor inputs should contribute to usage stats."""
         import mlx.core as mx
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model._loaded = True
@@ -919,7 +919,7 @@ class TestEmbeddingCompileFallback:
 
     def test_standard_processor_rejects_image_inputs(self):
         """Standard text embedding processors should reject image items."""
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model._loaded = True
@@ -933,7 +933,7 @@ class TestEmbeddingCompileFallback:
 
     def test_close_releases_compiled_model_and_processor_resources(self):
         """close() should drop wrapper references before clearing MLX caches."""
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model.model = MagicMock()
@@ -945,8 +945,8 @@ class TestEmbeddingCompileFallback:
         model._compiled_embed = MagicMock()
         model._remap_input_ids_to_inputs = True
 
-        with patch("omlx.models.embedding.gc.collect") as collect, patch(
-            "omlx.models.embedding.mx"
+        with patch("nmlx.models.embedding.gc.collect") as collect, patch(
+            "nmlx.models.embedding.mx"
         ) as mock_mx:
             model.close()
 
@@ -969,12 +969,12 @@ class TestEmbeddingEngine:
     def test_engine_lifecycle(self):
         """Test engine start and stop lifecycle."""
         import asyncio
-        from omlx.engine.embedding import EmbeddingEngine
+        from nmlx.engine.embedding import EmbeddingEngine
 
         engine = EmbeddingEngine("test-model")
 
         # Mock the MLXEmbeddingModel
-        with patch("omlx.engine.embedding.MLXEmbeddingModel") as MockModel:
+        with patch("nmlx.engine.embedding.MLXEmbeddingModel") as MockModel:
             mock_model = MagicMock()
             mock_model.hidden_size = 384
             MockModel.return_value = mock_model
@@ -996,12 +996,12 @@ class TestEmbeddingEngine:
     def test_engine_embed(self):
         """Test embedding generation through engine."""
         import asyncio
-        from omlx.engine.embedding import EmbeddingEngine
-        from omlx.models.embedding import EmbeddingOutput
+        from nmlx.engine.embedding import EmbeddingEngine
+        from nmlx.models.embedding import EmbeddingOutput
 
         engine = EmbeddingEngine("test-model")
 
-        with patch("omlx.engine.embedding.MLXEmbeddingModel") as MockModel:
+        with patch("nmlx.engine.embedding.MLXEmbeddingModel") as MockModel:
             mock_model = MagicMock()
             mock_model.embed.return_value = EmbeddingOutput(
                 embeddings=[[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]],
@@ -1020,7 +1020,7 @@ class TestEmbeddingEngine:
     def test_engine_not_started_raises_error(self):
         """Test that embed raises error if engine not started."""
         import asyncio
-        from omlx.engine.embedding import EmbeddingEngine
+        from nmlx.engine.embedding import EmbeddingEngine
 
         engine = EmbeddingEngine("test-model")
 
@@ -1036,8 +1036,8 @@ class TestEmbeddingEngine:
         """
         import asyncio
 
-        from omlx.engine.embedding import EmbeddingEngine
-        from omlx.models.embedding import EmbeddingOutput
+        from nmlx.engine.embedding import EmbeddingEngine
+        from nmlx.models.embedding import EmbeddingOutput
 
         texts = ["cccc", "a", "eeeeeeee", "bb", "dddddd", "a", "", "fffffffffff"]
         seen_batches = []
@@ -1067,7 +1067,7 @@ class TestEmbeddingEngine:
 
     def test_engine_get_stats(self):
         """Test engine statistics."""
-        from omlx.engine.embedding import EmbeddingEngine
+        from nmlx.engine.embedding import EmbeddingEngine
 
         engine = EmbeddingEngine("test-model")
 
@@ -1077,8 +1077,8 @@ class TestEmbeddingEngine:
 
     def test_engine_uses_scheduler_embedding_batch_size(self):
         """Embedding chunk size should follow shared scheduler config."""
-        from omlx.engine.embedding import EmbeddingEngine
-        from omlx.scheduler import SchedulerConfig
+        from nmlx.engine.embedding import EmbeddingEngine
+        from nmlx.scheduler import SchedulerConfig
 
         engine = EmbeddingEngine(
             "test-model",
@@ -1092,8 +1092,8 @@ class TestEmbeddingEngine:
 
     def test_engine_ignores_scheduler_completion_batch_size(self):
         """Completion batching should not affect embedding forward chunks."""
-        from omlx.engine.embedding import EmbeddingEngine
-        from omlx.scheduler import SchedulerConfig
+        from nmlx.engine.embedding import EmbeddingEngine
+        from nmlx.scheduler import SchedulerConfig
 
         engine = EmbeddingEngine(
             "test-model",
@@ -1104,7 +1104,7 @@ class TestEmbeddingEngine:
 
     def test_engine_preserves_positional_batch_size_argument(self):
         """Keep EmbeddingEngine(model, trust_remote_code, batch_size) working."""
-        from omlx.engine.embedding import EmbeddingEngine
+        from nmlx.engine.embedding import EmbeddingEngine
 
         engine = EmbeddingEngine("test-model", False, 3)
 
@@ -1112,7 +1112,7 @@ class TestEmbeddingEngine:
 
     def test_engine_get_model_info_not_loaded(self):
         """Test get_model_info when model is not loaded."""
-        from omlx.engine.embedding import EmbeddingEngine
+        from nmlx.engine.embedding import EmbeddingEngine
 
         engine = EmbeddingEngine("test-model")
 
@@ -1122,7 +1122,7 @@ class TestEmbeddingEngine:
 
     def test_engine_repr(self):
         """Test engine string representation."""
-        from omlx.engine.embedding import EmbeddingEngine
+        from nmlx.engine.embedding import EmbeddingEngine
 
         engine = EmbeddingEngine("test-model")
 
@@ -1133,7 +1133,7 @@ class TestEmbeddingEngine:
     def test_engine_properties(self):
         """Test engine property accessors."""
         import asyncio
-        from omlx.engine.embedding import EmbeddingEngine
+        from nmlx.engine.embedding import EmbeddingEngine
 
         engine = EmbeddingEngine("test-model")
 
@@ -1142,7 +1142,7 @@ class TestEmbeddingEngine:
         assert engine.hidden_size is None
 
         # After loading
-        with patch("omlx.engine.embedding.MLXEmbeddingModel") as MockModel:
+        with patch("nmlx.engine.embedding.MLXEmbeddingModel") as MockModel:
             mock_model = MagicMock()
             mock_model.processor = MagicMock()
             mock_model.hidden_size = 384
@@ -1157,8 +1157,8 @@ class TestEmbeddingEngine:
         """Metal cache should be cleared after every embed request (#684)."""
         engine = EmbeddingEngine("test-model")
 
-        with patch("omlx.engine.embedding.MLXEmbeddingModel") as MockModel, \
-             patch("omlx.engine.embedding.mx") as mock_mx:
+        with patch("nmlx.engine.embedding.MLXEmbeddingModel") as MockModel, \
+             patch("nmlx.engine.embedding.mx") as mock_mx:
             mock_model = MagicMock()
             mock_model.embed.return_value = EmbeddingOutput(
                 embeddings=[[0.1, 0.2]],
@@ -1183,8 +1183,8 @@ class TestEmbeddingEngine:
         engine = EmbeddingEngine("test-model")
         concurrency = 4
 
-        with patch("omlx.engine.embedding.MLXEmbeddingModel") as MockModel, \
-             patch("omlx.engine.embedding.mx") as mock_mx:
+        with patch("nmlx.engine.embedding.MLXEmbeddingModel") as MockModel, \
+             patch("nmlx.engine.embedding.mx") as mock_mx:
             mock_model = MagicMock()
             mock_model.embed.return_value = EmbeddingOutput(
                 embeddings=[[0.1, 0.2]],
@@ -1215,8 +1215,8 @@ class TestEmbeddingEngine:
                 dimensions=1,
             )
 
-        with patch("omlx.engine.embedding.MLXEmbeddingModel") as MockModel, \
-             patch("omlx.engine.embedding.mx") as mock_mx:
+        with patch("nmlx.engine.embedding.MLXEmbeddingModel") as MockModel, \
+             patch("nmlx.engine.embedding.mx") as mock_mx:
             mock_model = MagicMock()
             mock_model.embed.side_effect = embed_side_effect
             MockModel.return_value = mock_model
@@ -1254,8 +1254,8 @@ class TestEmbeddingEngine:
                 dimensions=1,
             )
 
-        with patch("omlx.engine.embedding.MLXEmbeddingModel") as MockModel, \
-             patch("omlx.engine.embedding.mx"):
+        with patch("nmlx.engine.embedding.MLXEmbeddingModel") as MockModel, \
+             patch("nmlx.engine.embedding.mx"):
             mock_model = MagicMock()
             mock_model.embed.side_effect = embed_side_effect
             MockModel.return_value = mock_model
@@ -1288,8 +1288,8 @@ class TestEmbeddingEngine:
                 dimensions=1,
             )
 
-        with patch("omlx.engine.embedding.MLXEmbeddingModel") as MockModel, \
-             patch("omlx.engine.embedding.mx"):
+        with patch("nmlx.engine.embedding.MLXEmbeddingModel") as MockModel, \
+             patch("nmlx.engine.embedding.mx"):
             mock_model = MagicMock()
             mock_model.embed.side_effect = embed_side_effect
             MockModel.return_value = mock_model
@@ -1378,7 +1378,7 @@ class TestEmbeddingIntegration:
         import asyncio
         pytest.importorskip("mlx_embeddings")
 
-        from omlx.engine.embedding import EmbeddingEngine
+        from nmlx.engine.embedding import EmbeddingEngine
 
         # Use a small model for testing
         # This model should be available or downloaded from HuggingFace
@@ -1444,7 +1444,7 @@ class TestNativeEmbeddingLoading:
     def _write_full_native_checkpoint(self, tmp_path, config):
         """Write a complete native checkpoint for a small embedding model."""
         from mlx.utils import tree_flatten
-        from omlx.models.xlm_roberta import Model, ModelArgs
+        from nmlx.models.xlm_roberta import Model, ModelArgs
         from safetensors.numpy import save_file
 
         model_config = ModelArgs(**config)
@@ -1480,7 +1480,7 @@ class TestNativeEmbeddingLoading:
             str(tmp_path / "model.safetensors"),
         )
 
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel(str(tmp_path))
         tokenizer = self.MockNativeTokenizer(vocab_size=vocab_size)
@@ -1488,10 +1488,10 @@ class TestNativeEmbeddingLoading:
             "transformers.AutoTokenizer.from_pretrained",
             return_value=tokenizer,
         ) as mock_from_pretrained, patch(
-            "omlx.models.embedding.MLXEmbeddingModel._validate_native_weights",
+            "nmlx.models.embedding.MLXEmbeddingModel._validate_native_weights",
             return_value=None,
         ) as mock_validate_weights, patch(
-            "omlx.models.xlm_roberta.Model.load_weights",
+            "nmlx.models.xlm_roberta.Model.load_weights",
             return_value=None,
         ) as mock_load_weights:
             result = model._load_native()
@@ -1530,7 +1530,7 @@ class TestNativeEmbeddingLoading:
             str(tmp_path / "model.safetensors"),
         )
 
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel(str(tmp_path))
         tokenizer = self.MockNativeTokenizer(vocab_size=vocab_size)
@@ -1538,10 +1538,10 @@ class TestNativeEmbeddingLoading:
             "transformers.AutoTokenizer.from_pretrained",
             return_value=tokenizer,
         ) as mock_from_pretrained, patch(
-            "omlx.models.embedding.MLXEmbeddingModel._validate_native_weights",
+            "nmlx.models.embedding.MLXEmbeddingModel._validate_native_weights",
             return_value=None,
         ) as mock_validate_weights, patch(
-            "omlx.models.xlm_roberta.Model.load_weights",
+            "nmlx.models.xlm_roberta.Model.load_weights",
             return_value=None,
         ) as mock_load_weights:
             result = model._load_native()
@@ -1580,7 +1580,7 @@ class TestNativeEmbeddingLoading:
             },
         )
 
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel(str(tmp_path))
         tokenizer = self.MockNativeTokenizer(vocab_size=config["vocab_size"])
@@ -1588,10 +1588,10 @@ class TestNativeEmbeddingLoading:
             "transformers.AutoTokenizer.from_pretrained",
             return_value=tokenizer,
         ), patch(
-            "omlx.models.embedding.MLXEmbeddingModel._validate_native_weights",
+            "nmlx.models.embedding.MLXEmbeddingModel._validate_native_weights",
             return_value=None,
         ) as mock_validate_weights, patch(
-            "omlx.models.xlm_roberta.Model.load_weights",
+            "nmlx.models.xlm_roberta.Model.load_weights",
             return_value=None,
         ) as mock_load_weights:
             result = model._load_native()
@@ -1625,7 +1625,7 @@ class TestNativeEmbeddingLoading:
             str(tmp_path / "model.safetensors"),
         )
 
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel(str(tmp_path))
         tokenizer = self.MockNativeTokenizer(vocab_size=30522)
@@ -1671,7 +1671,7 @@ class TestNativeEmbeddingLoading:
         )
         save_file(weights, str(tmp_path / "model.safetensors"))
 
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel(str(tmp_path))
         tokenizer = self.MockNativeTokenizer(vocab_size=30522)
@@ -1702,7 +1702,7 @@ class TestNativeEmbeddingLoading:
         (tmp_path / "config.json").write_text(json.dumps(config))
         self._write_full_native_checkpoint(tmp_path, config)
 
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel(str(tmp_path))
         tokenizer = self.MockNativeTokenizer(vocab_size=config["vocab_size"])
@@ -1718,7 +1718,7 @@ class TestNativeEmbeddingLoading:
     def test_position_ids_follow_bert_and_roberta_numbering(self):
         """BERT positions start at 0; XLM-R positions start after padding_idx."""
         import mlx.core as mx
-        from omlx.models.xlm_roberta import Model, ModelArgs
+        from nmlx.models.xlm_roberta import Model, ModelArgs
 
         input_ids = mx.array([[5, 6, 7, 8]])
         common = dict(
@@ -1760,7 +1760,7 @@ class TestNativeEmbeddingLoading:
         }
         (tmp_path / "config.json").write_text(json.dumps(config))
 
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel(str(tmp_path))
         result = model._load_native()
@@ -1790,7 +1790,7 @@ class TestNativeEmbeddingLoading:
 
         self._write_full_native_checkpoint(tmp_path, config)
 
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel(str(tmp_path))
         tokenizer = self.MockNativeTokenizer(vocab_size=vocab_size)
@@ -1809,7 +1809,7 @@ class TestNativeEmbeddingLoading:
     def test_xlm_roberta_sdpa_attention_matches_eager(self):
         """The fused attention path must match the eager path on padded rows."""
         import mlx.core as mx
-        from omlx.models.xlm_roberta import Model, ModelArgs
+        from nmlx.models.xlm_roberta import Model, ModelArgs
 
         model = Model(
             ModelArgs(
@@ -1851,7 +1851,7 @@ class TestNativeEmbeddingLoading:
         (tmp_path / "config.json").write_text(json.dumps(config))
         self._write_full_native_checkpoint(tmp_path, config)
 
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel(str(tmp_path))
         texts = ["w " * 40, "a b", "x " * 20, "c d e"]
@@ -1870,7 +1870,7 @@ class TestNativeEmbeddingLoading:
                 return forward(**kwargs)
 
             model.model = recording_forward
-            with patch("omlx.models.embedding.ENCODER_BATCH_TOKEN_BUDGET", 48):
+            with patch("nmlx.models.embedding.ENCODER_BATCH_TOKEN_BUDGET", 48):
                 batched = model.embed(texts, max_length=64)
 
         assert len(shapes) == 3
@@ -1884,13 +1884,13 @@ class TestGetEmbeddingMaxLength:
     """The server helper that resolves the per-request embedding token cap."""
 
     def test_request_override_wins(self):
-        from omlx import server
+        from nmlx import server
 
         with patch.object(server, "get_max_context_window", return_value=32768):
             assert server.get_embedding_max_length("m", 4096) == 4096
 
     def test_uses_configured_context_window(self):
-        from omlx import server
+        from nmlx import server
 
         with patch.object(server, "get_max_context_window", return_value=32768):
             assert server.get_embedding_max_length("m", None) == 32768
@@ -1898,7 +1898,7 @@ class TestGetEmbeddingMaxLength:
     def test_returns_none_without_window_so_model_resolves(self):
         # No request override and no configured window: defer to the model's
         # own context-length resolution instead of a hard 512 cap (#1687).
-        from omlx import server
+        from nmlx import server
 
         with patch.object(server, "get_max_context_window", return_value=None):
             assert server.get_embedding_max_length("m", None) is None
@@ -1954,7 +1954,7 @@ class TestNativeQwen2Embedding:
     def _write_full_qwen2_checkpoint(self, tmp_path, config):
         """Write a complete native Qwen2 checkpoint from the adapter's own params."""
         from mlx.utils import tree_flatten
-        from omlx.models.qwen2_embedding import Model, ModelArgs
+        from nmlx.models.qwen2_embedding import Model, ModelArgs
         from safetensors.numpy import save_file
 
         model = Model(ModelArgs(**config))
@@ -1964,7 +1964,7 @@ class TestNativeQwen2Embedding:
         save_file(weights, str(tmp_path / "model.safetensors"))
 
     def _load(self, tmp_path):
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         (tmp_path / "config.json").write_text(json.dumps(self._CONFIG))
         self._write_full_qwen2_checkpoint(tmp_path, self._CONFIG)
@@ -1984,7 +1984,7 @@ class TestNativeQwen2Embedding:
         assert model._using_native is True
         assert model._hidden_size == self._CONFIG["hidden_size"]
         # The adapter, not the qwen3/mlx-embeddings fallback.
-        from omlx.models.qwen2_embedding import Model as Qwen2EmbeddingModel
+        from nmlx.models.qwen2_embedding import Model as Qwen2EmbeddingModel
 
         assert isinstance(model.model, Qwen2EmbeddingModel)
 
@@ -2008,7 +2008,7 @@ class TestNativeQwen2Embedding:
         would read a pad position under right padding and diverge.
         """
         import mlx.core as mx
-        from omlx.models.qwen2_embedding import Model, ModelArgs
+        from nmlx.models.qwen2_embedding import Model, ModelArgs
 
         mx.random.seed(0)
         model = Model(ModelArgs(**self._CONFIG))
@@ -2038,7 +2038,7 @@ class TestNativeQwen2Embedding:
         distinguishes jina-code (causal) from gte-Qwen2 (``is_causal: false``).
         """
         import mlx.core as mx
-        from omlx.models.qwen2_embedding import Model, ModelArgs
+        from nmlx.models.qwen2_embedding import Model, ModelArgs
 
         base = mx.array([[5, 9, 7, 3]])
         perturbed = mx.array([[5, 9, 7, 8]])  # differ only in the LAST token
@@ -2072,7 +2072,7 @@ class TestDeclaredPoolingMode:
         import json
         from pathlib import Path
 
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         root = Path(tmp_path)
         if pooling_config is not None:
@@ -2142,7 +2142,7 @@ class TestDeclaredPoolingMode:
     def test_malformed_config_does_not_raise(self, tmp_path):
         (tmp_path / "1_Pooling").mkdir()
         (tmp_path / "1_Pooling" / "config.json").write_text("{ not json")
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         assert MLXEmbeddingModel(str(tmp_path))._resolve_pooling_mode()[0] is None
 
@@ -2194,7 +2194,7 @@ class TestDeclaredPoolingMode:
     @staticmethod
     def _eager_model(tmp_path, processor):
         """A loaded model on the eager path, declaring last-token pooling."""
-        from omlx.models.embedding import MLXEmbeddingModel
+        from nmlx.models.embedding import MLXEmbeddingModel
 
         m = TestDeclaredPoolingMode._model(tmp_path, {"pooling_mode": "lasttoken"})
         m._pooling_mode, m._pooling_source = m._resolve_pooling_mode()
@@ -2411,7 +2411,7 @@ class TestMlxVlmEmbeddingGemma2:
             audio_max_seconds=audio_max_seconds,
         )
         with patch(
-            "omlx.models.embedding.load_processor", return_value=processor
+            "nmlx.models.embedding.load_processor", return_value=processor
         ) as load_processor:
             model.load()
         load_processor.assert_called_once_with(model_dir, add_detokenizer=False)
@@ -2494,13 +2494,13 @@ class TestMlxVlmEmbeddingGemma2:
         processor.apply_chat_template.assert_not_called()
 
     def test_engine_passes_audio_setting_to_model(self, model_dir):
-        from omlx.engine.embedding import EmbeddingEngine
+        from nmlx.engine.embedding import EmbeddingEngine
 
         engine = EmbeddingEngine(
             str(model_dir), audio_enabled=True, audio_max_seconds=90
         )
         with patch(
-            "omlx.models.embedding.load_processor", return_value=MagicMock()
+            "nmlx.models.embedding.load_processor", return_value=MagicMock()
         ):
             asyncio.run(engine.start())
         assert engine._model.audio_enabled is True

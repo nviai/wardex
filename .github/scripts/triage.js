@@ -1,14 +1,14 @@
 // Issue and PR triage rules. See docs/CONTRIBUTING.md and discussion #4256.
 
 const POLICY = '#4256';
-const CONTRIBUTING_URL = 'https://github.com/jundot/omlx/blob/main/docs/CONTRIBUTING.md';
-const IDEAS_URL = 'https://github.com/jundot/omlx/discussions/categories/ideas';
+const CONTRIBUTING_URL = 'https://github.com/nviai/nmlx/blob/main/docs/CONTRIBUTING.md';
+const IDEAS_URL = 'https://github.com/nviai/nmlx/discussions/categories/ideas';
 
 const TRUSTED_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR', 'CONTRIBUTOR']);
 const LARGE_PR_LINES = 1000;
 // The large PR rule applies to PRs opened after the policy announcement.
 const LARGE_PR_SINCE = Date.parse('2026-10-05T00:00:00Z');
-const LARGE_PR_MARKER = '<!-- omlx-triage:large-pr -->';
+const LARGE_PR_MARKER = '<!-- nmlx-triage:large-pr -->';
 const DRAFT_IDLE_DAYS = 30;
 const CONFLICT_IDLE_DAYS = 30;
 const PR_IDLE_DAYS = 60;

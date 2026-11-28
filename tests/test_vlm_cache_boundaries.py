@@ -7,10 +7,10 @@ import mlx.core as mx
 import pytest
 from PIL import Image
 
-from omlx.cache.paged_cache import PagedCacheManager
-from omlx.cache.prefix_cache import BlockAwarePrefixCache
-from omlx.engine.vlm import VLMBatchedEngine, _audio_feature_cache_key_ranges
-from omlx.utils.image import compute_image_hash
+from nmlx.cache.paged_cache import PagedCacheManager
+from nmlx.cache.prefix_cache import BlockAwarePrefixCache
+from nmlx.engine.vlm import VLMBatchedEngine, _audio_feature_cache_key_ranges
+from nmlx.utils.image import compute_image_hash
 
 
 def prepare_case(full, prefixes, *, grid=None, counts=(1, 1), model_type="qwen3_5"):
@@ -175,7 +175,7 @@ def test_generic_receding_boundary_salts_with_all_images():
         {1: [1] * 4, 3: [1, 7]},
         model_type="gemma3",
     )
-    from omlx.cache.paged_cache import resolve_block_extra_keys
+    from nmlx.cache.paged_cache import resolve_block_extra_keys
 
     ranges = [(start, (key,)) for start, key in result[5]]
     assert resolve_block_extra_keys(4, extra_key_ranges=ranges) == (

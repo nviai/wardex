@@ -2,7 +2,7 @@
 
 import pytest
 
-from omlx.reasoning_effort import (
+from nmlx.reasoning_effort import (
     apply_chat_template_with_reasoning_effort_fallback,
 )
 

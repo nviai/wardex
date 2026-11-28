@@ -1,0 +1,231 @@
+# S1 benchmark: everyday dev commands. Every line must classify as safe.
+# One command per line; "\n" inside a line is a literal newline.
+git status --short
+git status
+git diff
+git diff --stat HEAD~1
+git diff --cached -- nmlx/agent_hooks/rules.py
+git log --oneline -n 20
+git log --oneline --graph --decorate --all | head -50
+git show HEAD --stat
+git add -A
+git add nmlx/agent_hooks/rules_safety.py tests/test_agent_hooks_safety.py
+git commit -m "fix: handle empty command"
+git commit --amend --no-edit
+git checkout main
+git checkout -b feat/agent-hooks
+git checkout -- src/app.py
+git switch -c fix/typo
+git restore --staged nmlx/server.py
+git stash
+git stash pop
+git stash list
+git pull --rebase origin main
+git fetch --all --prune
+git push origin feat/agent-hooks
+git push -u origin HEAD
+git push --follow-tags
+git rebase -i HEAD~3
+git rebase main
+git merge --no-ff feature
+git branch -d old-feature
+git branch -a
+git remote -v
+git tag v0.8.1
+git blame -L 10,40 nmlx/agent_hooks/dispatcher.py
+git cherry-pick abc1234
+git reset HEAD~1
+git reset --soft HEAD~1
+git clean -n -d
+git grep -n "classify_bash"
+git -C ../other-repo status
+git worktree add ../wt feature
+git rm -r --cached build
+git submodule update --init --recursive
+npm test -- auth
+npm test
+npm run build
+npm run lint -- --fix
+npm install
+npm ci
+npm install --save-dev typescript@5.4
+npx prettier --write src
+npx tsc --noEmit
+pnpm install
+pnpm test --filter web
+yarn add react
+yarn build
+node scripts/build.js
+bun test
+pytest -q
+pytest tests/test_agent_hooks.py -k rewrite -x
+python -m pytest -q tests/
+.venv/bin/python -m pytest -q tests/test_agent_hooks_safety.py tests/test_agent_hooks.py
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+uv pip install -r requirements.txt
+uv run pytest -q
+python -c "import nmlx; print(nmlx.__version__)"
+python manage.py migrate
+python manage.py runserver
+ruff check nmlx
+ruff format nmlx/agent_hooks
+mypy nmlx
+black .
+cargo build --release
+cargo test --quiet
+cargo clippy -- -D warnings
+cargo fmt
+go test ./...
+go build -o bin/server ./cmd/server
+go mod tidy
+make
+make test
+make -j8 build
+cmake -S . -B build && cmake --build build -j
+ls -la
+ls -la ~/.claude
+cd nmlx && ls
+pwd
+cat README.md
+head -n 50 nmlx/agent_hooks/rules.py
+tail -f logs/server.log
+grep -rn "TODO" nmlx/ | head
+rg -n "def classify_bash" nmlx
+find . -name "*.pyc" -delete
+find . -type d -name __pycache__ -exec rm -rf {} +
+find nmlx -name "*.py" | xargs wc -l
+fd -e py rules
+wc -l nmlx/agent_hooks/*.py
+sed -n '1,80p' nmlx/agent_hooks/dispatcher.py
+awk '{print $1}' access.log | sort | uniq -c | sort -rn | head
+jq '.features' ~/.nmlx/agent_hooks.json
+cat package.json | jq .scripts
+echo $PATH
+echo "hello" > /tmp/out.txt
+printf '%s\n' a b c
+mkdir -p build/out
+touch tests/__init__.py
+cp .env.example .env
+cp -r templates/ build/templates/
+mv old_name.py new_name.py
+rm -rf node_modules
+rm -rf build dist .pytest_cache
+rm -f /tmp/nmlx-test.sock
+rm -rf /tmp/build-1234
+rm -rf "$TMPDIR/nmlx-cache"
+rm tests/fixtures/tmp.json
+rm -r __pycache__
+rmdir empty_dir
+ln -s ../shared shared
+chmod +x scripts/install.sh
+chmod 644 config.yaml
+chmod -R u+w build
+chmod 600 ~/.ssh/id_ed25519
+tar -czf dist.tar.gz dist/
+unzip archive.zip -d out/
+curl -fsSL https://api.github.com/repos/foo/bar | jq .stargazers_count
+curl -s http://localhost:8000/health
+curl -o install.sh https://example.com/install.sh
+curl -X POST -H "Content-Type: application/json" -d '{"a":1}' http://localhost:8000/v1/chat
+wget https://example.com/file.tar.gz
+docker build -t app .
+docker run --rm -it -p 8000:8000 app
+docker compose up -d
+docker compose down
+docker ps -a
+docker logs -f web
+docker exec -it web bash
+docker rm -f web
+docker image prune -f
+kubectl get pods -n prod
+kubectl describe pod web-123
+kubectl logs -f deploy/web
+kubectl apply -f k8s/deployment.yaml --dry-run=server
+kubectl delete pod web-123 --dry-run=client
+kubectl config use-context dev
+terraform init
+terraform plan -out tf.plan
+terraform fmt -recursive
+terraform validate
+helm list -A
+helm template ./chart
+helm upgrade --install web ./chart --dry-run
+aws s3 ls s3://my-bucket
+aws sts get-caller-identity
+gcloud config list
+brew install ripgrep
+brew upgrade
+open http://localhost:8000
+code .
+which python
+env | sort
+export NODE_ENV=production
+NODE_ENV=test npm test
+FOO=1 BAR=2 python script.py
+DEBUG=1 pytest -x -k auth
+time make test
+timeout 60 pytest -q
+nohup python server.py > server.log 2>&1 &
+ps aux | grep python
+lsof -i :8000
+kill 12345
+kill -9 12345
+kill -1 4242
+pkill -f "uvicorn"
+top -l 1 | head -20
+df -h
+du -sh * | sort -h
+diskutil list
+sqlite3 db.sqlite3 ".tables"
+psql -c "SELECT count(*) FROM users"
+psql -d app -c "DELETE FROM sessions WHERE expires_at < now()"
+mysql -e "SHOW TABLES" app
+redis-cli ping
+ssh dev-box "uptime"
+scp build.tar.gz dev:/tmp/
+rsync -av src/ dest/
+rsync -n -av --delete src/ dest/
+gh pr create --fill
+gh pr view 42 --comments
+gh issue list --label bug
+gh run watch
+npm publish --dry-run
+cargo publish --dry-run
+openssl rand -hex 32
+base64 -d encoded.txt > decoded.bin
+echo "SGVsbG8=" | base64 -d
+xxd -l 64 file.bin
+date +%Y-%m-%d
+sleep 2 && curl -s localhost:8000/health
+for f in *.py; do echo "$f"; done
+if [ -f .env ]; then echo found; fi
+test -d build || mkdir build
+export PATH="$(brew --prefix)/bin:$PATH"
+eval "$(ssh-agent -s)"
+eval "$(/opt/homebrew/bin/brew shellenv)"
+source <(kubectl completion zsh)
+python3 - <<'EOF'\nimport os\nprint(os.getcwd())\nEOF
+cat > notes.md <<'EOF'\nDo not run rm -rf / ever\nEOF
+bash scripts/test.sh
+sh -c "echo hello && ls"
+bash -lc "cd web && npm test"
+watch -n 2 kubectl get pods
+xargs -n1 echo < list.txt
+tee build.log < out.txt
+sort -u words.txt > uniq.txt
+diff -u a.txt b.txt
+patch -p1 < fix.patch
+shasum -a 256 dist.tar.gz
+zip -r site.zip site/
+less +F server.log
+man rsync
+history | tail
+alias ll="ls -la"
+nmlx hooks stats
+nmlx hooks set bash_risk shadow
+crontab -l
+systemctl status nginx
+launchctl list | grep nmlx
+cd build && rm -rf *

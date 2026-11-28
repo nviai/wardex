@@ -1,21 +1,21 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for the "Expose backend MCP tools to clients" dashboard toggle.
 
-Covers the server-side helper (``omlx.server.mcp_tools_exposed``) and the
+Covers the server-side helper (``nmlx.server.mcp_tools_exposed``) and the
 admin API round trip. The dashboard markup and i18n checks live in
-apps/omlx-web/tests/test_mcp_expose_tools_ui.py, and the end-to-end merge
+apps/nmlx-web/tests/test_mcp_expose_tools_ui.py, and the end-to-end merge
 behaviour is covered in ``tests/integration/test_server_endpoints.py``
 (TestMCPExposeToolsToggle).
 """
 
 from types import SimpleNamespace
 
-import omlx.server as server
-from omlx.settings import GlobalSettings, MCPSettings
+import nmlx.server as server
+from nmlx.settings import GlobalSettings, MCPSettings
 
 
 class TestMcpToolsExposedHelper:
-    """Unit tests for ``omlx.server.mcp_tools_exposed``."""
+    """Unit tests for ``nmlx.server.mcp_tools_exposed``."""
 
     def test_true_when_global_settings_unavailable(self, monkeypatch):
         """No global settings (e.g. MCP via env var) -> keep exposing."""
@@ -54,7 +54,7 @@ class TestAdminApiExposeTools:
     def test_get_global_settings_includes_expose_tools(self, tmp_path, monkeypatch):
         import asyncio
 
-        from omlx.admin import routes as admin_routes
+        from nmlx.admin import routes as admin_routes
 
         gs = GlobalSettings(base_path=tmp_path)
         gs.mcp.config_path = "/mcp.json"
@@ -72,7 +72,7 @@ class TestAdminApiExposeTools:
     ):
         import asyncio
 
-        from omlx.admin import routes as admin_routes
+        from nmlx.admin import routes as admin_routes
 
         gs = GlobalSettings(base_path=tmp_path)
         gs.mcp.config_path = "/mcp.json"
@@ -95,7 +95,7 @@ class TestAdminApiExposeTools:
     ):
         import asyncio
 
-        from omlx.admin import routes as admin_routes
+        from nmlx.admin import routes as admin_routes
 
         gs = GlobalSettings(base_path=tmp_path)
         monkeypatch.setattr(admin_routes, "_get_global_settings", lambda: gs)

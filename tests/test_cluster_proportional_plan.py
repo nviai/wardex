@@ -3,8 +3,8 @@
 
 import pytest
 
-from omlx.cluster import routes
-from omlx.cluster.planner import (
+from nmlx.cluster import routes
+from nmlx.cluster.planner import (
     ModelLayout,
     NodeBudget,
     PlanningError,

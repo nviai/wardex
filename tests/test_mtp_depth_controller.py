@@ -14,7 +14,7 @@ duty bound on heavy models.
 import math
 import random
 
-from omlx.patches.mlx_lm_mtp.batch_generator import _DepthController
+from nmlx.patches.mlx_lm_mtp.batch_generator import _DepthController
 
 
 def _simulate(controller, cycles, p_by_depth, ms_by_depth, seed=0):
@@ -471,7 +471,7 @@ def test_winning_speculation_never_exits():
 def test_exit_margin_arg_overrides_prior_with_clamp():
     # A measured loop tax seeds later controllers; the fallback prior only
     # applies until the first hand-off measured the real ratio.
-    from omlx.patches.mlx_lm_mtp.batch_generator import _STD_TAX_MAX
+    from nmlx.patches.mlx_lm_mtp.batch_generator import _STD_TAX_MAX
 
     c = _DepthController(3, exit_margin=1.06)
     assert math.isclose(c.EXIT_MARGIN, 1.06, rel_tol=1e-9)
@@ -483,8 +483,8 @@ def test_exit_margin_arg_overrides_prior_with_clamp():
 def test_std_tax_probe_measures_and_smooths(monkeypatch):
     from types import SimpleNamespace
 
-    from omlx.patches.mlx_lm_mtp import batch_generator
-    from omlx.patches.mlx_lm_mtp.batch_generator import (
+    from nmlx.patches.mlx_lm_mtp import batch_generator
+    from nmlx.patches.mlx_lm_mtp.batch_generator import (
         _STD_TAX_SAMPLES,
         _STD_TAX_SKIP,
         _arm_std_tax_probe,
@@ -501,8 +501,8 @@ def test_std_tax_probe_measures_and_smooths(monkeypatch):
         _record_std_tax_sample(gb, 99.0)
     for _ in range(_STD_TAX_SAMPLES):
         _record_std_tax_sample(gb, 10.0)
-    assert math.isclose(model._omlx_mtp_loop_tax, 1.2, rel_tol=1e-9)
-    assert not hasattr(gb, "_omlx_mtp_tax_probe")
+    assert math.isclose(model._nmlx_mtp_loop_tax, 1.2, rel_tol=1e-9)
+    assert not hasattr(gb, "_nmlx_mtp_tax_probe")
 
     # A second hand-off EMA-blends toward the new measurement.
     _arm_std_tax_probe(gb, 11.0)
@@ -510,7 +510,7 @@ def test_std_tax_probe_measures_and_smooths(monkeypatch):
         _record_std_tax_sample(gb, 99.0)
     for _ in range(_STD_TAX_SAMPLES):
         _record_std_tax_sample(gb, 11.0)
-    assert 1.0 < model._omlx_mtp_loop_tax < 1.2
+    assert 1.0 < model._nmlx_mtp_loop_tax < 1.2
 
 
 def test_unreached_position_borrows_previous_estimate():

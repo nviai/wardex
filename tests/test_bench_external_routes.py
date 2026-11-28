@@ -7,7 +7,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omlx.admin import routes as admin_routes
+from nmlx.admin import routes as admin_routes
 
 
 class _FakeEntry:
@@ -52,7 +52,7 @@ def _clean_bench_state():
     Cleared on both sides of the test: other test modules leak runs into
     _benchmark_runs (a leftover status=="running" run makes /start 409).
     """
-    from omlx.admin import accuracy_benchmark, benchmark
+    from nmlx.admin import accuracy_benchmark, benchmark
 
     benchmark._benchmark_runs.clear()
     accuracy_benchmark._queue.clear()
@@ -63,7 +63,7 @@ def _clean_bench_state():
 
 class TestExternalThroughputRoutes:
     def test_start_external_skips_local_model_validation(self, client):
-        with patch("omlx.admin.benchmark.run_benchmark", AsyncMock()):
+        with patch("nmlx.admin.benchmark.run_benchmark", AsyncMock()):
             r = client.post(
                 "/admin/api/bench/start",
                 json={
@@ -88,7 +88,7 @@ class TestExternalThroughputRoutes:
         assert r.status_code == 404
 
     def test_active_reports_external_flag(self, client):
-        with patch("omlx.admin.benchmark.run_benchmark", AsyncMock()):
+        with patch("nmlx.admin.benchmark.run_benchmark", AsyncMock()):
             r = client.post(
                 "/admin/api/bench/start",
                 json={
@@ -109,7 +109,7 @@ class TestExternalThroughputRoutes:
         assert "api_key" not in active
 
     def test_active_reports_external_false_for_local(self, client):
-        with patch("omlx.admin.benchmark.run_benchmark", AsyncMock()):
+        with patch("nmlx.admin.benchmark.run_benchmark", AsyncMock()):
             r = client.post(
                 "/admin/api/bench/start",
                 json={"model_id": "local-model", "prompt_lengths": [1024]},
@@ -120,7 +120,7 @@ class TestExternalThroughputRoutes:
         assert active["external"] is False
 
     def test_context_profile_round_trips_through_active_and_results(self, client):
-        with patch("omlx.admin.benchmark.run_benchmark", AsyncMock()):
+        with patch("nmlx.admin.benchmark.run_benchmark", AsyncMock()):
             started = client.post(
                 "/admin/api/bench/start",
                 json={
@@ -153,7 +153,7 @@ class TestExternalThroughputRoutes:
 class TestExternalAccuracyRoutes:
     def test_queue_add_external_skips_local_model_validation(self, client):
         with patch(
-            "omlx.admin.accuracy_benchmark.start_next_from_queue",
+            "nmlx.admin.accuracy_benchmark.start_next_from_queue",
             MagicMock(return_value=None),
         ):
             r = client.post(

@@ -10,7 +10,7 @@ from __future__ import annotations
 import mlx.core as mx
 import pytest
 
-from omlx.patches import gemma4_verify_kernel as gvk
+from nmlx.patches import gemma4_verify_kernel as gvk
 
 pytestmark = pytest.mark.skipif(
     not mx.metal.is_available(), reason="requires Metal"

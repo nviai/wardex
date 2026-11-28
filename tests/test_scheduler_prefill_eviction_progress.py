@@ -7,9 +7,9 @@ import mlx.core as mx
 import pytest
 from mlx_lm.models.cache import KVCache
 
-from omlx.request import Request, RequestStatus, SamplingParams
-from omlx.scheduler import Scheduler, SchedulerConfig, _PrefillEvictionNeeded
-from omlx.server import _usage_timing_fields
+from nmlx.request import Request, RequestStatus, SamplingParams
+from nmlx.scheduler import Scheduler, SchedulerConfig, _PrefillEvictionNeeded
+from nmlx.server import _usage_timing_fields
 
 
 class _RecordingModel:

@@ -2,7 +2,7 @@
 """Regression tests for shipping the oQe imatrix calibration corpus.
 
 `enhanced=True` (oQe) quantization calibrates its importance matrix on the
-built-in ``oqe_calibration_data.json`` corpus. That file lives in the ``omlx``
+built-in ``oqe_calibration_data.json`` corpus. That file lives in the ``nmlx``
 package but was missing from ``[tool.setuptools.package-data]``, so every wheel
 build dropped it and oQe silently fell back to a different, smaller corpus.
 These tests fail if the corpus stops being declared or stops being importable.
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-# Keys the oQe calibration path reads out of the corpus (omlx.oq).
+# Keys the oQe calibration path reads out of the corpus (nmlx.oq).
 _EXPECTED_KEYS = {
     "tool_calling",
     "chat",
@@ -40,7 +40,7 @@ def _pyproject_path() -> Path:
 )
 def test_oqe_corpus_declared_in_package_data():
     data = tomllib.loads(_pyproject_path().read_text(encoding="utf-8"))
-    package_data = data["tool"]["setuptools"]["package-data"]["omlx"]
+    package_data = data["tool"]["setuptools"]["package-data"]["nmlx"]
     assert "oqe_calibration_data.json" in package_data, (
         "oqe_calibration_data.json must be in [tool.setuptools.package-data] "
         "so it ships in the wheel; otherwise oQe silently mis-calibrates."
@@ -49,9 +49,9 @@ def test_oqe_corpus_declared_in_package_data():
 
 
 def test_oqe_corpus_shipped_and_loadable():
-    resource = files("omlx").joinpath("oqe_calibration_data.json")
+    resource = files("nmlx").joinpath("oqe_calibration_data.json")
     assert resource.is_file(), (
-        "oqe_calibration_data.json is not present in the installed omlx "
+        "oqe_calibration_data.json is not present in the installed nmlx "
         "package; enhanced quantization cannot calibrate correctly."
     )
     corpus = json.loads(resource.read_text(encoding="utf-8"))
@@ -61,14 +61,14 @@ def test_oqe_corpus_shipped_and_loadable():
 
 
 def test_oq_corpus_still_shipped():
-    resource = files("omlx").joinpath("oq_calibration_data.json")
+    resource = files("nmlx").joinpath("oq_calibration_data.json")
     assert resource.is_file()
 
 
 def test_missing_oqe_corpus_raises_instead_of_silent_fallback(monkeypatch):
     """When the oQe corpus is absent, calibration must fail loudly rather than
     silently fall back to a different corpus and mis-calibrate the imatrix."""
-    import omlx.oq as oq
+    import nmlx.oq as oq
 
     real_exists = Path.exists
 

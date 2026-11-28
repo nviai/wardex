@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """
-CLI tests for oMLX.
+CLI tests for nMLX.
 
 Tests CLI argument parsing, command setup, and help text.
 Note: Configuration validation tests are in test_config.py.
@@ -17,9 +17,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from omlx._version import __version__
-from omlx.cli import _migrate_saved_network_auth
-from omlx.settings import GlobalSettings
+from nmlx._version import __version__
+from nmlx.cli import _migrate_saved_network_auth
+from nmlx.settings import GlobalSettings
 
 
 class TestCLIModule:
@@ -27,21 +27,21 @@ class TestCLIModule:
 
     def test_cli_module_importable(self):
         """Test that CLI module can be imported."""
-        from omlx import cli
+        from nmlx import cli
 
         assert hasattr(cli, "main")
 
     def test_cli_has_serve_command(self):
         """Test that CLI has serve command setup."""
-        from omlx import cli
+        from nmlx import cli
 
         # The module should have the main entry point
         assert callable(cli.main)
 
     def test_package_import_relaxes_metal_preemption_timeout(self):
-        """Importing omlx sets the Metal driver flag and keeps an explicit value."""
+        """Importing nmlx sets the Metal driver flag and keeps an explicit value."""
         code = (
-            "import os, omlx; print(os.environ.get('AGX_RELAX_CDM_CTXSTORE_TIMEOUT'))"
+            "import os, nmlx; print(os.environ.get('AGX_RELAX_CDM_CTXSTORE_TIMEOUT'))"
         )
         env = {
             k: v for k, v in os.environ.items() if k != "AGX_RELAX_CDM_CTXSTORE_TIMEOUT"
@@ -71,7 +71,7 @@ class TestCLIHelp:
     def test_main_help(self):
         """Test main CLI help output."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -84,7 +84,7 @@ class TestCLIHelp:
     def test_main_version(self):
         """Test main CLI version output."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "--version"],
+            [sys.executable, "-m", "nmlx.cli", "--version"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -96,7 +96,7 @@ class TestCLIHelp:
     def test_serve_help(self):
         """Test serve command help output."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "serve", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "serve", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -112,7 +112,7 @@ class TestCLIHelp:
     def test_lifecycle_commands_in_main_help(self):
         """Test start/stop/restart lifecycle commands are exposed."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -134,9 +134,9 @@ class TestLifecycleCommand:
         return SimpleNamespace(**values)
 
     def test_app_bundle_stop_without_running_app_is_success(self, monkeypatch, capsys):
-        """`omlx stop` must not launch the macOS app just to stop it."""
-        from omlx import cli
-        import omlx.utils.install as install
+        """`nmlx stop` must not launch the macOS app just to stop it."""
+        from nmlx import cli
+        import nmlx.utils.install as install
 
         monkeypatch.setattr(install, "is_app_bundle", lambda: True)
         monkeypatch.setattr(install, "is_homebrew", lambda: False)
@@ -144,13 +144,13 @@ class TestLifecycleCommand:
         monkeypatch.setattr(cli, "_open_macos_app", MagicMock())
 
         assert cli.lifecycle_command(self._args("stop")) == 0
-        assert capsys.readouterr().out.strip() == "oMLX stopped"
+        assert capsys.readouterr().out.strip() == "nMLX stopped"
         cli._open_macos_app.assert_not_called()
 
     def test_app_bundle_start_sends_command_and_waits(self, monkeypatch):
-        """`omlx start` asks the app to start and waits for a running state."""
-        from omlx import cli
-        import omlx.utils.install as install
+        """`nmlx start` asks the app to start and waits for a running state."""
+        from nmlx import cli
+        import nmlx.utils.install as install
 
         monkeypatch.setattr(install, "is_app_bundle", lambda: True)
         monkeypatch.setattr(install, "is_homebrew", lambda: False)
@@ -165,8 +165,8 @@ class TestLifecycleCommand:
 
     def test_homebrew_start_delegates_to_brew_services(self, monkeypatch):
         """Homebrew installs use the Homebrew service supervisor."""
-        from omlx import cli
-        import omlx.utils.install as install
+        from nmlx import cli
+        import nmlx.utils.install as install
 
         monkeypatch.setattr(install, "is_app_bundle", lambda: False)
         monkeypatch.setattr(install, "is_homebrew", lambda: True)
@@ -184,7 +184,7 @@ class TestCLIEntryPoint:
         """Test that CLI module is runnable."""
         # Should not crash when running with --help
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -194,7 +194,7 @@ class TestCLIEntryPoint:
     def test_invalid_command_error(self):
         """Test error handling for invalid command."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "invalid_command"],
+            [sys.executable, "-m", "nmlx.cli", "invalid_command"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -205,7 +205,7 @@ class TestCLIEntryPoint:
     def test_no_command_shows_help(self):
         """Test that no command shows help."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli"],
+            [sys.executable, "-m", "nmlx.cli"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -220,7 +220,7 @@ class TestServeCommandOptions:
     def test_serve_has_model_dir_option(self):
         """Test that serve command has --model-dir option."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "serve", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "serve", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -230,7 +230,7 @@ class TestServeCommandOptions:
     def test_serve_has_no_max_memory_options(self):
         """The --max-model-memory and --max-process-memory CLI flags are removed."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "serve", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "serve", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -241,7 +241,7 @@ class TestServeCommandOptions:
     def test_serve_has_memory_guard_options(self):
         """Test that serve command exposes memory guard controls."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "serve", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "serve", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -255,7 +255,7 @@ class TestServeCommandOptions:
     def test_serve_no_model_specific_options(self):
         """Test that serve command does not have model-specific options (managed via admin page)."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "serve", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "serve", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -272,7 +272,7 @@ class TestServeCommandOptions:
     def test_serve_has_host_port_options(self):
         """Test that serve command has --host and --port options."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "serve", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "serve", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -283,7 +283,7 @@ class TestServeCommandOptions:
     def test_serve_has_scheduler_options(self):
         """Test that serve command has scheduler options."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "serve", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "serve", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -297,7 +297,7 @@ class TestServeCommandOptions:
     def test_serve_has_cache_options(self):
         """Test that serve command has cache options."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "serve", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "serve", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -309,7 +309,7 @@ class TestServeCommandOptions:
     def test_serve_has_mcp_option(self):
         """Test that serve command has --mcp-config option."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "serve", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "serve", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -319,7 +319,7 @@ class TestServeCommandOptions:
     def test_serve_has_base_path_option(self):
         """Test that serve command has --base-path option."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "serve", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "serve", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -329,7 +329,7 @@ class TestServeCommandOptions:
     def test_serve_has_api_key_option(self):
         """Test that serve command has --api-key option."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "serve", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "serve", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -343,7 +343,7 @@ class TestLaunchCommandOptions:
     def test_launch_has_host_port_options(self):
         """Test that launch command has --host and --port options."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "launch", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "launch", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -355,7 +355,7 @@ class TestLaunchCommandOptions:
     def test_launch_has_model_option(self):
         """Test that launch command has --model option."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "launch", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "launch", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -365,7 +365,7 @@ class TestLaunchCommandOptions:
     def test_launch_has_claude_tier_options(self):
         """Claude tier options should remain accepted for copied app commands."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "launch", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "launch", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -376,7 +376,7 @@ class TestLaunchCommandOptions:
 
     def test_launch_has_cross_session_option(self):
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "launch", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "launch", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -386,7 +386,7 @@ class TestLaunchCommandOptions:
     def test_launch_lists_hermes(self):
         """Test that launch help lists Hermes as an available integration."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "launch", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "launch", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -398,7 +398,7 @@ class TestLaunchCommandOptions:
     def test_launch_lists_codex_app(self):
         """Test that launch help lists the Codex Desktop App target."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "launch", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "launch", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -410,7 +410,7 @@ class TestLaunchCommandOptions:
     def test_launch_lists_dsh(self):
         """Test that launch help lists the DeepSeek Harness target."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "launch", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "launch", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -425,7 +425,7 @@ class TestLaunchCommandFunction:
 
     def test_launch_command_passes_model_type_to_integration(self):
         """VLM model metadata should be forwarded to integrations."""
-        from omlx.cli import launch_command
+        from nmlx.cli import launch_command
 
         integration = MagicMock()
         integration.display_name = "OpenCode"
@@ -462,8 +462,8 @@ class TestLaunchCommandFunction:
 
         with (
             patch("requests.get", side_effect=[health_response, status_response]),
-            patch("omlx.integrations.get_integration", return_value=integration),
-            patch("omlx.settings.GlobalSettings.load", return_value=settings),
+            patch("nmlx.integrations.get_integration", return_value=integration),
+            patch("nmlx.settings.GlobalSettings.load", return_value=settings),
         ):
             launch_command(args)
 
@@ -481,7 +481,7 @@ class TestLaunchCommandFunction:
         assert ctx.extra_args == ()
 
     def test_launch_command_brackets_ipv6_host_in_urls(self):
-        from omlx.cli import launch_command
+        from nmlx.cli import launch_command
 
         integration = MagicMock()
         integration.display_name = "OpenCode"
@@ -519,8 +519,8 @@ class TestLaunchCommandFunction:
             patch(
                 "requests.get", side_effect=[health_response, status_response]
             ) as mock_get,
-            patch("omlx.integrations.get_integration", return_value=integration),
-            patch("omlx.settings.GlobalSettings.load", return_value=settings),
+            patch("nmlx.integrations.get_integration", return_value=integration),
+            patch("nmlx.settings.GlobalSettings.load", return_value=settings),
         ):
             launch_command(args)
 
@@ -534,7 +534,7 @@ class TestLaunchCommandFunction:
         assert ctx.base_url == "http://[::1]:8000"
 
     def test_launch_command_passes_cross_session_flag_to_integration(self):
-        from omlx.cli import launch_command
+        from nmlx.cli import launch_command
 
         integration = MagicMock()
         integration.display_name = "Claude Code"
@@ -567,8 +567,8 @@ class TestLaunchCommandFunction:
 
         with (
             patch("requests.get", side_effect=[health_response, status_response]),
-            patch("omlx.integrations.get_integration", return_value=integration),
-            patch("omlx.settings.GlobalSettings.load", return_value=settings),
+            patch("nmlx.integrations.get_integration", return_value=integration),
+            patch("nmlx.settings.GlobalSettings.load", return_value=settings),
         ):
             launch_command(args)
 
@@ -591,7 +591,7 @@ class TestLaunchCommandFunction:
         The model comes from the saved per-tool default (or --model) and
         seeds only the tool's own default-model setting.
         """
-        from omlx.cli import launch_command
+        from nmlx.cli import launch_command
 
         integration = MagicMock()
         integration.display_name = "DeepSeek Harness"
@@ -625,8 +625,8 @@ class TestLaunchCommandFunction:
             # Exactly two requests (health + status): the picker's
             # /v1/models call must not happen.
             patch("requests.get", side_effect=[health_response, status_response]),
-            patch("omlx.integrations.get_integration", return_value=integration),
-            patch("omlx.settings.GlobalSettings.load", return_value=settings),
+            patch("nmlx.integrations.get_integration", return_value=integration),
+            patch("nmlx.settings.GlobalSettings.load", return_value=settings),
         ):
             launch_command(args)
 
@@ -637,7 +637,7 @@ class TestLaunchCommandFunction:
 
     def test_launch_command_resolves_alias_status_metadata(self):
         """Alias model IDs should keep status metadata from the real model."""
-        from omlx.cli import launch_command
+        from nmlx.cli import launch_command
 
         integration = MagicMock()
         integration.display_name = "OpenCode"
@@ -676,8 +676,8 @@ class TestLaunchCommandFunction:
 
         with (
             patch("requests.get", side_effect=[health_response, status_response]),
-            patch("omlx.integrations.get_integration", return_value=integration),
-            patch("omlx.settings.GlobalSettings.load", return_value=settings),
+            patch("nmlx.integrations.get_integration", return_value=integration),
+            patch("nmlx.settings.GlobalSettings.load", return_value=settings),
         ):
             launch_command(args)
 
@@ -690,7 +690,7 @@ class TestLaunchCommandFunction:
 
     def test_launch_command_forwards_extra_args(self):
         """Unknown CLI tokens (e.g. --resume <id>) should reach integration.launch."""
-        from omlx.cli import launch_command
+        from nmlx.cli import launch_command
 
         integration = MagicMock()
         integration.display_name = "Claude Code"
@@ -727,8 +727,8 @@ class TestLaunchCommandFunction:
 
         with (
             patch("requests.get", side_effect=[health_response, status_response]),
-            patch("omlx.integrations.get_integration", return_value=integration),
-            patch("omlx.settings.GlobalSettings.load", return_value=settings),
+            patch("nmlx.integrations.get_integration", return_value=integration),
+            patch("nmlx.settings.GlobalSettings.load", return_value=settings),
         ):
             launch_command(args, extra_args=["--resume", "abc123"])
 
@@ -737,7 +737,7 @@ class TestLaunchCommandFunction:
 
     def test_launch_command_rejects_small_explicit_claude_model(self, capsys):
         """--model must not bypass Claude Code's minimum context check."""
-        from omlx.cli import launch_command
+        from nmlx.cli import launch_command
 
         integration = MagicMock()
         integration.display_name = "Claude Code"
@@ -777,8 +777,8 @@ class TestLaunchCommandFunction:
 
         with (
             patch("requests.get", side_effect=[health_response, status_response]),
-            patch("omlx.integrations.get_integration", return_value=integration),
-            patch("omlx.settings.GlobalSettings.load", return_value=settings),
+            patch("nmlx.integrations.get_integration", return_value=integration),
+            patch("nmlx.settings.GlobalSettings.load", return_value=settings),
             pytest.raises(SystemExit) as exc,
         ):
             launch_command(args)
@@ -791,7 +791,7 @@ class TestLaunchCommandFunction:
 
     def test_launch_command_rejects_small_claude_tier_model(self, capsys):
         """Explicit tier flags must all satisfy the same context requirement."""
-        from omlx.cli import launch_command
+        from nmlx.cli import launch_command
 
         integration = MagicMock()
         integration.display_name = "Claude Code"
@@ -834,8 +834,8 @@ class TestLaunchCommandFunction:
 
         with (
             patch("requests.get", side_effect=[health_response, status_response]),
-            patch("omlx.integrations.get_integration", return_value=integration),
-            patch("omlx.settings.GlobalSettings.load", return_value=settings),
+            patch("nmlx.integrations.get_integration", return_value=integration),
+            patch("nmlx.settings.GlobalSettings.load", return_value=settings),
             pytest.raises(SystemExit) as exc,
         ):
             launch_command(args)
@@ -848,7 +848,7 @@ class TestLaunchCommandFunction:
 
     def test_launch_command_rejects_small_auto_selected_claude_model(self, capsys):
         """A single available model must not bypass the minimum context check."""
-        from omlx.cli import launch_command
+        from nmlx.cli import launch_command
 
         integration = MagicMock()
         integration.display_name = "Claude Code"
@@ -896,8 +896,8 @@ class TestLaunchCommandFunction:
                 "requests.get",
                 side_effect=[health_response, status_response, models_response],
             ),
-            patch("omlx.integrations.get_integration", return_value=integration),
-            patch("omlx.settings.GlobalSettings.load", return_value=settings),
+            patch("nmlx.integrations.get_integration", return_value=integration),
+            patch("nmlx.settings.GlobalSettings.load", return_value=settings),
             pytest.raises(SystemExit) as exc,
         ):
             launch_command(args)
@@ -909,8 +909,8 @@ class TestLaunchCommandFunction:
         assert "Cannot launch Claude Code with model 'only-32k'" in output
 
     def test_launch_command_shows_picker_and_keeps_saved_tiers(self):
-        """Bare `omlx launch claude` shows the picker for the default model and keeps the saved tier models (#3543)."""
-        from omlx.cli import launch_command
+        """Bare `nmlx launch claude` shows the picker for the default model and keeps the saved tier models (#3543)."""
+        from nmlx.cli import launch_command
 
         integration = MagicMock()
         integration.display_name = "Claude Code"
@@ -960,8 +960,8 @@ class TestLaunchCommandFunction:
                 "requests.get",
                 side_effect=[health_response, status_map_response, models_response],
             ),
-            patch("omlx.integrations.get_integration", return_value=integration),
-            patch("omlx.settings.GlobalSettings.load", return_value=settings),
+            patch("nmlx.integrations.get_integration", return_value=integration),
+            patch("nmlx.settings.GlobalSettings.load", return_value=settings),
         ):
             launch_command(args)
 
@@ -975,7 +975,7 @@ class TestLaunchCommandFunction:
 
     def test_launch_command_claude_cli_tiers_override_saved_settings(self):
         """Explicit --opus/--sonnet/--haiku should win over saved settings."""
-        from omlx.cli import launch_command
+        from nmlx.cli import launch_command
 
         integration = MagicMock()
         integration.display_name = "Claude Code"
@@ -1012,8 +1012,8 @@ class TestLaunchCommandFunction:
 
         with (
             patch("requests.get", side_effect=[health_response, status_response]),
-            patch("omlx.integrations.get_integration", return_value=integration),
-            patch("omlx.settings.GlobalSettings.load", return_value=settings),
+            patch("nmlx.integrations.get_integration", return_value=integration),
+            patch("nmlx.settings.GlobalSettings.load", return_value=settings),
         ):
             launch_command(args)
 
@@ -1024,7 +1024,7 @@ class TestLaunchCommandFunction:
         assert ctx.haiku_model == "cli-haiku"
 
     def test_launch_command_requires_claude_desktop_toggle(self, capsys):
-        from omlx.cli import launch_command
+        from nmlx.cli import launch_command
 
         integration = MagicMock()
         integration.is_installed.return_value = True
@@ -1044,8 +1044,8 @@ class TestLaunchCommandFunction:
 
         with (
             patch("requests.get", requests_get),
-            patch("omlx.integrations.get_integration", return_value=integration),
-            patch("omlx.settings.GlobalSettings.load", return_value=settings),
+            patch("nmlx.integrations.get_integration", return_value=integration),
+            patch("nmlx.settings.GlobalSettings.load", return_value=settings),
             pytest.raises(SystemExit) as exc,
         ):
             launch_command(args)
@@ -1057,17 +1057,17 @@ class TestLaunchCommandFunction:
 
 
 class TestLaunchArgvParsing:
-    """Tests for top-level argv parsing of `omlx launch ...`."""
+    """Tests for top-level argv parsing of `nmlx launch ...`."""
 
     def test_launch_removes_forwarding_separator_after_known_option(self, monkeypatch):
-        """The oMLX separator must not reach the launched tool."""
-        from omlx import cli
+        """The nMLX separator must not reach the launched tool."""
+        from nmlx import cli
 
         monkeypatch.setattr(
             sys,
             "argv",
             [
-                "omlx",
+                "nmlx",
                 "launch",
                 "claude",
                 "--cross-session",
@@ -1086,12 +1086,12 @@ class TestLaunchArgvParsing:
 
     def test_launch_preserves_separator_intended_for_tool(self, monkeypatch):
         """A second separator belongs to the launched tool's argv."""
-        from omlx import cli
+        from nmlx import cli
 
         monkeypatch.setattr(
             sys,
             "argv",
-            ["omlx", "launch", "claude", "--", "--", "--literal-prompt"],
+            ["nmlx", "launch", "claude", "--", "--", "--literal-prompt"],
         )
         with patch.object(cli, "launch_command") as launch:
             cli.main()
@@ -1101,7 +1101,7 @@ class TestLaunchArgvParsing:
     def test_serve_still_rejects_unknown_args(self):
         """Non-launch commands must keep strict argparse rejection."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "serve", "--bogus-flag"],
+            [sys.executable, "-m", "nmlx.cli", "serve", "--bogus-flag"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -1205,22 +1205,22 @@ class TestServeCommandFunctions:
 
     def test_serve_command_exists(self):
         """Test that serve_command function exists."""
-        from omlx.cli import serve_command
+        from nmlx.cli import serve_command
 
         assert callable(serve_command)
 
     def test_serve_model_dir_optional_with_default(self):
-        """Test that serve --model-dir is optional with default ~/.omlx/models."""
+        """Test that serve --model-dir is optional with default ~/.nmlx/models."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "serve", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "serve", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
         )
         # Should show that model-dir has a default
         assert "default" in result.stdout.lower()
-        # Help text should mention ~/.omlx/models or similar
-        assert ".omlx" in result.stdout or "model" in result.stdout.lower()
+        # Help text should mention ~/.nmlx/models or similar
+        assert ".nmlx" in result.stdout or "model" in result.stdout.lower()
 
     def test_invalid_embedding_batch_size_is_not_persisted(self, tmp_path):
         """Invalid CLI scheduler values should fail before saving settings.json."""
@@ -1228,7 +1228,7 @@ class TestServeCommandFunctions:
             [
                 sys.executable,
                 "-m",
-                "omlx.cli",
+                "nmlx.cli",
                 "serve",
                 "--base-path",
                 str(tmp_path),
@@ -1249,7 +1249,7 @@ class TestServeCommandFunctions:
             [
                 sys.executable,
                 "-m",
-                "omlx.cli",
+                "nmlx.cli",
                 "serve",
                 "--base-path",
                 str(tmp_path),
@@ -1271,7 +1271,7 @@ class TestServeCommandFunctions:
             [
                 sys.executable,
                 "-m",
-                "omlx.cli",
+                "nmlx.cli",
                 "serve",
                 "--base-path",
                 str(tmp_path),
@@ -1293,7 +1293,7 @@ class TestServeCommandFunctions:
             [
                 sys.executable,
                 "-m",
-                "omlx.cli",
+                "nmlx.cli",
                 "serve",
                 "--base-path",
                 str(tmp_path),
@@ -1315,13 +1315,13 @@ class TestServeCommandFunctions:
         """Port conflicts should fail before server import can preload pinned models."""
         import uvicorn
 
-        from omlx.cli import serve_command
+        from nmlx.cli import serve_command
 
         listener = self._reserve_port()
         host, port = listener.getsockname()
         settings = self._make_settings(tmp_path, host=host, port=port)
         args = self._make_serve_args(tmp_path, host=host, port=port)
-        previous_server = sys.modules.pop("omlx.server", None)
+        previous_server = sys.modules.pop("nmlx.server", None)
         events = []
 
         original_bind_socket = uvicorn.Config.bind_socket
@@ -1330,9 +1330,9 @@ class TestServeCommandFunctions:
             events.append("bind")
             return original_bind_socket(config)
 
-        monkeypatch.setattr("omlx.settings.init_settings", lambda **kwargs: settings)
+        monkeypatch.setattr("nmlx.settings.init_settings", lambda **kwargs: settings)
         monkeypatch.setattr(
-            "omlx.logging_config.configure_file_logging",
+            "nmlx.logging_config.configure_file_logging",
             lambda **kwargs: None,
         )
         monkeypatch.setattr("faulthandler.enable", lambda *args, **kwargs: None)
@@ -1345,14 +1345,14 @@ class TestServeCommandFunctions:
             assert events == ["bind"]
             settings.save_cli_overrides.assert_called_once_with(args)
             settings.save.assert_not_called()
-            assert "omlx.server" not in sys.modules
+            assert "nmlx.server" not in sys.modules
         finally:
             listener.close()
             if previous_server is not None:
-                sys.modules["omlx.server"] = previous_server
+                sys.modules["nmlx.server"] = previous_server
 
     def test_offline_secondary_bind_address_is_detected(self):
-        from omlx.cli import _is_local_address
+        from nmlx.cli import _is_local_address
 
         assert _is_local_address("127.0.0.1")
         assert not _is_local_address("192.0.2.1")
@@ -1364,31 +1364,31 @@ class TestServeCommandFunctions:
         """Successful serve startup should pass the pre-bound socket into uvicorn."""
         import os
 
-        import omlx
+        import nmlx
         import uvicorn
 
-        from omlx.cli import serve_command
+        from nmlx.cli import serve_command
 
         host, port = "127.0.0.1", 0
         settings = self._make_settings(tmp_path, host=host, port=port)
         args = self._make_serve_args(tmp_path, host=host, port=port, headless=headless)
         events = []
-        monkeypatch.delenv("OMLX_HEADLESS", raising=False)
+        monkeypatch.delenv("NMLX_HEADLESS", raising=False)
 
-        fake_server = ModuleType("omlx.server")
+        fake_server = ModuleType("nmlx.server")
 
         async def app(scope, receive, send):
             return None
 
         def fake_init_server(**kwargs):
             events.append("init")
-            # omlx.server reads this when it is first imported.
-            events.append(os.environ.get("OMLX_HEADLESS"))
+            # nmlx.server reads this when it is first imported.
+            events.append(os.environ.get("NMLX_HEADLESS"))
 
         fake_server.app = app
         fake_server.init_server = MagicMock(side_effect=fake_init_server)
-        monkeypatch.setitem(sys.modules, "omlx.server", fake_server)
-        monkeypatch.setattr(omlx, "server", fake_server, raising=False)
+        monkeypatch.setitem(sys.modules, "nmlx.server", fake_server)
+        monkeypatch.setattr(nmlx, "server", fake_server, raising=False)
 
         fake_mlx = ModuleType("mlx")
         fake_mlx_core = ModuleType("mlx.core")
@@ -1398,9 +1398,9 @@ class TestServeCommandFunctions:
         monkeypatch.setitem(sys.modules, "mlx", fake_mlx)
         monkeypatch.setitem(sys.modules, "mlx.core", fake_mlx_core)
 
-        monkeypatch.setattr("omlx.settings.init_settings", lambda **kwargs: settings)
+        monkeypatch.setattr("nmlx.settings.init_settings", lambda **kwargs: settings)
         monkeypatch.setattr(
-            "omlx.logging_config.configure_file_logging",
+            "nmlx.logging_config.configure_file_logging",
             lambda **kwargs: None,
         )
         monkeypatch.setattr("faulthandler.enable", lambda *args, **kwargs: None)
@@ -1466,51 +1466,51 @@ class TestHasCliOverrides:
         return argparse.Namespace(**defaults)
 
     def test_no_overrides_returns_false(self):
-        from omlx.cli import _has_cli_overrides
+        from nmlx.cli import _has_cli_overrides
 
         assert _has_cli_overrides(self._make_args()) is False
 
     def test_host_explicit(self):
-        from omlx.cli import _has_cli_overrides
+        from nmlx.cli import _has_cli_overrides
 
         assert _has_cli_overrides(self._make_args(host="0.0.0.0")) is True
         # Even the default value, when explicitly passed, counts as override
         assert _has_cli_overrides(self._make_args(host="127.0.0.1")) is True
 
     def test_port_explicit(self):
-        from omlx.cli import _has_cli_overrides
+        from nmlx.cli import _has_cli_overrides
 
         assert _has_cli_overrides(self._make_args(port=9000)) is True
         assert _has_cli_overrides(self._make_args(port=8000)) is True
 
     def test_model_dir_explicit(self):
-        from omlx.cli import _has_cli_overrides
+        from nmlx.cli import _has_cli_overrides
 
         assert _has_cli_overrides(self._make_args(model_dir="/tmp/models")) is True
 
     def test_log_level_explicit(self):
-        from omlx.cli import _has_cli_overrides
+        from nmlx.cli import _has_cli_overrides
 
         assert _has_cli_overrides(self._make_args(log_level="info")) is True
         assert _has_cli_overrides(self._make_args(log_level="debug")) is True
 
     def test_embedding_batch_size_explicit(self):
-        from omlx.cli import _has_cli_overrides
+        from nmlx.cli import _has_cli_overrides
 
         assert _has_cli_overrides(self._make_args(embedding_batch_size=4)) is True
 
     def test_memory_guard_explicit(self):
-        from omlx.cli import _has_cli_overrides
+        from nmlx.cli import _has_cli_overrides
 
         assert _has_cli_overrides(self._make_args(memory_guard="safe")) is True
 
     def test_memory_guard_gb_explicit(self):
-        from omlx.cli import _has_cli_overrides
+        from nmlx.cli import _has_cli_overrides
 
         assert _has_cli_overrides(self._make_args(memory_guard_gb=48.0)) is True
 
     def test_hf_cache_explicit(self):
-        from omlx.cli import _has_cli_overrides
+        from nmlx.cli import _has_cli_overrides
 
         assert _has_cli_overrides(self._make_args(hf_cache_enabled=False)) is True
         assert _has_cli_overrides(self._make_args(hf_cache_enabled=True)) is True
@@ -1529,23 +1529,23 @@ class TestHasCliOverrides:
         ],
     )
     def test_all_persisted_serve_flags_count_as_overrides(self, field, value):
-        from omlx.cli import _has_cli_overrides
+        from nmlx.cli import _has_cli_overrides
 
         assert _has_cli_overrides(self._make_args(**{field: value})) is True
 
     def test_api_key_alone_is_not_persisted(self):
         """A command-line secret must not be written to settings.json."""
-        from omlx.cli import _has_cli_overrides
+        from nmlx.cli import _has_cli_overrides
 
         assert _has_cli_overrides(self._make_args(api_key="test-key")) is False
 
     def test_multiple_overrides(self):
-        from omlx.cli import _has_cli_overrides
+        from nmlx.cli import _has_cli_overrides
 
         assert _has_cli_overrides(self._make_args(host="0.0.0.0", port=9000)) is True
 
     def test_empty_namespace(self):
-        from omlx.cli import _has_cli_overrides
+        from nmlx.cli import _has_cli_overrides
 
         assert _has_cli_overrides(argparse.Namespace()) is False
 
@@ -1556,18 +1556,18 @@ class TestCLIDocstrings:
     def test_main_has_description(self):
         """Test that main help has description."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
         )
         # Should have some description
-        assert "omlx" in result.stdout.lower() or "llm" in result.stdout.lower()
+        assert "nmlx" in result.stdout.lower() or "llm" in result.stdout.lower()
 
     def test_serve_has_description(self):
         """Test that serve command has description."""
         result = subprocess.run(
-            [sys.executable, "-m", "omlx.cli", "serve", "--help"],
+            [sys.executable, "-m", "nmlx.cli", "serve", "--help"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -1582,7 +1582,7 @@ class TestLaunchClaudeTierPrecedence:
     def _run(
         self, *, args_model, settings_tiers, cli_tiers=None, picked="picked-model"
     ):
-        from omlx.cli import launch_command
+        from nmlx.cli import launch_command
 
         integration = MagicMock()
         integration.display_name = "Claude Code"
@@ -1639,8 +1639,8 @@ class TestLaunchClaudeTierPrecedence:
                 "requests.get",
                 side_effect=[health_response, status_response, models_response],
             ),
-            patch("omlx.integrations.get_integration", return_value=integration),
-            patch("omlx.settings.GlobalSettings.load", return_value=settings),
+            patch("nmlx.integrations.get_integration", return_value=integration),
+            patch("nmlx.settings.GlobalSettings.load", return_value=settings),
         ):
             launch_command(args)
         integration.launch.assert_called_once()
@@ -1704,8 +1704,8 @@ class TestLaunchClaudeTierPrecedence:
     def test_launch_passes_initial_model_and_shared_context_limit(
         self, windows, expected_window
     ):
-        from omlx.cli import launch_command
-        from omlx.integrations.claude import ClaudeCodeIntegration
+        from nmlx.cli import launch_command
+        from nmlx.integrations.claude import ClaudeCodeIntegration
 
         integration = ClaudeCodeIntegration()
         model_ids = ("picked-model", "opus-cfg", "sonnet-cfg", "haiku-cfg")
@@ -1730,13 +1730,13 @@ class TestLaunchClaudeTierPrecedence:
         )
         with (
             patch("requests.get", side_effect=responses),
-            patch("omlx.settings.GlobalSettings.load", return_value=settings),
-            patch("omlx.integrations.get_integration", return_value=integration),
+            patch("nmlx.settings.GlobalSettings.load", return_value=settings),
+            patch("nmlx.integrations.get_integration", return_value=integration),
             patch.object(integration, "is_installed", return_value=True),
             patch.object(integration, "select_model", return_value="picked-model"),
             patch.object(integration, "_find_claude_binary", return_value="claude"),
             patch.dict("os.environ", {"ANTHROPIC_MODEL": "old-model"}, clear=True),
-            patch("omlx.integrations.claude.os.execvpe") as execute,
+            patch("nmlx.integrations.claude.os.execvpe") as execute,
         ):
             launch_command(args, extra_args=["--resume", "session-id"])
 
@@ -1763,7 +1763,7 @@ class TestLaunchClaudeTierPrecedence:
 class TestSavedNetworkAuthMigration:
     @pytest.fixture(autouse=True)
     def setup_migration(self, tmp_path, monkeypatch):
-        for name in ("OMLX_HOST", "OMLX_API_KEY", "OMLX_STARTUP_NOTICE_PATH"):
+        for name in ("NMLX_HOST", "NMLX_API_KEY", "NMLX_STARTUP_NOTICE_PATH"):
             monkeypatch.delenv(name, raising=False)
         self.path = tmp_path / "settings.json"
         self.data = {
@@ -1803,7 +1803,7 @@ class TestSavedNetworkAuthMigration:
         if case == "cli":
             self.args.host = "0.0.0.0"
         elif case == "env":
-            monkeypatch.setenv("OMLX_HOST", "0.0.0.0")
+            monkeypatch.setenv("NMLX_HOST", "0.0.0.0")
         elif case == "authenticated":
             self.data["auth"]["skip_api_key_verification"] = False
         elif case == "loopback":
@@ -1819,7 +1819,7 @@ class TestSavedNetworkAuthMigration:
 
     def test_app_receives_notice_without_cli_prompt(self, tmp_path, monkeypatch):
         notice = tmp_path / "notice.txt"
-        monkeypatch.setenv("OMLX_STARTUP_NOTICE_PATH", str(notice))
+        monkeypatch.setenv("NMLX_STARTUP_NOTICE_PATH", str(notice))
         self.write_settings()
         _migrate_saved_network_auth(self.load(), self.args)
         self.prompt.assert_not_called()

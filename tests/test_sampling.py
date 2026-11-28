@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for omlx.utils.sampling.
+"""Tests for nmlx.utils.sampling.
 
 The mlx-lm samplers wrap categorical_sampling and apply_* with
 @partial(mx.compile, inputs=mx.random.state, outputs=mx.random.state). In the
-omlx server environment that decorator stops advancing the global RNG state
+nmlx server environment that decorator stops advancing the global RNG state
 after the first call, so identical prompts produce identical output. This
 module re-implements the samplers without the decorator. These tests guard
 against regression — RNG state must advance on every call and identical
@@ -18,7 +18,7 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from omlx.utils.sampling import (
+from nmlx.utils.sampling import (
     apply_min_p,
     apply_top_k,
     apply_top_p,
@@ -218,7 +218,7 @@ def test_make_sampler_runs_with_various_top_p(top_p):
     ],
 )
 def test_shared_draft_filter_preserves_draw_density_and_rng(dtype, params):
-    from omlx.patches.mlx_lm_mtp.batch_generator import (
+    from nmlx.patches.mlx_lm_mtp.batch_generator import (
         _accept_lp_for,
         _sample_draft_with_logprobs,
     )
@@ -243,7 +243,7 @@ def test_shared_draft_filter_preserves_draw_density_and_rng(dtype, params):
 
 
 def test_shared_draft_filter_keeps_custom_and_greedy_sampler_contract():
-    from omlx.patches.mlx_lm_mtp.batch_generator import _sample_draft_with_logprobs
+    from nmlx.patches.mlx_lm_mtp.batch_generator import _sample_draft_with_logprobs
 
     lp = mx.array([[-2.0, -1.0, -3.0]])
     calls = []
@@ -267,7 +267,7 @@ def test_shared_draft_filter_keeps_custom_and_greedy_sampler_contract():
 @pytest.mark.parametrize("depth", [1, 2, 4])
 @pytest.mark.parametrize("temp", [0.6, 1.0])
 def test_shared_verify_filter_preserves_packet_and_rng(dtype, depth, temp):
-    from omlx.patches.mlx_lm_mtp.batch_generator import (
+    from nmlx.patches.mlx_lm_mtp.batch_generator import (
         _accept_lp_for,
         _stochastic_verify_tokens,
     )
@@ -300,7 +300,7 @@ def test_shared_verify_filter_preserves_packet_and_rng(dtype, depth, temp):
 @pytest.mark.parametrize("scale", [1.0, 3.0, 8.0])
 @pytest.mark.parametrize("top_p, top_k", [(0.9, 20), (0.5, 50), (0.99, 5)])
 def test_top_p_top_k_matches_sequential_filters(scale, top_p, top_k):
-    from omlx.utils.sampling import apply_top_p_top_k
+    from nmlx.utils.sampling import apply_top_p_top_k
 
     mx.random.seed(11)
     logits = mx.random.normal((6, 512)) * scale
@@ -314,7 +314,7 @@ def test_top_p_top_k_matches_sequential_filters(scale, top_p, top_k):
 
 @pytest.mark.parametrize("vocab, top_k", [(16384, 20), (16384, 64), (1000, 20)])
 def test_top_k_indices_matches_full_sort(vocab, top_k):
-    from omlx.utils.sampling import top_k_indices
+    from nmlx.utils.sampling import top_k_indices
 
     mx.random.seed(5)
     values = mx.random.normal((3, vocab)) * 4
@@ -368,7 +368,7 @@ def _reference_no_repeat_ngram(sequence, ngram_size, window):
 
 @pytest.mark.parametrize("dtype", [mx.int32, mx.uint32])
 def test_no_repeat_ngram_matches_reference(dtype):
-    from omlx.utils.sampling import make_no_repeat_ngram_processor
+    from nmlx.utils.sampling import make_no_repeat_ngram_processor
 
     rng = random.Random(0)
     for _ in range(400):
@@ -425,7 +425,7 @@ def _nucleus_rows(rows, vocab, dtype, scale, seed):
 
 
 def _nucleus_inputs(sampler, lp, depth, seed):
-    from omlx.patches.mlx_lm_mtp.batch_generator import _accept_lp_for
+    from nmlx.patches.mlx_lm_mtp.batch_generator import _accept_lp_for
 
     mx.random.seed(seed)
     noise = mx.random.normal(lp[:depth].shape) * 0.5
@@ -439,7 +439,7 @@ def _nucleus_inputs(sampler, lp, depth, seed):
 
 
 def test_nucleus_support_is_the_dense_top_p_density():
-    from omlx.patches.mlx_lm_mtp.batch_generator import (
+    from nmlx.patches.mlx_lm_mtp.batch_generator import (
         _accept_lp_for,
         _nucleus_support,
     )
@@ -456,7 +456,7 @@ def test_nucleus_support_is_the_dense_top_p_density():
 
 
 def test_nucleus_verify_packet_matches_dense():
-    from omlx.patches.mlx_lm_mtp.batch_generator import (
+    from nmlx.patches.mlx_lm_mtp.batch_generator import (
         _stochastic_verify_tokens,
         _verify_stochastic,
     )
@@ -478,7 +478,7 @@ def test_nucleus_verify_packet_matches_dense():
 
 
 def test_nucleus_wider_than_candidates_is_redone_densely():
-    from omlx.patches.mlx_lm_mtp.batch_generator import (
+    from nmlx.patches.mlx_lm_mtp.batch_generator import (
         _settled_verify,
         _stochastic_verify_tokens,
         _verify_stochastic,

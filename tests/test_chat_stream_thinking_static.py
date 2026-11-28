@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def _server_stream_node(name: str):
-    source = (Path(__file__).resolve().parents[1] / "omlx" / "server.py").read_text()
+    source = (Path(__file__).resolve().parents[1] / "nmlx" / "server.py").read_text()
     for node in ast.walk(ast.parse(source)):
         if (
             isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))

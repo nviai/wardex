@@ -29,7 +29,7 @@ GROUP_SIZE = 64
 def _kernels():
     """The native module, or None when this build/host cannot run it."""
     try:
-        from omlx.custom_kernels.quant_matmul import fast
+        from nmlx.custom_kernels.quant_matmul import fast
     except Exception:
         return None
     if not fast.oq_a8_available():
@@ -397,7 +397,7 @@ def _opt_in(obj, min_tokens=128):
     """Tag ``obj`` (and its submodules) the way an enabled model is tagged."""
     import mlx.nn as nn
 
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     config = dispatch.OqA8Config(min_tokens=min_tokens)
     for module in obj.modules() if isinstance(obj, nn.Module) else [obj]:
@@ -408,7 +408,7 @@ def _opt_in(obj, min_tokens=128):
 @requires_kernels
 def test_classification_is_frozen_and_memoized():
     """The forward path must never re-parse quantization config."""
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     linear = _quantized_linear(256, 128, 4)
     first = dispatch.classify_linear(linear)
@@ -425,7 +425,7 @@ def test_float32_scales_are_not_claimed():
     """Only checkpoint-dtype scales route here; float32 stays on MLX."""
     import mlx.nn as nn
 
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     linear = nn.QuantizedLinear(256, 128, bias=False, group_size=64, bits=4)
     assert linear.scales.dtype == mx.float32
@@ -436,7 +436,7 @@ def test_float32_scales_are_not_claimed():
 @pytest.mark.parametrize("variant", [800, 803, 806])
 def test_dispatch_runs_and_tracks_the_original(monkeypatch, variant):
     """oq_a8_linear must actually route to the kernel, not fall back."""
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     monkeypatch.setattr(dispatch, "_DEFAULT_VARIANT_Q4", variant)
     linear = _opt_in(_quantized_linear(512, 128, 4), min_tokens=64)
@@ -449,7 +449,7 @@ def test_dispatch_runs_and_tracks_the_original(monkeypatch, variant):
     reference = linear(x)
     mx.eval(got, reference)
 
-    assert hasattr(linear, "_omlx_oq_a8_prepared"), "operand transform not cached"
+    assert hasattr(linear, "_nmlx_oq_a8_prepared"), "operand transform not cached"
 
     g = np.array(got.astype(mx.float32))
     r = np.array(reference.astype(mx.float32))
@@ -462,7 +462,7 @@ def test_dispatch_runs_and_tracks_the_original(monkeypatch, variant):
 @pytest.mark.parametrize("bits", [2, 6])
 def test_unsupported_bit_widths_are_not_claimed(bits):
     """Only Q4, Q5 and Q8 are production paths here; the rest stay on MLX."""
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     assert dispatch.classify_linear(_quantized_linear(256, 128, bits)) is None
 
@@ -472,7 +472,7 @@ def test_unsupported_bit_widths_are_not_claimed(bits):
     "bits, kernel", [(4, "q4a8_g64"), (5, "q5a8_g64"), (8, "q8a8_g64")]
 )
 def test_gs64_projections_have_a8_plan(bits, kernel):
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     plan = dispatch.classify_linear(_quantized_linear(256, 128, bits))
     assert plan is not None
@@ -481,7 +481,7 @@ def test_gs64_projections_have_a8_plan(bits, kernel):
 
 def test_q6_projections_have_no_a8_plan():
     """Q6 stays on the A16 path, at either supported group size."""
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     for group_size in (64, 128):
         linear = _quantized_linear(256, 128, 6, group_size=group_size)
@@ -493,7 +493,7 @@ def test_q6_projections_have_no_a8_plan():
 def test_output_width_that_does_not_tile_has_no_a8_plan(bits):
     """N must be a multiple of the tile width (64). Qwen3.8's linear-attention
     in_proj_a / in_proj_b are N=48, so those projections stay on the A16 path."""
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     assert dispatch.classify_linear(_quantized_linear(256, 48, bits)) is None
     assert dispatch.classify_linear(_quantized_linear(256, 64, bits)) is not None
@@ -501,7 +501,7 @@ def test_output_width_that_does_not_tile_has_no_a8_plan(bits):
 
 @pytest.mark.parametrize("bits", [4, 8])
 def test_group_size_128_is_not_claimed(bits):
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     linear = _quantized_linear(256, 128, bits, group_size=128)
     assert dispatch.classify_linear(linear) is None
@@ -509,7 +509,7 @@ def test_group_size_128_is_not_claimed(bits):
 
 def test_disabled_without_opt_in():
     """Turning this on changes inference numerics, so it must be explicit."""
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     assert dispatch._config_for(_quantized_linear(256, 128, 4)) is None
 
@@ -567,7 +567,7 @@ def test_stage_a_v8_carries_the_schedules_k_order(act_mode):
 @requires_kernels
 def test_v8_reads_the_checkpoint_weight_stream_unchanged():
     """The whole point: no repacked weight array, so nothing is held twice."""
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     linear = _quantized_linear(512, 128, 4)
     assert dispatch.classify_linear(linear) is not None
@@ -657,8 +657,8 @@ def test_packed_linear_matches_the_row_major_layout(variant, act_mode):
     """
     import mlx.nn as nn
 
-    from omlx.patches import qwen35_oq_a8 as dispatch
-    from omlx.patches.qwen35_packed_linear import _pack
+    from nmlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches.qwen35_packed_linear import _pack
 
     fast = _kernels()
     M, K, N = 96, 512, 384
@@ -793,7 +793,7 @@ def test_batched_prefill_keeps_sequences_independent(B):
 @requires_kernels
 def test_short_sequences_stay_on_the_existing_path():
     """Below the token floor the Stage-A pass costs more than the GEMM saves."""
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     linear = _opt_in(_quantized_linear(512, 128, 4), min_tokens=512)
     rng = np.random.default_rng(9)
@@ -808,7 +808,7 @@ def test_short_sequences_stay_on_the_existing_path():
 
 def test_patch_is_idempotent_and_reports_state():
     """Installing twice must not stack wrappers on the MLP class."""
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     if not dispatch._kernels_available():
         pytest.skip("oQ A8 kernels unavailable")
@@ -822,7 +822,7 @@ def test_patched_mlp_routes_and_falls_back(monkeypatch):
     """The installed wrapper must route long prompts and pass short ones through."""
     import mlx.nn as nn
 
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     class MLP(nn.Module):
         def __init__(self):
@@ -874,7 +874,7 @@ def test_patch_takes_its_configuration_from_the_caller():
     environment, so two engines cannot silently reconfigure each other."""
     import mlx.nn as nn
 
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     class Model(nn.Module):
         def __init__(self):
@@ -903,7 +903,7 @@ def test_turning_the_setting_off_actually_stops_routing():
     """
     import mlx.nn as nn
 
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     class Model(nn.Module):
         def __init__(self):
@@ -944,7 +944,7 @@ def test_two_resident_models_keep_their_own_settings():
     """The wrapper is shared, so the floors must not be last-writer-wins."""
     import mlx.nn as nn
 
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     class Model(nn.Module):
         def __init__(self):
@@ -963,7 +963,7 @@ def test_opted_in_model_gets_its_own_ssd_numerics_revision():
     """KV computed from INT8 activations must not serve a model with A8 off."""
     import mlx.nn as nn
 
-    from omlx.cache.paged_ssd_cache import numerics_revision_for_model
+    from nmlx.cache.paged_ssd_cache import numerics_revision_for_model
 
     assert numerics_revision_for_model(nn.Linear(4, 4)) is None
     assert numerics_revision_for_model(_opt_in(nn.Linear(4, 4))) == "a8-prefill-1"
@@ -973,7 +973,7 @@ def test_opted_in_model_gets_its_own_ssd_numerics_revision():
 def test_single_token_mlp_stays_on_decode_when_floor_is_one(monkeypatch, batch):
     from unittest.mock import Mock
 
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     route = Mock(side_effect=AssertionError("decode entered A8"))
     monkeypatch.setattr(dispatch, "oq_a8_mlp", route)
@@ -1001,7 +1001,7 @@ def test_native_qmm_rejects_removed_variants(variant):
 def test_mlp_routing_errors_are_not_silently_ignored(monkeypatch):
     from unittest.mock import Mock
 
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     route = Mock(side_effect=RuntimeError("kernel failure"))
     original = Mock()
@@ -1113,8 +1113,8 @@ def test_q8_rejects_group_major_metadata():
 @pytest.mark.parametrize("bits", [4, 5, 8])
 def test_apply_plan_metadata_layout(monkeypatch, bits):
     """Q8 gets the layer's own [N, K/64] arrays; Q4/Q5 a cached [K/64, N] copy."""
-    from omlx.custom_kernels.quant_matmul import fast
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.custom_kernels.quant_matmul import fast
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     calls = []
     monkeypatch.setattr(fast, "oq_a8_available", lambda: True)
@@ -1162,7 +1162,7 @@ def test_q8_mlp_shares_gate_up_stage_a(monkeypatch):
     """gate and up share one Stage A; down quantizes its own input."""
     import mlx.nn as nn
 
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     class MLP(nn.Module):
         def __init__(self):
@@ -1194,7 +1194,7 @@ def test_mixed_stage_a_layouts_decline():
     """A Q4 gate with a Q8 up would need two Stage A layouts."""
     import mlx.nn as nn
 
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     class MLP(nn.Module):
         def __init__(self):
@@ -1218,7 +1218,7 @@ class _GatedDeltaProjections:
 @requires_kernels
 @pytest.mark.parametrize("bits", [4, 8])
 def test_gdn_projections_share_one_stage_a(monkeypatch, bits):
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     gdn = _opt_in(_GatedDeltaProjections(bits))
     x = mx.array(
@@ -1243,7 +1243,7 @@ def test_gdn_projections_share_one_stage_a(monkeypatch, bits):
 @pytest.mark.parametrize("bits", [4, 8])
 def test_gdn_untiled_projection_declines_block(bits):
     """in_proj_a/b are N=48 on Qwen3.8; one untiled projection declines the block."""
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     gdn = _opt_in(_GatedDeltaProjections(bits, n_ab=48))
     assert (
@@ -1253,7 +1253,7 @@ def test_gdn_untiled_projection_declines_block(bits):
 
 @requires_kernels
 def test_stage_a_layout_mismatch_raises():
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     linear = _quantized_linear(256, 128, 8)
     plan = dispatch.classify_linear(linear)
@@ -1264,7 +1264,7 @@ def test_stage_a_layout_mismatch_raises():
 
 @requires_kernels
 def test_q8_standalone_route_and_fallback():
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     linear = _opt_in(_quantized_linear(256, 128, 8), min_tokens=128)
     x = mx.array(
@@ -1294,7 +1294,7 @@ def test_q8_standalone_route_and_fallback():
 def test_q8_mtp_head_not_tagged(head_bits, tagged):
     import mlx.nn as nn
 
-    from omlx.patches import qwen35_oq_a8 as dispatch
+    from nmlx.patches import qwen35_oq_a8 as dispatch
 
     class Model(nn.Module):
         def __init__(self):

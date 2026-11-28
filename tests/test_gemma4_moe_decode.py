@@ -10,7 +10,7 @@ language = pytest.importorskip("mlx_vlm.models.gemma4.language")
 
 from mlx_vlm.models.gemma4.config import TextConfig  # noqa: E402
 
-from omlx.patches import gemma4_moe_decode  # noqa: E402
+from nmlx.patches import gemma4_moe_decode  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
     not mx.metal.is_available(), reason="Gemma 4 MoE decode kernels need Metal"
@@ -90,8 +90,8 @@ def test_patched_moe_matches_stock(dtype, shape):
     assert gemma4_moe_decode.apply_gemma4_moe_decode_patch()
     idx, w = router(x)
     out = experts(x, idx, w)
-    ref_idx, ref_w = language.Router._omlx_gemma4_original_call(router, x)
-    ref_out = language.Experts._omlx_gemma4_original_call(experts, x, ref_idx, ref_w)
+    ref_idx, ref_w = language.Router._nmlx_gemma4_original_call(router, x)
+    ref_out = language.Experts._nmlx_gemma4_original_call(experts, x, ref_idx, ref_w)
     for a, b in ((idx, ref_idx), (w, ref_w), (out, ref_out)):
         assert mx.array_equal(a, b).item()
 
@@ -116,7 +116,7 @@ def test_scale_in_another_dtype_keeps_the_stock_route():
     assert gemma4_moe_decode.apply_gemma4_moe_decode_patch()
     x = mx.random.normal((1, 3, 256)).astype(mx.bfloat16)
     idx, w = router(x)
-    ref_idx, ref_w = language.Router._omlx_gemma4_original_call(router, x)
+    ref_idx, ref_w = language.Router._nmlx_gemma4_original_call(router, x)
     assert w.dtype == ref_w.dtype == mx.float32
     assert mx.array_equal(idx, ref_idx).item() and mx.array_equal(w, ref_w).item()
 
@@ -134,9 +134,9 @@ def test_ties_across_the_thread_stride_keep_the_highest_index():
 
 def test_applying_the_patch_twice_keeps_the_true_original():
     assert gemma4_moe_decode.apply_gemma4_moe_decode_patch()
-    original = language.Router._omlx_gemma4_original_call
+    original = language.Router._nmlx_gemma4_original_call
     assert gemma4_moe_decode.apply_gemma4_moe_decode_patch()
-    assert language.Router._omlx_gemma4_original_call is original
+    assert language.Router._nmlx_gemma4_original_call is original
 
 
 def test_norm_weight_follows_a_replaced_scale():
@@ -146,7 +146,7 @@ def test_norm_weight_follows_a_replaced_scale():
     router(x)
     router.scale = router.scale * 3
     idx, w = router(x)
-    ref_idx, ref_w = language.Router._omlx_gemma4_original_call(router, x)
+    ref_idx, ref_w = language.Router._nmlx_gemma4_original_call(router, x)
     assert mx.array_equal(idx, ref_idx).item() and mx.array_equal(w, ref_w).item()
 
 
@@ -155,5 +155,5 @@ def test_top_k_above_the_two_lane_limit_keeps_the_stock_route():
     assert gemma4_moe_decode.apply_gemma4_moe_decode_patch()
     x = mx.random.normal((1, 3, 256)).astype(mx.bfloat16)
     idx, w = router(x)
-    ref_idx, ref_w = language.Router._omlx_gemma4_original_call(router, x)
+    ref_idx, ref_w = language.Router._nmlx_gemma4_original_call(router, x)
     assert mx.array_equal(idx, ref_idx).item() and mx.array_equal(w, ref_w).item()

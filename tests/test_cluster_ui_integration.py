@@ -2,7 +2,7 @@
 """Exercise the UI's actual backend contracts and delayed-response boundaries.
 
 The tests that drive the wizard script live in
-apps/omlx-web/tests/test_cluster_ui_integration_ui.py.
+apps/nmlx-web/tests/test_cluster_ui_integration_ui.py.
 """
 
 from concurrent.futures import ThreadPoolExecutor
@@ -14,9 +14,9 @@ import pytest
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from omlx.cluster import pairing_routes, routes, runtime
-from omlx.cluster.performance import ExecutionSettings
-from omlx.cluster.telemetry import RuntimeTelemetry
+from nmlx.cluster import pairing_routes, routes, runtime
+from nmlx.cluster.performance import ExecutionSettings
+from nmlx.cluster.telemetry import RuntimeTelemetry
 from tests import test_cluster_replan
 from tests.test_cluster_autoconfigure import _app, _autoconfigure_payload
 from tests.test_cluster_pairing import _loopback_pair
@@ -74,7 +74,7 @@ def test_join_mutations_are_on_admin_router():
 
 
 def test_expired_join_retains_retry_address_and_clears_code(tmp_path):
-    from omlx.cluster.pairing import CODE_TTL_SECONDS
+    from nmlx.cluster.pairing import CODE_TTL_SECONDS
 
     _, joiner, *_ = _loopback_pair(tmp_path)
     joiner.ui_session.begin("coordinator:8000")
@@ -117,7 +117,7 @@ def test_cancel_prevents_delayed_approval_from_completing_a_new_join(tmp_path):
 )
 def test_join_rejects_invalid_coordinator_addresses(tmp_path, address):
     _, joiner, *_ = _loopback_pair(tmp_path)
-    from omlx.cluster.pairing import PairingRequestError
+    from nmlx.cluster.pairing import PairingRequestError
 
     with pytest.raises(PairingRequestError):
         joiner.ui_session.begin(address)
@@ -244,8 +244,8 @@ def test_request_metrics_survive_the_runtime_validator_without_content():
 
 
 def test_autoconfigure_paths_match_activation_signature(active_deployment, monkeypatch):
-    from omlx.cluster.deployment import ClusterDeployment
-    from omlx.cluster.replan import hosts_from_deployment, nodes_from_deployment
+    from nmlx.cluster.deployment import ClusterDeployment
+    from nmlx.cluster.replan import hosts_from_deployment, nodes_from_deployment
 
     current = ClusterDeployment.from_dict(active_deployment.deployment)
     monkeypatch.setattr(routes, "_staging_for", lambda *_: {"ready": False})
@@ -277,7 +277,7 @@ def test_autoconfigure_paths_match_activation_signature(active_deployment, monke
 
 @pytest.mark.parametrize("enabled", [True, False])
 def test_worker_argument_roundtrip_keeps_ssd_limit(tmp_path, enabled):
-    from omlx.cluster.inference_worker import _execution_settings
+    from nmlx.cluster.inference_worker import _execution_settings
     from tests.test_cluster_launch import _deployment, _parsed_plan
 
     deployment = _deployment()
@@ -296,7 +296,7 @@ def test_worker_argument_roundtrip_keeps_ssd_limit(tmp_path, enabled):
 
 
 def test_staging_reads_destination_path_map(tmp_path, monkeypatch):
-    from omlx.cluster import staging
+    from nmlx.cluster import staging
     from tests.test_cluster_staging import _model
 
     model = _model(tmp_path / "model", layers=2, per_file=1)
@@ -333,7 +333,7 @@ def test_cancel_then_retry_same_coordinator_over_http(tmp_path, monkeypatch):
     assert not coordinator.pending_requests()
     retry = client.post("/api/cluster/pair/join", json=body)
     assert retry.status_code == 200
-    from omlx.cluster.pairing import PairingCodeError, PairingStateError
+    from nmlx.cluster.pairing import PairingCodeError, PairingStateError
 
     with pytest.raises(PairingCodeError):
         coordinator.cancel_join_request(joiner.node_id, old_token)
@@ -360,7 +360,7 @@ def test_lost_join_response_can_be_cancelled_before_retry(tmp_path):
         return result
 
     joiner._http_post = lose_reply
-    from omlx.cluster.pairing import PairingRequestError
+    from nmlx.cluster.pairing import PairingRequestError
 
     with pytest.raises(PairingRequestError):
         joiner.ui_session.begin("coordinator:8000")

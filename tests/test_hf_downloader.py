@@ -25,10 +25,10 @@ from huggingface_hub import file_download as hub_file_download
 from huggingface_hub._local_folder import write_download_metadata
 from huggingface_hub.utils import HfHubHTTPError
 
-from omlx._hf_download_worker import _download_without_xet
-from omlx.admin import hf_downloader as hf_downloader_mod
-from omlx.admin import routes as admin_routes
-from omlx.admin.hf_downloader import (
+from nmlx._hf_download_worker import _download_without_xet
+from nmlx.admin import hf_downloader as hf_downloader_mod
+from nmlx.admin import routes as admin_routes
+from nmlx.admin.hf_downloader import (
     DownloadStatus,
     DownloadTask,
     HFDownloader,
@@ -41,7 +41,7 @@ from omlx.admin.hf_downloader import (
     _make_cancellable_tqdm,
     _sum_safetensors_blob_bytes,
 )
-from omlx.engine_pool import EnginePool
+from nmlx.engine_pool import EnginePool
 
 # huggingface_hub 2.x sends requests through httpx2 instead of httpx.
 hub_httpx = importlib.import_module(
@@ -214,9 +214,9 @@ class TestHFDownloader:
     @pytest.mark.asyncio
     async def test_start_download_creates_task(self, downloader):
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download"
+            "nmlx.admin.hf_downloader.snapshot_download"
         ):
             mock_api = MagicMock()
             mock_info = MagicMock()
@@ -250,9 +250,9 @@ class TestHFDownloader:
     @pytest.mark.asyncio
     async def test_start_download_strips_whitespace(self, downloader):
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download"
+            "nmlx.admin.hf_downloader.snapshot_download"
         ):
             mock_api = MagicMock()
             mock_info = MagicMock()
@@ -268,9 +268,9 @@ class TestHFDownloader:
     @pytest.mark.asyncio
     async def test_start_download_duplicate(self, downloader):
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download"
+            "nmlx.admin.hf_downloader.snapshot_download"
         ):
             mock_api = MagicMock()
             mock_info = MagicMock()
@@ -300,9 +300,9 @@ class TestHFDownloader:
         (target_dir / "config.json").write_text("{}")
 
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download"
+            "nmlx.admin.hf_downloader.snapshot_download"
         ) as mock_download:
             mock_api = MagicMock()
             mock_info = MagicMock()
@@ -327,9 +327,9 @@ class TestHFDownloader:
         downloader = HFDownloader(model_dir=str(model_dir))
 
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=Exception("Network error"),
         ):
             mock_api = MagicMock()
@@ -362,9 +362,9 @@ class TestHFDownloader:
         mock_response.url = "https://huggingface.co/api/models/owner/nonexistent"
 
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=RepositoryNotFoundError(
                 "Not found", response=mock_response
             ),
@@ -398,9 +398,9 @@ class TestHFDownloader:
         mock_response.url = "https://huggingface.co/api/models/owner/gated-model"
 
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=GatedRepoError(
                 "Gated", response=mock_response
             ),
@@ -432,14 +432,14 @@ class TestHFDownloader:
         partial.write_bytes(b"in-progress")
 
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=blocked_worker.call,
         ), patch(
-            "omlx.admin.hf_downloader.abort_xet_session",
+            "nmlx.admin.hf_downloader.abort_xet_session",
             side_effect=blocked_worker.release.set,
-        ), patch("omlx.admin.hf_downloader._REAP_INTERVAL", 0.01):
+        ), patch("nmlx.admin.hf_downloader._REAP_INTERVAL", 0.01):
             mock_api = MagicMock()
             mock_info = MagicMock()
             mock_info.siblings = []
@@ -478,10 +478,10 @@ class TestHFDownloader:
             raise asyncio.CancelledError()
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(mock_api, None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fake_snapshot_download,
         ), patch.object(
             downloader, "_cleanup_partial", side_effect=Exception("boom")
@@ -518,7 +518,7 @@ class TestHFDownloader:
         downloader._active_tasks[task.task_id] = active
 
         with patch(
-            "omlx.admin.hf_downloader.abort_xet_session"
+            "nmlx.admin.hf_downloader.abort_xet_session"
         ) as mock_abort:
             assert await downloader.cancel_download(task.task_id) is True
 
@@ -555,15 +555,15 @@ class TestHFDownloader:
             worker_returned.set()
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(mock_api, None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fake_snapshot_download,
         ), patch(
-            "omlx.admin.hf_downloader.abort_xet_session",
+            "nmlx.admin.hf_downloader.abort_xet_session",
             side_effect=lambda: aborts.append(1),
-        ), patch("omlx.admin.hf_downloader._REAP_INTERVAL", 0.01):
+        ), patch("nmlx.admin.hf_downloader._REAP_INTERVAL", 0.01):
             active = asyncio.create_task(
                 downloader._run_download(task.task_id, "")
             )
@@ -591,7 +591,7 @@ class TestHFDownloader:
         downloader._tasks[task.task_id] = task
 
         with patch(
-            "omlx.admin.hf_downloader.abort_xet_session"
+            "nmlx.admin.hf_downloader.abort_xet_session"
         ) as mock_abort:
             assert await downloader.cancel_download(task.task_id) is True
 
@@ -602,7 +602,7 @@ class TestHFDownloader:
     async def test_shutdown_aborts_xet_session(self, downloader):
         """shutdown() must reap any in-flight xet transfer thread."""
         with patch(
-            "omlx.admin.hf_downloader.abort_xet_session"
+            "nmlx.admin.hf_downloader.abort_xet_session"
         ) as mock_abort:
             await downloader.shutdown()
 
@@ -652,10 +652,10 @@ class TestHFDownloader:
             raise AssertionError("download should have been interrupted")
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(mock_api, None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fake_snapshot_download,
         ):
             await downloader._run_download(task.task_id, "")
@@ -669,9 +669,9 @@ class TestHFDownloader:
     ):
         """shutdown() flags active tasks so in-flight threads abort via tqdm."""
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=blocked_worker.call,
         ):
             mock_api = MagicMock()
@@ -697,9 +697,9 @@ class TestHFDownloader:
         downloader = HFDownloader(model_dir=str(model_dir))
 
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download"
+            "nmlx.admin.hf_downloader.snapshot_download"
         ):
             mock_api = MagicMock()
             mock_info = MagicMock()
@@ -724,9 +724,9 @@ class TestHFDownloader:
     @pytest.mark.asyncio
     async def test_get_tasks_returns_all(self, downloader):
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download"
+            "nmlx.admin.hf_downloader.snapshot_download"
         ):
             mock_api = MagicMock()
             mock_info = MagicMock()
@@ -751,9 +751,9 @@ class TestHFDownloader:
         downloader = HFDownloader(model_dir=str(model_dir))
 
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download"
+            "nmlx.admin.hf_downloader.snapshot_download"
         ):
             mock_api = MagicMock()
             mock_info = MagicMock()
@@ -774,9 +774,9 @@ class TestHFDownloader:
     @pytest.mark.asyncio
     async def test_remove_active_task_fails(self, downloader, blocked_worker):
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=blocked_worker.call,
         ):
             mock_api = MagicMock()
@@ -809,9 +809,9 @@ class TestHFDownloader:
     @pytest.mark.asyncio
     async def test_shutdown_cancels_active_tasks(self, downloader, blocked_worker):
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=blocked_worker.call,
         ):
             mock_api = MagicMock()
@@ -919,10 +919,10 @@ class TestHFDownloader:
             return []
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(MagicMock(), None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fake_snapshot_download,
         ):
             await downloader._run_download(task.task_id, "")
@@ -968,10 +968,10 @@ class TestHFDownloader:
             raise RuntimeError("connection reset by peer")
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(MagicMock(), None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fake_snapshot_download,
         ):
             await downloader._run_download(task.task_id, "")
@@ -986,9 +986,9 @@ class TestHFDownloader:
         downloader = HFDownloader(model_dir=str(model_dir))
 
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download"
+            "nmlx.admin.hf_downloader.snapshot_download"
         ) as mock_download:
             mock_api = MagicMock()
             mock_info = MagicMock()
@@ -1032,10 +1032,10 @@ class TestHFDownloader:
             # actual download succeeds immediately (no-op)
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(mock_api, None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fake_snapshot_download,
         ):
             await downloader._run_download(task.task_id, "")
@@ -1083,10 +1083,10 @@ class TestHFDownloader:
                 raise RuntimeError("dry_run not supported")
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(mock_api, None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fake_snapshot_download,
         ):
             await downloader._run_download(task.task_id, "")
@@ -1128,10 +1128,10 @@ class TestHFDownloader:
                 raise RuntimeError("dry_run not supported")
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(mock_api, None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fake_snapshot_download,
         ):
             await downloader._run_download(task.task_id, "")
@@ -1167,10 +1167,10 @@ class TestHFDownloader:
                 raise RuntimeError("dry_run not supported")
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(mock_api, None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fake_snapshot_download,
         ):
             await downloader._run_download(task.task_id, "")
@@ -1199,10 +1199,10 @@ class TestHFDownloader:
                 raise RuntimeError("dry_run not supported")
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(mock_api, None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fake_snapshot_download,
         ):
             await downloader._run_download(task.task_id, "")
@@ -1237,10 +1237,10 @@ class TestHFDownloader:
                 raise RuntimeError("dry_run not supported")
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(mock_api, None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fake_snapshot_download,
         ):
             await downloader._run_download(task.task_id, "")
@@ -1301,7 +1301,7 @@ class TestHFDownloaderRoutes:
     async def test_recommendations_report_free_space_of_the_model_folder(
         self, tmp_path
     ):
-        import omlx.admin.routes as routes_module
+        import nmlx.admin.routes as routes_module
         from fastapi import HTTPException
 
         downloader = MagicMock()
@@ -1330,7 +1330,7 @@ class TestHFDownloaderRoutes:
     @pytest.mark.asyncio
     async def test_list_models(self, model_dir_with_models):
         """Test the list_hf_models endpoint logic."""
-        from omlx.admin.routes import list_hf_models, _get_global_settings
+        from nmlx.admin.routes import list_hf_models, _get_global_settings
 
         nested_model = (
             model_dir_with_models / "deepsweet" / "Qwen3.6-27B-MLX-oQ5-FP16"
@@ -1346,7 +1346,7 @@ class TestHFDownloaderRoutes:
         mock_settings.model.model_dir = str(model_dir_with_models)
         mock_settings.get_effective_model_dirs.return_value = [model_dir_with_models]
 
-        import omlx.admin.routes as routes_module
+        import nmlx.admin.routes as routes_module
 
         original = routes_module._get_global_settings
         routes_module._get_global_settings = lambda: mock_settings
@@ -1397,9 +1397,9 @@ class TestHFDownloaderRoutes:
     @pytest.mark.asyncio
     async def test_delete_model(self, model_dir_with_models):
         """Test the delete_hf_model endpoint logic."""
-        from omlx.admin.routes import delete_hf_model
+        from nmlx.admin.routes import delete_hf_model
 
-        import omlx.admin.routes as routes_module
+        import nmlx.admin.routes as routes_module
 
         mock_settings = MagicMock()
         mock_settings.model.model_dir = str(model_dir_with_models)
@@ -1442,8 +1442,8 @@ class TestHFDownloaderRoutes:
         self, tmp_path, cancel_first
     ):
         """Delete waits for the download writer, also right after a cancel."""
-        import omlx.admin.routes as routes_module
-        from omlx.admin.routes import delete_hf_model
+        import nmlx.admin.routes as routes_module
+        from nmlx.admin.routes import delete_hf_model
 
         model_dir = tmp_path / "models"
         model_dir.mkdir()
@@ -1491,14 +1491,14 @@ class TestHFDownloaderRoutes:
 
         try:
             with patch(
-                "omlx.admin.hf_downloader.HfApi"
+                "nmlx.admin.hf_downloader.HfApi"
             ) as mock_api_cls, patch(
-                "omlx.admin.hf_downloader.snapshot_download",
+                "nmlx.admin.hf_downloader.snapshot_download",
                 side_effect=fake_snapshot_download,
             ), patch(
-                "omlx.admin.hf_downloader.abort_xet_session",
+                "nmlx.admin.hf_downloader.abort_xet_session",
                 side_effect=lambda: aborts.append(1),
-            ), patch("omlx.admin.hf_downloader._REAP_INTERVAL", 0.05):
+            ), patch("nmlx.admin.hf_downloader._REAP_INTERVAL", 0.05):
                 mock_api = MagicMock()
                 mock_info = MagicMock()
                 mock_info.siblings = []
@@ -1527,9 +1527,9 @@ class TestHFDownloaderRoutes:
     @pytest.mark.asyncio
     async def test_delete_model_organized_drops_empty_org_folder(self, tmp_path):
         """Deleting the last model in an org folder should drop the empty org dir."""
-        from omlx.admin.routes import delete_hf_model
+        from nmlx.admin.routes import delete_hf_model
 
-        import omlx.admin.routes as routes_module
+        import nmlx.admin.routes as routes_module
 
         model_dir = tmp_path / "models"
         model_dir.mkdir()
@@ -1575,9 +1575,9 @@ class TestHFDownloaderRoutes:
     @pytest.mark.asyncio
     async def test_delete_model_organized_keeps_org_with_siblings(self, tmp_path):
         """Deleting one model in an org folder should keep the org dir if siblings remain."""
-        from omlx.admin.routes import delete_hf_model
+        from nmlx.admin.routes import delete_hf_model
 
-        import omlx.admin.routes as routes_module
+        import nmlx.admin.routes as routes_module
 
         model_dir = tmp_path / "models"
         model_dir.mkdir()
@@ -1633,9 +1633,9 @@ class TestHFDownloaderRoutes:
     async def test_delete_model_path_traversal(self, model_dir_with_models):
         """Test that path traversal is blocked."""
         from fastapi import HTTPException
-        from omlx.admin.routes import delete_hf_model
+        from nmlx.admin.routes import delete_hf_model
 
-        import omlx.admin.routes as routes_module
+        import nmlx.admin.routes as routes_module
 
         mock_settings = MagicMock()
         mock_settings.model.model_dir = str(model_dir_with_models)
@@ -1660,9 +1660,9 @@ class TestHFDownloaderRoutes:
     async def test_delete_nonexistent_model(self, model_dir_with_models):
         """Test deleting a model that doesn't exist."""
         from fastapi import HTTPException
-        from omlx.admin.routes import delete_hf_model
+        from nmlx.admin.routes import delete_hf_model
 
-        import omlx.admin.routes as routes_module
+        import nmlx.admin.routes as routes_module
 
         mock_settings = MagicMock()
         mock_settings.model.model_dir = str(model_dir_with_models)
@@ -1684,9 +1684,9 @@ class TestHFDownloaderRoutes:
     @pytest.mark.asyncio
     async def test_delete_model_resource_fork_ignored(self, model_dir_with_models):
         """._* resource fork files vanishing mid-deletion should not abort the delete."""
-        from omlx.admin.routes import delete_hf_model
+        from nmlx.admin.routes import delete_hf_model
 
-        import omlx.admin.routes as routes_module
+        import nmlx.admin.routes as routes_module
 
         mock_settings = MagicMock()
         mock_settings.get_effective_model_dirs.return_value = [model_dir_with_models]
@@ -1738,9 +1738,9 @@ class TestHFDownloaderRoutes:
     async def test_delete_model_real_error_still_raises(self, model_dir_with_models):
         """Non-resource-fork errors during deletion must propagate as HTTP 500."""
         from fastapi import HTTPException
-        from omlx.admin.routes import delete_hf_model
+        from nmlx.admin.routes import delete_hf_model
 
-        import omlx.admin.routes as routes_module
+        import nmlx.admin.routes as routes_module
 
         mock_settings = MagicMock()
         mock_settings.get_effective_model_dirs.return_value = [model_dir_with_models]
@@ -1772,9 +1772,9 @@ class TestHFDownloaderRoutes:
     ):
         """FileNotFoundError on a regular file whose parent dir contains ._ should NOT be ignored."""
         from fastapi import HTTPException
-        from omlx.admin.routes import delete_hf_model
+        from nmlx.admin.routes import delete_hf_model
 
-        import omlx.admin.routes as routes_module
+        import nmlx.admin.routes as routes_module
 
         mock_settings = MagicMock()
         mock_settings.get_effective_model_dirs.return_value = [model_dir_with_models]
@@ -1913,8 +1913,8 @@ class TestHFDownloaderRoutes:
         )
 
         with patch(
-            "omlx.engine_pool.get_global_settings", return_value=base
-        ), patch("omlx.admin.hf_downloader.abort_xet_session"), patch.multiple(
+            "nmlx.engine_pool.get_global_settings", return_value=base
+        ), patch("nmlx.admin.hf_downloader.abort_xet_session"), patch.multiple(
             admin_routes,
             _get_global_settings=lambda: settings,
             _get_engine_pool=lambda: pool,
@@ -1980,7 +1980,7 @@ class TestHFDownloaderRoutes:
                 )
         write_gguf(folder / "mmproj-BF16.gguf", {"general.architecture": "clip"})
         if aliased:
-            from omlx.model_discovery import discover_models
+            from nmlx.model_discovery import discover_models
 
             alias = tmp_path / "model-link"
             alias.symlink_to(models_dir, target_is_directory=True)
@@ -1993,7 +1993,7 @@ class TestHFDownloaderRoutes:
         downloader.cancel_download_for_dir = AsyncMock()
         with (
             patch(
-                "omlx.engine_pool.get_global_settings",
+                "nmlx.engine_pool.get_global_settings",
                 return_value=SimpleNamespace(base_path=tmp_path / "base"),
             ),
             patch.multiple(
@@ -2039,7 +2039,7 @@ class TestHFDownloaderRoutes:
         settings.get_effective_model_dirs.return_value = [models_dir]
         with (
             patch(
-                "omlx.engine_pool.get_global_settings",
+                "nmlx.engine_pool.get_global_settings",
                 return_value=SimpleNamespace(base_path=tmp_path / "base"),
             ),
             patch.multiple(
@@ -2170,7 +2170,7 @@ class TestGetRecommendedModels:
             ),
         ]
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = mock_models
             mock_api_cls.return_value = mock_api
@@ -2198,7 +2198,7 @@ class TestGetRecommendedModels:
             downloads=200,
         )
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [small_model, large_model]
             mock_api_cls.return_value = mock_api
@@ -2227,7 +2227,7 @@ class TestGetRecommendedModels:
             downloads=200,
         )
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [good_model, no_safetensors]
             mock_api_cls.return_value = mock_api
@@ -2255,7 +2255,7 @@ class TestGetRecommendedModels:
             downloads=50,
         )
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [popular, unpopular]
             mock_api_cls.return_value = mock_api
@@ -2280,7 +2280,7 @@ class TestGetRecommendedModels:
             trending_score=3.5,
         )
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [model]
             mock_api_cls.return_value = mock_api
@@ -2312,7 +2312,7 @@ class TestGetRecommendedModels:
             for i in range(60)
         ]
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = models
             mock_api_cls.return_value = mock_api
@@ -2338,7 +2338,7 @@ class TestGetRecommendedModels:
             for i in range(20)
         ]
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = models
             mock_api_cls.return_value = mock_api
@@ -2360,7 +2360,7 @@ class TestGetRecommendedModels:
             downloads=200,
         )
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [model]
             mock_api_cls.return_value = mock_api
@@ -2386,7 +2386,7 @@ class TestGetRecommendedModels:
         inflated = _calc_safetensors_disk_size(model.safetensors)
         assert inflated > 90 * 1024**3
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [model]
             mock_api.model_info.return_value = _blob_info(
@@ -2414,7 +2414,7 @@ class TestGetRecommendedModels:
             sibling_bytes=blob_bytes,
         )
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [model]
             mock_api_cls.return_value = mock_api
@@ -2434,7 +2434,7 @@ class TestGetRecommendedModels:
             downloads=500,
         )
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [model]
             mock_api.model_info.side_effect = RuntimeError("hub down")
@@ -2462,7 +2462,7 @@ class TestGetRecommendedModels:
             downloads=200,
         )
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [bad, good]
             mock_api_cls.return_value = mock_api
@@ -2500,7 +2500,7 @@ class TestSearchModels:
             ),
         ]
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = mock_models
             mock_api_cls.return_value = mock_api
@@ -2519,7 +2519,7 @@ class TestSearchModels:
             _make_mock_model("org/model-a", disk_size_bytes=4_000_000_000, downloads=500),
         ]
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = mock_models
             mock_api_cls.return_value = mock_api
@@ -2541,7 +2541,7 @@ class TestSearchModels:
             likes=42,
         )
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [model]
             mock_api_cls.return_value = mock_api
@@ -2562,7 +2562,7 @@ class TestSearchModels:
         """Models without safetensors should still appear with size=0."""
         model = _make_mock_model("org/model", disk_size_bytes=None, downloads=100)
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [model]
             mock_api_cls.return_value = mock_api
@@ -2579,7 +2579,7 @@ class TestSearchModels:
         small = _make_mock_model("org/small", disk_size_bytes=2_000_000_000, downloads=100)
         large = _make_mock_model("org/large", disk_size_bytes=20_000_000_000, downloads=100)
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [small, large]
             mock_api_cls.return_value = mock_api
@@ -2598,7 +2598,7 @@ class TestSearchModels:
         small = _make_mock_model("org/small", disk_size_bytes=2_000_000_000, downloads=100)
         large = _make_mock_model("org/large", disk_size_bytes=20_000_000_000, downloads=100)
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [small, large]
             mock_api_cls.return_value = mock_api
@@ -2621,7 +2621,7 @@ class TestSearchModels:
             for i in range(20)
         ]
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = models
             mock_api_cls.return_value = mock_api
@@ -2636,7 +2636,7 @@ class TestSearchModels:
         small = _make_mock_model("org/small", disk_size_bytes=2_000_000_000, downloads=100)
         large = _make_mock_model("org/large", disk_size_bytes=20_000_000_000, downloads=100)
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [small, large]
             mock_api_cls.return_value = mock_api
@@ -2655,7 +2655,7 @@ class TestSearchModels:
         small = _make_mock_model("org/small", disk_size_bytes=2_000_000_000, downloads=100)
         large = _make_mock_model("org/large", disk_size_bytes=20_000_000_000, downloads=100)
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [small, large]
             mock_api_cls.return_value = mock_api
@@ -2674,7 +2674,7 @@ class TestSearchModels:
         small = _make_mock_model("org/small", disk_size_bytes=2_000_000_000, downloads=100)
         large = _make_mock_model("org/large", disk_size_bytes=20_000_000_000, downloads=100)
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [small, large]
             mock_api_cls.return_value = mock_api
@@ -2696,7 +2696,7 @@ class TestSearchModels:
         medium = _make_mock_model("org/medium", disk_size_bytes=14_000_000_000, downloads=100)
         large = _make_mock_model("org/large", disk_size_bytes=28_000_000_000, downloads=100)
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [small, medium, large]
             mock_api_cls.return_value = mock_api
@@ -2719,7 +2719,7 @@ class TestSearchModels:
         medium = _make_mock_model("org/medium", disk_size_bytes=8_000_000_000, downloads=100)
         large = _make_mock_model("org/large", disk_size_bytes=20_000_000_000, downloads=100)
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [small, medium, large]
             mock_api_cls.return_value = mock_api
@@ -2740,7 +2740,7 @@ class TestSearchModels:
         blob_bytes = 15_400_000_000
         model = _make_mock_u32_model("mlx-community/gemma-4-26B-A4B-it-4bit")
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [model]
             mock_api.model_info.return_value = _blob_info(
@@ -2763,7 +2763,7 @@ class TestSearchModels:
             "org/small-bf16", disk_size_bytes=2_000_000_000, downloads=100
         )
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [huge, small]
             mock_api_cls.return_value = mock_api
@@ -2785,7 +2785,7 @@ class TestSearchModels:
             "total": None,
         }
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [model]
             mock_api_cls.return_value = mock_api
@@ -2804,7 +2804,7 @@ class TestSearchModels:
         model = _make_mock_u32_model("mlx-community/gemma-4-26B-A4B-it-4bit")
         info = _blob_info(model.id, blob_bytes, safetensors=model.safetensors)
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = [model]
             mock_api.model_info.return_value = info
@@ -2856,7 +2856,7 @@ class TestStaleTokenFallback:
             _make_mock_model("org/model-a", disk_size_bytes=4_000_000_000, downloads=500),
         ]
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.side_effect = _stale_token_list_models(models)
             mock_api_cls.return_value = mock_api
@@ -2875,7 +2875,7 @@ class TestStaleTokenFallback:
             _make_mock_model("org/model-a", disk_size_bytes=4_000_000_000, downloads=500),
         ]
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = models
             mock_api_cls.return_value = mock_api
@@ -2892,7 +2892,7 @@ class TestStaleTokenFallback:
         response = httpx.Response(503, request=request)
         error = HfHubHTTPError("Service unavailable", response=response)
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.side_effect = error
             mock_api_cls.return_value = mock_api
@@ -2914,7 +2914,7 @@ class TestStaleTokenFallback:
             ),
         ]
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.side_effect = _stale_token_list_models(models)
             mock_api_cls.return_value = mock_api
@@ -2938,7 +2938,7 @@ class TestStaleTokenFallback:
             ),
         ]
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.return_value = models
             mock_api_cls.return_value = mock_api
@@ -2977,8 +2977,8 @@ class TestGetModelInfo:
         mock_sibling.size = 14_000_000_000
         mock_info.siblings = [mock_sibling]
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls, \
-             patch("omlx.admin.hf_downloader.hf_hub_download", side_effect=Exception("no readme")):
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls, \
+             patch("nmlx.admin.hf_downloader.hf_hub_download", side_effect=Exception("no readme")):
             mock_api = MagicMock()
             mock_api.model_info.return_value = mock_info
             mock_api_cls.return_value = mock_api
@@ -3020,8 +3020,8 @@ class TestGetModelInfo:
         tokenizer.size = 1_000_000
         mock_info.siblings = [weight, tokenizer]
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls, \
-             patch("omlx.admin.hf_downloader.hf_hub_download", side_effect=Exception("no readme")):
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls, \
+             patch("nmlx.admin.hf_downloader.hf_hub_download", side_effect=Exception("no readme")):
             mock_api = MagicMock()
             mock_api.model_info.return_value = mock_info
             mock_api_cls.return_value = mock_api
@@ -3054,8 +3054,8 @@ class TestGetModelInfo:
             siblings.append(s)
         mock_info.siblings = siblings
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls, \
-             patch("omlx.admin.hf_downloader.hf_hub_download", side_effect=Exception("no readme")):
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls, \
+             patch("nmlx.admin.hf_downloader.hf_hub_download", side_effect=Exception("no readme")):
             mock_api = MagicMock()
             mock_api.model_info.return_value = mock_info
             mock_api_cls.return_value = mock_api
@@ -3083,8 +3083,8 @@ class TestGetModelInfo:
         readme_path = tmp_path / "README.md"
         readme_path.write_text("---\nlicense: mit\n---\n# My Model\n\nThis is a great model.")
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls, \
-             patch("omlx.admin.hf_downloader.hf_hub_download", return_value=str(readme_path)):
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls, \
+             patch("nmlx.admin.hf_downloader.hf_hub_download", return_value=str(readme_path)):
             mock_api = MagicMock()
             mock_api.model_info.return_value = mock_info
             mock_api_cls.return_value = mock_api
@@ -3105,23 +3105,23 @@ class TestFormatParamCount:
     """Test _format_param_count helper."""
 
     def test_billions(self):
-        from omlx.admin.hf_downloader import _format_param_count
+        from nmlx.admin.hf_downloader import _format_param_count
 
         assert _format_param_count(7_000_000_000) == "7.0B"
         assert _format_param_count(13_500_000_000) == "13.5B"
 
     def test_millions(self):
-        from omlx.admin.hf_downloader import _format_param_count
+        from nmlx.admin.hf_downloader import _format_param_count
 
         assert _format_param_count(125_000_000) == "125.0M"
 
     def test_trillions(self):
-        from omlx.admin.hf_downloader import _format_param_count
+        from nmlx.admin.hf_downloader import _format_param_count
 
         assert _format_param_count(1_500_000_000_000) == "1.5T"
 
     def test_small(self):
-        from omlx.admin.hf_downloader import _format_param_count
+        from nmlx.admin.hf_downloader import _format_param_count
 
         assert _format_param_count(500) == "500"
 
@@ -3130,23 +3130,23 @@ class TestGetParamCount:
     """Test _get_param_count helper."""
 
     def test_single_dtype(self):
-        from omlx.admin.hf_downloader import _get_param_count
+        from nmlx.admin.hf_downloader import _get_param_count
 
         assert _get_param_count({"parameters": {"BF16": 7_000_000_000}}) == 7_000_000_000
 
     def test_mixed_dtypes(self):
-        from omlx.admin.hf_downloader import _get_param_count
+        from nmlx.admin.hf_downloader import _get_param_count
 
         assert _get_param_count({"parameters": {"BF16": 100, "F32": 200}}) == 300
 
     def test_empty(self):
-        from omlx.admin.hf_downloader import _get_param_count
+        from nmlx.admin.hf_downloader import _get_param_count
 
         assert _get_param_count({"parameters": {}}) == 0
         assert _get_param_count({}) == 0
 
     def test_non_int_count_returns_zero(self):
-        from omlx.admin.hf_downloader import _get_param_count
+        from nmlx.admin.hf_downloader import _get_param_count
 
         assert _get_param_count({"parameters": {"BF16": None}}) == 0
 
@@ -3155,26 +3155,26 @@ class TestCalcSafetensorsDiskSize:
     """Test _calc_safetensors_disk_size helper."""
 
     def test_bf16_only(self):
-        from omlx.admin.hf_downloader import _calc_safetensors_disk_size
+        from nmlx.admin.hf_downloader import _calc_safetensors_disk_size
 
         st = {"parameters": {"BF16": 1_000_000}, "total": 1_000_000}
         assert _calc_safetensors_disk_size(st) == 2_000_000  # BF16 = 2 bytes
 
     def test_mixed_dtypes(self):
-        from omlx.admin.hf_downloader import _calc_safetensors_disk_size
+        from nmlx.admin.hf_downloader import _calc_safetensors_disk_size
 
         st = {"parameters": {"BF16": 100, "U32": 200, "F32": 50}, "total": 350}
         # BF16: 100*2=200, U32: 200*4=800, F32: 50*4=200 → 1200
         assert _calc_safetensors_disk_size(st) == 1200
 
     def test_empty_parameters(self):
-        from omlx.admin.hf_downloader import _calc_safetensors_disk_size
+        from nmlx.admin.hf_downloader import _calc_safetensors_disk_size
 
         assert _calc_safetensors_disk_size({"parameters": {}}) == 0
         assert _calc_safetensors_disk_size({}) == 0
 
     def test_non_int_count_returns_zero(self):
-        from omlx.admin.hf_downloader import _calc_safetensors_disk_size
+        from nmlx.admin.hf_downloader import _calc_safetensors_disk_size
 
         assert _calc_safetensors_disk_size({"parameters": {"BF16": None}}) == 0
         assert (
@@ -3288,8 +3288,8 @@ class TestHFAPITimeouts:
             blocked_worker.call()
             return []
 
-        with patch("omlx.admin.hf_downloader._HF_API_TIMEOUT", 0.1), \
-             patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader._HF_API_TIMEOUT", 0.1), \
+             patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.side_effect = slow_list_models
             mock_api_cls.return_value = mock_api
@@ -3309,8 +3309,8 @@ class TestHFAPITimeouts:
             blocked_worker.call()
             return []
 
-        with patch("omlx.admin.hf_downloader._HF_API_TIMEOUT", 0.1), \
-             patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader._HF_API_TIMEOUT", 0.1), \
+             patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.side_effect = slow_list_models
             mock_api_cls.return_value = mock_api
@@ -3327,8 +3327,8 @@ class TestHFAPITimeouts:
         def slow_model_info(*args, **kwargs):
             blocked_worker.call()
 
-        with patch("omlx.admin.hf_downloader._HF_API_TIMEOUT", 0.1), \
-             patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader._HF_API_TIMEOUT", 0.1), \
+             patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.model_info.side_effect = slow_model_info
             mock_api_cls.return_value = mock_api
@@ -3351,8 +3351,8 @@ class TestHFAPITimeouts:
 
             return gen()
 
-        with patch("omlx.admin.hf_downloader._HF_API_TIMEOUT", 0.1), \
-             patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader._HF_API_TIMEOUT", 0.1), \
+             patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.side_effect = lazy_hanging_list_models
             mock_api_cls.return_value = mock_api
@@ -3375,8 +3375,8 @@ class TestHFAPITimeouts:
 
             return gen()
 
-        with patch("omlx.admin.hf_downloader._HF_API_TIMEOUT", 0.1), \
-             patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader._HF_API_TIMEOUT", 0.1), \
+             patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.side_effect = lazy_hanging_list_models
             mock_api_cls.return_value = mock_api
@@ -3405,7 +3405,7 @@ class TestHFAPITimeouts:
 
             return gen()
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls:
             mock_api = MagicMock()
             mock_api.list_models.side_effect = lazy_list_models
             mock_api_cls.return_value = mock_api
@@ -3440,9 +3440,9 @@ class TestHFEndpointPassthrough:
         mock_api.model_info.return_value = mock_info
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(mock_api, "https://hf-mirror.com"),
-        ), patch("omlx.admin.hf_downloader.snapshot_download") as mock_download:
+        ), patch("nmlx.admin.hf_downloader.snapshot_download") as mock_download:
             downloader = HFDownloader(model_dir=str(model_dir))
             task = await downloader.start_download("owner/model")
             await _wait_for_downloads(downloader)
@@ -3463,8 +3463,8 @@ class TestHFEndpointPassthrough:
         target_dir.mkdir()
         (target_dir / "config.json").write_text("{}")
 
-        with patch("omlx.admin.hf_downloader.HfApi") as mock_api_cls, \
-             patch("omlx.admin.hf_downloader.snapshot_download") as mock_download:
+        with patch("nmlx.admin.hf_downloader.HfApi") as mock_api_cls, \
+             patch("nmlx.admin.hf_downloader.snapshot_download") as mock_download:
             mock_api = MagicMock()
             mock_info = MagicMock()
             mock_info.siblings = []
@@ -3500,9 +3500,9 @@ class TestHFEndpointPassthrough:
         mock_api.model_info.return_value = mock_info
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(mock_api, "https://hf-mirror.com"),
-        ), patch("omlx.admin.hf_downloader.hf_hub_download") as mock_hf_download:
+        ), patch("nmlx.admin.hf_downloader.hf_hub_download") as mock_hf_download:
             mock_hf_download.side_effect = Exception("no readme")
 
             await HFDownloader.get_model_info("org/test-model")
@@ -3539,9 +3539,9 @@ class TestRetryDownload:
         (target / "partial.bin").write_bytes(b"x" * 100)
 
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download"
+            "nmlx.admin.hf_downloader.snapshot_download"
         ):
             mock_api = MagicMock()
             mock_info = MagicMock()
@@ -3571,9 +3571,9 @@ class TestRetryDownload:
     async def test_retry_cancelled_download(self, downloader):
         """Retry a cancelled download should work."""
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download"
+            "nmlx.admin.hf_downloader.snapshot_download"
         ):
             mock_api = MagicMock()
             mock_info = MagicMock()
@@ -3595,9 +3595,9 @@ class TestRetryDownload:
     async def test_retry_increments_count(self, downloader):
         """Multiple retries should increment retry_count."""
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download"
+            "nmlx.admin.hf_downloader.snapshot_download"
         ):
             mock_api = MagicMock()
             mock_info = MagicMock()
@@ -3621,9 +3621,9 @@ class TestRetryDownload:
     async def test_retry_active_download_raises(self, downloader, blocked_worker):
         """Retrying an active download should raise ValueError."""
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=blocked_worker.call,
         ):
             mock_api = MagicMock()
@@ -3645,9 +3645,9 @@ class TestRetryDownload:
         """A retry refused because the repo is already downloading must not
         drop the failed or cancelled row it was asked to retry."""
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=blocked_worker.call,
         ):
             mock_api = MagicMock()
@@ -3695,7 +3695,7 @@ class TestStallDetection:
     @pytest.mark.asyncio
     async def test_zero_byte_startup_stall_aborts_xet(self, model_dir, monkeypatch):
         """No first write must trigger the startup deadline, including at 0%."""
-        import omlx.admin.hf_downloader as dl_module
+        import nmlx.admin.hf_downloader as dl_module
 
         monkeypatch.setattr(dl_module, "_STARTUP_STALL_TIMEOUT", 0.03)
         monkeypatch.setattr(dl_module, "_PROGRESS_POLL_INTERVAL", 0.01)
@@ -3715,7 +3715,7 @@ class TestStallDetection:
             downloader,
             "_get_download_activity",
             side_effect=zero_byte_temp,
-        ), patch("omlx.admin.hf_downloader.abort_xet_session") as mock_abort:
+        ), patch("nmlx.admin.hf_downloader.abort_xet_session") as mock_abort:
             await downloader._poll_progress(task.task_id, target)
 
         stalled = downloader._stalled[task.task_id]
@@ -3726,7 +3726,7 @@ class TestStallDetection:
     @pytest.mark.asyncio
     async def test_active_stall_uses_longer_timeout(self, model_dir, monkeypatch):
         """After the first write, the active-transfer timeout must apply."""
-        import omlx.admin.hf_downloader as dl_module
+        import nmlx.admin.hf_downloader as dl_module
 
         monkeypatch.setattr(dl_module, "_STARTUP_STALL_TIMEOUT", 1)
         monkeypatch.setattr(dl_module, "_STALL_TIMEOUT", 0.03)
@@ -3744,7 +3744,7 @@ class TestStallDetection:
             downloader,
             "_get_download_activity",
             side_effect=[empty, writing, writing, writing, writing, writing],
-        ), patch("omlx.admin.hf_downloader.abort_xet_session") as mock_abort:
+        ), patch("nmlx.admin.hf_downloader.abort_xet_session") as mock_abort:
             await downloader._poll_progress(task.task_id, model_dir)
 
         stalled = downloader._stalled[task.task_id]
@@ -3757,8 +3757,8 @@ class TestStallDetection:
         self, model_dir, monkeypatch
     ):
         """Wire bytes alone keep the stall deadline open."""
-        import omlx.admin.hf_downloader as dl_module
-        from omlx.admin.hf_downloader import _WireCounter
+        import nmlx.admin.hf_downloader as dl_module
+        from nmlx.admin.hf_downloader import _WireCounter
 
         monkeypatch.setattr(dl_module, "_STARTUP_STALL_TIMEOUT", 0.03)
         monkeypatch.setattr(dl_module, "_STALL_TIMEOUT", 0.03)
@@ -3771,7 +3771,7 @@ class TestStallDetection:
             downloader,
             "_get_download_activity",
             return_value=frozen,
-        ), patch("omlx.admin.hf_downloader.abort_xet_session") as mock_abort:
+        ), patch("nmlx.admin.hf_downloader.abort_xet_session") as mock_abort:
             poll = asyncio.create_task(
                 downloader._poll_progress(task.task_id, model_dir, counter)
             )
@@ -3790,8 +3790,8 @@ class TestStallDetection:
         self, model_dir, monkeypatch
     ):
         """Once wire bytes stop against a silent disk, the stall is 'active'."""
-        import omlx.admin.hf_downloader as dl_module
-        from omlx.admin.hf_downloader import _WireCounter
+        import nmlx.admin.hf_downloader as dl_module
+        from nmlx.admin.hf_downloader import _WireCounter
 
         monkeypatch.setattr(dl_module, "_STARTUP_STALL_TIMEOUT", 0.03)
         monkeypatch.setattr(dl_module, "_STALL_TIMEOUT", 0.3)
@@ -3804,7 +3804,7 @@ class TestStallDetection:
             downloader,
             "_get_download_activity",
             return_value=frozen,
-        ), patch("omlx.admin.hf_downloader.abort_xet_session") as mock_abort:
+        ), patch("nmlx.admin.hf_downloader.abort_xet_session") as mock_abort:
             poll = asyncio.create_task(
                 downloader._poll_progress(task.task_id, model_dir, counter)
             )
@@ -3877,10 +3877,10 @@ class TestXetHTTPFallback:
             )
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(self._api(), None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fail_xet,
         ), patch.object(
             downloader,
@@ -3896,7 +3896,7 @@ class TestXetHTTPFallback:
     async def test_zero_byte_stall_waits_for_xet_exit_before_fallback(
         self, model_dir, monkeypatch
     ):
-        import omlx.admin.hf_downloader as dl_module
+        import nmlx.admin.hf_downloader as dl_module
 
         monkeypatch.setattr(dl_module, "_STARTUP_STALL_TIMEOUT", 0.03)
         monkeypatch.setattr(dl_module, "_PROGRESS_POLL_INTERVAL", 0.01)
@@ -3917,13 +3917,13 @@ class TestXetHTTPFallback:
             events.append("http_started")
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(self._api(), None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=stalled_xet,
         ), patch(
-            "omlx.admin.hf_downloader.abort_xet_session",
+            "nmlx.admin.hf_downloader.abort_xet_session",
             side_effect=aborted.set,
         ) as abort, patch.object(
             downloader,
@@ -3949,10 +3949,10 @@ class TestXetHTTPFallback:
             raise RuntimeError("CAS service error from hf_xet")
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(self._api(), None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fail_xet,
         ), patch.object(
             downloader,
@@ -3981,14 +3981,14 @@ class TestXetHTTPFallback:
         }
 
         with patch(
-            "omlx.admin.hf_downloader.asyncio.create_subprocess_exec",
+            "nmlx.admin.hf_downloader.asyncio.create_subprocess_exec",
             new_callable=AsyncMock,
             return_value=process,
         ) as spawn:
             await downloader._run_http_fallback("t1", kwargs)
 
         argv = spawn.await_args.args
-        assert argv[1:] == ("-m", "omlx._hf_download_worker")
+        assert argv[1:] == ("-m", "nmlx._hf_download_worker")
         assert "secret-token" not in argv
         assert spawn.await_args.kwargs["env"]["HF_HUB_DISABLE_XET"] == "1"
         request = json.loads(process.communicate.await_args.kwargs["input"])
@@ -4073,10 +4073,10 @@ class TestXetHTTPFallback:
             seen["value"] = counters[-1].value if counters else None
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(self._api(), None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fail_xet,
         ), patch.object(
             hf_downloader_mod,
@@ -4113,9 +4113,9 @@ class TestSequentialDownloadQueue:
         downloader = HFDownloader(model_dir=str(model_dir))
 
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=blocked_worker.call,
         ):
             mock_api = MagicMock()
@@ -4141,9 +4141,9 @@ class TestSequentialDownloadQueue:
         downloader = HFDownloader(model_dir=str(model_dir))
 
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
         ) as mock_download:
             mock_api = MagicMock()
             mock_info = MagicMock()
@@ -4180,7 +4180,7 @@ class TestMtimeActivityDetection:
     @pytest.mark.asyncio
     async def test_mtime_prevents_false_stall(self, model_dir, monkeypatch):
         """Download should not stall if file mtimes are updating."""
-        import omlx.admin.hf_downloader as dl_module
+        import nmlx.admin.hf_downloader as dl_module
 
         monkeypatch.setattr(dl_module, "_STARTUP_STALL_TIMEOUT", 0.03)
         monkeypatch.setattr(dl_module, "_STALL_TIMEOUT", 0.03)
@@ -4209,7 +4209,7 @@ class TestMtimeActivityDetection:
             downloader,
             "_get_download_activity",
             side_effect=active_download,
-        ), patch("omlx.admin.hf_downloader.abort_xet_session") as mock_abort:
+        ), patch("nmlx.admin.hf_downloader.abort_xet_session") as mock_abort:
             poll = asyncio.create_task(
                 downloader._poll_progress(task.task_id, model_dir)
             )
@@ -4342,7 +4342,7 @@ class TestDownloadSpeed:
     ):
         """xet writes fetched bytes to disk in large bursts. The flush moves no
         progress, so it must not raise the ETA rate above the wire rate."""
-        from omlx.admin.hf_downloader import _WireCounter
+        from nmlx.admin.hf_downloader import _WireCounter
 
         monkeypatch.setattr(hf_downloader_mod, "_ETA_WARMUP", 0)
         monkeypatch.setattr(hf_downloader_mod, "_ETA_WINDOW", 0.05)
@@ -4450,7 +4450,7 @@ class TestDownloadSpeed:
             XET_BYTES_BAR_FORMAT,
             XET_TRANSFER_BAR_FORMAT,
         )
-        from omlx.admin.hf_downloader import _make_cancellable_tqdm as make
+        from nmlx.admin.hf_downloader import _make_cancellable_tqdm as make
 
         seen = []
         cls = make(lambda: False, on_wire_bytes=seen.append)
@@ -4502,7 +4502,7 @@ class TestDownloadSpeed:
         """xet's fetch phase pulls from the network before any disk write
         (reconstruction blocks are >= 256MB): the readout must show the wire
         rate while filesystem activity stays frozen, then clear to 0."""
-        from omlx.admin.hf_downloader import _WireCounter
+        from nmlx.admin.hf_downloader import _WireCounter
 
         downloader, task = _downloading_task(model_dir, task_id="t-wire", total_size=10_000_000_000)
         counter = _WireCounter()
@@ -4623,7 +4623,7 @@ class TestProgressFromWire:
     async def test_reported_bytes_follow_the_leading_stage(
         self, model_dir, monkeypatch, disk, preload, steps
     ):
-        from omlx.admin.hf_downloader import _WireCounter
+        from nmlx.admin.hf_downloader import _WireCounter
 
         downloader, task = _downloading_task(model_dir, task_id="t-wire", total_size=10_000_000)
         counter = _WireCounter()
@@ -4688,7 +4688,7 @@ class TestStaleLocalFiles:
     def test_only_files_hub_will_replace_are_stale(self, tmp_path):
         from huggingface_hub._local_folder import write_download_metadata
 
-        from omlx.admin.hf_downloader import _stale_local_files
+        from nmlx.admin.hf_downloader import _stale_local_files
 
         for name in ("current.json", "outdated.safetensors", "bare.safetensors"):
             _write(tmp_path / name, 100)
@@ -4731,7 +4731,7 @@ class TestRedownloadProgress:
     def _stale(self, model_dir):
         """Outdated files, plus the bytes hub keeps (config and its own
         bookkeeping under .cache)."""
-        from omlx.admin.hf_downloader import _stale_local_files
+        from nmlx.admin.hf_downloader import _stale_local_files
 
         stale = _stale_local_files(
             model_dir, [_dry_info(model_dir, "model.safetensors")]
@@ -4741,7 +4741,7 @@ class TestRedownloadProgress:
 
     @pytest.mark.asyncio
     async def test_wire_then_disk_counts_each_byte_once(self, model_dir, monkeypatch):
-        from omlx.admin.hf_downloader import _WireCounter
+        from nmlx.admin.hf_downloader import _WireCounter
 
         stale, kept = self._stale(model_dir)
         total = kept + self.OLD
@@ -4831,10 +4831,10 @@ class TestRedownloadProgress:
             return str(target)
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(mock_api, None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fake_snapshot_download,
         ), patch.object(downloader, "_poll_progress", side_effect=fake_poll):
             await downloader.start_download("owner/model")
@@ -4956,7 +4956,7 @@ class TestModelUpdates:
         downloader = HFDownloader(model_dir=str(model_dir))
         busy = DownloadTask(task_id="t", repo_id="Owner/Busy")
         downloader._tasks[busy.task_id] = busy
-        with patch("omlx.admin.hf_downloader._get_hf_api", return_value=(api, None)):
+        with patch("nmlx.admin.hf_downloader._get_hf_api", return_value=(api, None)):
             result = await downloader.check_updates(
                 [
                     "owner/model",
@@ -5006,9 +5006,9 @@ class TestModelUpdates:
 
         downloader = HFDownloader(model_dir=str(model_dir))
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api", return_value=(api, None)
+            "nmlx.admin.hf_downloader._get_hf_api", return_value=(api, None)
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fake_snapshot_download,
         ):
             task = await downloader.start_download("owner/model")
@@ -5043,9 +5043,9 @@ class TestEtagTimeout:
     async def test_etag_timeout_passed(self, model_dir):
         """snapshot_download should receive etag_timeout=30."""
         with patch(
-            "omlx.admin.hf_downloader.HfApi"
+            "nmlx.admin.hf_downloader.HfApi"
         ) as mock_api_cls, patch(
-            "omlx.admin.hf_downloader.snapshot_download"
+            "nmlx.admin.hf_downloader.snapshot_download"
         ) as mock_download:
             mock_api = MagicMock()
             mock_info = MagicMock()
@@ -5087,7 +5087,7 @@ class TestResolveEndpoint:
     def _clear_cache(self):
         # Cache is module-global; clear before/after every test so cases
         # don't bleed into each other.
-        from omlx.admin.hf_downloader import _endpoint_resolution_cache
+        from nmlx.admin.hf_downloader import _endpoint_resolution_cache
         _endpoint_resolution_cache.clear()
         yield
         _endpoint_resolution_cache.clear()
@@ -5110,7 +5110,7 @@ class TestResolveEndpoint:
         return patch("httpx.Client", mock_client_cls), mock_client
 
     def test_no_redirect_returns_endpoint_unchanged(self):
-        from omlx.admin.hf_downloader import _resolve_endpoint
+        from nmlx.admin.hf_downloader import _resolve_endpoint
         ctx, _ = self._patch_httpx([self._response(200)])
         with ctx:
             assert _resolve_endpoint("https://huggingface.co") == "https://huggingface.co"
@@ -5118,7 +5118,7 @@ class TestResolveEndpoint:
     def test_cross_origin_308_returns_redirected_origin(self):
         # The bug this whole module exists to fix: hf-mirror permanently
         # 308s to huggingface.co; downloads must resolve to the final origin.
-        from omlx.admin.hf_downloader import _resolve_endpoint
+        from nmlx.admin.hf_downloader import _resolve_endpoint
         ctx, _ = self._patch_httpx([
             self._response(308, "https://huggingface.co/api/models/gpt2"),
             self._response(200),  # probe at resolved origin
@@ -5128,7 +5128,7 @@ class TestResolveEndpoint:
 
     def test_cross_origin_301_also_handled(self):
         # 301 (Moved Permanently) gets the same treatment as 308.
-        from omlx.admin.hf_downloader import _resolve_endpoint
+        from nmlx.admin.hf_downloader import _resolve_endpoint
         ctx, _ = self._patch_httpx([
             self._response(301, "https://huggingface.co/api/models/gpt2"),
             self._response(200),
@@ -5139,7 +5139,7 @@ class TestResolveEndpoint:
     def test_same_origin_redirect_does_not_rewrite(self):
         # If the server returns a relative Location (`/foo`) we must not
         # try to rewrite the endpoint — same origin, same hostname.
-        from omlx.admin.hf_downloader import _resolve_endpoint
+        from nmlx.admin.hf_downloader import _resolve_endpoint
         ctx, _ = self._patch_httpx([
             self._response(308, "/api/models/gpt2"),
         ])
@@ -5148,7 +5148,7 @@ class TestResolveEndpoint:
 
     def test_chained_redirects_walk_up_to_3_hops(self):
         # A → B → C all cross-origin permanent. Final hop wins.
-        from omlx.admin.hf_downloader import _resolve_endpoint
+        from nmlx.admin.hf_downloader import _resolve_endpoint
         ctx, _ = self._patch_httpx([
             self._response(308, "https://hop2.example/api/models/gpt2"),
             self._response(308, "https://huggingface.co/api/models/gpt2"),
@@ -5160,7 +5160,7 @@ class TestResolveEndpoint:
     def test_temporary_redirect_is_not_followed(self):
         # 302 / 307 are NOT permanent — leave the endpoint alone so the HF
         # client can handle them per-request.
-        from omlx.admin.hf_downloader import _resolve_endpoint
+        from nmlx.admin.hf_downloader import _resolve_endpoint
         ctx, _ = self._patch_httpx([
             self._response(302, "https://huggingface.co/api/models/gpt2"),
         ])
@@ -5169,7 +5169,7 @@ class TestResolveEndpoint:
 
     def test_network_error_falls_back_to_original_endpoint(self):
         # Best-effort probe: any httpx exception leaves the endpoint as-is.
-        from omlx.admin.hf_downloader import _resolve_endpoint
+        from nmlx.admin.hf_downloader import _resolve_endpoint
         mock_client_cls = MagicMock()
         mock_client = MagicMock()
         mock_client.__enter__ = MagicMock(return_value=mock_client)
@@ -5181,7 +5181,7 @@ class TestResolveEndpoint:
 
     def test_result_is_cached_per_endpoint(self):
         # Second call for the same endpoint must not re-probe.
-        from omlx.admin.hf_downloader import _resolve_endpoint
+        from nmlx.admin.hf_downloader import _resolve_endpoint
         ctx, mock_client = self._patch_httpx([
             self._response(308, "https://huggingface.co/api/models/gpt2"),
             self._response(200),
@@ -5194,7 +5194,7 @@ class TestResolveEndpoint:
     def test_trailing_slash_normalized(self):
         # `https://hf-mirror.com/` and `https://hf-mirror.com` are the same
         # endpoint and must share the cache.
-        from omlx.admin.hf_downloader import _resolve_endpoint
+        from nmlx.admin.hf_downloader import _resolve_endpoint
         ctx, mock_client = self._patch_httpx([
             self._response(308, "https://huggingface.co/api/models/gpt2"),
             self._response(200),
@@ -5257,10 +5257,10 @@ class TestFileSelection:
                 ]
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api",
+            "nmlx.admin.hf_downloader._get_hf_api",
             return_value=(self._gguf_api(siblings), None),
         ), patch(
-            "omlx.admin.hf_downloader.snapshot_download",
+            "nmlx.admin.hf_downloader.snapshot_download",
             side_effect=fake_snapshot_download,
         ):
             task = await downloader.start_download("unsloth/Q-GGUF", files=files)
@@ -5299,8 +5299,8 @@ class TestFileSelection:
         )
 
         with patch(
-            "omlx.admin.hf_downloader._get_hf_api", return_value=(api, None)
-        ), patch("omlx.admin.hf_downloader.snapshot_download") as snapshot:
+            "nmlx.admin.hf_downloader._get_hf_api", return_value=(api, None)
+        ), patch("nmlx.admin.hf_downloader.snapshot_download") as snapshot:
             task = await downloader.start_download("owner/model", files=files)
             await downloader._active_tasks[task.task_id]
 
@@ -5430,8 +5430,8 @@ class TestFileSelection:
         info.siblings = [_sibling(name, size) for name, size in sizes.items()]
 
         with (
-            patch("omlx.admin.hf_downloader.HfApi") as api_cls,
-            patch("omlx.admin.hf_downloader.hf_hub_download", side_effect=Exception()),
+            patch("nmlx.admin.hf_downloader.HfApi") as api_cls,
+            patch("nmlx.admin.hf_downloader.hf_hub_download", side_effect=Exception()),
         ):
             api_cls.return_value.model_info.return_value = info
             result = await HFDownloader.get_model_info("org/m", local_dir=tmp_path)

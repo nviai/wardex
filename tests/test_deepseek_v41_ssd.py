@@ -9,14 +9,14 @@ import numpy as np
 import pytest
 from test_deepseek_v41 import tiny, tiny_ced
 
-from omlx.cache.boundary_snapshot_store import BoundarySnapshotSSDStore
-from omlx.cache.deepseek_v41_delta import compact_state, restore_chain
-from omlx.cache.paged_cache import BlockTable, PagedCacheManager
-from omlx.cache.paged_ssd_cache import PagedSSDCacheManager
-from omlx.cache.prefix_cache import BlockAwarePrefixCache
-from omlx.patches.deepseek_v41 import apply_patch
-from omlx.patches.deepseek_v41.language import LanguageModel
-from omlx.scheduler import Scheduler
+from nmlx.cache.boundary_snapshot_store import BoundarySnapshotSSDStore
+from nmlx.cache.deepseek_v41_delta import compact_state, restore_chain
+from nmlx.cache.paged_cache import BlockTable, PagedCacheManager
+from nmlx.cache.paged_ssd_cache import PagedSSDCacheManager
+from nmlx.cache.prefix_cache import BlockAwarePrefixCache
+from nmlx.patches.deepseek_v41 import apply_patch
+from nmlx.patches.deepseek_v41.language import LanguageModel
+from nmlx.scheduler import Scheduler
 
 META = ("deepseek_v41", "3", "2")
 
@@ -147,7 +147,7 @@ def test_real_ssd_reopen_full_and_partial_prefix(
         for end in range(block_size, 13, block_size):
             following = block_size if decoder_replay == "skip" and end < 12 else 0
             mx.eval(
-                model._omlx_prefill(
+                model._nmlx_prefill(
                     mx.array([tokens[end - block_size : end]]),
                     cache=state,
                     next_prefill_tokens=following,
@@ -221,7 +221,7 @@ def test_real_ssd_reopen_full_and_partial_prefix(
             # compares chunked with one-shot prefill on one kernel.
             fresh_cache = model.make_cache()
             for start in range(0, count, block_size):
-                model._omlx_prefill(
+                model._nmlx_prefill(
                     mx.array([tokens[start : start + block_size]]),
                     cache=fresh_cache,
                 )
@@ -233,7 +233,7 @@ def test_real_ssd_reopen_full_and_partial_prefix(
 
 
 def test_in_memory_boundary_compacts_and_rejects_corrupt_record():
-    from omlx.scheduler import _compact_boundary_snapshot_value
+    from nmlx.scheduler import _compact_boundary_snapshot_value
 
     layer = {"class_name": "DeepseekV41Cache", "state": _state(6), "meta_state": META}
     value = ("__prefill_extracted__", [layer])
@@ -251,7 +251,7 @@ def test_in_memory_boundary_compacts_and_rejects_corrupt_record():
 
 
 def test_cache_size_single_row_and_unaligned_batch():
-    from omlx.patches.deepseek_v41.cache import DeepseekV41Cache
+    from nmlx.patches.deepseek_v41.cache import DeepseekV41Cache
 
     cache = DeepseekV41Cache()
     assert cache.size() == 0

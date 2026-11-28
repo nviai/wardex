@@ -5,7 +5,7 @@ import stat
 
 import pytest
 
-from omlx.cluster.identity import (
+from nmlx.cluster.identity import (
     NodeIdentity,
     configure_node_identity,
     get_node_identity,

@@ -2,11 +2,11 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/icon-rounded-dark.svg" width="140">
     <source media="(prefers-color-scheme: light)" srcset="docs/images/icon-rounded-light.svg" width="140">
-    <img alt="oMLX" src="docs/images/icon-rounded-light.svg" width="140">
+    <img alt="nMLX" src="docs/images/icon-rounded-light.svg" width="140">
   </picture>
 </p>
 
-<h1 align="center">oMLX</h1>
+<h1 align="center">nMLX</h1>
 <p align="center"><b>LLM inference, optimized for your Mac</b><br>Continuous batching and tiered KV caching, managed directly from your menu bar.</p>
 
 <p align="center">
@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="mailto:junkim.dot@gmail.com">junkim.dot@gmail.com</a> · <a href="https://omlx.ai/me">https://omlx.ai/me</a>
+  A fork of <a href="https://github.com/jundot/omlx">oMLX</a> by jundot, under the same Apache 2.0 license.
 </p>
 
 <p align="center">
@@ -24,9 +24,7 @@
   <a href="#quickstart">Quickstart</a> ·
   <a href="#features">Features</a> ·
   <a href="#models">Models</a> ·
-  <a href="#cli-configuration">CLI Configuration</a> ·
-  <a href="https://omlx.ai/benchmarks">Benchmarks</a> ·
-  <a href="https://omlx.ai">oMLX.ai</a>
+  <a href="#cli-configuration">CLI Configuration</a>
 </p>
 
 <p align="center">
@@ -40,45 +38,45 @@
 ---
 
 <p align="center">
-  <img src="docs/images/omlx_dashboard.png" alt="oMLX Admin Dashboard" width="800">
+  <img src="docs/images/nmlx_dashboard.png" alt="nMLX Admin Dashboard" width="800">
 </p>
 
 > *Every LLM server I tried made me choose between convenience and control. I wanted to pin everyday models in memory, auto-swap heavier ones on demand, set context limits - and manage it all from a menu bar.*
 >
-> *oMLX persists KV cache across a hot in-memory tier and cold SSD tier - even when context changes mid-conversation, all past context stays cached and reusable across requests, making local LLMs practical for real coding work with tools like Claude Code. That's why I built it.*
+> *nMLX persists KV cache across a hot in-memory tier and cold SSD tier - even when context changes mid-conversation, all past context stays cached and reusable across requests, making local LLMs practical for real coding work with tools like Claude Code. That's why I built it.*
 
 ## Install
 
 ### macOS App
 
-Download the `.dmg` from [Releases](https://github.com/jundot/omlx/releases), drag to Applications, done. The app includes in-app auto-update, so future upgrades are just one click. The macOS app also installs a lightweight `~/.omlx/bin/omlx` CLI shim so terminal commands and Apple Shortcuts can control the app-managed server.
+Download the `.dmg` from [Releases](https://github.com/nviai/nmlx/releases), drag to Applications, done. The app includes in-app auto-update, so future upgrades are just one click. The macOS app also installs a lightweight `~/.nmlx/bin/nmlx` CLI shim so terminal commands and Apple Shortcuts can control the app-managed server.
 
 ### Homebrew
 
 ```bash
-brew tap jundot/omlx https://github.com/jundot/omlx
-brew install jundot/omlx/omlx --with-custom-kernel   # With native custom kernels (needs full Xcode)
-# No full Xcode? brew install jundot/omlx/omlx installs without the kernels
+brew tap nviai/nmlx https://github.com/nviai/nmlx
+brew install nviai/nmlx/nmlx --with-custom-kernel   # With native custom kernels (needs full Xcode)
+# No full Xcode? brew install nviai/nmlx/nmlx installs without the kernels
 
 # Upgrade to the latest version
-brew update && brew upgrade omlx
+brew update && brew upgrade nmlx
 
 # Run as a background service (auto-restarts on crash)
-omlx start
+nmlx start
 
 # Optional: MCP (Model Context Protocol) support, then restart to load it
-/opt/homebrew/opt/omlx/libexec/bin/pip install mcp
-omlx restart
+/opt/homebrew/opt/nmlx/libexec/bin/pip install mcp
+nmlx restart
 ```
 
 ### From Source
 
 ```bash
-git clone https://github.com/jundot/omlx.git
-cd omlx
+git clone https://github.com/nviai/nmlx.git
+cd nmlx
 make install                # Editable install with the web UI and native custom kernels
 # No full Xcode? make install-no-kernels installs without the kernels
-make mcp                    # Optional: MCP support, restart `omlx serve` to load it
+make mcp                    # Optional: MCP support, restart `nmlx serve` to load it
 ```
 
 Requires macOS 15.0+ (Sequoia), Python 3.11–3.13, and Apple Silicon (M1/M2/M3/M4/M5).
@@ -97,54 +95,54 @@ Requires macOS 15.0+ (Sequoia), Python 3.11–3.13, and Apple Silicon (M1/M2/M3/
 > full Xcode. To verify any install:
 >
 > ```bash
-> python -c "from omlx.custom_kernels import native_kernel_status; print(native_kernel_status())"
+> python -c "from nmlx.custom_kernels import native_kernel_status; print(native_kernel_status())"
 > ```
 
 ## Quickstart
 
 ### macOS App
 
-Launch oMLX from your Applications folder. The Welcome screen guides you through three steps - model directory, server start, and first model download. That's it. To connect OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, or DeepSeek Harness, see [Integrations](#integrations).
+Launch nMLX from your Applications folder. The Welcome screen guides you through three steps - model directory, server start, and first model download. That's it. To connect OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, or DeepSeek Harness, see [Integrations](#integrations).
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.36.32.png" alt="oMLX Welcome Screen" width="360">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.34.30.png" alt="oMLX Menubar" width="240">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.36.32.png" alt="nMLX Welcome Screen" width="360">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.34.30.png" alt="nMLX Menubar" width="240">
 </p>
 
 ### CLI
 
 ```bash
 # Managed background server (macOS app or Homebrew install)
-omlx start
-omlx stop
-omlx restart
+nmlx start
+nmlx stop
+nmlx restart
 
 # Foreground server attached to this terminal
-omlx serve --model-dir ~/models
+nmlx serve --model-dir ~/models
 ```
 
 The server discovers LLMs, VLMs, embedding models, and rerankers from subdirectories automatically. Any OpenAI-compatible client can connect to `http://localhost:8000/v1`. A built-in chat UI is also available at `http://localhost:8000/admin/chat`.
 
 ### Homebrew Service
 
-If you installed via Homebrew, you can run oMLX as a managed background service:
+If you installed via Homebrew, you can run nMLX as a managed background service:
 
 ```bash
-omlx start                    # Start via brew services
-omlx stop                     # Stop
-omlx restart                  # Restart
+nmlx start                    # Start via brew services
+nmlx stop                     # Stop
+nmlx restart                  # Restart
 
-brew services start omlx    # Start (auto-restarts on crash)
-brew services stop omlx     # Stop
-brew services restart omlx  # Restart
-brew services info omlx     # Check status
+brew services start nmlx    # Start (auto-restarts on crash)
+brew services stop nmlx     # Stop
+brew services restart nmlx  # Restart
+brew services info nmlx     # Check status
 ```
 
-The service runs `omlx serve` with zero-config defaults (`~/.omlx/models`, port 8000). `omlx start`, `omlx stop`, and `omlx restart` are the portable lifecycle commands; Homebrew installs delegate them to `brew services`. To customize, either set environment variables (`OMLX_MODEL_DIR`, `OMLX_PORT`, etc.) or run `omlx serve --model-dir /your/path` once to persist settings to `~/.omlx/settings.json`.
+The service runs `nmlx serve` with zero-config defaults (`~/.nmlx/models`, port 8000). `nmlx start`, `nmlx stop`, and `nmlx restart` are the portable lifecycle commands; Homebrew installs delegate them to `brew services`. To customize, either set environment variables (`NMLX_MODEL_DIR`, `NMLX_PORT`, etc.) or run `nmlx serve --model-dir /your/path` once to persist settings to `~/.nmlx/settings.json`.
 
 Logs are written to two locations:
-- **Service log**: `$(brew --prefix)/var/log/omlx.log` (stdout/stderr)
-- **Server log**: `~/.omlx/logs/server.log` (structured application log)
+- **Service log**: `$(brew --prefix)/var/log/nmlx.log` (stdout/stderr)
+- **Server log**: `~/.nmlx/logs/server.log` (structured application log)
 
 ## Features
 
@@ -155,7 +153,7 @@ Supports text LLMs, vision-language models (VLM), OCR models, embeddings, and re
 Web UI at `/admin` for real-time monitoring, model management, chat, benchmark, and per-model settings. Supports English, Korean, Japanese, Chinese, French, Russian, Spanish, and Brazilian Portuguese. All CDN dependencies are vendored for fully offline operation.
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.45.34.png" alt="oMLX Admin Dashboard" width="720">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.45.34.png" alt="nMLX Admin Dashboard" width="720">
 </p>
 
 ### Experimental Multi-Mac Inference
@@ -177,7 +175,7 @@ A paired Mac can also speed up prefill without splitting the model: the
 layers of long prompts on the other Mac while the model, its cache and
 decoding stay on this one (DeepSeek V4.1, GLM-5.3, Qwen3.8 Flash-Next,
 Qwen3.8 27B, MiniMax M3 and Inkling 2). The helper can also be a Linux machine with
-NVIDIA GPUs running [omlx-cuda-helper](apps/omlx-cuda-helper/README.md).
+NVIDIA GPUs running [nmlx-cuda-helper](apps/nmlx-cuda-helper/README.md).
 
 ### Vision-Language Models
 
@@ -193,7 +191,7 @@ Block-based KV cache management inspired by vLLM, with prefix sharing and Copy-o
 Optional [Affine4](docs/affine4.md) and [Affine8](docs/affine8.md) KV compression add signed 4-bit and 8-bit cache formats with Metal TensorOps decode attention and a portable fallback. Select either under **Model settings → Memory Saving → KV cache compression**.
 
 <p align="center">
-  <img src="docs/images/omlx_hot_cold_cache.png" alt="oMLX Hot & Cold Cache" width="720">
+  <img src="docs/images/nmlx_hot_cold_cache.png" alt="nMLX Hot & Cold Cache" width="720">
 </p>
 
 ### Continuous Batching
@@ -224,17 +222,17 @@ Configure sampling parameters, chat template kwargs, TTL, model alias, model typ
 - **Profiles**: save named bundles of per-model settings and switch between them from the admin panel. A profile can optionally be exposed as its own model: `/v1/models` then also lists `<model>:<profile>` (e.g. `qwen3-8b:thinking`), which serves on the same engine as the base model with the profile's settings overlaid per request — no extra memory, no reload. When the base model has an alias, the exposed ID is advertised as `<alias>:<profile>`; the directory-name form keeps working, just like for the base model.
 
 <p align="center">
-  <img src="docs/images/omlx_ChatTemplateKwargs.png" alt="oMLX Chat Template Kwargs" width="480">
+  <img src="docs/images/nmlx_ChatTemplateKwargs.png" alt="nMLX Chat Template Kwargs" width="480">
 </p>
 
 ### Built-in Chat
 
 Chat directly with any loaded model from the admin panel. Supports conversation history, model switching, dark mode, reasoning model output, and image upload for VLM/OCR models.
 
-Document attachments support PDF, DOCX, PPTX, TXT, and MD. Attachments are accepted by filename extension. If the client reports a MIME type oMLX does not recognize, such as `application/octet-stream`, the converter MIME type is inferred from the extension.
+Document attachments support PDF, DOCX, PPTX, TXT, and MD. Attachments are accepted by filename extension. If the client reports a MIME type nMLX does not recognize, such as `application/octet-stream`, the converter MIME type is inferred from the extension.
 
 <p align="center">
-  <img src="docs/images/ScreenShot_2026-03-14_104350_610.png" alt="oMLX Chat" width="720">
+  <img src="docs/images/ScreenShot_2026-03-14_104350_610.png" alt="nMLX Chat" width="720">
 </p>
 
 
@@ -243,7 +241,7 @@ Document attachments support PDF, DOCX, PPTX, TXT, and MD. Attachments are accep
 Search and download models from HuggingFace directly in the admin dashboard, in MLX, GGUF or all formats. Browse model cards, then pick the files to download: an MLX checkpoint keeps the files it needs, and a GGUF brings its vision projector.
 
 <p align="center">
-  <img src="docs/images/downloader_omlx.png" alt="oMLX Model Downloader" width="720">
+  <img src="docs/images/downloader_nmlx.png" alt="nMLX Model Downloader" width="720">
 </p>
 
 ### Integrations
@@ -251,21 +249,21 @@ Search and download models from HuggingFace directly in the admin dashboard, in 
 Set up OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, Pi, Mistral Vibe, and DeepSeek Harness directly from the admin dashboard with a single click. No manual config editing required.
 
 <p align="center">
-  <img src="docs/images/omlx_integrations.png" alt="oMLX Integrations" width="720">
+  <img src="docs/images/nmlx_integrations.png" alt="nMLX Integrations" width="720">
 </p>
 
-`omlx launch codex` and `omlx launch codex_app` give Codex a catalog of every chat model on the server, so you switch models with `/model` or the app's model picker. `--model`, the saved Codex model, or the server default picks the starting model. This needs Codex 0.148 or newer; relaunch after you add or remove models.
+`nmlx launch codex` and `nmlx launch codex_app` give Codex a catalog of every chat model on the server, so you switch models with `/model` or the app's model picker. `--model`, the saved Codex model, or the server default picks the starting model. This needs Codex 0.148 or newer; relaunch after you add or remove models.
 
-`omlx launch copilot` gives Copilot CLI a catalog of every chat model on the server, so you switch models with `/model`. `--model`, the saved Copilot model, or the server default picks the starting model. The catalog goes into Copilot's `providers.json` next to your other providers, and the file is kept at `0600` because it holds the server's API key. This needs Copilot CLI 1.0.83 or newer; relaunch after you add or remove models.
+`nmlx launch copilot` gives Copilot CLI a catalog of every chat model on the server, so you switch models with `/model`. `--model`, the saved Copilot model, or the server default picks the starting model. The catalog goes into Copilot's `providers.json` next to your other providers, and the file is kept at `0600` because it holds the server's API key. This needs Copilot CLI 1.0.83 or newer; relaunch after you add or remove models.
 
-Install [Mistral Vibe](https://github.com/mistralai/mistral-vibe) 2.26.0 or newer with `uv tool install mistral-vibe`, then run `omlx launch vibe` to select a local model, or `omlx launch vibe --model <model-id>`. Vibe's provider, model, API-key reference and context window are configured for that process through its `VIBE_*` environment overrides. Existing `config.toml`, `VIBE_HOME`, tool permissions and cloud configuration are preserved. Pass Vibe arguments after `--`, for example `omlx launch vibe --model <model-id> -- --resume`.
+Install [Mistral Vibe](https://github.com/mistralai/mistral-vibe) 2.26.0 or newer with `uv tool install mistral-vibe`, then run `nmlx launch vibe` to select a local model, or `nmlx launch vibe --model <model-id>`. Vibe's provider, model, API-key reference and context window are configured for that process through its `VIBE_*` environment overrides. Existing `config.toml`, `VIBE_HOME`, tool permissions and cloud configuration are preserved. Pass Vibe arguments after `--`, for example `nmlx launch vibe --model <model-id> -- --resume`.
 
 ### Performance Benchmark
 
 One-click benchmarking from the admin panel. Measures prefill (PP) and text generation (TG) tokens per second, with partial prefix cache hit testing for realistic performance numbers.
 
 <p align="center">
-  <img src="docs/images/benchmark_omlx.png" alt="oMLX Benchmark Tool" width="720">
+  <img src="docs/images/benchmark_nmlx.png" alt="nMLX Benchmark Tool" width="720">
 </p>
 
 ### macOS Menubar App
@@ -273,7 +271,7 @@ One-click benchmarking from the admin panel. Measures prefill (PP) and text gene
 Native Swift / SwiftUI menubar app (not Electron). Start, stop, and monitor the server without opening a terminal. Includes [local usage history](docs/usage-analytics.md) with per-model totals and an hourly heatmap, persistent serving stats (survives restarts), auto-restart on crash, and built-in auto-update.
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.51.54.png" alt="oMLX Menubar Stats" width="400">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.51.54.png" alt="nMLX Menubar Stats" width="400">
 </p>
 
 ### API Compatibility
@@ -300,7 +298,7 @@ Select an installed speech model that supports timed speaker attribution, such a
 
 ```sh
 curl http://127.0.0.1:8000/v1/audio/transcriptions \
-  -H "Authorization: Bearer $OMLX_API_KEY" \
+  -H "Authorization: Bearer $NMLX_API_KEY" \
   -F "file=@meeting.wav" \
   -F "model=$MODEL_ID" \
   -F "response_format=diarized_json" \
@@ -323,7 +321,7 @@ Supports all function calling formats available in mlx-lm, JSON schema validatio
 | GLM (4.7, 5) | `<arg_key>/<arg_value>` XML |
 | MiniMax | Namespaced `<minimax:tool_call>` |
 | Mistral | `[TOOL_CALLS]` |
-| IFM K2 Horizon | XML or JSON inside `<ifm\|tool_calls>`. Requires `omlx[grammar]` |
+| IFM K2 Horizon | XML or JSON inside `<ifm\|tool_calls>`. Requires `nmlx[grammar]` |
 | Kimi K2 | `<\|tool_calls_section_begin\|>` |
 | Longcat | `<longcat_tool_call>` |
 
@@ -359,50 +357,50 @@ Models are auto-detected by type. You can also download models directly from the
 
 ```bash
 # Managed background server (macOS app or Homebrew install)
-omlx start
-omlx stop
-omlx restart
+nmlx start
+nmlx stop
+nmlx restart
 
 # Start with default settings (memory guard tier = balanced, manage via admin UI)
-omlx serve --model-dir ~/models
+nmlx serve --model-dir ~/models
 
 # Choose a memory guard tier at startup
-omlx serve --model-dir ~/models --memory-guard safe
+nmlx serve --model-dir ~/models --memory-guard safe
 
 # Set a custom memory guard ceiling in GB
-omlx serve --model-dir ~/models --memory-guard-gb 48
+nmlx serve --model-dir ~/models --memory-guard-gb 48
 
 # Enable SSD cache for KV blocks
-omlx serve --model-dir ~/models --paged-ssd-cache-dir ~/.omlx/cache
+nmlx serve --model-dir ~/models --paged-ssd-cache-dir ~/.nmlx/cache
 
 # Set in-memory hot cache size
-omlx serve --model-dir ~/models --hot-cache-max-size 20%
+nmlx serve --model-dir ~/models --hot-cache-max-size 20%
 
 # Adjust max concurrent requests (default: 8)
-omlx serve --model-dir ~/models --max-concurrent-requests 16
+nmlx serve --model-dir ~/models --max-concurrent-requests 16
 
 # With MCP tools
-omlx serve --model-dir ~/models --mcp-config mcp.json
+nmlx serve --model-dir ~/models --mcp-config mcp.json
 
 # HuggingFace mirror endpoint (for restricted regions)
-omlx serve --model-dir ~/models --hf-endpoint https://hf-mirror.com
+nmlx serve --model-dir ~/models --hf-endpoint https://hf-mirror.com
 
 # API key authentication
-omlx serve --model-dir ~/models --api-key your-secret-key
+nmlx serve --model-dir ~/models --api-key your-secret-key
 # Localhost-only: skip verification via admin panel global settings
 
 # Network access requires authentication
-OMLX_API_KEY=your-secret-key omlx serve --model-dir ~/models --host 0.0.0.0
+NMLX_API_KEY=your-secret-key nmlx serve --model-dir ~/models --host 0.0.0.0
 
 # Inference and admin APIs only, without the web UI (not saved to settings)
-omlx serve --model-dir ~/models --headless
+nmlx serve --model-dir ~/models --headless
 ```
 
 The default SSD cache limit, `auto`, uses 50% of the sum of free disk space and existing SSD cache files, including GDN sidecars. The budget is refreshed during use and does not shrink simply because the cache grows or the server restarts. Other disk usage can change the budget. Set `--paged-ssd-cache-max-size 20GB` for a fixed limit.
 
 
-Most settings can also be configured from the web admin panel at `/admin`. Settings are persisted to `~/.omlx/settings.json`, and CLI flags take precedence.
-Set the main API key before changing the server host to a LAN address or `0.0.0.0`, or save both settings together. oMLX refuses to start on any non-loopback address without a main API key. "Disable all authentication" (`skip_api_key_verification`) turns off both inference and admin authentication, so it stays restricted to loopback-only binds.
+Most settings can also be configured from the web admin panel at `/admin`. Settings are persisted to `~/.nmlx/settings.json`, and CLI flags take precedence.
+Set the main API key before changing the server host to a LAN address or `0.0.0.0`, or save both settings together. nMLX refuses to start on any non-loopback address without a main API key. "Disable all authentication" (`skip_api_key_verification`) turns off both inference and admin authentication, so it stays restricted to loopback-only binds.
 
 For keyless inference on a network bind, turn on "Allow inference without API key" in the web admin settings or the Security screen of the macOS app. It sets `auth.allow_unauthenticated_inference`, defaults to `false`, and applies without a restart. This allows anyone who can reach the server to use inference (including stored Responses and audio), MCP tools, and web search. Management endpoints still require the main API key or an admin login.
 
@@ -444,39 +442,39 @@ FastAPI Server (OpenAI / Anthropic API)
 | `make dev` | Same as `make install`, with dev tools (`make dev-no-kernels` skips the kernels) |
 | `make kernels` | Delete any built native custom kernels, compile them again in place, and check that each one loads |
 | `make web` | Rebuild the web UI CSS and normalize the translation files |
-| `make app` | Stage a runnable `oMLX.app` with freshly compiled native custom kernels |
+| `make app` | Stage a runnable `nMLX.app` with freshly compiled native custom kernels |
 
 The native custom kernels need full Xcode with the Metal toolchain (`xcodebuild -downloadComponent MetalToolchain`).
 
 ### CLI Server
 
 ```bash
-git clone https://github.com/jundot/omlx.git
-cd omlx
+git clone https://github.com/nviai/nmlx.git
+cd nmlx
 make dev
 pytest
 ```
 
 ### Web UI
 
-The web admin UI lives in `apps/omlx-web/` and ships in the same package, so `make dev` installs it too. After editing its templates, JavaScript, or translations, run `make web` to rebuild the CSS and normalize the translation files.
+The web admin UI lives in `apps/nmlx-web/` and ships in the same package, so `make dev` installs it too. After editing its templates, JavaScript, or translations, run `make web` to rebuild the CSS and normalize the translation files.
 
 ### macOS App
 
-The native SwiftUI app lives at `apps/omlx-mac/`. Requires Xcode 26.5+ and Python 3.11+. venvstacks is declared as a dev dependency so `make dev` (or `uv sync --dev`) brings the pinned version in. The build script also falls back to `uvx venvstacks` or `pipx run venvstacks` if you prefer a host-global tool runner.
+The native SwiftUI app lives at `apps/nmlx-mac/`. Requires Xcode 26.5+ and Python 3.11+. venvstacks is declared as a dev dependency so `make dev` (or `uv sync --dev`) brings the pinned version in. The build script also falls back to `uvx venvstacks` or `pipx run venvstacks` if you prefer a host-global tool runner.
 
 ```bash
-# Stage a runnable oMLX.app (xcodebuild + venvstacks Python layers + native kernels + ad-hoc sign)
+# Stage a runnable nMLX.app (xcodebuild + venvstacks Python layers + native kernels + ad-hoc sign)
 make app
 
-# Result lands at apps/omlx-mac/build/Stage/oMLX.app
-open apps/omlx-mac/build/Stage/oMLX.app
+# Result lands at apps/nmlx-mac/build/Stage/nMLX.app
+open apps/nmlx-mac/build/Stage/nMLX.app
 
 # Force a fresh venvstacks rebuild (otherwise it's cached by fingerprint)
-apps/omlx-mac/Scripts/build.sh release --rebuild-donor
+apps/nmlx-mac/Scripts/build.sh release --rebuild-donor
 ```
 
-First cold build takes 10–20 minutes (venvstacks Python layer assembly). Subsequent builds reuse the cached `packaging/_export/` and finish in about 4 minutes. See [packaging/README.md](packaging/README.md) for the layer configuration and [apps/omlx-mac/](apps/omlx-mac/) for the Swift sources.
+First cold build takes 10–20 minutes (venvstacks Python layer assembly). Subsequent builds reuse the cached `packaging/_export/` and finish in about 4 minutes. See [packaging/README.md](packaging/README.md) for the layer configuration and [apps/nmlx-mac/](apps/nmlx-mac/) for the Swift sources.
 
 ## Contributing
 
@@ -494,7 +492,7 @@ Contributions are welcome! See [Contributing Guide](docs/CONTRIBUTING.md) for de
 
 - [MLX](https://github.com/ml-explore/mlx) and [mlx-lm](https://github.com/ml-explore/mlx-lm) by Apple
 - [mlx-vlm](https://github.com/Neywa-Labs/mlx-vlm) - Vision-language model inference on Apple Silicon
-- [vllm-mlx](https://github.com/waybarrios/vllm-mlx) - oMLX started from vllm-mlx v0.1.0 and evolved significantly with multi-model serving, tiered KV caching, VLM with full paged cache support, an admin panel, and a macOS menu bar app
+- [vllm-mlx](https://github.com/waybarrios/vllm-mlx) - nMLX started from vllm-mlx v0.1.0 and evolved significantly with multi-model serving, tiered KV caching, VLM with full paged cache support, an admin panel, and a macOS menu bar app
 - [venvstacks](https://venvstacks.lmstudio.ai) - Portable Python environment layering for the macOS app bundle
 - [mlx-embeddings](https://github.com/Blaizzy/mlx-embeddings) - Embedding model support for Apple Silicon
 - [dflash-mlx](https://github.com/bstnxbt/dflash-mlx) - Block diffusion speculative decoding on Apple Silicon

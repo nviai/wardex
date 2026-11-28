@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from omlx.scheduler import Scheduler
+from nmlx.scheduler import Scheduler
 
 
 class _FakeTokenizer:
@@ -54,7 +54,7 @@ class TestDivergenceProbe:
         sched._cache_probe_seqs.append(("req-old", stored))
         prompt = list(range(50)) + [999] + list(range(51, 80))
 
-        with caplog.at_level(logging.DEBUG, logger="omlx.scheduler"):
+        with caplog.at_level(logging.DEBUG, logger="nmlx.scheduler"):
             sched._log_prefix_divergence(_request(prompt))
 
         text = caplog.text
@@ -70,7 +70,7 @@ class TestDivergenceProbe:
         # reusable tokens, so only the summary line should be emitted.
         prompt = stored + [200, 201]
 
-        with caplog.at_level(logging.DEBUG, logger="omlx.scheduler"):
+        with caplog.at_level(logging.DEBUG, logger="nmlx.scheduler"):
             sched._log_prefix_divergence(_request(prompt, cached_tokens=100))
 
         assert "prefix probe" in caplog.text
@@ -82,7 +82,7 @@ class TestDivergenceProbe:
         sched._cache_probe_seqs.append(("req-b", [1, 2, 3, 4, 5]))
         prompt = [1, 2, 3, 7, 7]
 
-        with caplog.at_level(logging.DEBUG, logger="omlx.scheduler"):
+        with caplog.at_level(logging.DEBUG, logger="nmlx.scheduler"):
             sched._log_prefix_divergence(_request(prompt))
 
         assert "vs stored req-b" in caplog.text
@@ -98,7 +98,7 @@ class TestDivergenceProbe:
         # Diverges at 8000: reused 6144 (3 blocks), re-prefills 6000.
         prompt = list(range(8000)) + [999999] * 4143
 
-        with caplog.at_level(logging.INFO, logger="omlx.scheduler"):
+        with caplog.at_level(logging.INFO, logger="nmlx.scheduler"):
             sched._log_prefix_divergence(_request(prompt, cached_tokens=6144))
 
         infos = [r for r in caplog.records if r.levelno == logging.INFO]
@@ -118,7 +118,7 @@ class TestDivergenceProbe:
         # Only ~1900 tokens re-prefilled: below the INFO threshold.
         prompt = list(range(9000)) + [7] * 100
 
-        with caplog.at_level(logging.INFO, logger="omlx.scheduler"):
+        with caplog.at_level(logging.INFO, logger="nmlx.scheduler"):
             sched._log_prefix_divergence(_request(prompt, cached_tokens=7200))
 
         assert caplog.text == ""
@@ -130,7 +130,7 @@ class TestDivergenceProbe:
         sched._cache_probe_seqs.append(("req-old", list(range(9000))))
         prompt = [500000 + i for i in range(9000)]
 
-        with caplog.at_level(logging.INFO, logger="omlx.scheduler"):
+        with caplog.at_level(logging.INFO, logger="nmlx.scheduler"):
             sched._log_prefix_divergence(_request(prompt, cached_tokens=0))
 
         assert caplog.text == ""
@@ -143,7 +143,7 @@ class TestDivergenceProbe:
         sched._cache_probe_seqs.append(("req-old", stored))
         prompt = list(range(12000))
 
-        with caplog.at_level(logging.INFO, logger="omlx.scheduler"):
+        with caplog.at_level(logging.INFO, logger="nmlx.scheduler"):
             sched._log_prefix_divergence(_request(prompt, cached_tokens=0))
 
         msg = caplog.text
@@ -152,14 +152,14 @@ class TestDivergenceProbe:
 
     def test_noop_without_stored_sequences(self, caplog):
         sched = _make_scheduler()
-        with caplog.at_level(logging.DEBUG, logger="omlx.scheduler"):
+        with caplog.at_level(logging.DEBUG, logger="nmlx.scheduler"):
             sched._log_prefix_divergence(_request([1, 2, 3]))
         assert caplog.text == ""
 
     def test_noop_with_empty_prompt(self, caplog):
         sched = _make_scheduler()
         sched._cache_probe_seqs.append(("req-old", [1, 2]))
-        with caplog.at_level(logging.DEBUG, logger="omlx.scheduler"):
+        with caplog.at_level(logging.DEBUG, logger="nmlx.scheduler"):
             sched._log_prefix_divergence(_request([]))
         assert caplog.text == ""
 
@@ -169,7 +169,7 @@ class TestDivergenceProbe:
         sched.tokenizer.decode.side_effect = RuntimeError("boom")
         sched._cache_probe_seqs.append(("req-old", [1, 2, 3, 4]))
 
-        with caplog.at_level(logging.DEBUG, logger="omlx.scheduler"):
+        with caplog.at_level(logging.DEBUG, logger="nmlx.scheduler"):
             sched._log_prefix_divergence(_request([1, 9, 9, 9]))
 
         assert "first divergence at token 1" in caplog.text

@@ -8,15 +8,15 @@ from types import SimpleNamespace
 
 import pytest
 
-import omlx.patches.m5_gather_qmm as m5
-from omlx import oq
-from omlx.cache.paged_ssd_cache import numerics_revision_for_model
-from omlx.custom_kernels.nax import is_nax_available
-from omlx.custom_kernels.quant_matmul import fast as quant_fast
+import nmlx.patches.m5_gather_qmm as m5
+from nmlx import oq
+from nmlx.cache.paged_ssd_cache import numerics_revision_for_model
+from nmlx.custom_kernels.nax import is_nax_available
+from nmlx.custom_kernels.quant_matmul import fast as quant_fast
 
 
 def test_minimax_m3_compat_installs_vendor_modules():
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -34,7 +34,7 @@ def test_minimax_m3_compat_installs_vendor_modules():
 
 
 def test_minimax_architecture_fallback_selects_text_model():
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -54,7 +54,7 @@ def test_minimax_architecture_fallback_selects_text_model():
 
 
 def test_minimax_vl_model_type_is_not_downgraded_by_architecture():
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -74,7 +74,7 @@ def test_minimax_vl_model_type_is_not_downgraded_by_architecture():
 
 
 def test_process_inputs_forwards_kwargs_to_var_kwargs_processor():
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -111,7 +111,7 @@ def test_process_inputs_forwards_kwargs_to_var_kwargs_processor():
 
 
 def test_minimax_prompt_utils_restore_image_placeholders():
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -147,7 +147,7 @@ def test_minimax_prompt_utils_restore_image_placeholders():
 
 
 def test_stopping_criteria_accepts_none_eos_ids():
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -163,7 +163,7 @@ def test_stopping_criteria_accepts_none_eos_ids():
 
 
 def test_minimax_quantization_compat_restores_mxfp8_and_skip_module(tmp_path):
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -194,7 +194,7 @@ def test_minimax_quantization_compat_restores_mxfp8_and_skip_module(tmp_path):
 
 
 def test_minimax_nvfp4_experts_get_per_layer_quantization(tmp_path):
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -234,7 +234,7 @@ def test_minimax_nvfp4_experts_get_per_layer_quantization(tmp_path):
 
 
 def test_minimax_mlx_lm_global_scale_flags_select_scaled_experts(tmp_path):
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -282,7 +282,7 @@ def test_minimax_mlx_lm_global_scale_flags_select_scaled_experts(tmp_path):
 
 def test_minimax_global_scale_vectors_become_inverse_scales():
     mx = pytest.importorskip("mlx.core")
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -318,7 +318,7 @@ def test_minimax_global_scale_vectors_become_inverse_scales():
 
 def test_minimax_release_template_renders_thinking_mode():
     jinja2 = pytest.importorskip("jinja2")
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         minimax_thinking_mode_template,
     )
 
@@ -347,7 +347,7 @@ def test_minimax_release_template_renders_thinking_mode():
 
 
 def test_ignored_layer_matching_covers_children():
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         _is_ignored_layer,
     )
 
@@ -384,7 +384,7 @@ def test_minimax_nvfp4_experts_match_dequantized_reference():
     nn = pytest.importorskip("mlx.nn")
     from mlx.utils import tree_flatten
 
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -485,7 +485,7 @@ def test_minimax_nvfp4_experts_match_dequantized_reference():
 
 
 def _a8_ready() -> bool:
-    from omlx.custom_kernels.quant_matmul import fast
+    from nmlx.custom_kernels.quant_matmul import fast
 
     return bool(fast.oq_a8_available())
 
@@ -495,7 +495,7 @@ def _a8_moe_block(gate_up, down):
     or affine GS64 ``"q2"`` / ``"q3"``, and random expert scales."""
     mx = pytest.importorskip("mlx.core")
     nn = pytest.importorskip("mlx.nn")
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -552,7 +552,7 @@ def test_minimax_a8_routed_experts_track_a16(gate_up, down, gathers, monkeypatch
     """oQ2e and oQ3e (affine) experts run both projections on the A8 gather;
     oQ3.5e (NVFP4 down) runs gate/up only. Both stay near the A16 block."""
     mx = pytest.importorskip("mlx.core")
-    from omlx.patches.mlx_vlm_minimax_m3_compat import a8
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import a8
 
     block = _a8_moe_block(gate_up, down)
     x = (mx.random.normal((1, 160, 64), key=mx.random.key(4)) * 0.6).astype(mx.bfloat16)
@@ -574,8 +574,8 @@ def test_minimax_a8_tags_and_declines(monkeypatch):
     stay A16, and short, float32 or untagged routed calls decline."""
     mx = pytest.importorskip("mlx.core")
     nn = pytest.importorskip("mlx.nn")
-    from omlx.custom_kernels.quant_matmul import fast
-    from omlx.patches.mlx_vlm_minimax_m3_compat import a8
+    from nmlx.custom_kernels.quant_matmul import fast
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import a8
 
     monkeypatch.setattr(fast, "oq_a8_available", lambda: True)
     attn = nn.Module()
@@ -593,9 +593,9 @@ def test_minimax_a8_tags_and_declines(monkeypatch):
     # KV computed from INT8 activations is cached apart from A16 KV.
     assert numerics_revision_for_model(attn) == "a8-prefill-1"
     assert numerics_revision_for_model(nvfp4) == "minimax-f32-1"
-    plan, min_tokens = attn.q_proj._omlx_a8_plan
+    plan, min_tokens = attn.q_proj._nmlx_a8_plan
     assert (plan.act_mode, min_tokens) == (1, 128)
-    assert not hasattr(attn.index_q_proj, "_omlx_a8_plan")
+    assert not hasattr(attn.index_q_proj, "_nmlx_a8_plan")
     assert not hasattr(nvfp4.switch_mlp, a8._ROUTED)
 
     switch = _a8_moe_block("q3", "q3").switch_mlp
@@ -626,7 +626,7 @@ def test_minimax_prefill_weighted_sum_tracks_the_unfused_experts(monkeypatch):
     projections decline."""
     mx = pytest.importorskip("mlx.core")
     nn = pytest.importorskip("mlx.nn")
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -714,7 +714,7 @@ def test_minimax_prefill_weighted_sum_tracks_the_unfused_experts(monkeypatch):
 
 def test_minimax_unpack_sanitizer_keeps_shared_expert_separate():
     mx = pytest.importorskip("mlx.core")
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -750,7 +750,7 @@ def test_minimax_unpack_sanitizer_keeps_shared_expert_separate():
 def test_minimax_unpacked_mixed_bit_moe_forward():
     mx = pytest.importorskip("mlx.core")
     nn = pytest.importorskip("mlx.nn")
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -792,7 +792,7 @@ def test_minimax_unpacked_mixed_bit_moe_forward():
 
 def test_minimax_m3_kv_cache_state_and_to_batch_accept_both_kv_classes():
     mx = pytest.importorskip("mlx.core")
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -819,8 +819,8 @@ def test_minimax_m3_kv_cache_state_and_to_batch_accept_both_kv_classes():
         assert mx.array_equal(batch_values[..., 2:, :], values)
 
 
-def test_omlx_loader_respects_minimax_shared_expert_layout_override():
-    from omlx.engine.vlm import _should_pack_minimax_m3_shared_expert
+def test_nmlx_loader_respects_minimax_shared_expert_layout_override():
+    from nmlx.engine.vlm import _should_pack_minimax_m3_shared_expert
 
     base = {
         "n_shared_experts": 1,
@@ -838,7 +838,7 @@ def test_omlx_loader_respects_minimax_shared_expert_layout_override():
 
 def test_minimax_dspark_runtime_returns_captures_and_rolls_back():
     mx = pytest.importorskip("mlx.core")
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 
@@ -876,7 +876,7 @@ def test_minimax_dspark_runtime_returns_captures_and_rolls_back():
 
 def test_minimax_batch_verify_rollback_keeps_each_rows_accepted_prefix():
     mx = pytest.importorskip("mlx.core")
-    from omlx.patches.mlx_vlm_minimax_m3_compat import (
+    from nmlx.patches.mlx_vlm_minimax_m3_compat import (
         apply_mlx_vlm_minimax_m3_compat_patch,
     )
 

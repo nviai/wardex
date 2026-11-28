@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi import HTTPException
 
-from omlx.model_settings import ModelSettings
+from nmlx.model_settings import ModelSettings
 
 
 class TestGetMaxContextWindow:
@@ -18,7 +18,7 @@ class TestGetMaxContextWindow:
         """Create a mock server state with given global
         ``max_context_window`` fallback and optional
         ``max_context_window_policy`` cap."""
-        from omlx.server import SamplingDefaults
+        from nmlx.server import SamplingDefaults
 
         state = MagicMock()
         state.sampling = SamplingDefaults(
@@ -34,16 +34,16 @@ class TestGetMaxContextWindow:
 
     def test_returns_global_default(self):
         """Test returns global default when no model settings."""
-        from omlx.server import get_max_context_window
+        from nmlx.server import get_max_context_window
 
         state = self._make_server_state(global_max_ctx=32768)
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             result = get_max_context_window()
             assert result == 32768
 
     def test_model_setting_overrides_global(self):
         """Test model-specific setting takes priority over global."""
-        from omlx.server import get_max_context_window
+        from nmlx.server import get_max_context_window
 
         state = self._make_server_state(global_max_ctx=32768)
         mock_manager = MagicMock()
@@ -52,13 +52,13 @@ class TestGetMaxContextWindow:
         )
         state.settings_manager = mock_manager
 
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             result = get_max_context_window("test-model")
             assert result == 4096
 
     def test_falls_back_to_global_when_model_not_set(self):
         """Test falls back to global when model has no max_context_window."""
-        from omlx.server import get_max_context_window
+        from nmlx.server import get_max_context_window
 
         state = self._make_server_state(global_max_ctx=65536)
         mock_manager = MagicMock()
@@ -67,16 +67,16 @@ class TestGetMaxContextWindow:
         )
         state.settings_manager = mock_manager
 
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             result = get_max_context_window("test-model")
             assert result == 65536
 
     def test_no_model_id_returns_global(self):
         """Test returns global when model_id is None."""
-        from omlx.server import get_max_context_window
+        from nmlx.server import get_max_context_window
 
         state = self._make_server_state(global_max_ctx=16384)
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             result = get_max_context_window(None)
             assert result == 16384
 
@@ -106,23 +106,23 @@ class TestGetMaxContextWindow:
         """With ``max_context_window_policy`` unset, the model's
         native context length is returned verbatim — existing
         installs see no behavior change after this PR."""
-        from omlx.server import get_max_context_window
+        from nmlx.server import get_max_context_window
 
         state = self._mount_native_and_policy(
             native_ctx=262_144, policy_cap=None
         )
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             assert get_max_context_window("big-model") == 262_144
 
     def test_policy_set_clamps_native(self):
         """With ``max_context_window_policy=128_000`` and a model that
         natively declares 256 K, the effective cap is the policy."""
-        from omlx.server import get_max_context_window
+        from nmlx.server import get_max_context_window
 
         state = self._mount_native_and_policy(
             native_ctx=262_144, policy_cap=128_000
         )
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             assert get_max_context_window("big-model") == 128_000, (
                 "Policy of 128k must clamp a model that natively declares 256k"
             )
@@ -130,12 +130,12 @@ class TestGetMaxContextWindow:
     def test_policy_set_native_below_policy_wins(self):
         """When the model's native length is already below the policy,
         the native value wins — policy is a ceiling, not a floor."""
-        from omlx.server import get_max_context_window
+        from nmlx.server import get_max_context_window
 
         state = self._mount_native_and_policy(
             native_ctx=32_768, policy_cap=128_000
         )
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             assert get_max_context_window("small-model") == 32_768
 
     def test_per_model_override_escapes_policy(self):
@@ -143,7 +143,7 @@ class TestGetMaxContextWindow:
         choice; the global policy cap does NOT clamp it. This is the
         operator's escape hatch for individual models that should
         exceed the policy."""
-        from omlx.server import get_max_context_window
+        from nmlx.server import get_max_context_window
 
         state = self._mount_native_and_policy(
             native_ctx=100_000, policy_cap=64_000
@@ -153,7 +153,7 @@ class TestGetMaxContextWindow:
         state.settings_manager.get_settings_for_request.return_value = ModelSettings(
             max_context_window=200_000
         )
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             assert get_max_context_window("override-model") == 200_000, (
                 "Per-model override must escape the policy clamp"
             )
@@ -165,28 +165,28 @@ class TestGetMaxContextWindow:
         ``settings.json`` files with the historical 32768 fallback
         therefore keep working unchanged even when a policy is later
         added to the install."""
-        from omlx.server import get_max_context_window
+        from nmlx.server import get_max_context_window
 
         # native_ctx=None: model config doesn't expose a context length
         state = self._mount_native_and_policy(
             native_ctx=None, policy_cap=16_000
         )
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             # Fallback (32768) returned, not the policy (16_000).
             assert get_max_context_window("no-native-model") == 32_768
 
     def test_loaded_engine_plan_lowers_the_limit(self):
         """An engine that fits its context to memory (Splash) caps the limit,
-        so a longer prompt gets the standard overflow error from oMLX."""
-        from omlx.server import get_max_context_window
+        so a longer prompt gets the standard overflow error from nMLX."""
+        from nmlx.server import get_max_context_window
 
         state = self._mount_native_and_policy(native_ctx=262_144, policy_cap=None)
         engine = state.engine_pool.get_entry.return_value.engine
         engine.max_context_tokens = 77_817
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             assert get_max_context_window("splash-model") == 77_817
         engine.max_context_tokens = 300_000
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             assert get_max_context_window("splash-model") == 262_144
 
 
@@ -194,7 +194,7 @@ class TestValidateContextWindow:
     """Tests for validate_context_window()."""
 
     def _make_server_state(self, global_max_ctx=32768):
-        from omlx.server import SamplingDefaults
+        from nmlx.server import SamplingDefaults
 
         state = MagicMock()
         state.sampling = SamplingDefaults(max_context_window=global_max_ctx)
@@ -203,28 +203,28 @@ class TestValidateContextWindow:
 
     def test_passes_when_under_limit(self):
         """Test no exception when token count is under limit."""
-        from omlx.server import validate_context_window
+        from nmlx.server import validate_context_window
 
         state = self._make_server_state(global_max_ctx=1000)
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             # Should not raise
             validate_context_window(500)
 
     def test_passes_at_exact_limit(self):
         """Test no exception when token count equals limit."""
-        from omlx.server import validate_context_window
+        from nmlx.server import validate_context_window
 
         state = self._make_server_state(global_max_ctx=1000)
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             # Should not raise (equal is OK)
             validate_context_window(1000)
 
     def test_raises_when_over_limit(self):
         """Test HTTPException raised when token count exceeds limit."""
-        from omlx.server import validate_context_window
+        from nmlx.server import validate_context_window
 
         state = self._make_server_state(global_max_ctx=1000)
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             with pytest.raises(HTTPException) as exc_info:
                 validate_context_window(1001)
             # Overflow markers that clients match before compacting.
@@ -236,7 +236,7 @@ class TestValidateContextWindow:
 
     def test_raises_with_model_specific_limit(self):
         """Test uses model-specific limit when available."""
-        from omlx.server import validate_context_window
+        from nmlx.server import validate_context_window
 
         state = self._make_server_state(global_max_ctx=32768)
         mock_manager = MagicMock()
@@ -245,7 +245,7 @@ class TestValidateContextWindow:
         )
         state.settings_manager = mock_manager
 
-        with patch("omlx.server._server_state", state):
+        with patch("nmlx.server._server_state", state):
             with pytest.raises(HTTPException) as exc_info:
                 validate_context_window(200, "test-model")
             assert exc_info.value.status_code == 400
@@ -257,7 +257,7 @@ class TestCountChatTokens:
 
     def test_count_chat_tokens(self):
         """Test token counting with mocked tokenizer."""
-        from omlx.engine.batched import BatchedEngine
+        from nmlx.engine.batched import BatchedEngine
 
         engine = BatchedEngine.__new__(BatchedEngine)
         engine._loaded = True
@@ -281,7 +281,7 @@ class TestCountChatTokens:
 
     def test_count_chat_tokens_with_tools(self):
         """Test token counting includes tools in template."""
-        from omlx.engine.batched import BatchedEngine
+        from nmlx.engine.batched import BatchedEngine
 
         engine = BatchedEngine.__new__(BatchedEngine)
         engine._loaded = True
@@ -306,33 +306,33 @@ class TestGetRerankMaxLength:
     or the model's own per-model max_context_window override applies."""
 
     def test_request_value_wins(self):
-        from omlx.server import get_rerank_max_length
+        from nmlx.server import get_rerank_max_length
 
-        with patch("omlx.server.get_model_settings_for_request") as gm:
+        with patch("nmlx.server.get_model_settings_for_request") as gm:
             assert get_rerank_max_length("m", 1024) == 1024
             gm.assert_not_called()
 
     def test_per_model_override_applies(self):
-        from omlx.server import get_rerank_max_length
+        from nmlx.server import get_rerank_max_length
 
         settings = ModelSettings(max_context_window=4096)
         with patch(
-            "omlx.server.get_model_settings_for_request", return_value=settings
+            "nmlx.server.get_model_settings_for_request", return_value=settings
         ):
             assert get_rerank_max_length("m") == 4096
 
     def test_no_override_defers_to_model_default(self):
         """None lets the reranker resolve its own declared model_max_length."""
-        from omlx.server import get_rerank_max_length
+        from nmlx.server import get_rerank_max_length
 
         with patch(
-            "omlx.server.get_model_settings_for_request",
+            "nmlx.server.get_model_settings_for_request",
             return_value=ModelSettings(max_context_window=None),
         ):
             assert get_rerank_max_length("m") is None
 
     def test_missing_settings_defers_to_model_default(self):
-        from omlx.server import get_rerank_max_length
+        from nmlx.server import get_rerank_max_length
 
-        with patch("omlx.server.get_model_settings_for_request", return_value=None):
+        with patch("nmlx.server.get_model_settings_for_request", return_value=None):
             assert get_rerank_max_length("m") is None

@@ -1,19 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0
 """Opt-in real-model integration coverage for Laguna XS.2.
 
-This test never downloads a checkpoint or contacts a running oMLX server. It
+This test never downloads a checkpoint or contacts a running nMLX server. It
 loads the caller-supplied local model through ``BatchedEngine``, then verifies
 that a deterministic repeated prompt reuses a temporary paged-SSD prefix cache.
 
 Run explicitly after downloading a supported checkpoint:
 
-    OMLX_LAGUNA_MODEL_PATH=/absolute/path/to/Laguna-XS.2-4bit \
+    NMLX_LAGUNA_MODEL_PATH=/absolute/path/to/Laguna-XS.2-4bit \
         uv run pytest tests/integration/test_laguna_real_model.py -m slow -k 4bit -s -q
 
-    OMLX_LAGUNA_5BIT_MODEL_PATH=/absolute/path/to/Laguna-XS.2-5bit \
+    NMLX_LAGUNA_5BIT_MODEL_PATH=/absolute/path/to/Laguna-XS.2-5bit \
         uv run pytest tests/integration/test_laguna_real_model.py -m slow -k 5bit -s -q
 
-    OMLX_LAGUNA_NVFP4_MODEL_PATH=/absolute/path/to/Laguna-XS.2-nvfp4 \
+    NMLX_LAGUNA_NVFP4_MODEL_PATH=/absolute/path/to/Laguna-XS.2-nvfp4 \
         uv run pytest tests/integration/test_laguna_real_model.py -m slow -k nvfp4 -s -q
 
 The ``slow`` marker excludes these tests from default pytest runs and repository
@@ -81,20 +81,20 @@ def _model_path_from_environment(
 @pytest.fixture(scope="module")
 def laguna_4bit_model_path() -> Path:
     """Return the explicitly requested downloaded 4-bit checkpoint."""
-    return _model_path_from_environment("OMLX_LAGUNA_MODEL_PATH", 4, "affine")
+    return _model_path_from_environment("NMLX_LAGUNA_MODEL_PATH", 4, "affine")
 
 
 @pytest.fixture(scope="module")
 def laguna_5bit_model_path() -> Path:
     """Return the exact 5-bit checkpoint reported in issue #2073."""
-    return _model_path_from_environment("OMLX_LAGUNA_5BIT_MODEL_PATH", 5, "affine")
+    return _model_path_from_environment("NMLX_LAGUNA_5BIT_MODEL_PATH", 5, "affine")
 
 
 @pytest.fixture(scope="module")
 def laguna_nvfp4_model_path() -> Path:
     """Return the primary NVFP4 checkpoint reported in issue #2073."""
     return _model_path_from_environment(
-        "OMLX_LAGUNA_NVFP4_MODEL_PATH",
+        "NMLX_LAGUNA_NVFP4_MODEL_PATH",
         4,
         "nvfp4",
     )
@@ -125,11 +125,11 @@ def _run_laguna_real_model_validation(
     import mlx.core as mx
     from mlx_lm.models.cache import KVCache, RotatingKVCache
 
-    from omlx.engine.batched import BatchedEngine
-    from omlx.engine_pool import EngineEntry
-    from omlx.model_discovery import detect_thinking_default
-    from omlx.scheduler import SchedulerConfig
-    from omlx.server import _server_state, app
+    from nmlx.engine.batched import BatchedEngine
+    from nmlx.engine_pool import EngineEntry
+    from nmlx.model_discovery import detect_thinking_default
+    from nmlx.scheduler import SchedulerConfig
+    from nmlx.server import _server_state, app
 
     async def run_cache_integration() -> None:
         scheduler_config = SchedulerConfig(

@@ -31,8 +31,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from omlx.cache.paged_cache import PagedCacheManager
-from omlx.cache.prefix_cache import BlockAwarePrefixCache
+from nmlx.cache.paged_cache import PagedCacheManager
+from nmlx.cache.prefix_cache import BlockAwarePrefixCache
 
 
 class MockModel:

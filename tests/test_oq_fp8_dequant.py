@@ -20,7 +20,7 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from omlx.oq import _block_dequant_fp8, _LazyTensorIndex
+from nmlx.oq import _block_dequant_fp8, _LazyTensorIndex
 
 M3_DIR = "/Volumes/Scratch/models/MiniMax-M3-MXFP8"
 
@@ -158,7 +158,7 @@ def test_minimax_m3_k_proj_magnitude():
 
 
 def test_mimo_mxfp4_index_preserves_packed_experts_through_stack(tmp_path):
-    from omlx.oq import _discover_sanitize_plan, _DiscoveredPlan
+    from nmlx.oq import _discover_sanitize_plan, _DiscoveredPlan
 
     mx.random.seed(5)
     packed, scales = mx.quantize(
@@ -193,8 +193,8 @@ def test_mimo_mxfp4_index_preserves_packed_experts_through_stack(tmp_path):
 
 
 def test_minimax_nvfp4_experts_expose_real_weight_and_packed_source(tmp_path):
-    from omlx.oq import _discover_sanitize_plan, _DiscoveredPlan
-    from omlx.patches.mlx_vlm_minimax_m3_compat.virtual_nvfp4 import (
+    from nmlx.oq import _discover_sanitize_plan, _DiscoveredPlan
+    from nmlx.patches.mlx_vlm_minimax_m3_compat.virtual_nvfp4 import (
         routed_expert_scale_tensors,
     )
 

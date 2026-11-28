@@ -8,7 +8,7 @@ import pytest
 mx = pytest.importorskip("mlx.core")
 lfm3 = pytest.importorskip("mlx_vlm.models.lfm3.language")
 
-from omlx.patches.lfm3_rope import apply_lfm3_rope_patch  # noqa: E402
+from nmlx.patches.lfm3_rope import apply_lfm3_rope_patch  # noqa: E402
 
 _STOCK_ROPE = lfm3.RotaryEmbedding.__call__
 
@@ -19,7 +19,7 @@ def patched():
     yield
     cls = lfm3.RotaryEmbedding
     cls.__call__ = _STOCK_ROPE
-    del cls._omlx_lfm3_fast_rope, cls._omlx_lfm3_original_call
+    del cls._nmlx_lfm3_fast_rope, cls._nmlx_lfm3_original_call
 
 
 @pytest.mark.parametrize(

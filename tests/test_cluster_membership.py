@@ -12,19 +12,19 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omlx.cluster import launch, routes
-from omlx.cluster.backends import (
+from nmlx.cluster import launch, routes
+from nmlx.cluster.backends import (
     MemberFabric,
     members_from_host_records,
     select_cluster_backend,
 )
-from omlx.cluster.deployment import (
+from nmlx.cluster.deployment import (
     ClusterDeployment,
     ClusterHost,
     decode_worker_contract,
 )
-from omlx.cluster.planner import ModelLayout, PipelineAssignment
-from omlx.cluster.registry import configure_cluster_registry
+from nmlx.cluster.planner import ModelLayout, PipelineAssignment
+from nmlx.cluster.registry import configure_cluster_registry
 
 
 def _client() -> TestClient:

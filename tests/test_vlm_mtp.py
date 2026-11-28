@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for omlx.speculative.vlm_mtp.
+"""Tests for nmlx.speculative.vlm_mtp.
 
 Phase 2A: covers drafter validation, lazy bind, and wrapper-level dispatch
 to mlx-vlm's ``_mtp_rounds`` / ``_mtp_rounds_batch``. The actual mlx-vlm
@@ -15,7 +15,7 @@ from unittest.mock import MagicMock, patch
 import mlx.core as mx
 import pytest
 
-from omlx.speculative import vlm_mtp
+from nmlx.speculative import vlm_mtp
 
 
 def test_mtp_rounds_share_the_wrapper_generation_stream():
@@ -30,7 +30,7 @@ def test_mtp_rounds_share_the_wrapper_generation_stream():
 
 
 def test_qwen38_block_fp8_dequantization():
-    from omlx.patches.mlx_vlm_mtp.qwen38_fp8 import dequantize_fp8_weights
+    from nmlx.patches.mlx_vlm_mtp.qwen38_fp8 import dequantize_fp8_weights
 
     weight_key = "model.language_model.layers.0.self_attn.q_proj.weight"
     weights = {
@@ -53,7 +53,7 @@ def test_qwen38_block_fp8_dequantization():
 
 
 def test_qwen38_block_fp8_rejects_invalid_scale_grid():
-    from omlx.patches.mlx_vlm_mtp.qwen38_fp8 import dequantize_fp8_weights
+    from nmlx.patches.mlx_vlm_mtp.qwen38_fp8 import dequantize_fp8_weights
 
     with pytest.raises(ValueError, match="Invalid FP8 scale shape"):
         dequantize_fp8_weights(
@@ -350,7 +350,7 @@ class TestMTPRoundClearDrainsGPUWork:
 def test_model_settings_vlm_mtp_mutex(vlm_mtp_kw, other_kw):
     """ModelSettings.__post_init__ raises when vlm_mtp_enabled overlaps
     with any other speculative / cache-mutating toggle."""
-    from omlx.model_settings import ModelSettings
+    from nmlx.model_settings import ModelSettings
 
     with pytest.raises(ValueError, match="vlm_mtp_enabled"):
         ModelSettings(vlm_mtp_enabled=True, **{other_kw: True})
@@ -453,13 +453,13 @@ def _qwen_vlm_with_attached_mtp(*, decode_enabled=True):
     return SimpleNamespace(
         language_model=SimpleNamespace(
             mtp=object(),
-            _omlx_mtp_decode_enabled=decode_enabled,
+            _nmlx_mtp_decode_enabled=decode_enabled,
         )
     )
 
 
 def test_root_mtp_weights_remap_to_attached_language_model():
-    from omlx.patches.mlx_vlm_mtp.qwen35_vlm_runtime import (
+    from nmlx.patches.mlx_vlm_mtp.qwen35_vlm_runtime import (
         _remap_root_mtp_weights,
     )
 
@@ -481,7 +481,7 @@ def test_root_mtp_weights_remap_to_attached_language_model():
 
 
 def test_root_mtp_weights_remap_when_decode_is_disabled():
-    from omlx.patches.mlx_vlm_mtp.qwen35_vlm_runtime import (
+    from nmlx.patches.mlx_vlm_mtp.qwen35_vlm_runtime import (
         _remap_root_mtp_weights,
     )
 
@@ -494,7 +494,7 @@ def test_root_mtp_weights_remap_when_decode_is_disabled():
 
 
 def test_canonical_mtp_weights_pass_through_unchanged():
-    from omlx.patches.mlx_vlm_mtp.qwen35_vlm_runtime import (
+    from nmlx.patches.mlx_vlm_mtp.qwen35_vlm_runtime import (
         _remap_root_mtp_weights,
     )
 
@@ -504,7 +504,7 @@ def test_canonical_mtp_weights_pass_through_unchanged():
 
 
 def test_root_mtp_weights_without_attached_module_pass_through():
-    from omlx.patches.mlx_vlm_mtp.qwen35_vlm_runtime import (
+    from nmlx.patches.mlx_vlm_mtp.qwen35_vlm_runtime import (
         _remap_root_mtp_weights,
     )
 
@@ -515,7 +515,7 @@ def test_root_mtp_weights_without_attached_module_pass_through():
 
 
 def test_root_and_canonical_mtp_weights_are_rejected():
-    from omlx.patches.mlx_vlm_mtp.qwen35_vlm_runtime import (
+    from nmlx.patches.mlx_vlm_mtp.qwen35_vlm_runtime import (
         _remap_root_mtp_weights,
     )
 
@@ -529,7 +529,7 @@ def test_root_and_canonical_mtp_weights_are_rejected():
 
 
 def test_qwen_vlm_outer_load_weights_remaps_root_mtp(monkeypatch):
-    from omlx.patches.mlx_vlm_mtp import qwen35_vlm_runtime
+    from nmlx.patches.mlx_vlm_mtp import qwen35_vlm_runtime
     from mlx_vlm.models import qwen3_5 as q35_outer
 
     class FakeModel:
@@ -552,7 +552,7 @@ def test_qwen_vlm_outer_load_weights_remaps_root_mtp(monkeypatch):
 def test_dense_vlm_runtime_return_hidden_uses_language_model_output_contract():
     """Dense Qwen3.5 VLM MTP verify must satisfy mlx-vlm's output contract."""
     from mlx_vlm.models.base import LanguageModelOutput
-    from omlx.patches.mlx_vlm_mtp import qwen35_vlm_runtime
+    from nmlx.patches.mlx_vlm_mtp import qwen35_vlm_runtime
 
     logits = mx.zeros((1, 2, 16))
     hidden = mx.zeros((1, 2, 8))
@@ -667,7 +667,7 @@ def test_qwen_ssm_mask_preserves_padding_bounds(left_padding, lengths, expected)
     from mlx_vlm.models.cache import ArraysCache
     from mlx_vlm.models.qwen3_5 import language
 
-    from omlx.patches.qwen35_ssm_mask import apply_qwen35_ssm_mask_patch
+    from nmlx.patches.qwen35_ssm_mask import apply_qwen35_ssm_mask_patch
 
     apply_qwen35_ssm_mask_patch()
     cache = ArraysCache(2, left_padding=left_padding)
@@ -683,7 +683,7 @@ def test_qwen_gdn_padded_prefill_matches_unpadded_state(chunk_size):
     from mlx_vlm.models.qwen3_5 import language
     from mlx_vlm.models.qwen3_5.config import TextConfig
 
-    from omlx.patches.qwen35_ssm_mask import apply_qwen35_ssm_mask_patch
+    from nmlx.patches.qwen35_ssm_mask import apply_qwen35_ssm_mask_patch
 
     from test_mtp_prompt_priming import TINY_CONFIG
 
@@ -717,7 +717,7 @@ def test_qwen_gdn_padded_prefill_matches_unpadded_state(chunk_size):
 
 def test_dense_vlm_runtime_delegates_foreign_subclasses_unchanged():
     """The dense Qwen3.5 runtime patch must not wire foreign subclasses."""
-    from omlx.patches.mlx_vlm_mtp import qwen35_vlm_runtime
+    from nmlx.patches.mlx_vlm_mtp import qwen35_vlm_runtime
 
     class FakeLanguageModel:
         def __init__(self, args, config=None):
@@ -760,7 +760,7 @@ def test_dense_vlm_runtime_delegates_foreign_subclasses_unchanged():
 
     assert result == "stock-subclass-output"
     assert not hasattr(model, "mtp")
-    assert not hasattr(model, "_omlx_mtp_decode_enabled")
+    assert not hasattr(model, "_nmlx_mtp_decode_enabled")
     assert model.forward_kwargs == {
         "return_hidden": True,
         "return_shared_kv": True,
@@ -771,12 +771,12 @@ def test_dense_vlm_runtime_delegates_foreign_subclasses_unchanged():
 
 def test_moe_vlm_sanitize_unfuses_gate_up_by_midpoint(monkeypatch):
     """The VLM MoE sanitize patch must preserve upstream midpoint slicing."""
-    from omlx.patches.mlx_vlm_mtp import qwen35_moe_vlm_model
+    from nmlx.patches.mlx_vlm_mtp import qwen35_moe_vlm_model
     from mlx_vlm.models.qwen3_5_moe import qwen3_5_moe
 
     monkeypatch.setattr(qwen35_moe_vlm_model, "_APPLIED", False)
-    if hasattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched"):
-        monkeypatch.delattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched")
+    if hasattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched"):
+        monkeypatch.delattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched")
 
     assert qwen35_moe_vlm_model.apply() is True
 
@@ -805,7 +805,7 @@ def test_moe_vlm_sanitize_unfuses_gate_up_by_midpoint(monkeypatch):
 
 def test_moe_vlm_runtime_sanitize_unfuses_gate_up_by_midpoint():
     """The runtime sanitize wrapper must not reintroduce the old split path."""
-    from omlx.patches.mlx_vlm_mtp import qwen35_moe_vlm_runtime
+    from nmlx.patches.mlx_vlm_mtp import qwen35_moe_vlm_runtime
 
     class FakeModel:
         pass
@@ -851,12 +851,12 @@ def _per_expert_vlm_self(num_experts=2, num_hidden_layers=1):
 def test_moe_vlm_sanitize_stacks_per_expert_backbone(monkeypatch):
     """Ornith / raw Qwen3.5 ship backbone MoE layers as per-expert tensors.
     The model-level sanitize must stack them into switch_mlp form."""
-    from omlx.patches.mlx_vlm_mtp import qwen35_moe_vlm_model
+    from nmlx.patches.mlx_vlm_mtp import qwen35_moe_vlm_model
     from mlx_vlm.models.qwen3_5_moe import qwen3_5_moe
 
     monkeypatch.setattr(qwen35_moe_vlm_model, "_APPLIED", False)
-    if hasattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched"):
-        monkeypatch.delattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched")
+    if hasattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched"):
+        monkeypatch.delattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched")
     assert qwen35_moe_vlm_model.apply() is True
 
     pfx_in = "model.language_model.layers.0.mlp"
@@ -877,12 +877,12 @@ def test_moe_vlm_sanitize_stacks_per_expert_backbone(monkeypatch):
 def test_moe_vlm_sanitize_stacks_per_expert_backbone_quantized(monkeypatch):
     """A per-expert *quantized* backbone carries .scales/.biases. The
     model-level sanitize must stack all three, leaving no orphan keys."""
-    from omlx.patches.mlx_vlm_mtp import qwen35_moe_vlm_model
+    from nmlx.patches.mlx_vlm_mtp import qwen35_moe_vlm_model
     from mlx_vlm.models.qwen3_5_moe import qwen3_5_moe
 
     monkeypatch.setattr(qwen35_moe_vlm_model, "_APPLIED", False)
-    if hasattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched"):
-        monkeypatch.delattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched")
+    if hasattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched"):
+        monkeypatch.delattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched")
     assert qwen35_moe_vlm_model.apply() is True
 
     pfx_in = "model.language_model.layers.0.mlp"
@@ -908,12 +908,12 @@ def test_moe_vlm_sanitize_stacks_per_expert_mtp_quantized(monkeypatch):
     """A per-expert *quantized* MTP head also carries .scales/.biases.
     The model-level VLM sanitize path must keep parity with the runtime
     sanitize path and stack all three suffixes."""
-    from omlx.patches.mlx_vlm_mtp import qwen35_moe_vlm_model
+    from nmlx.patches.mlx_vlm_mtp import qwen35_moe_vlm_model
     from mlx_vlm.models.qwen3_5_moe import qwen3_5_moe
 
     monkeypatch.setattr(qwen35_moe_vlm_model, "_APPLIED", False)
-    if hasattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched"):
-        monkeypatch.delattr(qwen3_5_moe.Model, "_omlx_mtp_vlm_patched")
+    if hasattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched"):
+        monkeypatch.delattr(qwen3_5_moe.Model, "_nmlx_mtp_vlm_patched")
     assert qwen35_moe_vlm_model.apply() is True
 
     pfx_in = "mtp.layers.0.mlp"
@@ -938,7 +938,7 @@ def test_moe_vlm_sanitize_stacks_per_expert_mtp_quantized(monkeypatch):
 def test_moe_vlm_runtime_sanitize_stacks_per_expert_backbone():
     """The runtime sanitize wrapper must also stack per-expert backbone
     layers (parity with the model-level patch and the LLM patch)."""
-    from omlx.patches.mlx_vlm_mtp import qwen35_moe_vlm_runtime
+    from nmlx.patches.mlx_vlm_mtp import qwen35_moe_vlm_runtime
 
     class FakeModel:
         pass
@@ -967,7 +967,7 @@ def test_moe_vlm_runtime_sanitize_stacks_nvfp4_global_scales():
     ones must be stacked with the weights or strict load_weights fails."""
     from mlx_vlm.quantization.checkpoint import transform_quantized_weights
 
-    from omlx.patches.mlx_vlm_mtp import qwen35_moe_vlm_runtime
+    from nmlx.patches.mlx_vlm_mtp import qwen35_moe_vlm_runtime
 
     class FakeModel:
         pass
@@ -1007,7 +1007,7 @@ class TestCallBackbone:
 
     def test_tuple_2_return(self):
         """mlx-lm dense path returns (logits, hidden) 2-tuple."""
-        from omlx.patches.mlx_lm_mtp.batch_generator import _call_backbone
+        from nmlx.patches.mlx_lm_mtp.batch_generator import _call_backbone
 
         import mlx.core as mx
 
@@ -1022,7 +1022,7 @@ class TestCallBackbone:
 
     def test_tuple_3_return(self):
         """mlx-vlm MoE path returns (logits, hidden, gdn_states) 3-tuple."""
-        from omlx.patches.mlx_lm_mtp.batch_generator import _call_backbone
+        from nmlx.patches.mlx_lm_mtp.batch_generator import _call_backbone
 
         import mlx.core as mx
 
@@ -1038,7 +1038,7 @@ class TestCallBackbone:
 
     def test_language_model_output_return(self):
         """LanguageModelOutput is correctly unpacked."""
-        from omlx.patches.mlx_lm_mtp.batch_generator import _call_backbone
+        from nmlx.patches.mlx_lm_mtp.batch_generator import _call_backbone
 
         import mlx.core as mx
         from mlx_vlm.models.base import LanguageModelOutput

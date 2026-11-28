@@ -10,8 +10,8 @@ import mlx_lm.server as mlx_server
 import pytest
 from mlx_lm.models.cache import KVCache
 
-from omlx.cluster.prompt_snapshot_cache import SSDPromptSnapshotStore
-from omlx.cluster.telemetry import install_server_telemetry
+from nmlx.cluster.prompt_snapshot_cache import SSDPromptSnapshotStore
+from nmlx.cluster.telemetry import install_server_telemetry
 
 STEP = 4
 MODEL = "model-key"

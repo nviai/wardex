@@ -3,7 +3,7 @@
 
 import logging
 
-from omlx.logging_config import (
+from nmlx.logging_config import (
     AdminStatsAccessFilter,
     console_log_level,
     is_console_handler,
@@ -59,10 +59,10 @@ class TestAdminStatsAccessFilter:
 
 
 def test_supervised_console_keeps_warnings_only(monkeypatch, tmp_path):
-    monkeypatch.delenv("OMLX_SUPERVISED", raising=False)
+    monkeypatch.delenv("NMLX_SUPERVISED", raising=False)
     assert console_log_level(logging.DEBUG) == logging.DEBUG
 
-    monkeypatch.setenv("OMLX_SUPERVISED", "launchd")
+    monkeypatch.setenv("NMLX_SUPERVISED", "launchd")
     assert console_log_level(logging.DEBUG) == logging.WARNING
     assert console_log_level(logging.ERROR) == logging.ERROR
 

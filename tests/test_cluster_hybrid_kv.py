@@ -8,7 +8,7 @@ the planner's reservation nor the per-rank prefill guard may charge every layer.
 
 import pytest
 
-from omlx.cluster.planner import _kv_bytes_per_token_per_layer
+from nmlx.cluster.planner import _kv_bytes_per_token_per_layer
 
 HYBRID_TEXT_CONFIG = {
     "model_type": "qwen3_5",
@@ -97,8 +97,8 @@ def _classified_monitor(kv_layers):
 
 
 def test_rank_prefill_guard_charges_only_the_stage_full_attention_layers(monkeypatch):
-    from omlx import memory_monitor
-    from omlx.cluster.prefill_guard import rank_monitor
+    from nmlx import memory_monitor
+    from nmlx.cluster.prefill_guard import rank_monitor
 
     # This stage owns 33 layers, 8 of them full attention (make_cache() on a stage).
     monkeypatch.setattr(
@@ -109,8 +109,8 @@ def test_rank_prefill_guard_charges_only_the_stage_full_attention_layers(monkeyp
 
 
 def test_rank_prefill_guard_never_charges_more_than_the_stage_holds(monkeypatch):
-    from omlx import memory_monitor
-    from omlx.cluster.prefill_guard import rank_monitor
+    from nmlx import memory_monitor
+    from nmlx.cluster.prefill_guard import rank_monitor
 
     # Classification covered the whole model (64 KV layers): clamp to the stage.
     monkeypatch.setattr(
@@ -120,8 +120,8 @@ def test_rank_prefill_guard_never_charges_more_than_the_stage_holds(monkeypatch)
 
 
 def test_rank_prefill_guard_keeps_sliding_window_layers(monkeypatch):
-    from omlx import memory_monitor
-    from omlx.cluster.prefill_guard import rank_monitor
+    from nmlx import memory_monitor
+    from nmlx.cluster.prefill_guard import rank_monitor
 
     def classified(monitor, model):
         monitor.set_model_info(

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """
 Integration tests for two real bugs in /v1/responses' tool-merge logic in
-omlx/server.py's create_response():
+nmlx/server.py's create_response():
 
 1. MCP tool-merge ordering: MCP-provided tools must reach the model even
    when the client sent no tools of its own. /v1/responses gated the merge
@@ -30,9 +30,9 @@ from typing import Any, Dict, List, Optional
 import pytest
 from fastapi.testclient import TestClient
 
-from omlx.engine.base import BaseEngine
-from omlx.mcp.tools import mcp_tools_to_openai, merge_tools
-from omlx.mcp.types import MCPTool
+from nmlx.engine.base import BaseEngine
+from nmlx.mcp.tools import mcp_tools_to_openai, merge_tools
+from nmlx.mcp.types import MCPTool
 
 
 class MockTokenizer:
@@ -179,7 +179,7 @@ class MockEnginePool:
         # kwargs absorb the lease protocol added by _LLMEngineLease
         # (``_lease``, optionally ``runtime_settings``) that the real
         # EnginePool.get_engine() now accepts — see get_engine() in
-        # omlx/server.py, which always passes these through.
+        # nmlx/server.py, which always passes these through.
         return self._engine
 
     async def release_engine(self, model_id):
@@ -226,7 +226,7 @@ def engine():
 @pytest.fixture()
 def client_with_mcp(engine):
     """TestClient with an MCP manager configured but the client sending no tools."""
-    from omlx.server import app, _server_state
+    from nmlx.server import app, _server_state
 
     original_pool = _server_state.engine_pool
     original_default = _server_state.default_model

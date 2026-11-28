@@ -15,8 +15,8 @@ import sys
 
 import pytest
 
-import omlx.custom_kernels as custom_kernels
-from omlx.custom_kernels import _loader
+import nmlx.custom_kernels as custom_kernels
+from nmlx.custom_kernels import _loader
 
 
 def _load_scratch_extension(tmp_path, name, with_broken_ext):
@@ -58,7 +58,7 @@ def test_missing_native_extension_stays_silent(tmp_path, caplog):
 @pytest.mark.skipif(sys.platform != "darwin", reason="requires macOS binaries")
 @pytest.mark.parametrize("kernel", custom_kernels.NATIVE_KERNEL_PACKAGES)
 def test_kernel_links_relative_mlx_rpath(kernel):
-    spec = importlib.util.find_spec(f"omlx.custom_kernels.{kernel}._ext")
+    spec = importlib.util.find_spec(f"nmlx.custom_kernels.{kernel}._ext")
     if spec is None:
         pytest.skip("native extension not built")
     output = subprocess.check_output(["otool", "-l", spec.origin], text=True)

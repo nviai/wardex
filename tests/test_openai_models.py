@@ -11,9 +11,9 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from omlx.api.anthropic_models import MessagesRequest as AnthropicMessagesRequest
-from omlx.api.audio_models import AudioSpeechRequest
-from omlx.api.openai_models import (
+from nmlx.api.anthropic_models import MessagesRequest as AnthropicMessagesRequest
+from nmlx.api.audio_models import AudioSpeechRequest
+from nmlx.api.openai_models import (
     AssistantMessage,
     ChatCompletionChoice,
     ChatCompletionChunk,
@@ -35,7 +35,7 @@ from omlx.api.openai_models import (
     ToolDefinition,
     Usage,
 )
-from omlx.api.responses_models import ResponsesRequest
+from nmlx.api.responses_models import ResponsesRequest
 
 
 class TestContentPart:
@@ -912,7 +912,7 @@ class TestModelInfo:
 
         assert info.id == "gpt-4"
         assert info.object == "model"
-        assert info.owned_by == "omlx"
+        assert info.owned_by == "nmlx"
 
     def test_models_response(self):
         """Test creating models list response."""

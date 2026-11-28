@@ -7,7 +7,7 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from omlx.admin import routes
+from nmlx.admin import routes
 
 
 def test_distributed_opt_in_is_saved_for_the_next_restart():

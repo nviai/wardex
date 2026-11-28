@@ -1,0 +1,468 @@
+{% import "components/ui.html" as ui %}
+{#- On/off switch in the dashboard's style. `checked` and `toggle` are Alpine
+    expressions; `label` an Alpine expression for aria-label, or `labelledby`
+    the id of the visible label. -#}
+{% macro hook_switch(checked, toggle, labelledby=None, label=None, disabled='false') -%}
+<button type="button" role="switch"
+        @click="{{ toggle }}"
+        :aria-checked="({{ checked }}) ? 'true' : 'false'"
+        :disabled="{{ disabled }}"
+        {% if labelledby %}aria-labelledby="{{ labelledby }}"{% endif %}
+        {% if label %}:aria-label="{{ label }}"{% endif %}
+        :class="({{ checked }}) ? 'bg-black' : 'bg-neutral-200'"
+        class="relative w-11 h-6 flex-shrink-0 rounded-full transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black disabled:opacity-50 disabled:cursor-not-allowed">
+    <span :class="({{ checked }}) ? 'translate-x-5' : 'translate-x-0'"
+          class="block w-5 h-5 bg-white rounded-full shadow-sm transform transition-transform duration-300 absolute top-0.5 left-0.5"></span>
+</button>
+{%- endmacro %}
+{#- Card header: icon, uppercase title, optional subtitle below the bar. -#}
+{% macro card_head(icon, title_id, title) -%}
+<div class="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-neutral-100 border-b border-neutral-200">
+    <div class="flex items-center gap-3">
+        <i data-lucide="{{ icon }}" class="w-4 h-4 text-neutral-500" aria-hidden="true"></i>
+        <h4 id="{{ title_id }}" class="text-xs font-bold uppercase tracking-wider text-neutral-600">{{ title }}</h4>
+    </div>
+    {{ caller() if caller is defined else '' }}
+</div>
+{%- endmacro %}
+            <div x-show="mainTab === 'hooks'" x-cloak role="tabpanel" id="panel-hooks" aria-labelledby="tab-hooks">
+                <div x-data="agentHooks()" class="animate-fade-in-up">
+                    <!-- Header -->
+                    <div class="mb-8">
+                        <h2 class="text-xs font-bold uppercase tracking-widest text-neutral-400 mb-2">{{ t('agent_hooks.section_label') }}</h2>
+                        <h3 class="text-2xl font-bold tracking-tight text-neutral-900">{{ t('agent_hooks.heading') }}</h3>
+                        <p class="text-sm text-neutral-500 mt-2">{{ t('agent_hooks.description') }}</p>
+                    </div>
+
+                    <div x-show="loading && !draft" class="text-sm text-neutral-500" role="status">{{ t('agent_hooks.loading') }}</div>
+                    <div x-show="unavailable" x-cloak role="status"
+                         class="bg-neutral-50 rounded-xl border border-neutral-200 p-4 mb-4 text-sm text-neutral-600">{{ t('agent_hooks.unavailable') }}</div>
+                    <p x-show="error && !unavailable" x-cloak x-text="error" role="alert"
+                       class="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3"></p>
+
+                    <template x-if="draft">
+                    <div class="space-y-6">
+
+                        <!-- General -->
+                        <section class="bg-white rounded-2xl border border-neutral-200 overflow-hidden" aria-labelledby="hooks-general-title">
+                            {{ card_head('webhook', 'hooks-general-title', t('agent_hooks.section.general')) }}
+                            <p class="px-4 sm:px-6 pt-4 text-xs text-neutral-500">{{ t('agent_hooks.section.general.subtitle') }}</p>
+                            <div class="divide-y divide-neutral-100">
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4">
+                                    <div>
+                                        <span id="hooks-enabled-label" class="text-sm text-neutral-700">{{ t('agent_hooks.row.enabled') }}</span>
+                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('agent_hooks.row.enabled.sub') }}</p>
+                                    </div>
+                                    {{ hook_switch('enabled()', 'setEnabled(!enabled())', labelledby='hooks-enabled-label') }}
+                                </div>
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4">
+                                    <div>
+                                        <span class="text-sm text-neutral-700">{{ t('agent_hooks.row.fail_policy') }}</span>
+                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('agent_hooks.row.fail_policy.sub') }}</p>
+                                    </div>
+                                    {{ ui.segmented([('open', t('agent_hooks.fail.open')), ('closed', t('agent_hooks.fail.closed'))],
+                                                    "draft.fail_policy", "setFailPolicy('{value}')", aria_label=t('agent_hooks.row.fail_policy')) }}
+                                </div>
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4">
+                                    <div>
+                                        <span id="hooks-metrics-label" class="text-sm text-neutral-700">{{ t('agent_hooks.row.metrics') }}</span>
+                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('agent_hooks.row.metrics.sub') }}</p>
+                                    </div>
+                                    {{ hook_switch('draft.metrics_enabled !== false', 'setMetrics(draft.metrics_enabled === false)', labelledby='hooks-metrics-label') }}
+                                </div>
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4">
+                                    <div>
+                                        <span id="hooks-samples-label" class="text-sm text-neutral-700">{{ t('agent_hooks.row.store_samples') }}</span>
+                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('agent_hooks.row.store_samples.sub') }}</p>
+                                    </div>
+                                    {{ hook_switch('storeSamples()', 'setStoreSamples(!storeSamples())', labelledby='hooks-samples-label') }}
+                                </div>
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4">
+                                    <div>
+                                        <label for="hooks-holdout" class="text-sm text-neutral-700">{{ t('agent_hooks.row.holdout') }}</label>
+                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('agent_hooks.row.holdout.sub') }}</p>
+                                    </div>
+                                    <select id="hooks-holdout" :value="String(draft.holdout_percent || 0)"
+                                            @change="setHoldout($event.target.value)"
+                                            class="px-3 py-2 text-sm border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent bg-white">
+                                        <template x-for="p in [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]" :key="p">
+                                            <option :value="String(p)" x-text="p + '%'" :selected="(draft.holdout_percent || 0) === p"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                                <template x-if="supportsLLM()">
+                                    <div class="divide-y divide-neutral-100">
+                                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4">
+                                            <div>
+                                                <span id="hooks-llm-label" class="text-sm text-neutral-700">{{ t('agent_hooks.row.llm') }}</span>
+                                                <p class="text-xs text-neutral-400 mt-0.5">{{ t('agent_hooks.row.llm.sub') }}</p>
+                                            </div>
+                                            {{ hook_switch('llmEnabled()', 'setLLM(!llmEnabled())', labelledby='hooks-llm-label') }}
+                                        </div>
+                                        <div x-show="llmEnabled()" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4">
+                                            <div>
+                                                <label for="hooks-llm-model" class="text-sm text-neutral-700">{{ t('agent_hooks.row.llm_model') }}</label>
+                                                <p class="text-xs text-neutral-400 mt-0.5">{{ t('agent_hooks.row.llm_model.sub') }}</p>
+                                            </div>
+                                            <input id="hooks-llm-model" type="text" :value="(draft.llm && draft.llm.model) || ''"
+                                                   @change="setLLMModel($event.target.value)"
+                                                   placeholder="{{ t('agent_hooks.row.llm_model.placeholder') }}"
+                                                   class="w-full sm:w-64 px-3 py-2 text-sm border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent font-mono text-xs">
+                                        </div>
+                                        <div x-show="llmEnabled()" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4">
+                                            <div>
+                                                <label for="hooks-llm-max-tokens" class="text-sm text-neutral-700">{{ t('agent_hooks.row.llm_max_tokens') }}</label>
+                                                <p class="text-xs text-neutral-400 mt-0.5">{{ t('agent_hooks.row.llm_max_tokens.sub') }}</p>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <input id="hooks-llm-max-tokens" type="number" min="16" max="4096" step="16"
+                                                       :value="(draft.llm && draft.llm.max_tokens) || 256"
+                                                       @change="setLLMMaxTokens($event.target.value)"
+                                                       class="w-24 px-3 py-2 text-sm text-right border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent font-mono">
+                                                <span class="text-sm text-neutral-500">{{ t('agent_hooks.unit.tokens') }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </section>
+
+                        <!-- Agents -->
+                        <section class="bg-white rounded-2xl border border-neutral-200 overflow-hidden" aria-labelledby="hooks-agents-title">
+                            {{ card_head('bot', 'hooks-agents-title', t('agent_hooks.section.agents')) }}
+                            <p class="px-4 sm:px-6 pt-4 text-xs text-neutral-500">{{ t('agent_hooks.section.agents.subtitle') }}</p>
+                            <div class="divide-y divide-neutral-100">
+                                <template x-for="agent in H.AGENTS" :key="agent.key">
+                                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 sm:px-6 py-4">
+                                        <div class="min-w-0">
+                                            <span class="text-sm font-medium text-neutral-900" x-text="agent.name" :id="'hooks-agent-' + agent.key"></span>
+                                            <p class="text-xs text-neutral-400 mt-0.5 font-mono break-all" x-text="agentSublabel(agent)"></p>
+                                            <p class="text-xs text-red-600 mt-0.5" x-show="installStatus(agent) && installStatus(agent).error"
+                                               x-text="installStatus(agent) ? installStatus(agent).error : ''"></p>
+                                        </div>
+                                        <div class="flex items-center gap-3 flex-shrink-0">
+                                            <span class="badge"
+                                                  :class="installed(agent) ? 'bg-green-50 text-green-700 border-green-200' : 'bg-neutral-50 text-neutral-700 border-neutral-200'"
+                                                  x-text="installed(agent) ? window.t('agent_hooks.agent.installed') : window.t('agent_hooks.agent.not_installed')"></span>
+                                            <button type="button" @click="toggleInstall(agent)" :disabled="busyAgent !== null"
+                                                    :aria-label="(installed(agent) ? window.t('agent_hooks.agent.remove') : window.t('agent_hooks.agent.install')) + ' ' + agent.name"
+                                                    class="px-3 py-1.5 text-xs font-medium text-neutral-700 bg-neutral-100 rounded-full hover:bg-neutral-200 transition-colors disabled:opacity-50"
+                                                    x-text="busyAgent === agent.install ? window.t('agent_hooks.agent.working') : (installed(agent) ? window.t('agent_hooks.agent.remove') : window.t('agent_hooks.agent.install'))"></button>
+                                            <span :title="window.t('agent_hooks.agent.switch.help')">
+                                                {{ hook_switch('agentEnabled(agent.key)', 'setAgentEnabled(agent.key, !agentEnabled(agent.key))',
+                                                               label="window.t('agent_hooks.agent.switch.label').replace('{agent}', agent.name)") }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </section>
+
+                        <!-- Features -->
+                        <section class="bg-white rounded-2xl border border-neutral-200 overflow-hidden" aria-labelledby="hooks-features-title">
+                            {% call card_head('sliders-horizontal', 'hooks-features-title', t('agent_hooks.section.features')) %}
+                            <div class="flex items-center gap-2">
+                                <label for="hooks-set-all" class="text-xs text-neutral-600">{{ t('agent_hooks.features.set_all') }}</label>
+                                <select id="hooks-set-all" @change="setAll($event.target.value); $event.target.value = ''" :disabled="!enabled()"
+                                        class="px-2 py-1 text-xs border border-neutral-200 rounded-lg bg-white disabled:opacity-50">
+                                    <option value="">–</option>
+                                    <option value="off">{{ t('agent_hooks.mode.off') }}</option>
+                                    <option value="shadow">{{ t('agent_hooks.mode.shadow') }}</option>
+                                    <option value="on">{{ t('agent_hooks.mode.on') }}</option>
+                                </select>
+                            </div>
+                            {% endcall %}
+                            <p class="px-4 sm:px-6 pt-4 text-xs text-neutral-500">{{ t('agent_hooks.section.features.subtitle') }}</p>
+                            <p x-show="!enabled()" class="px-4 sm:px-6 pt-2 text-xs text-amber-700">{{ t('agent_hooks.features.disabled') }}</p>
+                            <fieldset :disabled="!enabled()" :class="enabled() ? '' : 'opacity-60'" class="min-w-0">
+                                <legend class="sr-only">{{ t('agent_hooks.section.features') }}</legend>
+                                <template x-for="group in H.GROUPS" :key="group">
+                                    <div x-show="features(group).length">
+                                        <div class="flex flex-wrap items-baseline gap-2 px-4 sm:px-6 pt-4 pb-1">
+                                            <h5 class="text-xs font-semibold uppercase tracking-wider text-neutral-400" x-text="window.t('agent_hooks.group.' + group)"></h5>
+                                            <span x-show="group === 'llm' && !llmEnabled()" class="text-xs text-neutral-400">{{ t('agent_hooks.group.llm.off') }}</span>
+                                        </div>
+                                        <fieldset class="divide-y divide-neutral-100 min-w-0" :disabled="group === 'llm' && !llmEnabled()"
+                                                  :class="group === 'llm' && !llmEnabled() ? 'opacity-60' : ''">
+                                            <template x-for="info in features(group)" :key="info.id">
+                                                <div class="flex flex-col md:flex-row md:items-center sm:justify-between gap-2 px-4 sm:px-6 py-3">
+                                                    <div class="min-w-0">
+                                                        <span class="text-sm text-neutral-900">
+                                                            <span class="font-mono text-xs text-neutral-500 mr-1" x-text="info.code"></span>
+                                                            <span class="font-medium" x-text="title(info)"></span>
+                                                        </span>
+                                                        <p class="text-xs text-neutral-400 mt-0.5">
+                                                            <span class="font-mono" x-text="info.event"></span> · <span x-text="detail(info)"></span>
+                                                        </p>
+                                                    </div>
+                                                    {{ ui.segmented([('off', t('agent_hooks.mode.off')), ('shadow', t('agent_hooks.mode.shadow')), ('on', t('agent_hooks.mode.on'))],
+                                                                    'mode(info.id)', "setFeatureMode(info.id, '{value}')", attrs=':aria-label="featureLabel(info)"') }}
+                                                </div>
+                                            </template>
+                                        </fieldset>
+                                    </div>
+                                </template>
+                                <div class="h-3"></div>
+                            </fieldset>
+                        </section>
+
+                        <!-- Effect -->
+                        <section class="bg-white rounded-2xl border border-neutral-200 overflow-hidden" aria-labelledby="hooks-effect-title">
+                            {% call card_head('activity', 'hooks-effect-title', t('agent_hooks.section.effect')) %}
+                            {{ ui.segmented([('1', '24h'), ('7', '7d'), ('30', '30d')],
+                                            'String(statsDays)', "setStatsDays({value})", aria_label=t('agent_hooks.effect.range')) }}
+                            {% endcall %}
+                            <p class="px-4 sm:px-6 pt-4 text-xs text-neutral-500">{{ t('agent_hooks.section.effect.subtitle') }}</p>
+                            <div class="overflow-x-auto mt-3" tabindex="0" role="region" aria-labelledby="hooks-effect-title">
+                                <table class="w-full text-sm">
+                                    <thead class="bg-neutral-50 text-xs text-neutral-500">
+                                        <tr>
+                                            <th scope="col" class="px-4 py-2 text-left font-semibold">{{ t('agent_hooks.effect.feature') }}</th>
+                                            <th scope="col" class="px-3 py-2 text-right font-semibold">{{ t('agent_hooks.effect.events') }}</th>
+                                            <th scope="col" class="px-3 py-2 text-right font-semibold">{{ t('agent_hooks.effect.applied') }}</th>
+                                            <th scope="col" class="px-3 py-2 text-right font-semibold">{{ t('agent_hooks.effect.saved') }}</th>
+                                            <th scope="col" class="px-3 py-2 text-left font-semibold">{{ t('agent_hooks.effect.guard') }}</th>
+                                            <th scope="col" class="px-3 py-2 text-right font-semibold">{{ t('agent_hooks.effect.p95') }}</th>
+                                            <th scope="col" class="px-3 py-2 text-right font-semibold" title="{{ t('agent_hooks.effect.overrides.help') }}">{{ t('agent_hooks.effect.overrides') }}</th>
+                                            <th scope="col" class="px-3 py-2 text-left font-semibold">{{ t('agent_hooks.effect.status') }}</th>
+                                            <th scope="col" class="px-3 py-2 text-left font-semibold"><span class="sr-only">{{ t('agent_hooks.flag.help') }}</span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template x-for="info in features()" :key="info.id">
+                                            <tr class="border-t border-neutral-100">
+                                                <th scope="row" class="px-4 py-2 text-left font-normal">
+                                                    <span class="font-mono text-xs text-neutral-500 mr-1" x-text="info.code"></span>
+                                                    <span class="font-medium text-neutral-900" x-text="title(info)"></span>
+                                                    <span class="ml-1 text-xs text-neutral-400" x-text="'(' + window.t('agent_hooks.mode.' + mode(info.id)) + ')'"></span>
+                                                    <p class="text-xs text-neutral-400" x-show="holdout(info.id)" x-text="holdout(info.id)"
+                                                       :title="window.t('agent_hooks.effect.holdout.help')"></p>
+                                                </th>
+                                                <td class="px-3 py-2 text-right font-mono tabular-nums" x-text="calls(info.id)"></td>
+                                                <td class="px-3 py-2 text-right font-mono tabular-nums" x-text="acted(info.id)"></td>
+                                                <td class="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap"
+                                                    :class="(featureStats(info.id) || {}).tokens_saved > 0 ? 'text-green-700' : ''" x-text="saved(info)"></td>
+                                                <td class="px-3 py-2 text-left text-xs text-neutral-500" x-text="guard(info)"></td>
+                                                <td class="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap" x-text="p95(info.id)"></td>
+                                                <td class="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap" x-text="overrides(info.id)"></td>
+                                                <td class="px-3 py-2 text-left">
+                                                    <span x-show="eligibility(info.id)" class="badge"
+                                                          :class="eligibilityTone(eligibility(info.id) && eligibility(info.id).status)"
+                                                          :title="eligibility(info.id) ? eligibility(info.id).reason : ''"
+                                                          x-text="eligibility(info.id) ? eligibilityLabel(eligibility(info.id).status) : ''"></span>
+                                                </td>
+                                                <td class="px-3 py-2 text-left">
+                                                    <select @change="onFlagSelect($event, info.id)"
+                                                            :aria-label="window.t('agent_hooks.flag.help') + ': ' + featureLabel(info)"
+                                                            :title="window.t('agent_hooks.flag.help')"
+                                                            class="px-2 py-1 text-xs border border-neutral-200 rounded-lg bg-white">
+                                                        <option value="">{{ t('agent_hooks.flag.menu') }}</option>
+                                                        <template x-for="agent in H.AGENTS" :key="agent.key">
+                                                            <optgroup :label="agent.name">
+                                                                <template x-for="kind in H.FLAG_KINDS" :key="kind">
+                                                                    <option :value="agent.key + ':' + kind" x-text="flagLabel(kind)"></option>
+                                                                </template>
+                                                            </optgroup>
+                                                        </template>
+                                                    </select>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="px-4 sm:px-6 py-4 border-t border-neutral-100 text-sm text-neutral-500" x-text="totalLine()" aria-live="polite"></p>
+                        </section>
+
+                        <!-- Benefit -->
+                        <section x-show="benefit()" class="bg-white rounded-2xl border border-neutral-200 overflow-hidden" aria-labelledby="hooks-benefit-title">
+                            {% call card_head('piggy-bank', 'hooks-benefit-title', t('agent_hooks.section.benefit')) %}
+                            <button type="button" @click="resetAssumptions()" :disabled="!assumptionsChanged()"
+                                    class="px-3 py-1.5 text-xs font-medium text-neutral-600 bg-white border border-neutral-200 rounded-full hover:bg-neutral-50 transition-colors disabled:opacity-50">{{ t('agent_hooks.benefit.reset') }}</button>
+                            {% endcall %}
+                            <p class="px-4 sm:px-6 pt-4 text-xs text-neutral-500">{{ t('agent_hooks.section.benefit.subtitle') }}</p>
+                            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 px-4 sm:px-6 py-4">
+                                <template x-for="tile in benefitTiles()" :key="tile.id">
+                                    <div class="bg-neutral-50 rounded-xl border border-neutral-200 p-4">
+                                        <div class="text-xs text-neutral-500" x-text="window.t('agent_hooks.benefit.' + tile.id)"></div>
+                                        <div class="text-xl font-semibold mt-2 font-mono tabular-nums" x-text="tile.value"
+                                             :title="window.t('agent_hooks.benefit.realised.help')"></div>
+                                        <div class="text-xs text-neutral-500 mt-1" x-show="tile.potential" x-text="tile.potential ? potentialLine(tile.potential) : ''"
+                                             :title="window.t('agent_hooks.benefit.potential.help')"></div>
+                                    </div>
+                                </template>
+                            </div>
+                            <div class="divide-y divide-neutral-100 border-t border-neutral-100">
+                                {% for key, label, unit, step in [
+                                    ('turns_remaining', 'turns', 'agent_hooks.unit.turns', '1'),
+                                    ('cache_write_usd_per_mtok', 'cache_write', 'agent_hooks.unit.usd_mtok', '0.01'),
+                                    ('cache_read_usd_per_mtok', 'cache_read', 'agent_hooks.unit.usd_mtok', '0.01'),
+                                    ('prefill_tok_per_s', 'prefill_speed', 'agent_hooks.unit.tok_s', '100')] %}
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-3">
+                                    <div>
+                                        <label for="hooks-assume-{{ key }}" class="text-sm text-neutral-700">{{ t('agent_hooks.benefit.' ~ label) }}</label>
+                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('agent_hooks.benefit.' ~ label ~ '.sub') }}</p>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <input id="hooks-assume-{{ key }}" type="number" min="0" step="{{ step }}"
+                                               :value="assumptions.{{ key }}"
+                                               @change="setAssumption('{{ key }}', $event.target.value); $event.target.value = assumptions.{{ key }}"
+                                               class="w-28 px-3 py-2 text-sm text-right border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent font-mono">
+                                        <span class="text-sm text-neutral-500 w-20">{{ t(unit) }}</span>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </section>
+
+                        <!-- Samples (only while Store samples is on) -->
+                        <section x-show="storeSamples()" class="bg-white rounded-2xl border border-neutral-200 overflow-hidden" aria-labelledby="hooks-samples-title">
+                            {% call card_head('list', 'hooks-samples-title', t('agent_hooks.section.samples')) %}
+                            <select @change="setSamplesFeature($event.target.value)" :value="samplesFeature"
+                                    aria-label="{{ t('agent_hooks.samples.filter') }}"
+                                    class="px-2 py-1 text-xs border border-neutral-200 rounded-lg bg-white">
+                                <option value="">{{ t('agent_hooks.samples.all') }}</option>
+                                <template x-for="info in features()" :key="info.id">
+                                    <option :value="info.id" x-text="featureLabel(info)"></option>
+                                </template>
+                            </select>
+                            {% endcall %}
+                            <p class="px-4 sm:px-6 pt-4 text-xs text-neutral-500">{{ t('agent_hooks.section.samples.subtitle') }}</p>
+                            <p x-show="samples.length === 0" class="px-4 sm:px-6 py-4 text-sm text-neutral-500">{{ t('agent_hooks.samples.empty') }}</p>
+                            <ul class="divide-y divide-neutral-100 mt-2" x-show="samples.length > 0">
+                                <template x-for="sample in samples" :key="sample.id">
+                                    <li class="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 sm:px-6 py-2">
+                                        <span class="font-mono text-xs text-neutral-400 w-16" x-text="sampleTime(sample)"></span>
+                                        <span class="font-mono text-xs font-semibold text-neutral-700 w-8" x-text="sampleCode(sample)"></span>
+                                        <span class="text-xs text-neutral-500 w-28" x-text="sampleDecision(sample)"></span>
+                                        <span class="font-mono text-xs text-neutral-800 flex-1 min-w-0 break-all" x-text="sampleSummary(sample)"></span>
+                                        <span x-show="sample.flag" class="badge"
+                                              :class="sample.flag === 'helpful' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-amber-50 text-amber-700 border-amber-200'"
+                                              x-text="sample.flag ? flagLabel(sample.flag) : ''"></span>
+                                        <select x-show="sample.feature" @change="onFlagSelect($event, sample.feature, sample.agent, sample.id)"
+                                                :aria-label="window.t('agent_hooks.flag.help')"
+                                                class="px-2 py-1 text-xs border border-neutral-200 rounded-lg bg-white">
+                                            <option value="">{{ t('agent_hooks.flag.menu') }}</option>
+                                            <template x-for="kind in H.FLAG_KINDS" :key="kind">
+                                                <option :value="kind" x-text="flagLabel(kind)"></option>
+                                            </template>
+                                        </select>
+                                    </li>
+                                </template>
+                            </ul>
+                        </section>
+
+                        <!-- Tuning -->
+                        <section class="bg-white rounded-2xl border border-neutral-200 overflow-hidden" aria-labelledby="hooks-tuning-title">
+                            {{ card_head('gauge', 'hooks-tuning-title', t('agent_hooks.section.tuning')) }}
+                            <p class="px-4 sm:px-6 pt-4 text-xs text-neutral-500">{{ t('agent_hooks.section.tuning.subtitle') }}</p>
+                            <div class="divide-y divide-neutral-100">
+                                <template x-for="row in tuningRows()" :key="row.id">
+                                    <fieldset class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-3 min-w-0"
+                                              :aria-label="window.t('agent_hooks.tune.' + row.id)"
+                                              :disabled="row.llm && !llmEnabled()" :class="row.llm && !llmEnabled() ? 'opacity-60' : ''">
+                                        <div>
+                                            <span class="text-sm text-neutral-700" x-text="window.t('agent_hooks.tune.' + row.id)"></span>
+                                            <p class="text-xs text-neutral-400 mt-0.5" x-text="window.t('agent_hooks.tune.' + row.id + '.sub')"></p>
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <template x-for="(field, i) in row.fields" :key="field.key">
+                                                <span class="flex items-center gap-1.5">
+                                                    <span x-show="i > 0" class="text-neutral-400" aria-hidden="true">/</span>
+                                                    <input type="number" min="0" :step="field.step || 1"
+                                                           :value="knob(row.feature, field.key)"
+                                                           @change="setKnob(row.feature, field.key, $event.target.value)"
+                                                           :aria-label="window.t('agent_hooks.tune.' + row.id) + ' (' + field.key + ')'"
+                                                           class="w-24 px-3 py-2 text-sm text-right border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent font-mono">
+                                                    <span x-show="field.unit" class="text-sm text-neutral-500" x-text="field.unit ? window.t('agent_hooks.unit.' + field.unit.toLowerCase()) : ''"></span>
+                                                </span>
+                                            </template>
+                                            <div x-show="row.action && actions(row.feature).length" class="segmented" role="group"
+                                                 :aria-label="window.t('agent_hooks.tune.action') + ': ' + window.t('agent_hooks.tune.' + row.id)">
+                                                <template x-for="value in actions(row.feature)" :key="value">
+                                                    <button type="button" class="segmented__item"
+                                                            :class="actionOf(row.feature) === value ? 'segmented__item--active' : ''"
+                                                            :aria-pressed="actionOf(row.feature) === value ? 'true' : 'false'"
+                                                            @click="setAction(row.feature, value)"
+                                                            x-text="window.t(H.ACTION_LABELS[value] || value)"></button>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </fieldset>
+                                </template>
+                            </div>
+                        </section>
+
+                        <!-- Projects -->
+                        <section class="bg-white rounded-2xl border border-neutral-200 overflow-hidden" aria-labelledby="hooks-projects-title">
+                            {{ card_head('folder', 'hooks-projects-title', t('agent_hooks.section.projects')) }}
+                            <p class="px-4 sm:px-6 pt-4 text-xs text-neutral-500">{{ t('agent_hooks.section.projects.subtitle') }}</p>
+                            <form class="flex flex-col sm:flex-row gap-2 px-4 sm:px-6 py-4" @submit.prevent="addProjectPath()">
+                                <label for="hooks-project-path" class="sr-only">{{ t('agent_hooks.projects.path') }}</label>
+                                <input id="hooks-project-path" type="text" x-model="newProjectPath"
+                                       placeholder="{{ t('agent_hooks.projects.placeholder') }}"
+                                       class="flex-1 min-w-0 px-3 py-2 text-sm border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent font-mono text-xs">
+                                <button type="submit" :disabled="!newProjectPath.trim()"
+                                        class="px-4 py-2 text-sm font-medium text-neutral-700 bg-neutral-100 rounded-full hover:bg-neutral-200 transition-colors disabled:opacity-50">{{ t('agent_hooks.projects.add') }}</button>
+                            </form>
+                            <p x-show="projects().length === 0" class="px-4 sm:px-6 pb-4 text-sm text-neutral-500">{{ t('agent_hooks.projects.empty') }}</p>
+                            <ul class="divide-y divide-neutral-100 border-t border-neutral-100" x-show="projects().length > 0">
+                                <template x-for="project in projects()" :key="project.path">
+                                    <li class="px-4 sm:px-6 py-4">
+                                        <div class="flex items-center justify-between gap-3 mb-3">
+                                            <span class="font-mono text-sm text-neutral-800 break-all" x-text="project.path"></span>
+                                            <button type="button" @click="removeProjectPath(project.path)"
+                                                    :aria-label="window.t('agent_hooks.projects.remove') + ': ' + project.path"
+                                                    :title="window.t('agent_hooks.projects.remove')"
+                                                    class="px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 rounded-full hover:bg-red-100 transition-colors flex-shrink-0">{{ t('agent_hooks.projects.remove') }}</button>
+                                        </div>
+                                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                                            <template x-for="info in features()" :key="info.id">
+                                                <label class="flex items-center justify-between gap-2 text-xs text-neutral-600 bg-neutral-50 border border-neutral-200 rounded-lg px-2 py-1" :title="title(info)">
+                                                    <span class="font-mono" x-text="info.code"></span>
+                                                    <select :value="projectMode(project.path, info.id)"
+                                                            @change="setProjectMode(project.path, info.id, $event.target.value)"
+                                                            :aria-label="featureLabel(info) + ' · ' + project.path"
+                                                            class="text-xs bg-transparent border-0 focus:ring-2 focus:ring-neutral-900 rounded">
+                                                        <option value="inherit" :selected="projectMode(project.path, info.id) === 'inherit'">{{ t('agent_hooks.mode.inherit') }}</option>
+                                                        <option value="off" :selected="projectMode(project.path, info.id) === 'off'">{{ t('agent_hooks.mode.off') }}</option>
+                                                        <option value="shadow" :selected="projectMode(project.path, info.id) === 'shadow'">{{ t('agent_hooks.mode.shadow') }}</option>
+                                                        <option value="on" :selected="projectMode(project.path, info.id) === 'on'">{{ t('agent_hooks.mode.on') }}</option>
+                                                    </select>
+                                                </label>
+                                            </template>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                            <div x-show="projectFiles !== null" class="border-t border-neutral-200">
+                                <div class="px-4 sm:px-6 pt-4">
+                                    <h5 class="text-xs font-semibold uppercase tracking-wider text-neutral-400">{{ t('agent_hooks.project_files.title') }}</h5>
+                                    <p class="text-xs text-neutral-400 mt-1">{{ t('agent_hooks.project_files.hint') }}</p>
+                                </div>
+                                <p x-show="projectFiles && projectFiles.length === 0" class="px-4 sm:px-6 py-4 text-sm text-neutral-500">{{ t('agent_hooks.project_files.empty') }}</p>
+                                <ul class="divide-y divide-neutral-100 mt-2">
+                                    <template x-for="file in (projectFiles || [])" :key="file.path">
+                                        <li class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3">
+                                            <span class="font-mono text-xs text-neutral-800 break-all" x-text="file.path" :title="file.sha256 ? 'sha256 ' + file.sha256 : ''"></span>
+                                            <span class="badge flex-shrink-0" :class="fileTone(file.state)" x-text="fileLabel(file.state)"></span>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </section>
+
+                        <!-- Footer: where settings live, and Apply for the knobs -->
+                        <div class="sticky bottom-4 z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white border border-neutral-200 rounded-2xl px-4 sm:px-6 py-3 shadow-sm">
+                            <p class="text-xs text-neutral-500 break-all" x-text="footer()" role="status" aria-live="polite"></p>
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                <button type="button" x-show="hasPendingChanges()" @click="revert()"
+                                        class="px-4 py-2 text-sm text-neutral-600 hover:text-neutral-900 transition-colors">{{ t('agent_hooks.button.revert') }}</button>
+                                <button type="button" @click="save()" :disabled="!hasPendingChanges() || saving"
+                                        class="px-4 py-2 text-sm font-medium text-white bg-neutral-900 rounded-full hover:bg-neutral-800 disabled:opacity-50 transition-all">{{ t('agent_hooks.button.apply') }}</button>
+                            </div>
+                        </div>
+                    </div>
+                    </template>
+                </div>
+            </div>

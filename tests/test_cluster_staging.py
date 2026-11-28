@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from omlx.cluster.staging import (
+from nmlx.cluster.staging import (
     _REMOTE_FILE_SIZES_SNIPPET,
     _REMOTE_INSTALL_SNIPPET,
     ShardInfo,
@@ -175,7 +175,7 @@ def test_local_push_publishes_a_hidden_partial_file_atomically(tmp_path, monkeyp
     )
 
     scp_command = next(command for command in commands if command[0] == "scp")
-    assert ".omlx-stage-" in scp_command[-1]
+    assert ".nmlx-stage-" in scp_command[-1]
     assert scp_command[-1].rstrip("'").endswith(".part")
     install_command = commands[-1][-1]
     assert "os.replace" in install_command
@@ -192,7 +192,7 @@ def test_remote_pull_does_not_expose_the_final_name_until_scp_finishes(
         seen.append(command)
         if command[0] == "scp":
             target = Path(command[-1])
-            assert target.name.startswith(".omlx-stage-")
+            assert target.name.startswith(".nmlx-stage-")
             assert target.suffix == ".part"
             assert not (destination / "weights.safetensors").exists()
             target.write_bytes(b"complete")
@@ -209,7 +209,7 @@ def test_remote_pull_does_not_expose_the_final_name_until_scp_finishes(
     )
 
     assert (destination / "weights.safetensors").read_bytes() == b"complete"
-    assert not list(destination.glob(".omlx-stage-*.part"))
+    assert not list(destination.glob(".nmlx-stage-*.part"))
 
 
 def test_copies_take_a_verified_fabric_address_with_the_paired_host_key(
@@ -273,7 +273,7 @@ def test_copies_take_a_verified_fabric_address_with_the_paired_host_key(
 def test_remote_install_refuses_a_wrong_sized_partial_without_replacing_final(
     tmp_path,
 ):
-    temporary = tmp_path / ".omlx-stage-test.part"
+    temporary = tmp_path / ".nmlx-stage-test.part"
     final = tmp_path / "weights.safetensors"
     temporary.write_bytes(b"short")
     final.write_bytes(b"known-good")
@@ -298,7 +298,7 @@ def test_remote_install_refuses_a_wrong_sized_partial_without_replacing_final(
 
 
 def test_remote_install_atomically_replaces_final_after_size_validation(tmp_path):
-    temporary = tmp_path / ".omlx-stage-test.part"
+    temporary = tmp_path / ".nmlx-stage-test.part"
     final = tmp_path / "weights.safetensors"
     temporary.write_bytes(b"complete")
     final.write_bytes(b"old")
@@ -361,7 +361,7 @@ def test_cluster_plan_covers_every_layer_across_nodes(tmp_path):
 
 
 def test_manifest_reads_the_exact_model_path_on_local_and_remote(tmp_path, monkeypatch):
-    """Configured model directories must not be rewritten to ~/.omlx/models."""
+    """Configured model directories must not be rewritten to ~/.nmlx/models."""
 
     root = _model(tmp_path / "models with spaces" / "qwen", layers=4, per_file=2)
 
@@ -382,9 +382,9 @@ def test_manifest_reads_the_exact_model_path_on_local_and_remote(tmp_path, monke
             if path.is_file() and not path.name.endswith(".safetensors")
         }
 
-    monkeypatch.setattr("omlx.cluster.staging.remote_file_sizes", fake_remote)
+    monkeypatch.setattr("nmlx.cluster.staging.remote_file_sizes", fake_remote)
     monkeypatch.setattr(
-        "omlx.cluster.staging.remote_model_dir", lambda _host, path: path
+        "nmlx.cluster.staging.remote_model_dir", lambda _host, path: path
     )
     manifest = stage_manifest(
         root,
@@ -409,11 +409,11 @@ def test_manifest_is_not_ready_when_a_remote_sidecar_is_missing(
 
     weights = {shard.name: shard.size_bytes for shard in index_shards(root)}
     monkeypatch.setattr(
-        "omlx.cluster.staging.remote_file_sizes",
+        "nmlx.cluster.staging.remote_file_sizes",
         lambda host, directory: weights,
     )
     monkeypatch.setattr(
-        "omlx.cluster.staging.remote_model_dir", lambda _host, path: path
+        "nmlx.cluster.staging.remote_model_dir", lambda _host, path: path
     )
 
     manifest = stage_manifest(root, [A()], {"studio": "studio.local"})
@@ -446,7 +446,7 @@ def test_remote_staging_pushes_weights_and_sidecars_to_the_named_node(
     tmp_path,
     monkeypatch,
 ):
-    from omlx.cluster.staging import stage_remote_files
+    from nmlx.cluster.staging import stage_remote_files
 
     root = _model(tmp_path / "source", layers=4, per_file=2)
     shards = index_shards(root)
@@ -473,7 +473,7 @@ def test_remote_staging_pushes_weights_and_sidecars_to_the_named_node(
         landed[filename] = (root / filename).stat().st_size
 
     monkeypatch.setattr(
-        "omlx.cluster.staging.check_disk_for_staging",
+        "nmlx.cluster.staging.check_disk_for_staging",
         lambda *args, **kwargs: 100 * 1024**3,
     )
     result = stage_remote_files(
@@ -500,7 +500,7 @@ def test_remote_staging_resumes_without_recopying_verified_files(
     tmp_path,
     monkeypatch,
 ):
-    from omlx.cluster.staging import stage_remote_files
+    from nmlx.cluster.staging import stage_remote_files
 
     root = _model(tmp_path / "source", layers=2, per_file=2)
     plan = plan_staging(root, node_id="studio", start_layer=0, end_layer=2)
@@ -509,7 +509,7 @@ def test_remote_staging_resumes_without_recopying_verified_files(
         for name in (*plan.required, *sidecar_files(root))
     }
     monkeypatch.setattr(
-        "omlx.cluster.staging.check_disk_for_staging",
+        "nmlx.cluster.staging.check_disk_for_staging",
         lambda *args, **kwargs: 100 * 1024**3,
     )
 
@@ -534,10 +534,10 @@ def test_remote_staging_probes_the_peer_destination_dir_not_the_source(
     # the peer holds its copy under a different $HOME. The present-file probe
     # and scp destination must use the peer path, otherwise the probe reads an
     # empty directory and re-copies the whole model.
-    from omlx.cluster.staging import stage_remote_files
+    from nmlx.cluster.staging import stage_remote_files
 
     root = _model(tmp_path / "source", layers=2, per_file=2)
-    peer_dir = "/Users/peer/.omlx/models/m"
+    peer_dir = "/Users/peer/.nmlx/models/m"
     plan = plan_staging(root, node_id="studio", start_layer=0, end_layer=2)
     landed = {
         name: (root / name).stat().st_size
@@ -545,7 +545,7 @@ def test_remote_staging_probes_the_peer_destination_dir_not_the_source(
     }
     seen_paths = []
     monkeypatch.setattr(
-        "omlx.cluster.staging.check_disk_for_staging",
+        "nmlx.cluster.staging.check_disk_for_staging",
         lambda *args, **kwargs: 100 * 1024**3,
     )
 
@@ -571,8 +571,8 @@ def test_remote_staging_probes_the_peer_destination_dir_not_the_source(
 
 
 def test_peer_owned_model_stages_from_the_holder_not_the_coordinator(monkeypatch):
-    from omlx.cluster import staging
-    from omlx.cluster.staging import StagingPlan, stage_files_from_source
+    from nmlx.cluster import staging
+    from nmlx.cluster.staging import StagingPlan, stage_files_from_source
 
     plan = StagingPlan(
         node_id="MacBook",
@@ -628,7 +628,7 @@ def test_peer_owned_model_stages_from_the_holder_not_the_coordinator(monkeypatch
 
 
 def test_manifest_can_be_built_from_a_peer_shard_index(tmp_path, monkeypatch):
-    from omlx.cluster import staging
+    from nmlx.cluster import staging
 
     local = tmp_path / "model"
     local.mkdir()
@@ -690,9 +690,9 @@ def test_stage_route_runs_a_model_by_node_job_with_live_progress(
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from omlx.cluster import routes
-    from omlx.cluster.planner import ModelLayout
-    from omlx.cluster.staging import StagingResult
+    from nmlx.cluster import routes
+    from nmlx.cluster.planner import ModelLayout
+    from nmlx.cluster.staging import StagingResult
 
     root = _model(tmp_path / "source", layers=4, per_file=2)
     app = FastAPI()
@@ -797,7 +797,7 @@ def test_stage_route_runs_a_model_by_node_job_with_live_progress(
 
 
 def _plan_with_missing(files):
-    from omlx.cluster.staging import StagingPlan
+    from nmlx.cluster.staging import StagingPlan
 
     missing_bytes = sum(files.values())
     names = tuple(files)
@@ -814,7 +814,7 @@ def _plan_with_missing(files):
 
 
 def test_a_transfer_that_would_not_fit_is_refused_before_copying(tmp_path):
-    from omlx.cluster.staging import InsufficientDiskError, check_disk_for_staging
+    from nmlx.cluster.staging import InsufficientDiskError, check_disk_for_staging
 
     plan = _plan_with_missing({"a.safetensors": 1})
     object.__setattr__(plan, "missing_bytes", 100 * 1024**3)
@@ -830,7 +830,7 @@ def test_a_transfer_that_would_not_fit_is_refused_before_copying(tmp_path):
 def test_system_headroom_is_kept_free(tmp_path):
     """Filling a volume to the brim destabilises macOS, not just the copy."""
 
-    from omlx.cluster.staging import InsufficientDiskError, check_disk_for_staging
+    from nmlx.cluster.staging import InsufficientDiskError, check_disk_for_staging
 
     plan = _plan_with_missing({"a.safetensors": 1})
     object.__setattr__(plan, "missing_bytes", 95 * 1024**3)
@@ -846,7 +846,7 @@ def test_system_headroom_is_kept_free(tmp_path):
 
 
 def test_a_fitting_transfer_is_allowed(tmp_path):
-    from omlx.cluster.staging import check_disk_for_staging
+    from nmlx.cluster.staging import check_disk_for_staging
 
     plan = _plan_with_missing({"a.safetensors": 1})
     object.__setattr__(plan, "missing_bytes", 10 * 1024**3)
@@ -856,7 +856,7 @@ def test_a_fitting_transfer_is_allowed(tmp_path):
 def test_an_unmeasurable_filesystem_does_not_block(tmp_path):
     """Matches the memory guard: never block on a number we could not read."""
 
-    from omlx.cluster.staging import check_disk_for_staging
+    from nmlx.cluster.staging import check_disk_for_staging
 
     plan = _plan_with_missing({"a.safetensors": 1})
     object.__setattr__(plan, "missing_bytes", 500 * 1024**3)
@@ -866,7 +866,7 @@ def test_an_unmeasurable_filesystem_does_not_block(tmp_path):
 def test_free_space_is_readable_for_a_path_that_does_not_exist_yet(tmp_path):
     """The destination directory is created by staging, so it may not exist."""
 
-    from omlx.cluster.staging import free_disk_bytes
+    from nmlx.cluster.staging import free_disk_bytes
 
     assert free_disk_bytes(tmp_path / "not" / "created" / "yet") > 0
 
@@ -874,7 +874,7 @@ def test_free_space_is_readable_for_a_path_that_does_not_exist_yet(tmp_path):
 def test_remote_free_space_reads_a_destination_that_does_not_exist_yet(
     tmp_path, monkeypatch
 ):
-    from omlx.cluster.staging import free_disk_bytes
+    from nmlx.cluster.staging import free_disk_bytes
 
     real_run = subprocess.run
 
@@ -892,8 +892,8 @@ def test_remote_free_space_reads_a_destination_that_does_not_exist_yet(
 
 
 def test_remote_default_uses_published_worker_shim(monkeypatch):
-    from omlx.cluster.staging import run_remote_python
-    from omlx.cluster.worker_shim import CLUSTER_PYTHON_SHIM
+    from nmlx.cluster.staging import run_remote_python
+    from nmlx.cluster.worker_shim import CLUSTER_PYTHON_SHIM
 
     commands = []
 
@@ -967,7 +967,7 @@ def test_real_sftp_copies_literal_paths(
 ):
     import shutil
 
-    from omlx.cluster import staging
+    from nmlx.cluster import staging
 
     scp = shutil.which("scp")
     server = next(

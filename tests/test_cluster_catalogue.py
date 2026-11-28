@@ -5,13 +5,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from omlx.cluster.catalogue import (
+from nmlx.cluster.catalogue import (
     ModelFit,
     assess_model,
     catalogue_for_cluster,
     largest_context_that_fits,
 )
-from omlx.cluster.planner import ModelLayout, NodeBudget, synthetic_model_layout
+from nmlx.cluster.planner import ModelLayout, NodeBudget, synthetic_model_layout
 
 GiB = 1024**3
 
@@ -186,14 +186,14 @@ def test_the_biggest_runnable_model_is_listed_first(tmp_path, monkeypatch):
             reason="",
         )
 
-    monkeypatch.setattr("omlx.cluster.catalogue.assess_model_path", _fake)
+    monkeypatch.setattr("nmlx.cluster.catalogue.assess_model_path", _fake)
     catalogue = catalogue_for_cluster(["a", "b", "c"], _nodes(128))
     assert [fit.model_id for fit in catalogue] == ["b", "a", "c"]
     assert catalogue[-1].fits is False
 
 
 def test_an_unreadable_model_is_reported_not_raised(tmp_path):
-    from omlx.cluster.catalogue import assess_model_path
+    from nmlx.cluster.catalogue import assess_model_path
 
     fit = assess_model_path(tmp_path / "not-a-model", _nodes(128))
     assert not fit.fits
@@ -233,7 +233,7 @@ def _client():
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from omlx.cluster.routes import router
+    from nmlx.cluster.routes import router
 
     app = FastAPI()
     app.include_router(router)
@@ -295,7 +295,7 @@ def test_the_endpoint_answers_for_every_model_it_was_given(monkeypatch, tmp_path
             max_context_tokens=32768,
         )
 
-    monkeypatch.setattr("omlx.cluster.catalogue.assess_model_path", _fake)
+    monkeypatch.setattr("nmlx.cluster.catalogue.assess_model_path", _fake)
     response = _client().post(
         CATALOGUE,
         json={
@@ -437,12 +437,12 @@ def test_prefer_tensor_never_offers_tp_to_an_unshardable_model():
 
 
 def test_requested_links_fast(tmp_path):
-    from omlx.cluster import routes as cluster_routes
-    from omlx.cluster.identity import (
+    from nmlx.cluster import routes as cluster_routes
+    from nmlx.cluster.identity import (
         configure_node_identity,
         reset_configured_identity,
     )
-    from omlx.cluster.registry import (
+    from nmlx.cluster.registry import (
         configure_device_registry,
         reset_configured_device_registry,
     )

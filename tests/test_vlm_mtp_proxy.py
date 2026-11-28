@@ -15,7 +15,7 @@ import mlx.core as mx
 import mlx.nn as nn
 import pytest
 
-from omlx.speculative.vlm_mtp import (
+from nmlx.speculative.vlm_mtp import (
     _MTPResetBindingProxy,
     _VLMAdapterMTPProxy,
 )

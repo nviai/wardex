@@ -103,10 +103,10 @@ class TestModelsListAudio:
     @pytest.fixture
     def client_with_stt(self, stt_entry):
         """TestClient with a pool containing only an STT model."""
-        from omlx.server import app
+        from nmlx.server import app
 
         mock_pool = _make_pool([stt_entry])
-        with patch("omlx.server._server_state") as mock_state:
+        with patch("nmlx.server._server_state") as mock_state:
             mock_state.engine_pool = mock_pool
             mock_state.global_settings = None
             mock_state.distributed_inference_enabled = False
@@ -126,10 +126,10 @@ class TestModelsListAudio:
     @pytest.fixture
     def client_with_mixed(self, stt_entry, tts_entry, llm_entry):
         """TestClient with a pool containing STT + TTS + LLM models."""
-        from omlx.server import app
+        from nmlx.server import app
 
         mock_pool = _make_pool([stt_entry, tts_entry, llm_entry])
-        with patch("omlx.server._server_state") as mock_state:
+        with patch("nmlx.server._server_state") as mock_state:
             mock_state.engine_pool = mock_pool
             mock_state.global_settings = None
             mock_state.distributed_inference_enabled = False
@@ -150,7 +150,7 @@ class TestModelsListAudio:
         client, _ = client_with_stt
         response = client.get("/v1/models")
         assert response.status_code == 200
-        assert (cluster_home / ".omlx/bin/omlx-cluster-python").is_file()
+        assert (cluster_home / ".nmlx/bin/nmlx-cluster-python").is_file()
 
     def test_models_list_includes_stt_model(self, client_with_stt):
         """audio_stt model appears in /v1/models response."""

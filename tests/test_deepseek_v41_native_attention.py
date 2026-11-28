@@ -2,13 +2,13 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from omlx.custom_kernels.attention import fast
-from omlx.patches.deepseek_v4.sparse_attention_nax import (
+from nmlx.custom_kernels.attention import fast
+from nmlx.patches.deepseek_v4.sparse_attention_nax import (
     nax_sparse_attention_available,
 )
-from omlx.patches.deepseek_v41.kernels import packed_sparse_attention
-from omlx.patches.deepseek_v41.packed_attention import nax_packed_sparse_attention
-from omlx.patches.deepseek_v41.quantization import pack_activation
+from nmlx.patches.deepseek_v41.kernels import packed_sparse_attention
+from nmlx.patches.deepseek_v41.packed_attention import nax_packed_sparse_attention
+from nmlx.patches.deepseek_v41.quantization import pack_activation
 
 pytestmark = pytest.mark.skipif(
     not fast.has_symbol("packed_sparse_attention"),

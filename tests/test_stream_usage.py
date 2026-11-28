@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from omlx.api.openai_models import (
+from nmlx.api.openai_models import (
     ChatCompletionChunk,
     ChatCompletionRequest,
     CompletionRequest,
@@ -13,7 +13,7 @@ from omlx.api.openai_models import (
     StreamOptions,
     Usage,
 )
-from omlx.server import _usage_timing_fields
+from nmlx.server import _usage_timing_fields
 
 
 class TestStreamOptions:

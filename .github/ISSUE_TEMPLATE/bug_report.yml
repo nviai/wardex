@@ -1,15 +1,15 @@
 name: Bug report
-description: Something in oMLX isn't working as expected.
+description: Something in nMLX isn't working as expected.
 body:
   - type: markdown
     attributes:
       value: |
-        Please search existing issues first. Questions go to [Q&A](https://github.com/jundot/omlx/discussions/categories/q-a) and feature requests go to [Ideas](https://github.com/jundot/omlx/discussions/categories/ideas).
+        Please search existing issues first. Questions go to [Q&A](https://github.com/nviai/nmlx/discussions/categories/q-a) and feature requests go to [Ideas](https://github.com/nviai/nmlx/discussions/categories/ideas).
   - type: input
     id: version
     attributes:
-      label: oMLX version
-      description: Shown in the app's About window, or run `omlx --version`.
+      label: nMLX version
+      description: Shown in the app's About window, or run `nmlx --version`.
       placeholder: e.g. 0.7.0
     validations:
       required: true
@@ -64,7 +64,7 @@ body:
     attributes:
       label: Relevant log output
       description: |
-        Server logs are in `~/.omlx/logs/server.log`. The macOS app also writes `~/Library/Application Support/oMLX/logs/server.log`.
+        Server logs are in `~/.nmlx/logs/server.log`. The macOS app also writes `~/Library/Application Support/nMLX/logs/server.log`.
         Write N/A if there's nothing relevant, for example when you found the bug by reading the code.
       render: shell
     validations:
@@ -74,5 +74,5 @@ body:
     attributes:
       label: Latest release
       options:
-        - label: I'm on the latest oMLX release, or I've checked that the problem still happens on it.
+        - label: I'm on the latest nMLX release, or I've checked that the problem still happens on it.
           required: true

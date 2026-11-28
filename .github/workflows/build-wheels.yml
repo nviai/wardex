@@ -40,7 +40,7 @@ jobs:
 
       - name: Build wheel with native custom kernels
         env:
-          OMLX_WITH_CUSTOM_KERNEL: "1"
+          NMLX_WITH_CUSTOM_KERNEL: "1"
         # --no-isolation with preinstalled build deps: CMake's Python discovery
         # does not reliably resolve pip's isolated build env on the hosted
         # runners (it found the system framework Python without nanobind), so
@@ -57,16 +57,16 @@ jobs:
         run: |
           echo "--- native artifacts in the wheel:"
           unzip -l dist/*.whl | grep -E "_ext|dylib|metallib" || { echo "no native artifacts in wheel"; exit 1; }
-          unzip -l dist/*.whl | grep -q "omlx_web/templates/dashboard.html" || { echo "web UI missing from wheel"; exit 1; }
+          unzip -l dist/*.whl | grep -q "nmlx_web/templates/dashboard.html" || { echo "web UI missing from wheel"; exit 1; }
           python -m venv /tmp/wheel-smoke
           /tmp/wheel-smoke/bin/pip install --quiet dist/*.whl
-          # run from outside the checkout so `import omlx` resolves to the
+          # run from outside the checkout so `import nmlx` resolves to the
           # installed wheel, not the source tree in cwd
           cd /tmp
           /tmp/wheel-smoke/bin/python - <<'PY'
           import mlx.core as mx
 
-          from omlx.custom_kernels import native_kernel_status
+          from nmlx.custom_kernels import native_kernel_status
 
           failed = []
           for pkg, report in native_kernel_status().items():
@@ -80,7 +80,7 @@ jobs:
           # Exercise a real primitive, not just the nanobind ABI probe, so the
           # wheel also proves dylib/metallib lookup and MLX 0.32.4 runtime
           # dispatch.
-          from omlx.custom_kernels.attention import fast as attention_fast
+          from nmlx.custom_kernels.attention import fast as attention_fast
 
           mx.random.seed(3142)
           q = mx.random.normal((1, 4, 1, 64)).astype(mx.float16)

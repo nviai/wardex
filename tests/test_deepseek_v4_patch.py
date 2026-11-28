@@ -15,7 +15,7 @@ import pytest
 def applied_patch():
     """Apply the patch once for the whole module. The patch itself is
     idempotent so repeated calls are safe."""
-    from omlx.patches.deepseek_v4 import apply_deepseek_v4_patch
+    from nmlx.patches.deepseek_v4 import apply_deepseek_v4_patch
 
     apply_deepseek_v4_patch()
     return True
@@ -25,7 +25,7 @@ class TestPatchOrchestration:
     """Top-level apply / idempotency / module registration checks."""
 
     def test_apply_returns_true_first_time(self):
-        from omlx.patches.deepseek_v4 import apply_deepseek_v4_patch, is_applied
+        from nmlx.patches.deepseek_v4 import apply_deepseek_v4_patch, is_applied
 
         # The patch may have been applied by a previous test run in the
         # same process; force-reset is_applied to validate the flow.
@@ -38,7 +38,7 @@ class TestPatchOrchestration:
             assert is_applied() is True
 
     def test_apply_is_idempotent(self, applied_patch):
-        from omlx.patches.deepseek_v4 import apply_deepseek_v4_patch
+        from nmlx.patches.deepseek_v4 import apply_deepseek_v4_patch
 
         # After fixture has applied the patch, a second call must return False.
         assert apply_deepseek_v4_patch() is False
@@ -122,7 +122,7 @@ class TestUtilsPatch:
         assert loaded["x"].shape == (4, 4)
 
     def test_sub4_v4_disables_compressed_native_attention(self):
-        from omlx.patches.deepseek_v4.utils_patch import (
+        from nmlx.patches.deepseek_v4.utils_patch import (
             _native_ratio128_attention_enabled,
         )
 
@@ -161,7 +161,7 @@ class TestUtilsPatch:
     @pytest.mark.parametrize("location", ["quantization", "quantization_config", "text_quantization", "text_quantization_config"])
     @pytest.mark.parametrize("bits", [2, 3, 3.5])
     def test_nested_sub4_override_disables_native_attention(self, location, bits):
-        from omlx.patches.deepseek_v4.utils_patch import (
+        from nmlx.patches.deepseek_v4.utils_patch import (
             _native_ratio128_attention_enabled,
         )
 
@@ -175,7 +175,7 @@ class TestUtilsPatch:
 
     @pytest.mark.parametrize("bits", [4, 8, True, False, None, "3"])
     def test_nested_non_sub4_values_keep_existing_dispatch(self, bits):
-        from omlx.patches.deepseek_v4.utils_patch import (
+        from nmlx.patches.deepseek_v4.utils_patch import (
             _native_ratio128_attention_enabled,
         )
 
@@ -233,7 +233,7 @@ class TestUtilsPatch:
         import mlx.nn as nn
         import mlx_lm.utils as utils_mod
 
-        from omlx.patches.deepseek_v4 import utils_patch
+        from nmlx.patches.deepseek_v4 import utils_patch
 
         calls = []
 
@@ -267,7 +267,7 @@ class TestBatchCacheConversion:
     """Model-owned caches retain batch conversion with upstream cache creation."""
 
     def test_pooling_cache_conversion(self, applied_patch):
-        from omlx.scheduler import _patched_merge_caches
+        from nmlx.scheduler import _patched_merge_caches
 
         from mlx_lm.models.cache import BatchPoolingCache, PoolingCache
 
@@ -284,8 +284,8 @@ class TestBatchCacheConversion:
 
     def test_deepseek_patch_preserves_mixed_model_owned_conversion(self, applied_patch):
         # The scheduler installs its _merge_caches on import.
-        import omlx.scheduler  # noqa: F401
-        from omlx.patches.mlx_vlm_qwen4_exp_compat import (
+        import nmlx.scheduler  # noqa: F401
+        from nmlx.patches.mlx_vlm_qwen4_exp_compat import (
             apply_mlx_vlm_qwen4_exp_compat_patch,
         )
 
@@ -322,7 +322,7 @@ class TestTokenizerPatch:
         must return its result unmodified — no fallback path taken."""
         from unittest.mock import patch as mock_patch
 
-        from omlx.patches.deepseek_v4 import tokenizer_patch
+        from nmlx.patches.deepseek_v4 import tokenizer_patch
 
         sentinel = object()
 
@@ -349,7 +349,7 @@ class TestTokenizerPatch:
         import pytest as _pytest
         from unittest.mock import patch as mock_patch
 
-        from omlx.patches.deepseek_v4 import tokenizer_patch
+        from nmlx.patches.deepseek_v4 import tokenizer_patch
 
         class _FakeUpstream:
             calls = []
@@ -381,7 +381,7 @@ class TestTokenizerPatch:
         import pytest as _pytest
         from unittest.mock import patch as mock_patch
 
-        from omlx.patches.deepseek_v4 import tokenizer_patch
+        from nmlx.patches.deepseek_v4 import tokenizer_patch
 
         class _FakeUpstream:
             calls = []
@@ -410,7 +410,7 @@ class TestTokenizerPatch:
 
         import pytest as _pytest
 
-        from omlx.patches.deepseek_v4 import tokenizer_patch
+        from nmlx.patches.deepseek_v4 import tokenizer_patch
 
         class _FakeUpstream:
             @staticmethod
@@ -429,7 +429,7 @@ class TestTokenizerPatch:
 
         import pytest as _pytest
 
-        from omlx.patches.deepseek_v4 import tokenizer_patch
+        from nmlx.patches.deepseek_v4 import tokenizer_patch
 
         class _FakeUpstream:
             @staticmethod
@@ -462,7 +462,7 @@ class TestDSMLToolParser:
     """tool_parser_v4 — DSML invoke / parameter grammar parsing."""
 
     def test_single_invoke_typed_args(self, applied_patch):
-        from omlx.patches.deepseek_v4 import tool_parser_v4 as tp
+        from nmlx.patches.deepseek_v4 import tool_parser_v4 as tp
 
         text = (
             '<｜DSML｜invoke name="get_weather">\n'
@@ -480,7 +480,7 @@ class TestDSMLToolParser:
         }
 
     def test_multiple_invokes_returns_list(self, applied_patch):
-        from omlx.patches.deepseek_v4 import tool_parser_v4 as tp
+        from nmlx.patches.deepseek_v4 import tool_parser_v4 as tp
 
         text = (
             '<｜DSML｜invoke name="a">'
@@ -497,7 +497,7 @@ class TestDSMLToolParser:
         assert result[1] == {"name": "b", "arguments": {"y": "hello"}}
 
     def test_object_and_array_parameters(self, applied_patch):
-        from omlx.patches.deepseek_v4 import tool_parser_v4 as tp
+        from nmlx.patches.deepseek_v4 import tool_parser_v4 as tp
 
         text = (
             '<｜DSML｜invoke name="search">\n'
@@ -514,13 +514,13 @@ class TestDSMLToolParser:
     def test_no_invoke_raises(self, applied_patch):
         import pytest as _pytest
 
-        from omlx.patches.deepseek_v4 import tool_parser_v4 as tp
+        from nmlx.patches.deepseek_v4 import tool_parser_v4 as tp
 
         with _pytest.raises(ValueError, match="No.*invoke.*block"):
             tp.parse_tool_call("just some plain text without DSML markup")
 
     def test_outer_markers_exposed(self, applied_patch):
-        from omlx.patches.deepseek_v4 import tool_parser_v4 as tp
+        from nmlx.patches.deepseek_v4 import tool_parser_v4 as tp
 
         # mlx-lm reads these as module attributes for stream detection.
         assert tp.tool_call_start == "<｜DSML｜tool_calls>"
@@ -531,14 +531,14 @@ class TestChatTemplateV4:
     """Official DeepSeek V4 0731 encoding plus the mlx-lm adapter."""
 
     def test_outer_marker_uses_tool_calls_not_function_calls(self, applied_patch):
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         assert "function_calls" not in ct.tool_calls_template
         assert "tool_calls" in ct.tool_calls_template
         assert "function_calls" not in ct.TOOLS_TEMPLATE
 
     def test_inner_grammar_unchanged_from_v32(self, applied_patch):
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         # Inner markers must still be invoke / parameter — V4 reuses V3.2's
         # invoke/parameter grammar.
@@ -548,8 +548,8 @@ class TestChatTemplateV4:
         )
 
     def test_round_trip_encode_then_parse(self, applied_patch):
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
-        from omlx.patches.deepseek_v4 import tool_parser_v4 as tp
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import tool_parser_v4 as tp
 
         encoded_args = ct.encode_arguments_to_dsml(
             {"name": "f", "arguments": '{"a": 1, "b": "hi", "c": [1, 2]}'}
@@ -580,7 +580,7 @@ class TestChatTemplateV4:
         omits the ``<functions>`` schema entirely and the model never
         emits a tool_calls block.
         """
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         tools = [
             {
@@ -610,7 +610,7 @@ class TestChatTemplateV4:
         path must not fire — the rendered prompt keeps the original system
         content verbatim and only injects the tools schema once.
         """
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         tools = [
             {
@@ -641,7 +641,7 @@ class TestChatTemplateV4:
     def test_user_only_no_tools_no_prepend(self, applied_patch):
         """No tools → no synthetic system. Plain user-only request renders
         with just the BOS + user wrapper, matching V3.2 baseline."""
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         prompt = ct.apply_chat_template(
             [{"role": "user", "content": "Hi"}],
@@ -651,7 +651,7 @@ class TestChatTemplateV4:
         assert "## Tools" not in prompt
 
     def test_official_basic_thinking_prompt(self, applied_patch):
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         prompt = ct.apply_chat_template(
             [
@@ -666,7 +666,7 @@ class TestChatTemplateV4:
         )
 
     def test_official_latest_reminder_before_user(self, applied_patch):
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         prompt = ct.apply_chat_template(
             [
@@ -684,7 +684,7 @@ class TestChatTemplateV4:
         )
 
     def test_official_tool_result_is_merged_into_user_turn(self, applied_patch):
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         prompt = ct.apply_chat_template(
             [
@@ -698,7 +698,7 @@ class TestChatTemplateV4:
                             "type": "function",
                             "function": {
                                 "name": "lookup",
-                                "arguments": {"query": "oMLX"},
+                                "arguments": {"query": "nMLX"},
                             },
                         }
                     ],
@@ -716,13 +716,13 @@ class TestChatTemplateV4:
         assert prompt.endswith("<｜Assistant｜><think>")
 
     def test_declares_generic_mid_system_unsupported(self, applied_patch):
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         assert ct.supports_mid_system_messages is False
         assert ct.apply_chat_template.supports_mid_system_messages is False
 
     def test_relocates_claude_tail_system_before_its_user(self, applied_patch):
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         messages = [
             {"role": "system", "content": "Be helpful."},
@@ -746,7 +746,7 @@ class TestChatTemplateV4:
         )
 
     def test_relocation_merges_system_run_before_same_user(self, applied_patch):
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         relocated = ct.relocate_mid_system_messages(
             [
@@ -767,7 +767,7 @@ class TestChatTemplateV4:
         ]
 
     def test_relocation_refuses_ambiguous_system_placement(self, applied_patch):
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         assert (
             ct.relocate_mid_system_messages(
@@ -783,7 +783,7 @@ class TestChatTemplateV4:
     def test_relocates_tool_adjacent_system_in_place(self, applied_patch):
         # Claude Code's periodic reminders arrive after the Anthropic
         # adapter split tool_result blocks, i.e. tool -> system -> assistant.
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         tool_call = {
             "id": "call_1",
@@ -816,7 +816,7 @@ class TestChatTemplateV4:
         )
 
     def test_relocates_tool_adjacent_system_at_tail(self, applied_patch):
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         relocated = ct.relocate_mid_system_messages(
             [
@@ -842,7 +842,7 @@ class TestChatTemplateV4:
         OpenAI JSON-string convention — so multi-turn renders don't
         raise TypeError when the assistant history is from Claude Code.
         """
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         encoded = ct.encode_arguments_to_dsml(
             {"name": "f", "arguments": {"location": "Seoul", "n": 3}}
@@ -860,7 +860,7 @@ class TestChatTemplateV4:
         block in DSML form so the model can continue the conversation
         coherently.
         """
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
 
         messages = [
             {"role": "user", "content": "Weather in Seoul?"},
@@ -915,9 +915,9 @@ class TestChatTemplateV4:
         "\\n\\n" restores it on re-render -- prompts stay append-only
         across tool hops.
         """
-        from omlx.api.tool_calling import ToolCallStreamFilter
-        from omlx.patches.deepseek_v4 import chat_template_v4 as ct
-        from omlx.patches.deepseek_v4 import tool_parser_v4 as tp
+        from nmlx.api.tool_calling import ToolCallStreamFilter
+        from nmlx.patches.deepseek_v4 import chat_template_v4 as ct
+        from nmlx.patches.deepseek_v4 import tool_parser_v4 as tp
 
         tools = [
             {
@@ -1112,7 +1112,7 @@ class TestPatchedLoadModelTrustRemoteCode:
 
         from mlx_lm import utils
 
-        from omlx.patches.deepseek_v4 import utils_patch
+        from nmlx.patches.deepseek_v4 import utils_patch
 
         load_weights = MagicMock(side_effect=AssertionError("weights were opened"))
         monkeypatch.setattr(utils_patch, "_load_safetensors", load_weights)
@@ -1124,28 +1124,28 @@ class TestPatchedLoadModelTrustRemoteCode:
 
 
 class TestCacheHandlerRegistration:
-    """omlx CacheTypeRegistry resolves the new cache types to their handlers."""
+    """nmlx CacheTypeRegistry resolves the new cache types to their handlers."""
 
     def test_pooling_cache_resolves_to_handler(self, applied_patch):
-        from omlx.cache.type_registry import CacheTypeRegistry
+        from nmlx.cache.type_registry import CacheTypeRegistry
 
         handler = CacheTypeRegistry.get_handler_by_class_name("PoolingCache")
         assert type(handler).__name__ == "PoolingCacheHandler"
 
     def test_batch_pooling_cache_resolves_to_handler(self, applied_patch):
-        from omlx.cache.type_registry import CacheTypeRegistry
+        from nmlx.cache.type_registry import CacheTypeRegistry
 
         handler = CacheTypeRegistry.get_handler_by_class_name("BatchPoolingCache")
         assert type(handler).__name__ == "BatchPoolingCacheHandler"
 
     def test_pooling_cache_not_block_sliceable(self, applied_patch):
-        from omlx.cache.type_registry import CacheTypeRegistry
+        from nmlx.cache.type_registry import CacheTypeRegistry
 
         handler = CacheTypeRegistry.get_handler_by_class_name("PoolingCache")
         assert handler.supports_block_slicing is False
 
     def test_batch_pooling_cache_not_block_sliceable(self, applied_patch):
-        from omlx.cache.type_registry import CacheTypeRegistry
+        from nmlx.cache.type_registry import CacheTypeRegistry
 
         handler = CacheTypeRegistry.get_handler_by_class_name("BatchPoolingCache")
         assert handler.supports_block_slicing is False
@@ -1153,8 +1153,8 @@ class TestCacheHandlerRegistration:
     def test_detect_cache_type_pooling(self, applied_patch):
         from mlx_lm.models.cache import PoolingCache
 
-        from omlx.cache.type_handlers import CacheType
-        from omlx.cache.type_registry import CacheTypeRegistry
+        from nmlx.cache.type_handlers import CacheType
+        from nmlx.cache.type_registry import CacheTypeRegistry
 
         cache = PoolingCache(ratio=4)
         assert CacheTypeRegistry.detect_cache_type(cache) == CacheType.POOLING_CACHE
@@ -1167,7 +1167,7 @@ class TestPoolingCacheStateRoundTrip:
         import mlx.core as mx
         from mlx_lm.models.cache import PoolingCache
 
-        from omlx.cache.type_registry import CacheTypeRegistry
+        from nmlx.cache.type_registry import CacheTypeRegistry
 
         # Build a PoolingCache with a known pool.
         ratio = 4
@@ -1193,7 +1193,7 @@ class TestPoolingCacheStateRoundTrip:
     def test_round_trip_empty_cache(self, applied_patch):
         from mlx_lm.models.cache import PoolingCache
 
-        from omlx.cache.type_registry import CacheTypeRegistry
+        from nmlx.cache.type_registry import CacheTypeRegistry
 
         cache = PoolingCache(ratio=8)
         handler = CacheTypeRegistry.get_handler_by_class_name("PoolingCache")
@@ -1210,7 +1210,7 @@ class TestPoolingCacheStateRoundTrip:
         import mlx.core as mx
         from mlx_lm.models.cache import PoolingCache
 
-        from omlx.cache.type_registry import CacheTypeRegistry
+        from nmlx.cache.type_registry import CacheTypeRegistry
 
         cache = PoolingCache(ratio=4)
         cache.pooled = mx.zeros((1, 12, 16), dtype=mx.float32)
@@ -1277,7 +1277,7 @@ class TestDeepseekV4SwitchGLU:
         self, applied_patch, monkeypatch
     ):
         mx = pytest.importorskip("mlx.core")
-        from omlx.patches.deepseek_v4 import switch_layers
+        from nmlx.patches.deepseek_v4 import switch_layers
 
         mx.random.seed(17)
         layer = switch_layers.SwitchGLU(
@@ -1330,7 +1330,7 @@ class TestDeepseekV4SwitchGLU:
         # oQ3.5e of an MXFP4 source keeps the source down projection next to
         # affine gate/up projections, whose metadata sanitize stores as float16.
         mx = pytest.importorskip("mlx.core")
-        from omlx.patches.deepseek_v4 import switch_layers
+        from nmlx.patches.deepseek_v4 import switch_layers
 
         mx.random.seed(17)
         layer = switch_layers.SwitchGLU(
@@ -1416,7 +1416,7 @@ class TestDeepseekV4SwitchGLU:
         self, applied_patch, monkeypatch
     ):
         mx = pytest.importorskip("mlx.core")
-        from omlx.patches.deepseek_v4 import switch_layers
+        from nmlx.patches.deepseek_v4 import switch_layers
 
         monkeypatch.setattr(
             switch_layers.quant_fast,
@@ -1500,7 +1500,7 @@ class TestDeepseekV4CompressedNativeAttention:
     ):
         import mlx.core as mx
 
-        from omlx.custom_kernels.attention import fast
+        from nmlx.custom_kernels.attention import fast
 
         dsv4 = sys.modules["mlx_lm.models.deepseek_v4"]
         layer = dsv4.CompressedAttention(self._attention_config(dsv4), 0)
@@ -1637,7 +1637,7 @@ class TestDeepseekV4CompressedNativeAttention:
     ):
         import mlx.core as mx
 
-        from omlx.custom_kernels.attention import fast
+        from nmlx.custom_kernels.attention import fast
 
         dsv4 = sys.modules["mlx_lm.models.deepseek_v4"]
         mx.random.seed(41)
@@ -1718,7 +1718,7 @@ class TestPreLoadDispatch:
         config_path = tmp_path / "config.json"
         config_path.write_text('{"model_type": "llama"}')
 
-        from omlx.utils.model_loading import maybe_apply_pre_load_patches
+        from nmlx.utils.model_loading import maybe_apply_pre_load_patches
 
         # Should be a no-op (no exception). We can't easily assert that
         # apply_deepseek_v4_patch was NOT called because earlier tests
@@ -1727,7 +1727,7 @@ class TestPreLoadDispatch:
 
     def test_no_dispatch_for_missing_config(self, tmp_path):
         # No config.json present.
-        from omlx.utils.model_loading import maybe_apply_pre_load_patches
+        from nmlx.utils.model_loading import maybe_apply_pre_load_patches
 
         maybe_apply_pre_load_patches(str(tmp_path))
 
@@ -1735,8 +1735,8 @@ class TestPreLoadDispatch:
         config_path = tmp_path / "config.json"
         config_path.write_text('{"model_type": "deepseek_v4"}')
 
-        from omlx.patches.deepseek_v4 import is_applied
-        from omlx.utils.model_loading import maybe_apply_pre_load_patches
+        from nmlx.patches.deepseek_v4 import is_applied
+        from nmlx.utils.model_loading import maybe_apply_pre_load_patches
 
         maybe_apply_pre_load_patches(str(tmp_path))
         # Patch must be applied after this dispatch (or already applied).
@@ -1746,8 +1746,8 @@ class TestPreLoadDispatch:
         config_path = tmp_path / "config.json"
         config_path.write_text('{"model_type": "deepseek_v4_mtp"}')
 
-        from omlx.patches.deepseek_v4 import is_applied
-        from omlx.utils.model_loading import maybe_apply_pre_load_patches
+        from nmlx.patches.deepseek_v4 import is_applied
+        from nmlx.utils.model_loading import maybe_apply_pre_load_patches
 
         maybe_apply_pre_load_patches(str(tmp_path))
         assert is_applied() is True
@@ -1928,7 +1928,7 @@ class TestMtpSanitizeWoAReshape:
 
     @pytest.fixture()
     def patched_sanitize(self, applied_patch):
-        import omlx.patches.mlx_lm_mtp.deepseek_v4_model as mtp_dsv4
+        import nmlx.patches.mlx_lm_mtp.deepseek_v4_model as mtp_dsv4
 
         mtp_dsv4.apply()
         dsv4 = sys.modules["mlx_lm.models.deepseek_v4"]
@@ -1991,7 +1991,7 @@ class TestMtpBackboneInterface:
     MTP verify cycles (crashed with TypeError before the fix)."""
 
     def test_call_accepts_n_confirmed(self, applied_patch):
-        import omlx.patches.mlx_lm_mtp.deepseek_v4_model as mtp_dsv4
+        import nmlx.patches.mlx_lm_mtp.deepseek_v4_model as mtp_dsv4
 
         mtp_dsv4.apply()
         dsv4 = sys.modules["mlx_lm.models.deepseek_v4"]
@@ -2131,7 +2131,7 @@ class TestPoolingCacheTrimRollback:
         keep an undo so depth-k MTP / DFlash verify windows can roll back.)"""
         from mlx_lm.models.cache import PoolingCache
 
-        from omlx.patches.deepseek_v4.cache_extras import POOLING_UNDO_MAX_TOKENS
+        from nmlx.patches.deepseek_v4.cache_extras import POOLING_UNDO_MAX_TOKENS
 
         cache = PoolingCache(4)
         width = POOLING_UNDO_MAX_TOKENS + 4  # one window past the bound
@@ -2192,7 +2192,7 @@ class TestNaxMoEStockRouting:
 
     @pytest.fixture(autouse=True)
     def _nax_off_by_default(self, monkeypatch):
-        from omlx.patches.deepseek_v4 import switch_layers as sl
+        from nmlx.patches.deepseek_v4 import switch_layers as sl
 
         # Pin detection off so the block-kernel tests behave identically on
         # M5-family machines; each test overrides what it needs.
@@ -2200,7 +2200,7 @@ class TestNaxMoEStockRouting:
         yield
 
     def test_prefers_stock_for_prefill_route_counts_only(self, monkeypatch):
-        from omlx.patches.deepseek_v4 import switch_layers as sl
+        from nmlx.patches.deepseek_v4 import switch_layers as sl
 
         monkeypatch.setattr(sl, "is_nax_available", lambda: True)
         assert not sl._nax_prefers_stock(8)
@@ -2209,14 +2209,14 @@ class TestNaxMoEStockRouting:
         assert sl._nax_prefers_stock(1 << 20)
 
     def test_no_stock_routing_without_nax(self, monkeypatch):
-        from omlx.patches.deepseek_v4 import switch_layers as sl
+        from nmlx.patches.deepseek_v4 import switch_layers as sl
 
         assert not sl._nax_prefers_stock(1 << 20)
 
     def test_native_block_kind_short_circuits_on_nax_prefill(self, monkeypatch):
         import mlx.core as mx
 
-        from omlx.patches.deepseek_v4 import switch_layers as sl
+        from nmlx.patches.deepseek_v4 import switch_layers as sl
 
         linear = sl.QuantizedSwitchLinear(
             64, 64, num_experts=2, bias=False, group_size=64, bits=4
@@ -2454,7 +2454,7 @@ class TestAffineBlockRouteThreshold:
     """Affine blocks require enough routes to amortize their setup cost."""
 
     def _linear(self):
-        from omlx.patches.deepseek_v4 import switch_layers as sl
+        from nmlx.patches.deepseek_v4 import switch_layers as sl
 
         import mlx.core as mx
 
@@ -2471,7 +2471,7 @@ class TestAffineBlockRouteThreshold:
     def test_affine_blocks_engage_only_from_the_route_threshold(self, monkeypatch):
         import mlx.core as mx
 
-        from omlx.patches.deepseek_v4 import switch_layers as sl
+        from nmlx.patches.deepseek_v4 import switch_layers as sl
 
         monkeypatch.setattr(sl.quant_fast, "has_symbol", lambda name: True)
         linear = self._linear()
@@ -2483,7 +2483,7 @@ class TestAffineBlockRouteThreshold:
         assert linear._can_use_affine_blocks(at, sorted_indices=False) is False
 
     def test_thresholds_default_to_the_measured_crossovers(self):
-        from omlx.patches.deepseek_v4 import switch_layers as sl
+        from nmlx.patches.deepseek_v4 import switch_layers as sl
 
         assert sl._SORT_MIN_ROUTES == 32
         assert sl._AFFINE_NATIVE_MIN_ROUTES == 1024
@@ -2505,7 +2505,7 @@ def test_switch_sorting_preserves_other_formats(
 ):
     import mlx.core as mx
 
-    from omlx.patches.deepseek_v4 import switch_layers as sl
+    from nmlx.patches.deepseek_v4 import switch_layers as sl
 
     mx.random.seed(3409)
     if family == "glu":
