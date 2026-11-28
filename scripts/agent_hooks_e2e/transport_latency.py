@@ -5,13 +5,15 @@ Measures what the agent waits for on one hook call, from spawn (or request)
 to reply, for:
 
 - ``python``: the old ``nmlx hook`` Python shim, as the agent spawns it
-  (reads nMLX settings, then HTTP);
+  (reads nMLX settings, then HTTP); installs no longer use it (only without
+  curl), it is kept here as the reference;
 - ``sh+curl``: the ``nmlx-hook`` shim that ``nmlx hooks install`` writes;
 - ``http``: one POST on a fresh connection with the hook token, which is what
   a Claude Code ``type: "http"`` hook sends (Claude Code's own client may
   reuse connections, so this is an upper bound for the transport part).
 
-Installs into a throwaway HOME, never into ~/.claude or ~/.codex::
+Installs into a throwaway HOME, never into ~/.claude or ~/.codex, with the
+shim in that HOME too (the server's ``<base>/hooks/`` is left alone)::
 
     NMLX_BASE_PATH=<base of the running server> \\
         python scripts/agent_hooks_e2e/transport_latency.py [-n 200]
@@ -31,6 +33,9 @@ import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from bench_hooks import bench_runtime  # noqa: E402
 
 from nmlx.agent_hooks import install  # noqa: E402
 from nmlx.agent_hooks.config import HOOK_TOKEN_HEADER, load_hook_token  # noqa: E402
@@ -88,8 +93,8 @@ def main() -> int:
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
-    runtime = install.Runtime.load()
     with tempfile.TemporaryDirectory() as home:
+        runtime = bench_runtime(Path(home) / "hooks")
         env = {**os.environ, "HOME": home}
         os.environ["HOME"] = home  # install.config_path() follows HOME
         install.install("claude", runtime)

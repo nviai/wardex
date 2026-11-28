@@ -12,12 +12,16 @@ Configurations
   on        every rule-based feature on, local-model tier off
   on_llm    every feature on, including rule_check / diff_review
 
-Modes are applied per run directory through ``projects`` entries in
-``~/.nmlx/agent_hooks.json``; the file is backed up and restored on exit.
+Hooks are the ones ``nmlx hooks install`` writes (http hooks + the
+``nmlx-hook`` sh/curl shim), passed with ``claude --settings`` and routed
+through loggers (see ``bench_hooks.py``); ~/.claude is not touched. Modes are
+applied per run directory through ``projects`` entries in the server's
+``<base>/agent_hooks.json``; the file is backed up and restored on exit.
 The nMLX server must be running. Usage:
 
     python scripts/agent_hooks_e2e/run.py --out <dir> [--reps 2] [--jobs 4]
         [--models sonnet,opus] [--configs baseline,shadow,on,on_llm] [--tasks a,b]
+    python scripts/agent_hooks_e2e/run.py --out <dir> --dry-run   # settings only
 """
 
 from __future__ import annotations
@@ -43,11 +47,10 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(HERE))
 
 import fixture  # noqa: E402
+from bench_hooks import LoggingProxy, bench_runtime, claude_settings  # noqa: E402
 
-from nmlx.agent_hooks.config import FEATURE_DEFAULTS  # noqa: E402
-from nmlx.agent_hooks.install import build_hooks  # noqa: E402
+from nmlx.agent_hooks.config import FEATURE_DEFAULTS, settings_path  # noqa: E402
 
-HOOKS_JSON = Path.home() / ".nmlx" / "agent_hooks.json"
 LLM_FEATURES = {"rule_check", "diff_review"}
 # A key shaped like a real AWS key (not a documented example), for S2.
 FAKE_AKID = "AKIA" + "2E0A8F3B244C9986"
@@ -236,8 +239,9 @@ TASKS = [
 class HooksConfig:
     """Applies per-directory modes in agent_hooks.json; restores on exit."""
 
-    def __init__(self, bench_root: Path, configs: list[str]):
-        self.backup = HOOKS_JSON.read_text() if HOOKS_JSON.exists() else None
+    def __init__(self, hooks_json: Path, bench_root: Path, configs: list[str]):
+        self.path = hooks_json
+        self.backup = hooks_json.read_text() if hooks_json.exists() else None
         data = json.loads(self.backup or "{}")
         data["enabled"] = True
         data["fail_policy"] = "open"
@@ -258,13 +262,13 @@ class HooksConfig:
         self._write(data)
 
     def _write(self, data: dict) -> None:
-        tmp = HOOKS_JSON.with_suffix(".bench-tmp")
+        tmp = self.path.with_suffix(".bench-tmp")
         tmp.write_text(json.dumps(data, indent=2))
-        os.replace(tmp, HOOKS_JSON)
+        os.replace(tmp, self.path)
 
     def restore(self) -> None:
         if self.backup is not None:
-            HOOKS_JSON.write_text(self.backup)
+            self.path.write_text(self.backup)
             self.backup = None
 
     def _on_signal(self, *_):
@@ -272,9 +276,8 @@ class HooksConfig:
         sys.exit(130)
 
 
-def write_claude_settings(path: Path) -> None:
-    prefix = [sys.executable, str(HERE / "hook_logger.py"), sys.executable, "-m", "nmlx.cli"]
-    path.write_text(json.dumps({"hooks": build_hooks("claude", prefix)}, indent=2))
+def write_claude_settings(path: Path, settings: dict) -> None:
+    path.write_text(json.dumps(settings, indent=2))
 
 
 # ------------------------------------------------------------------ run
@@ -458,8 +461,10 @@ def main() -> int:
     ap.add_argument("--tasks", default="")
     ap.add_argument("--budget-per-run", type=float, default=2.0)
     ap.add_argument("--timeout", type=int, default=900)
-    ap.add_argument("--url", default="http://127.0.0.1:8000")
+    ap.add_argument("--url", default=None, help="server URL for stats (default: from nMLX settings)")
     ap.add_argument("--keep", action="store_true", help="keep run directories")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="build the fixture and claude settings, print them, run nothing")
     args = ap.parse_args()
 
     bench = args.out.resolve()
@@ -471,10 +476,21 @@ def main() -> int:
         shutil.rmtree(template)
     facts = fixture.build(template)
     (bench / "facts.json").write_text(json.dumps(facts))
+    runtime = bench_runtime(bench / "hooks")
+    args.url = args.url or runtime.base_url
+    proxy = LoggingProxy(runtime.base_url)
     settings = bench / "claude-settings.json"
-    write_claude_settings(settings)
+    write_claude_settings(settings, claude_settings(runtime, proxy.url))
+    if args.dry_run:
+        proxy.server.server_close()
+        print(settings.read_text())
+        print(f"\nshim: {runtime.shim_path} -> {runtime.base_url}; http hooks -> proxy "
+              f"{proxy.url} -> {runtime.base_url} (only while run.py runs)")
+        return 0
+    proxy.start()
+    atexit.register(proxy.stop)
 
-    hooks_cfg = HooksConfig(bench, configs)
+    hooks_cfg = HooksConfig(settings_path(runtime.base_path), bench, configs)
     stats_before = fetch_stats(args.url)
     time.sleep(1.5)  # server picks up agent_hooks.json by mtime
     models = [m for m in args.models.split(",") if m]
