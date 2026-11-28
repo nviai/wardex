@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		7BB0000000000000000000B2 /* GatewayDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CC0000000000000000000B2 /* GatewayDTO.swift */; };
 		6BB0000000000000000000B1 /* ClaudeGatewayRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CC0000000000000000000B1 /* ClaudeGatewayRows.swift */; };
+		6BB0000000000000000000C1 /* CodexGatewayRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CC0000000000000000000C1 /* CodexGatewayRows.swift */; };
+		DBB000000000000000000C01 /* CodexGatewayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCC000000000000000000C01 /* CodexGatewayTests.swift */; };
 		7BB0000000000000000000A3 /* AgentHooksDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CC0000000000000000000A3 /* AgentHooksDTO.swift */; };
 		6BB0000000000000000000A2 /* AgentHooksScreenVM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CC0000000000000000000A2 /* AgentHooksScreenVM.swift */; };
 		6BB0000000000000000000A1 /* AgentHooksScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CC0000000000000000000A1 /* AgentHooksScreen.swift */; };
@@ -184,6 +186,8 @@
 /* Begin PBXFileReference section */
 		7CC0000000000000000000B2 /* GatewayDTO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GatewayDTO.swift; sourceTree = "<group>"; };
 		6CC0000000000000000000B1 /* ClaudeGatewayRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeGatewayRows.swift; sourceTree = "<group>"; };
+		6CC0000000000000000000C1 /* CodexGatewayRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexGatewayRows.swift; sourceTree = "<group>"; };
+		DCC000000000000000000C01 /* CodexGatewayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexGatewayTests.swift; sourceTree = "<group>"; };
 		7CC0000000000000000000A3 /* AgentHooksDTO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentHooksDTO.swift; sourceTree = "<group>"; };
 		6CC0000000000000000000A2 /* AgentHooksScreenVM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentHooksScreenVM.swift; sourceTree = "<group>"; };
 		6CC0000000000000000000A1 /* AgentHooksScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentHooksScreen.swift; sourceTree = "<group>"; };
@@ -422,6 +426,7 @@
 				DCC000000000000000000115 /* AppUpdaterTests.swift */,
 				DCC000000000000000000116 /* CountFormatTests.swift */,
 				DCC000000000000000000117 /* IntegrationsScreenVMTests.swift */,
+				DCC000000000000000000C01 /* CodexGatewayTests.swift */,
 				FAC00000000000000000000C /* AskAITests.swift */,
 			);
 			path = nMLXTests;
@@ -572,6 +577,7 @@
 				8CC000000000000000000008 /* ProfileViews.swift */,
 				6CC000000000000000000009 /* IntegrationsScreen.swift */,
 				6CC0000000000000000000B1 /* ClaudeGatewayRows.swift */,
+				6CC0000000000000000000C1 /* CodexGatewayRows.swift */,
 				6CC0000000000000000000A1 /* AgentHooksScreen.swift */,
 				6CC00000000000000000000A /* SecurityScreen.swift */,
 				6CC00000000000000000000B /* AboutScreen.swift */,
@@ -872,6 +878,7 @@
 				6BB0000000000000000000A2 /* AgentHooksScreenVM.swift in Sources */,
 				6BB000000000000000000009 /* IntegrationsScreen.swift in Sources */,
 				6BB0000000000000000000B1 /* ClaudeGatewayRows.swift in Sources */,
+				6BB0000000000000000000C1 /* CodexGatewayRows.swift in Sources */,
 				6BB0000000000000000000A1 /* AgentHooksScreen.swift in Sources */,
 				6BB00000000000000000000A /* SecurityScreen.swift in Sources */,
 				AAD9D52B2FE284BF00FAEA05 /* AccuracyBenchScreenVM.swift in Sources */,
@@ -962,6 +969,7 @@
 				DBB000000000000000000115 /* AppUpdaterTests.swift in Sources */,
 				DBB000000000000000000116 /* CountFormatTests.swift in Sources */,
 				DBB000000000000000000117 /* IntegrationsScreenVMTests.swift in Sources */,
+				DBB000000000000000000C01 /* CodexGatewayTests.swift in Sources */,
 				FAB00000000000000000000C /* AskAITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

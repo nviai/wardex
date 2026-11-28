@@ -513,27 +513,7 @@ private struct ApplicationsSection: View {
         case .claude:
             ClaudeApplicationPanel(vm: vm, client: client)
         case .codex:
-            ApplicationPanelRows(
-                tool: tool,
-                modelBinding: vm.bind($vm.codexModel, save: {
-                    Task { await vm.save(.codexModel, client: client) }
-                }),
-                modelOptions: vm.modelOptions,
-                commands: [
-                    LauncherCommand(
-                        String(localized: "integrations.codex.cli",
-                               defaultValue: "CLI",
-                               comment: "Label for the Codex CLI launcher command"),
-                        vm.codexCommand
-                    ),
-                    LauncherCommand(
-                        String(localized: "integrations.codex.app",
-                               defaultValue: "Desktop App",
-                               comment: "Label for the Codex desktop app launcher command"),
-                        vm.codexAppCommand
-                    ),
-                ]
-            )
+            CodexApplicationPanel(vm: vm, client: client)
         case .dsh:
             ApplicationPanelRows(
                 tool: tool,
@@ -809,6 +789,37 @@ private struct ApplicationPanelRows: View {
                     caption: commands[index].caption
                 )
             }
+        }
+    }
+}
+
+/// Codex's panel: launcher for the chosen route, route rows (login, quota,
+/// local model, switch-early threshold) and the desktop app command.
+private struct CodexApplicationPanel: View {
+    @Bindable var vm: IntegrationsScreenVM
+    let client: NMLXClient
+    @State private var gw = CodexGatewayVM()
+
+    var body: some View {
+        FreeRow {
+            ApplicationPanelHead(tool: .codex)
+        }
+        FreeRow {
+            CommandBlock(
+                command: vm.codexGatewayCommand(route: gw.mode),
+                caption: String(localized: "integrations.codex.cli",
+                                defaultValue: "CLI",
+                                comment: "Label for the Codex CLI launcher command")
+            )
+        }
+        CodexRouteRows(gw: gw, vm: vm, client: client)
+        FreeRow(isLast: true) {
+            CommandBlock(
+                command: vm.codexAppCommand,
+                caption: String(localized: "integrations.codex.app",
+                                defaultValue: "Desktop App",
+                                comment: "Label for the Codex desktop app launcher command")
+            )
         }
     }
 }

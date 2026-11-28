@@ -612,6 +612,16 @@ final class NMLXClient: ObservableObject {
         try await put(AdminAPI.gateway, body: patch)
     }
 
+    // MARK: - Codex gateway
+
+    func getCodexGateway() async throws -> CodexGatewayStatusDTO {
+        try await get(AdminAPI.codexGateway)
+    }
+
+    func updateCodexGateway(_ patch: CodexGatewayPatch) async throws -> CodexGatewayStatusDTO {
+        try await put(AdminAPI.codexGateway, body: patch)
+    }
+
     // MARK: - Agent hooks
 
     func getAgentHooks() async throws -> AgentHooksSnapshotDTO {

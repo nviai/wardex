@@ -220,6 +220,11 @@ final class IntegrationsScreenVM {
 
     var codexCommand: String    { "\(cliCommandPrefix) launch codex" }
     var codexAppCommand: String { "\(cliCommandPrefix) launch codex_app" }
+    /// Codex launcher for a gateway route: local is the plain local launcher,
+    /// ChatGPT and Auto go through `nmlx codex --route`.
+    func codexGatewayCommand(route: String) -> String {
+        route == "local" ? codexCommand : "\(cliCommandPrefix) codex --route \(route)"
+    }
     var opencodeCommand: String { "\(cliCommandPrefix) launch opencode" }
     var openclawCommand: String {
         let profile = openclawToolsProfile.isEmpty ? "coding" : openclawToolsProfile
