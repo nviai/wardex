@@ -95,10 +95,15 @@ class Upstream:
         return httpx.Response(status, headers=headers, content=content)
 
 
-def _settings(codex_model=None, threshold=0.95):
+def _settings(codex_model=None, threshold=0.95, route_mode=None):
     return SimpleNamespace(
-        claude_code=ClaudeCodeSettings.from_dict({"proactive_threshold": threshold}),
-        integrations=IntegrationSettings(codex_model=codex_model),
+        claude_code=ClaudeCodeSettings(),
+        integrations=IntegrationSettings(
+            codex_model=codex_model,
+            codex_proactive_threshold=threshold,
+            codex_route_mode=route_mode,
+        ),
+        save=lambda: None,
     )
 
 
@@ -579,3 +584,105 @@ def test_codex_version_header_only_when_known():
     assert 'model_providers.nmlx_gateway.http_headers.version="0.172.0"' in (
         cli.codex_gateway_overrides("http://h", codex_version="0.172.0")
     )
+
+
+# ---------------------------------------------------------------- app settings
+
+
+def test_codex_admin_status_has_config_login_and_last_fallback(setup, monkeypatch):
+    monkeypatch.setattr(
+        gateway_routes, "_codex_login", lambda: {"installed": True, "logged_in": False}
+    )
+    setup.upstream.queue.append(_limit_reached())
+    _post(setup)
+    status = setup.client.get("/admin/api/gateway/codex").json()
+    assert status["config"]["mode"] == "codex"  # no default route set
+    assert status["config"]["proactive_threshold"] == 0.95
+    assert status["codex_login"] == {"installed": True, "logged_in": False}
+    assert status["last_fallback"]["model"] == "qwen-local"  # fallback, then local
+    assert status["last_fallback"]["detail"] == "ChatGPT Codex usage limit reached"
+    assert status["last_route"]["kind"] == "local"
+    # The combined status carries the same object.
+    combined = setup.client.get("/admin/api/gateway").json()["codex"]
+    assert combined["codex_login"]["logged_in"] is False
+
+
+def test_codex_login_hint_reads_only_the_file_presence(monkeypatch, tmp_path):
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path))
+    monkeypatch.setattr(cli.shutil, "which", lambda name: None)
+    assert gateway_routes._codex_login() == {"installed": False, "logged_in": False}
+    (tmp_path / "auth.json").write_text("{}")
+    assert gateway_routes._codex_login()["logged_in"] is True
+
+
+def test_local_mode_is_not_a_fallback(setup):
+    _post(setup, headers={"x-nmlx-route": "local"})
+    assert setup.gateway.last_route.kind == "local"
+    assert setup.gateway.last_fallback is None
+
+
+def test_codex_put_updates_integrations(setup):
+    saved = []
+    setup.state["settings"].save = lambda: saved.append(True)
+    r = setup.client.put(
+        "/admin/api/gateway/codex",
+        json={"route_mode": "auto", "local_model": "qwen-x",
+              "proactive_threshold": 0.9, "ignored": 1},
+    )  # fmt: skip
+    assert r.status_code == 200 and saved
+    config = r.json()["config"]
+    assert config["mode"] == "auto" and config["local_model"] == "qwen-x"
+    assert config["proactive_threshold"] == 0.9
+    integrations = setup.state["settings"].integrations
+    assert integrations.codex_route_mode == "auto"
+    assert integrations.codex_model == "qwen-x"
+    # Clamped, cleared, rejected.
+    r = setup.client.put(
+        "/admin/api/gateway/codex", json={"proactive_threshold": 0.1, "local_model": ""}
+    )
+    assert r.json()["config"]["proactive_threshold"] == 0.5
+    assert r.json()["config"]["local_model"] is None
+    bad = ({"route_mode": "x"}, {"proactive_threshold": True}, {"local_model": 3}, [])
+    for body in bad:
+        assert (
+            setup.client.put("/admin/api/gateway/codex", json=body).status_code == 422
+        )
+
+
+def test_default_route_applies_without_the_header(setup):
+    setup.state["settings"] = _settings(codex_model="qwen-default", route_mode="local")
+    headers = {k: v for k, v in CODEX_HEADERS.items() if k != "x-nmlx-route"}
+    r = setup.client.post("/gateway/codex/responses", json=_body(), headers=headers)
+    assert r.json()["model"] == "qwen-local" and setup.upstream.calls == []
+    # The session's own header still wins.
+    r, _ = _post(setup, headers={"x-nmlx-route": "codex"})
+    assert r.content == SSE
+
+
+def test_codex_threshold_is_its_own_setting(setup):
+    setup.state["settings"] = _settings(threshold=0.4)
+    _post(setup)  # 42.5 % used: past the 40 % threshold
+    r, _ = _post(setup)
+    assert r.json()["model"] == "qwen-local"
+
+
+def test_integration_settings_validate_codex_fields():
+    s = IntegrationSettings.from_dict(
+        {"codex_route_mode": "chatgpt", "codex_proactive_threshold": 2}
+    )
+    assert s.codex_route_mode is None and s.codex_proactive_threshold == 1.0
+    s = IntegrationSettings.from_dict({"codex_route_mode": "auto"})
+    assert s.codex_route_mode == "auto" and s.codex_proactive_threshold == 0.95
+    assert IntegrationSettings.from_dict(s.to_dict()) == s
+
+
+def test_codex_command_uses_the_default_route(monkeypatch):
+    settings = SimpleNamespace(
+        integrations=IntegrationSettings(codex_route_mode="codex")
+    )
+    monkeypatch.setattr(cli, "_settings", lambda: settings)
+    monkeypatch.setattr(cli.shutil, "which", lambda name: f"/bin/{name}")
+    captured = {}
+    monkeypatch.setattr(os, "execvp", lambda b, argv: captured.update(argv=argv))
+    assert cli.codex_command(SimpleNamespace(route=None, local_model=None), ["x"]) == 0
+    assert captured["argv"] == ["/bin/codex", "x"]

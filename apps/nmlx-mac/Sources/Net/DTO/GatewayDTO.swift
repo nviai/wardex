@@ -91,3 +91,65 @@ struct GatewayPatch: Encodable, Sendable {
     var anthropicApiKey: String?
     var apiKeyDailyTokenLimit: Int?
 }
+
+// MARK: - Codex gateway — /admin/api/gateway/codex. Mirrors
+// nmlx/gateway/codex_service.py (CodexGateway.status) and codex_quota.py.
+
+struct CodexGatewayConfigDTO: Decodable, Equatable, Sendable {
+    /// Default route for `nmlx codex`: "codex" (ChatGPT login) | "local" | "auto".
+    let mode: String
+    let localModel: String?
+    let proactiveThreshold: Double
+    let upstreamUrl: String?
+}
+
+/// One ChatGPT plan window; `usedPercent` is 0-100 (can exceed 100).
+struct CodexWindowDTO: Decodable, Equatable, Sendable {
+    let usedPercent: Double?
+    let windowMinutes: Double?
+    let reset: Double?
+    let label: String?
+}
+
+struct CodexCreditsDTO: Decodable, Equatable, Sendable {
+    let hasCredits: Bool?
+    let unlimited: Bool?
+    let balance: String?
+}
+
+struct CodexQuotaDTO: Decodable, Equatable, Sendable {
+    let updatedAt: Double?
+    let activeLimit: String?
+    let limitName: String?
+    let planType: String?
+    /// Limit family ("codex", ...) → window ("primary" | "secondary").
+    let limits: [String: [String: CodexWindowDTO]]
+    let credits: CodexCreditsDTO?
+    let blockedUntil: Double?
+    let blockReason: String?
+}
+
+/// `installed`: `codex` on the server's PATH. `loggedIn`: a saved login file
+/// exists; Codex can keep the login in the keychain, so false is a hint only.
+struct CodexLoginDTO: Decodable, Equatable, Sendable {
+    let installed: Bool
+    let loggedIn: Bool
+}
+
+struct CodexGatewayStatusDTO: Decodable, Sendable {
+    let config: CodexGatewayConfigDTO
+    let quota: CodexQuotaDTO
+    let counters: [String: Int]
+    let lastRoute: GatewayEventDTO?
+    let lastFallback: GatewayEventDTO?
+    let events: [GatewayEventDTO]
+    let codexLogin: CodexLoginDTO?
+}
+
+/// PUT body; nil fields are left unchanged on the server. `localModel: ""`
+/// clears the model.
+struct CodexGatewayPatch: Encodable, Equatable, Sendable {
+    var routeMode: String?
+    var localModel: String?
+    var proactiveThreshold: Double?
+}

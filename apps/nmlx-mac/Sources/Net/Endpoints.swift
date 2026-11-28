@@ -23,6 +23,7 @@ enum AdminAPI {
     static let logs            = "\(prefix)/logs"
     // Hybrid Claude gateway
     static let gateway         = "\(prefix)/gateway"
+    static let codexGateway    = "\(prefix)/gateway/codex"
     // Agent hooks (Claude Code / Codex lifecycle hooks)
     static let agentHooks        = "\(prefix)/agent-hooks"
     static let agentHooksStats   = "\(agentHooks)/stats"

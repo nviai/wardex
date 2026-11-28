@@ -98,7 +98,7 @@ What the gateway does:
 
 - `POST /gateway/codex/responses` goes to `https://chatgpt.com/backend-api/codex/responses`. The body and every header are forwarded unchanged (`Authorization`, `chatgpt-account-id`, `session-id`, `thread-id`, `x-codex-*`, `originator`, `User-Agent`, `version`, ...), except hop-by-hop headers, `X-NMLX-*`, and `Accept-Encoding` (set to `identity` so the stream is relayed byte for byte). Nothing is logged or stored. Every other `/gateway/codex/*` path (for example `GET /models`) is forwarded the same way.
 - **Quota**: read on every response from `x-codex-primary-*` and `x-codex-secondary-*` (`used-percent`, `window-minutes`, `reset-at`), `x-codex-credits-*`, `x-codex-active-limit`, `x-codex-limit-name` and `x-codex-rate-limit-reached-type` (the headers Codex itself parses, `codex-api/src/rate_limits.rs`). Shown by `nmlx status` (`Codex quota`, for example `5h 42% · weekly 9%`) and in `codex` of `GET /admin/api/gateway`.
-- **Plan used up**: a 429 whose `error.type` is `usage_limit_reached`, `usage_not_included` or `insufficient_quota` (`codex-api/src/api_bridge.rs`), or a window at the switch-early threshold (`claude_code.proactive_threshold`, shared with Claude). Any other 429 is passed back to Codex, which retries by itself.
+- **Plan used up**: a 429 whose `error.type` is `usage_limit_reached`, `usage_not_included` or `insufficient_quota` (`codex-api/src/api_bridge.rs`), or a window at the switch-early threshold (`integrations.codex_proactive_threshold`, default 0.95, its own setting). Any other 429 is passed back to Codex, which retries by itself.
 - **Fallback**: the same request goes to nMLX's own `/v1/responses` with the local model (`--local-model`, else **Integrations → Codex**'s model). It stays local until the `resets_at` time of the error (or the window's `reset-at`), then goes back to ChatGPT. Each switch is a routing event (`fallback`, then `local`).
 - **Translated for the local model**: encrypted reasoning (`encrypted_content`, `include: reasoning.encrypted_content`) and remote-compaction items are dropped; reasoning summaries are kept. Freeform tools (`type: custom`, such as `apply_patch`) become function tools with one `input` string, and the local answer's calls to them are turned back into `custom_tool_call` items, because Codex runs `apply_patch` only from that kind (`core/src/tools/handlers/apply_patch.rs`). A conversation larger than the local model's context gets a clear error suggesting `/compact`.
 - No API-key fallback for Codex.
@@ -110,7 +110,7 @@ Not verified yet: that the ChatGPT backend accepts requests from a non-OpenAI-na
 1. `codex login` (ChatGPT), then `codex` once directly to confirm the login works.
 2. Start the server (`nmlx start`) and run `nmlx codex --route auto --local-model <id> -- exec "say hi"`. It should answer from ChatGPT; `nmlx status` should show `Codex quota` with real percentages and `Codex route cloud <model>`.
 3. If Codex reports a 401 or 403, capture `nmlx status --json` and the server log (the gateway logs no headers), and try once with `-c model_providers.nmlx_gateway.name="OpenAI"` to see if the backend-only headers are what's missing.
-4. Force the fallback without using up the plan: set `claude_code.proactive_threshold` to `0.5` (or anything below the current 5h `used-percent`), run the same command again, and check that the answer comes from the local model and the events show `local` with "ChatGPT 5h Codex quota at N%". Ask it to edit a file so `apply_patch` runs through the local path.
+4. Force the fallback without using up the plan: set `integrations.codex_proactive_threshold` to `0.5` (or anything below the current 5h `used-percent`), run the same command again, and check that the answer comes from the local model and the events show `local` with "ChatGPT 5h Codex quota at N%". Ask it to edit a file so `apply_patch` runs through the local path.
 5. Set the threshold back, wait past the reset (or restart the server) and check that the next request goes to ChatGPT again.
 
 ## In the app
@@ -123,15 +123,22 @@ Not verified yet: that the ChatGPT backend accepts requests from a non-OpenAI-na
 - **Auto** settings: fallback models, Anthropic API key fallback (switch, key entry that shows only the last four characters, daily token cap, tokens billed today), local fallback model, Haiku requests run locally, and switch-early threshold.
 - **Last request** and counts per route.
 
+**Integrations → Codex**:
+
+- **Route**: Local / ChatGPT / Auto, the default for `nmlx codex` without `--route` (a running session keeps the route it started with). The launcher command shown follows it.
+- **ChatGPT account**: whether Codex has a saved login (`~/.codex/auth.json`, or `$CODEX_HOME`; a keychain login shows as not found, so this is a hint), and **Log In…**, which opens Terminal with `codex login`.
+- **ChatGPT quota**: the active limit's windows (5h and weekly) with used % and reset times, plus the block reason while the plan is used up.
+- **Local model** (Auto's fallback model, and the model for Local), **Switch to local at** (90 % / 95 % / Block), **Last switch to local** with its reason, and **Last request** with counts per route.
+
 ## Settings and endpoints
 
 Stored in `settings.json` under `claude_code`: `route_mode`, `fallback_chain`, `local_model`, `small_tasks_local`, `proactive_threshold`, `upstream_url`, `api_key_fallback` (default `false`), `anthropic_api_key`, `api_key_daily_token_limit` (`0` = no cap). `route_mode: null` follows the older `mode` (cloud → claude, local → local), and setting a route keeps `mode` in step.
 
 - `POST /gateway/claude/v1/messages` and `/v1/messages/count_tokens`: routed. Every other `/gateway/claude/*` path is forwarded to Anthropic unchanged.
 - The nMLX key is sent as `X-NMLX-Key` because `Authorization` carries the Claude login. Loopback servers without an API key need none, as elsewhere.
+- `GET`/`PUT /admin/api/gateway/codex`: the Codex status alone (`config` with `mode`, `local_model`, `proactive_threshold`; `quota`, `counters`, `last_route`, `last_fallback`, `events`, `codex_login` with `installed` and `logged_in`). PUT takes `route_mode` (`codex` | `local` | `auto`, or `null`), `local_model` (`""` or `null` clears it) and `proactive_threshold` (clamped to 0.5-1.0), stored under `integrations` as `codex_route_mode`, `codex_model` and `codex_proactive_threshold`.
 - `GET`/`PUT /admin/api/gateway`: status (config, quota, counters, API-key usage, recent routing events, Claude login state, and a `codex` object with its own quota, counters and events) and settings, for the app. `anthropic_api_key` is write-only: PUT a key to set it, `""` or `null` to remove it.
 
 ## Not supported
 
 - **Pooling several subscription accounts** to get around per-account limits is not supported. It conflicts with the providers' terms and would require nMLX to store credentials.
-- **Codex in the app**: Codex Auto has no settings or quota bars in the app yet; use `nmlx codex` and `nmlx status`.
