@@ -201,6 +201,10 @@ La compressione KV facoltativa [Affine4](docs/affine4.md) e [Affine8](docs/affin
 
 Gestisce le richieste simultanee tramite il BatchGenerator di mlx-lm. Il numero massimo di richieste simultanee è configurabile dalla CLI o dal pannello di amministrazione.
 
+### Agent Hooks: una rete di sicurezza per Claude Code e Codex
+
+nMLX può rispondere agli hook di Claude Code e Codex. Chiede conferma prima dei comandi rischiosi (`git clean -fdx`, force push, `reset --hard`), rifiuta quelli pericolosi (`curl … | sh`, `rm -rf ~`) e blocca le modifiche che scriverebbero una chiave API o una chiave privata in un file. In 176 esecuzioni reali di Claude Code, con gli hook attivi i task vengono completati più spesso: Opus 5.5 passa dal 91% al 100%, Sonnet 5.5 dall'82% al 95%. La chiave AWS di prova è stata scritta su disco in 8 esecuzioni su 8 senza hook e in nessuna con gli hook. Anche i log lunghi di build e test vengono accorciati, ma il risparmio è piccolo (circa il 2–5% per esecuzione). Disattivato di default; si attiva nell'app in **Agent Hooks**. Vedi [docs/agent-hooks.md](docs/agent-hooks.md).
+
 ### Ottimizzazione per Claude Code
 
 Permette di usare con Claude Code modelli con un contesto più ridotto: nMLX comunica la finestra di contesto reale del modello, così la compattazione automatica scatta al momento giusto senza dover riscalare i conteggi dei token, mentre il keep-alive SSE evita i timeout di lettura durante i prefill lunghi.

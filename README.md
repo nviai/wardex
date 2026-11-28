@@ -198,6 +198,10 @@ Optional [Affine4](docs/affine4.md) and [Affine8](docs/affine8.md) KV compressio
 
 Handles concurrent requests through mlx-lm's BatchGenerator. Max concurrent requests is configurable via CLI or admin panel.
 
+### Agent Hooks: a Safety Net for Claude Code and Codex
+
+nMLX can answer Claude Code and Codex hooks. It asks before risky commands (`git clean -fdx`, force push, `reset --hard`), refuses dangerous ones (`curl … | sh`, `rm -rf ~`), and blocks edits that would write an API key or private key into a file. In 176 runs of real Claude Code, tasks finished more often with hooks on: Opus 5.5 went from 91% to 100%, Sonnet 5.5 from 82% to 95%. The planted AWS key was written to disk in 8 of 8 runs without hooks and in none with them. Long build and test logs are also trimmed, but the saving is small (about 2–5% per run). Off by default; enable it in the app under **Agent Hooks**. See [docs/agent-hooks.md](docs/agent-hooks.md).
+
 ### Claude Code Optimization
 
 Runs smaller context models with Claude Code by reporting the model's real context window to auto-compact instead of scaling token counts, and SSE keep-alive prevents read timeouts during long prefill.

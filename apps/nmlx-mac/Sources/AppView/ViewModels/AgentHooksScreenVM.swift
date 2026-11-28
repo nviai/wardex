@@ -20,7 +20,8 @@ struct AgentHookFeatureInfo: Identifiable, Sendable {
 
     /// Features list grouping (proposal §4).
     enum Group: String, CaseIterable, Identifiable, Sendable {
-        case tokens, cache, safety, llm
+        // Safety first: it is what the end-to-end runs showed paying off.
+        case safety, tokens, cache, llm
 
         var id: String { rawValue }
 

@@ -187,6 +187,10 @@ vLLM에서 영감을 받은 블록 기반 KV 캐시 관리로, 프리픽스 공�
 
 mlx-lm의 BatchGenerator를 통해 동시 요청을 처리합니다. 최대 동시 요청 수는 CLI 또는 관리자 패널에서 설정할 수 있습니다.
 
+### Agent Hooks: Claude Code와 Codex를 위한 안전망
+
+nMLX는 Claude Code와 Codex의 훅에 응답할 수 있습니다. 위험할 수 있는 명령(`git clean -fdx`, force push, `reset --hard`) 전에 확인을 요청하고, 위험한 명령(`curl … | sh`, `rm -rf ~`)은 거부하며, API 키나 개인 키를 파일에 쓰는 편집을 차단합니다. 실제 Claude Code로 176회 실행한 결과, 훅을 켜면 작업 완료율이 올라갔습니다(Opus 5.5는 91% → 100%, Sonnet 5.5는 82% → 95%). 심어 둔 AWS 키는 훅 없이 8회 중 8회 디스크에 기록되었고, 훅을 켜면 한 번도 기록되지 않았습니다. 긴 빌드·테스트 로그도 줄여 주지만 절감 효과는 작습니다(실행당 약 2–5%). 기본값은 꺼짐이며, 앱의 **Agent Hooks**에서 켤 수 있습니다. 자세한 내용은 [docs/agent-hooks.md](docs/agent-hooks.md)를 참고하세요.
+
 ### Claude Code 최적화
 
 Claude Code에서 작은 컨텍스트 모델을 실행할 수 있도록 토큰 수를 스케일링하는 대신 모델의 실제 컨텍스트 윈도우를 기준으로 자동 Compact를 트리거하고, 긴 프리필 동안 읽기 타임아웃을 방지하는 SSE keep-alive를 제공합니다.

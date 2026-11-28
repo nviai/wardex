@@ -83,7 +83,7 @@ private struct GeneralSection: View {
         SectionHeader(
             String(localized: "agent_hooks.section.general", defaultValue: "Agent Hooks"),
             subtitle: String(localized: "agent_hooks.section.general.subtitle",
-                             defaultValue: "nMLX answers Claude Code and Codex lifecycle hooks: shorter tool output, guarded reads, cache warnings. Shadow measures without changing anything.")
+                             defaultValue: "A safety net for Claude Code and Codex: asks before risky commands like git clean -fdx, blocks API keys written into files, and trims long logs. In tests with real Claude Code, tasks finished more often (Opus 91% → 100%, Sonnet 82% → 95%). Shadow measures without changing anything.")
         )
         ListGroup {
             Row(label: String(localized: "agent_hooks.row.enabled", defaultValue: "Enable agent hooks"),

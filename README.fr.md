@@ -155,6 +155,10 @@ Gestion de cache KV par blocs inspirée de vLLM, avec partage de préfixe et Cop
 
 Gère les requêtes concurrentes via le BatchGenerator de mlx-lm. Le nombre maximum de requêtes simultanées est configurable via CLI ou le panneau d'administration.
 
+### Agent Hooks : un filet de sécurité pour Claude Code et Codex
+
+nMLX peut répondre aux hooks de Claude Code et de Codex. Il demande confirmation avant les commandes risquées (`git clean -fdx`, force push, `reset --hard`), refuse les commandes dangereuses (`curl … | sh`, `rm -rf ~`) et bloque les modifications qui écriraient une clé d'API ou une clé privée dans un fichier. Sur 176 exécutions réelles de Claude Code, les tâches aboutissent plus souvent avec les hooks : Opus 5.5 passe de 91 % à 100 %, Sonnet 5.5 de 82 % à 95 %. La clé AWS piégée a été écrite sur le disque dans 8 exécutions sur 8 sans hooks, et dans aucune avec. Les longs logs de build et de test sont aussi raccourcis, mais le gain est faible (environ 2 à 5 % par exécution). Désactivé par défaut ; à activer dans l'app sous **Agent Hooks**. Voir [docs/agent-hooks.md](docs/agent-hooks.md).
+
 ### Optimisation Claude Code
 
 Fait tourner des modèles à contexte réduit avec Claude Code en transmettant la fenêtre de contexte réelle du modèle à l'auto-compactage au lieu de mettre à l'échelle les compteurs de tokens, et un keep-alive SSE évite les timeouts de lecture pendant les longs prefills.

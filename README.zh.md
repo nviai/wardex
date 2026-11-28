@@ -158,6 +158,10 @@ brew services info nmlx     # 查看状态
 
 通过 mlx-lm 的 BatchGenerator 处理并发请求。最大并发请求数可通过 CLI 或管理面板配置。
 
+### Agent Hooks：Claude Code 和 Codex 的安全网
+
+nMLX 可以响应 Claude Code 和 Codex 的 hook。它会在有风险的命令（`git clean -fdx`、force push、`reset --hard`）执行前先询问，拒绝危险命令（`curl … | sh`、`rm -rf ~`），并阻止把 API 密钥或私钥写入文件的编辑。在 176 次真实的 Claude Code 运行中，开启 hook 后任务完成率更高：Opus 5.5 从 91% 提升到 100%，Sonnet 5.5 从 82% 提升到 95%。预先放置的 AWS 密钥在没有 hook 时 8 次中有 8 次被写入磁盘，开启 hook 后一次也没有。长的构建和测试日志也会被精简，但节省不多（每次约 2–5%）。默认关闭，可在应用的 **Agent Hooks** 中开启。详见 [docs/agent-hooks.md](docs/agent-hooks.md)。
+
 ### Claude Code 优化
 
 支持在 Claude Code 中使用较小上下文模型：不再缩放上报的 Token 数量，而是按模型真实的上下文窗口触发自动压缩，同时提供 SSE keep-alive 防止长时间预填充导致的读取超时。

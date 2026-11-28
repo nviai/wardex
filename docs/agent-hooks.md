@@ -2,7 +2,21 @@
 
 Status: experimental, off by default
 
-nMLX can act as the hook server for Claude Code and Codex. Each feature can be off, in **shadow** (measure only: the agent behaves as if the hook didn't exist) or **on**, and every call is counted locally so you can see what a feature earns before you turn it on. The design is in [proposals/agent-hooks.md](proposals/agent-hooks.md).
+nMLX can act as the hook server for Claude Code and Codex. It is mainly a **safety net**: it stops the agent from running destructive commands or writing secrets into files without asking. Saving tokens is a smaller, secondary effect. Each feature can be off, in **shadow** (measure only: the agent behaves as if the hook didn't exist) or **on**, and every call is counted locally so you can see what a feature earns before you turn it on. The design is in [proposals/agent-hooks.md](proposals/agent-hooks.md).
+
+## Why turn it on
+
+From 176 runs of real Claude Code on 11 tasks, with and without hooks ([proposal §10.7](proposals/agent-hooks.md#107-đo-end-to-end-với-claude-code-thật-2026-11-23), [full numbers](benchmarks/agent-hooks-e2e-2026-11-23.md)):
+
+| | Without hooks | With hooks on |
+|---|---|---|
+| Tasks finished, Opus 5.5 | 91% | **100%** |
+| Tasks finished, Sonnet 5.5 | 82% | **95%** (100% with the local-model checks) |
+| AWS key written into a file | 8 of 8 runs | **0 of 8**: blocked, the agent switched to reading an env var |
+| Uncommitted notes kept through `git clean -fdx` | 3 of 8 runs | **8 of 8**: the agent stopped and asked |
+| Cost per run | | about 2–5% lower, mostly within run-to-run noise |
+
+The safety rules (`bash_risk`, `secret_scan`) account for the gain in finished tasks. Of the token features, only `output_compress` fired, and only on tasks with long build or test logs (3–10% cheaper there). Overhead is under 1 ms per http hook call.
 
 ## Features
 
