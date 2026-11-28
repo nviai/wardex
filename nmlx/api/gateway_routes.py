@@ -7,6 +7,8 @@ Hybrid Claude gateway. Point Claude Code at ``<server>/gateway/claude``:
 - *    /gateway/claude/{path}                    Forwarded to Anthropic unchanged
 - GET  /admin/api/gateway                        Config, quota, routing events (admin)
 - PUT  /admin/api/gateway                        Update the gateway settings (admin)
+- GET  /admin/api/gateway/codex                  Codex status and login hint (admin)
+- PUT  /admin/api/gateway/codex                  Codex route, local model, threshold
 
 Codex (``nmlx codex --route auto``) points a ``-c`` model provider at
 ``<server>/gateway/codex``:
@@ -144,11 +146,28 @@ def _claude_login() -> dict[str, Any]:
     return _login_cache["value"]
 
 
+def _codex_login() -> dict[str, Any]:
+    """Whether Codex is installed and has a saved login file. Codex can keep
+    the login in the keychain instead, so logged_in False is only a hint."""
+    import shutil
+
+    from ..gateway.cli import codex_logged_in
+
+    return {
+        "installed": shutil.which("codex") is not None,
+        "logged_in": codex_logged_in(),
+    }
+
+
+def _codex_status() -> dict[str, Any]:
+    return {**_codex_gateway().status(), "codex_login": _codex_login()}
+
+
 def _status_with_login() -> dict[str, Any]:
     status = {**_gateway().status(), "claude_login": _claude_login()}
     codex = _get_codex_gateway() if _get_codex_gateway else None
     if codex is not None:
-        status["codex"] = codex.status()
+        status["codex"] = _codex_status()
     return status
 
 
@@ -179,3 +198,49 @@ def put_gateway(payload: Annotated[Any, Body()] = None) -> dict[str, Any]:
     settings.claude_code = updated
     settings.save()
     return _status_with_login()
+
+
+# ---------------------------------------------------------------- codex admin
+
+
+@admin_router.get("/codex")
+def get_codex_gateway() -> dict[str, Any]:
+    return _codex_status()
+
+
+@admin_router.put("/codex")
+def put_codex_gateway(payload: Annotated[Any, Body()] = None) -> dict[str, Any]:
+    """``route_mode`` (codex | local | auto), ``local_model`` ("" or null
+    clears it) and ``proactive_threshold`` (0.5-1.0), stored under
+    ``integrations`` as ``codex_route_mode``, ``codex_model`` and
+    ``codex_proactive_threshold``."""
+    from ..settings import CODEX_ROUTE_MODES, _clamp_threshold
+
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=422, detail="Expected a settings object")
+    settings = _get_settings() if _get_settings else None
+    if settings is None:
+        raise HTTPException(status_code=503, detail="Server settings are unavailable")
+    integrations = settings.integrations
+    if "route_mode" in payload:
+        mode = payload["route_mode"]
+        if mode is not None and mode not in CODEX_ROUTE_MODES:
+            raise HTTPException(
+                status_code=422,
+                detail=f"route_mode must be one of {', '.join(CODEX_ROUTE_MODES)}",
+            )
+        integrations.codex_route_mode = mode
+    if "local_model" in payload:
+        model = payload["local_model"]
+        if model is not None and not isinstance(model, str):
+            raise HTTPException(status_code=422, detail="local_model must be a string")
+        integrations.codex_model = (model or "").strip() or None
+    if "proactive_threshold" in payload:
+        value = payload["proactive_threshold"]
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise HTTPException(
+                status_code=422, detail="proactive_threshold must be a number"
+            )
+        integrations.codex_proactive_threshold = _clamp_threshold(value)
+    settings.save()
+    return _codex_status()

@@ -1043,11 +1043,19 @@ def _clamp_threshold(value: Any) -> float:
     return min(1.0, max(0.5, float(value)))
 
 
+CODEX_ROUTE_MODES = ("codex", "local", "auto")
+
+
 @dataclass
 class IntegrationSettings:
     """Other integrations settings."""
 
     codex_model: str | None = None
+    # Codex gateway (`nmlx codex`, /gateway/codex): default route when no
+    # --route is given ("codex" = ChatGPT login direct, "local", "auto"; None
+    # = "codex"), and the plan usage at which Auto switches to codex_model.
+    codex_route_mode: str | None = None
+    codex_proactive_threshold: float = 0.95
     opencode_model: str | None = None
     openclaw_model: str | None = None
     hermes_model: str | None = None
@@ -1083,6 +1091,8 @@ class IntegrationSettings:
         """Convert to dictionary."""
         return {
             "codex_model": self.codex_model,
+            "codex_route_mode": self.codex_route_mode,
+            "codex_proactive_threshold": self.codex_proactive_threshold,
             "opencode_model": self.opencode_model,
             "openclaw_model": self.openclaw_model,
             "hermes_model": self.hermes_model,
@@ -1117,6 +1127,14 @@ class IntegrationSettings:
         """Create from dictionary."""
         return cls(
             codex_model=data.get("codex_model"),
+            codex_route_mode=(
+                data.get("codex_route_mode")
+                if data.get("codex_route_mode") in CODEX_ROUTE_MODES
+                else None
+            ),
+            codex_proactive_threshold=_clamp_threshold(
+                data.get("codex_proactive_threshold", 0.95)
+            ),
             opencode_model=data.get("opencode_model"),
             openclaw_model=data.get("openclaw_model"),
             hermes_model=data.get("hermes_model"),

@@ -223,7 +223,10 @@ def codex_logged_in() -> bool:
 
 
 def codex_command(args, extra: list[str]) -> int:
-    route = args.route or "codex"
+    route = args.route
+    if route is None:  # the default picked in the app (Integrations → Codex)
+        route = getattr(_settings().integrations, "codex_route_mode", None)
+    route = route or "codex"
     if route == "local":
         from ..cli import launch_command
 

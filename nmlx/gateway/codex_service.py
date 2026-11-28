@@ -335,6 +335,8 @@ class CodexGateway:
         self.events: collections.deque[GatewayEvent] = collections.deque(maxlen=200)
         self._lock = threading.Lock()
         self.last_route: GatewayEvent | None = None
+        # The latest request that left the plan, and why (limit or threshold).
+        self.last_fallback: GatewayEvent | None = None
 
     # ---------------------------------------------------------------- setup
     def config(self, headers: Mapping[str, str] | None = None) -> CodexRouteConfig:
@@ -342,9 +344,10 @@ class CodexGateway:
         provider ``nmlx codex`` defines."""
         settings = self._settings()
         integrations = getattr(settings, "integrations", None)
-        claude_code = getattr(settings, "claude_code", None)
-        threshold = getattr(claude_code, "proactive_threshold", 0.95)
+        threshold = getattr(integrations, "codex_proactive_threshold", 0.95)
+        mode = getattr(integrations, "codex_route_mode", None)
         cfg = CodexRouteConfig(
+            mode=mode if mode in CODEX_ROUTES else "codex",
             local_model=getattr(integrations, "codex_model", None),
             proactive_threshold=(
                 float(threshold)
@@ -383,6 +386,10 @@ class CodexGateway:
             self.events.append(event)
             if kind in ("cloud", "local"):
                 self.last_route = event
+            if kind == "fallback" or (
+                kind == "local" and detail and detail != "local mode"
+            ):
+                self.last_fallback = event
 
     # ---------------------------------------------------------------- entry
     async def responses(self, request: Request, path: str) -> Response:
@@ -528,6 +535,7 @@ class CodexGateway:
         with self._lock:
             return {
                 "config": {
+                    "mode": cfg.mode,
                     "local_model": cfg.local_model,
                     "proactive_threshold": cfg.proactive_threshold,
                     "upstream_url": cfg.upstream_url,
@@ -535,5 +543,8 @@ class CodexGateway:
                 "quota": self.quota.snapshot(),
                 "counters": dict(self.counters),
                 "last_route": self.last_route.to_dict() if self.last_route else None,
+                "last_fallback": (
+                    self.last_fallback.to_dict() if self.last_fallback else None
+                ),
                 "events": [e.to_dict() for e in list(self.events)[-50:]],
             }
