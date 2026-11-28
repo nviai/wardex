@@ -96,7 +96,7 @@ private struct GeneralSection: View {
             }
             Row(label: String(localized: "agent_hooks.row.paused", defaultValue: "Pause agent hooks"),
                 sublabel: String(localized: "agent_hooks.row.paused.sub",
-                                 defaultValue: "Kill switch, also in the menu bar. While on, every hook answers \"no opinion\" at once, even if nMLX is down or stuck; your settings stay as they are.")) {
+                                 defaultValue: "Kill switch, also in the menu bar. Hooks stop acting at once, even with nMLX stopped, and your settings stay as they are. If nMLX is stuck rather than stopped, some hooks still wait up to 10 s each; restart nMLX.")) {
                 RowSwitch(isOn: Binding(
                     get: { vm.paused },
                     set: { value in vm.setPaused(value) }
@@ -104,7 +104,7 @@ private struct GeneralSection: View {
             }
             Row(label: String(localized: "agent_hooks.row.fail_policy", defaultValue: "If nMLX is unreachable"),
                 sublabel: String(localized: "agent_hooks.row.fail_policy.sub",
-                                 defaultValue: "Allow lets the agent continue; Block stops tool calls until the server is back.")) {
+                                 defaultValue: "Allow: the agent goes on without hooks; a stuck nMLX delays each hook up to 10 s. Block: tool calls stop until nMLX is back, unless hooks are paused.")) {
                 Segmented(
                     selection: Binding(
                         get: { vm.draft?.failPolicy ?? "open" },

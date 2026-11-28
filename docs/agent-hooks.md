@@ -32,7 +32,7 @@ The defaults come from the end-to-end runs with real Claude Code ([proposal §10
 
 Open **Agent Hooks** in the sidebar (under Models):
 
-- **General**: master switch, **Pause agent hooks** (the kill switch, see below), what to do when nMLX is unreachable (Allow or Block), and whether to record the effect.
+- **General**: master switch, **Pause agent hooks** (the kill switch, see below), what to do when nMLX is unreachable (Allow: the agent goes on, though a hung nMLX delays each hook up to its 10 s timeout; Block: tool calls stop until nMLX is back, unless paused), and whether to record the effect.
 - **Agents**: **Install** adds nMLX's hooks to `~/.claude/settings.json` or `~/.codex/hooks.json`, keeping the rest of the file and a `.nmlx-backup` copy; **Remove** takes them out again. The switch next to each agent turns its hooks off without uninstalling. After installing for Codex, approve the hooks in Codex's `/hooks`.
 - **Features**: Off, Shadow or On per feature; saved immediately. A feature whose mode differs from the recommended one says so under its name, and **Reset to recommended** (after a confirmation) sets all of them back.
 - **Effect**: calls, actions taken, tokens saved and p95 latency per feature over 24 h, 7 or 30 days, plus the guard metric for each (full-output reads for compression, skipped rewrites in auto mode, reads stopped).

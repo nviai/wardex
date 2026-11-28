@@ -215,7 +215,7 @@ Ký hiệu agent: **CC** = Claude Code, **CX** = Codex. ✅ hỗ trợ, ⚠️ h
 | Cấp | Ở đâu | Tác dụng |
 |---|---|---|
 | **Master** | `agent_hooks.enabled` (mặc định `false`) | Tắt thì mọi hook trả về rỗng ngay, không chạy luật, không ghi số liệu nội dung |
-| **Kill switch khẩn cấp** | Biến môi trường `NMLX_HOOKS_DISABLE=1`, và nút trên menu bar (file `<base>/agent_hooks.paused`) | Shim command thoát ngay với exit 0, không gọi server. Hook http của Claude Code thì server trả rỗng (biến môi trường được gửi qua header `X-nMLX-Hooks-Disable`). Dùng khi server bị treo; riêng hook http vẫn phải chờ timeout nếu server treo |
+| **Kill switch khẩn cấp** | Biến môi trường `NMLX_HOOKS_DISABLE=1`, và nút trên menu bar (file `<base>/agent_hooks.paused`) | Shim command thoát ngay với exit 0, không gọi server. Hook http của Claude Code thì server trả rỗng (biến môi trường được gửi qua header `X-nMLX-Hooks-Disable`). Khi server tắt, hook http lỗi ngay và Claude Code chạy tiếp. Khi server treo, shim command vẫn thoát ngay, còn mỗi hook http phải chờ hết timeout 10 giây rồi Claude Code mới chạy tiếp |
 | **Tính năng** | `agent_hooks.features.<id>.mode` = `off` / `shadow` / `on` | Từng tính năng một |
 | **Agent** | `agent_hooks.agents.claude_code` / `codex` = `true` / `false` | Bật hoặc tắt theo từng agent |
 | **Project** | Danh sách `agent_hooks.projects` (khớp theo `cwd`), hoặc file `.nmlx/hooks.toml` trong repo | Ghi đè mode theo từng dự án. Ví dụ tắt `read_guard` cho repo frontend |

@@ -353,6 +353,12 @@ def _pause(paused: bool) -> int:
         return 1
     if paused:
         print(f"Agent hooks paused ({path}); every hook now answers no opinion.")
+        from .install import HOOK_TIMEOUT_S
+
+        print(
+            "If the server is hung rather than stopped, Claude Code's http "
+            f"hooks still wait up to {HOOK_TIMEOUT_S} s each; restart it."
+        )
         print("Resume with: nmlx hooks resume")
     else:
         print("Agent hooks resumed; settings in agent_hooks.json apply again.")

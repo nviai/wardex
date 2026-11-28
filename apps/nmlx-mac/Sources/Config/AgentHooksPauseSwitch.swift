@@ -1,12 +1,17 @@
 // Agent hooks kill switch — `<basePath>/agent_hooks.paused`.
 //
 // Mirrors nmlx/agent_hooks/config.py (PAUSE_FILENAME, set_hooks_paused). While
-// the marker exists, the command shims (`<base>/hooks/nmlx-hook`, `nmlx hook`)
-// return at once without calling the server (whatever the fail policy) and the
-// server answers every hook with "no opinion", which covers Claude Code's http
-// hooks. The menu bar item writes the file directly, so pausing works even
-// when the server process is down — the reason a kill switch exists. (An http
-// hook still waits for its timeout if the server is hung.)
+// the marker exists:
+//   • command hooks (`<base>/hooks/nmlx-hook`, `nmlx hook`: Claude Code's Bash
+//     PreToolUse and SessionStart, every Codex hook, every hook under fail
+//     policy "closed") return at once without calling the server;
+//   • Claude Code's http hooks (the rest, under fail policy "open") still POST
+//     to the server, which answers "no opinion". With the server stopped the
+//     request fails at once and Claude Code goes on (a failed http hook is a
+//     non-blocking error). With the server hung, each one waits for its 10 s
+//     timeout (install.py HOOK_TIMEOUT_S) before Claude Code goes on.
+// The menu bar item writes the file directly, so pausing works without the
+// server — the reason a kill switch exists.
 //
 // The marker is separate from agent_hooks.json on purpose: that file is the
 // server's/CLI's settings document, and the app only reads it here (to decide
