@@ -24,7 +24,7 @@ nMLX can act as the hook server for Claude Code and Codex. Each feature can be o
 
 Settings live in `<base>/agent_hooks.json`, separate from `settings.json`, so saving other settings in the dashboard never reverts a hook switch. The master switch is off until you turn it on.
 
-The defaults come from the end-to-end runs with real Claude Code ([proposal §10.7](proposals/agent-hooks.md#107-đo-end-to-end-với-claude-code-thật-2026-11-23)): the two safety rules that caught real mistakes (`bash_risk`, `secret_scan`) and the only token feature that fired (`output_compress`) are **on**; `cmd_rewrite`, `test_summary` and `read_guard` never fired there and stay in **shadow** to keep measuring. They take effect only once you turn the master switch on. `agent_hooks.json` stores every feature's mode the first time it is saved, so a file written before this change keeps the modes it had; set them with `nmlx hooks set <feature> on` (or in the app).
+The defaults come from the end-to-end runs with real Claude Code ([proposal §10.7](proposals/agent-hooks.md#107-đo-end-to-end-với-claude-code-thật-2026-11-23)): the two safety rules that caught real mistakes (`bash_risk`, `secret_scan`) and the only token feature that fired (`output_compress`) are **on**; `cmd_rewrite`, `test_summary` and `read_guard` never fired there and stay in **shadow** to keep measuring. They take effect only once you turn the master switch on. `agent_hooks.json` stores every feature's mode the first time it is saved, so a file written before this change keeps the modes it had. `nmlx hooks status` and the app list the features whose mode differs from the recommended one; `nmlx hooks reset-modes` (`--dry-run` to preview) or **Features → Reset to recommended** in the app sets every feature back to it. Only modes change: the master switch, thresholds and other knobs, project overrides, the hook token and installed hooks stay as they are.
 
 ## Set up
 
@@ -34,7 +34,7 @@ Open **Agent Hooks** in the sidebar (under Models):
 
 - **General**: master switch, **Pause agent hooks** (the kill switch, see below), what to do when nMLX is unreachable (Allow or Block), and whether to record the effect.
 - **Agents**: **Install** adds nMLX's hooks to `~/.claude/settings.json` or `~/.codex/hooks.json`, keeping the rest of the file and a `.nmlx-backup` copy; **Remove** takes them out again. The switch next to each agent turns its hooks off without uninstalling. After installing for Codex, approve the hooks in Codex's `/hooks`.
-- **Features**: Off, Shadow or On per feature; saved immediately.
+- **Features**: Off, Shadow or On per feature; saved immediately. A feature whose mode differs from the recommended one says so under its name, and **Reset to recommended** (after a confirmation) sets all of them back.
 - **Effect**: calls, actions taken, tokens saved and p95 latency per feature over 24 h, 7 or 30 days, plus the guard metric for each (full-output reads for compression, skipped rewrites in auto mode, reads stopped).
 - **Tuning**: thresholds; click Apply.
 - **Projects**: per-folder mode overrides, matched on the agent's working directory.
@@ -59,7 +59,7 @@ See [How installed hooks reach nMLX](#how-installed-hooks-reach-nmlx) for what I
    nmlx hooks config --agent claude       # print the same block to merge by hand
    ```
 
-   `nmlx hooks config` prints exactly what `install` would write (and creates the hook token and shim it refers to). `nmlx hooks status` shows the transport and says when the installed hooks are out of date.
+   `nmlx hooks config` prints exactly what `install` would write (and creates the hook token and shim it refers to). `nmlx hooks status` shows the transport, says when the installed hooks are out of date, and lists features not at their recommended mode (`nmlx hooks reset-modes` fixes that).
 
 3. Check the effect:
 
@@ -191,7 +191,7 @@ nmlx hooks samples --feature bash_risk
 - `GET /v1/hooks/samples?feature=&limit=100`
 - `POST /v1/hooks/flag` with `{feature, kind, agent?, sample_id?}`
 
-The other endpoints use the inference API key. `GET /v1/hooks/stats` includes `paused`. The macOS app and the web dashboard's **Hooks** tab (`/admin/dashboard?tab=hooks`) use the admin endpoints under `/admin/api/agent-hooks` (`GET`/`PUT` settings, with the pause state in `pause` of the `GET` reply, `GET /stats`, `GET /samples`, `POST /flag`, `POST /install/{agent}`, `POST /uninstall/{agent}`).
+The other endpoints use the inference API key. `GET /v1/hooks/stats` includes `paused`. The macOS app and the web dashboard's **Hooks** tab (`/admin/dashboard?tab=hooks`) use the admin endpoints under `/admin/api/agent-hooks` (`GET`/`PUT` settings, with the pause state in `pause` of the `GET` reply, `GET /stats`, `GET /samples`, `POST /flag`, `POST /install/{agent}`, `POST /uninstall/{agent}`, and `POST /reset-modes`, which sets every global feature mode to the recommended one and returns the snapshot; the `GET` reply has `recommended_modes` and `modes_off_recommended`).
 
 ## Measured effect
 

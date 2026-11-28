@@ -277,20 +277,51 @@ private struct AgentsSection: View {
 private struct FeaturesSection: View {
     @Bindable var vm: AgentHooksScreenVM
     @Environment(AppServices.self) private var services
+    @State private var confirmReset = false
 
     var body: some View {
+        let offRecommended = vm.featuresOffRecommended
         SectionHeader(
             String(localized: "agent_hooks.section.features", defaultValue: "Features"),
             subtitle: String(localized: "agent_hooks.section.features.subtitle",
                              defaultValue: "Off: unused. Shadow: measure what it would do. On: enforce. Turn a feature on once Effect shows it earns its keep.")
         ) {
-            Menu(String(localized: "agent_hooks.features.set_all", defaultValue: "Set all")) {
-                ForEach(modeOptions, id: \.value) { option in
-                    Button(option.label) { vm.setAllModes(client: services.client, mode: option.value) }
+            HStack(spacing: 12) {
+                if vm.recommendedModes != nil {
+                    Button(String(localized: "agent_hooks.features.reset",
+                                  defaultValue: "Reset to recommended")) {
+                        confirmReset = true
+                    }
+                    .buttonStyle(.nmlx(.normal))
+                    .disabled(offRecommended.isEmpty || vm.isSaving)
+                    .help(offRecommended.isEmpty
+                          ? String(localized: "agent_hooks.features.reset.none",
+                                   defaultValue: "Every feature already uses its recommended mode.")
+                          : String(localized: "agent_hooks.features.reset.some",
+                                   defaultValue: "Differs from recommended: \(offRecommended.map(\.code).joined(separator: ", "))"))
                 }
+                Menu(String(localized: "agent_hooks.features.set_all", defaultValue: "Set all")) {
+                    ForEach(modeOptions, id: \.value) { option in
+                        Button(option.label) { vm.setAllModes(client: services.client, mode: option.value) }
+                    }
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
+        }
+        .confirmationDialog(
+            String(localized: "agent_hooks.features.reset.confirm.title",
+                   defaultValue: "Reset features to the recommended modes?"),
+            isPresented: $confirmReset
+        ) {
+            Button(String(localized: "agent_hooks.features.reset.confirm.button",
+                          defaultValue: "Reset")) {
+                Task { await vm.resetModes(client: services.client) }
+            }
+            Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
+        } message: {
+            Text(String(localized: "agent_hooks.features.reset.confirm.message",
+                        defaultValue: "Changes \(offRecommended.map(\.code).joined(separator: ", ")). The master switch, thresholds, project overrides and installed hooks stay as they are."))
         }
         VStack(alignment: .leading, spacing: 0) {
             ForEach(AgentHookFeatureInfo.Group.allCases) { group in
@@ -336,7 +367,7 @@ private struct FeatureGroup: View {
         ListGroup {
             ForEach(Array(features.enumerated()), id: \.element.id) { index, info in
                 Row(label: "\(info.code)  \(info.title)",
-                    sublabel: "\(info.event) · \(info.detail)",
+                    sublabel: sublabel(info),
                     isLast: index == features.count - 1) {
                     Segmented(
                         selection: Binding(
@@ -351,6 +382,16 @@ private struct FeatureGroup: View {
         }
         .disabled(llmBlocked)
         .opacity(llmBlocked ? 0.55 : 1)
+    }
+
+    /// Notes the recommended mode when the saved one differs from it.
+    private func sublabel(_ info: AgentHookFeatureInfo) -> String {
+        let base = "\(info.event) · \(info.detail)"
+        guard let recommended = vm.recommendedMode(of: info.id),
+              recommended != vm.mode(of: info.id) else { return base }
+        let label = modeOptions.first { $0.value == recommended }?.label ?? recommended
+        return base + " " + String(localized: "agent_hooks.feature.recommended",
+                                   defaultValue: "(Recommended: \(label).)")
     }
 }
 

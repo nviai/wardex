@@ -173,6 +173,7 @@ def _snapshot(service: AgentHooksService) -> dict[str, Any]:
         FEATURE_DEFAULTS,
         pause_info,
         project_file_status,
+        recommended_modes,
     )
 
     settings = service.settings()
@@ -182,6 +183,10 @@ def _snapshot(service: AgentHooksService) -> dict[str, Any]:
         # Trusted .nmlx/hooks.toml files with state trusted|modified|missing.
         "project_files": project_file_status(settings.trusted_project_files),
         "defaults": FEATURE_DEFAULTS,
+        # What "Reset to recommended" sets (POST /reset-modes), and the
+        # global modes that currently differ from it.
+        "recommended_modes": recommended_modes(),
+        "modes_off_recommended": settings.modes_off_recommended(),
         "actions": {k: list(v) for k, v in FEATURE_ACTIONS.items()},
         "agents": {agent: install.status(agent, runtime) for agent in _AGENTS},
         "settings_path": str(service.settings_file),
@@ -213,6 +218,17 @@ def put_agent_hooks(payload: Annotated[Any, Body()] = None) -> dict[str, Any]:
         runtime = _runtime(service)
         if runtime is not None:
             install.refresh_installed(runtime)
+    return _snapshot(service)
+
+
+@admin_router.post("/reset-modes")
+def reset_agent_hook_modes() -> dict[str, Any]:
+    """Every global feature mode back to its recommended mode; nothing else
+    (master switch, knobs, projects, token, install state) changes."""
+    from ..agent_hooks.config import reset_hooks_modes
+
+    service = _service()
+    reset_hooks_modes(service.base_path)
     return _snapshot(service)
 
 

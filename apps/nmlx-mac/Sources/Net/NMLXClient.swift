@@ -656,6 +656,11 @@ final class NMLXClient: ObservableObject {
         return try await get(AdminAPI.agentHooksSamples, query: query)
     }
 
+    /// Every feature back to its recommended mode; nothing else changes.
+    func resetAgentHookModes() async throws -> AgentHooksSnapshotDTO {
+        try await postEmpty(AdminAPI.agentHooksResetModes)
+    }
+
     func installAgentHooks(agent: String) async throws -> AgentHooksSnapshotDTO {
         try await postEmpty(AdminAPI.agentHooksInstall(agent))
     }

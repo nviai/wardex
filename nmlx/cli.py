@@ -1523,6 +1523,14 @@ Example directory structure:
     )
     hooks_set.add_argument("target")
     hooks_set.add_argument("value")
+    hooks_reset = hooks_sub.add_parser(
+        "reset-modes",
+        help="Set every feature to its recommended mode (keeps the master "
+        "switch, knobs, project overrides and installed hooks)",
+    )
+    hooks_reset.add_argument(
+        "--dry-run", action="store_true", help="Only show what would change"
+    )
     hooks_sub.add_parser(
         "pause",
         help="Kill switch: every hook answers no opinion until resume "
