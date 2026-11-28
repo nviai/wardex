@@ -363,7 +363,9 @@ struct ClaudeRouteRows: View {
         let last = gw.status?.lastRoute
         let counters = gw.status?.counters ?? [:]
         let summary = ["cloud", "api_key", "local", "fallback"].compactMap { key -> String? in
-            guard let n = counters[key], n > 0 else { return nil }
+            // The client decodes with convertFromSnakeCase, which also
+            // rewrites dictionary keys: "api_key" arrives as "apiKey".
+            guard let n = counters[key] ?? counters[key == "api_key" ? "apiKey" : key], n > 0 else { return nil }
             return "\(key == "api_key" ? "API key" : key) \(n)"
         }.joined(separator: " · ")
         return Row(label: String(localized: "integrations.claude.last_route", defaultValue: "Last request"),
