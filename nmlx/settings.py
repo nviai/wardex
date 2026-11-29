@@ -1086,6 +1086,17 @@ class IntegrationSettings:
     splash_max_memory_gb: float | None = None  # None = what the ceiling leaves
     splash_ssd_cache_gb: float | None = None  # None = nMLX's SSD cache size
     splash_ane_prefill: bool = True
+    # External engines: ANEMLL Forge (nmlx/engine/anemll_forge.py) serves
+    # Core AI bundles on the Neural Engine. The path is a Forge checkout;
+    # NMLX_ANEMLL_FORGE_PATH / NMLX_ANEMLL_FORGE_PYTHON override both.
+    anemll_forge_path: str | None = None
+    anemll_forge_python: str | None = None  # None = <checkout>/.venv/bin/python
+    anemll_forge_ctx: int | None = None  # None = 16K (Forge's default cap)
+    anemll_forge_drafter: str = "auto"  # "auto" | "off" | drafter name | path
+    anemll_forge_port: int | None = None  # None = a free loopback port
+    anemll_forge_startup_timeout_s: int = 900
+    anemll_forge_allow_compile: bool = False  # compile on first start (hours)
+    anemll_forge_skip_chip_check: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary."""
@@ -1120,6 +1131,14 @@ class IntegrationSettings:
             "splash_max_memory_gb": self.splash_max_memory_gb,
             "splash_ssd_cache_gb": self.splash_ssd_cache_gb,
             "splash_ane_prefill": self.splash_ane_prefill,
+            "anemll_forge_path": self.anemll_forge_path,
+            "anemll_forge_python": self.anemll_forge_python,
+            "anemll_forge_ctx": self.anemll_forge_ctx,
+            "anemll_forge_drafter": self.anemll_forge_drafter,
+            "anemll_forge_port": self.anemll_forge_port,
+            "anemll_forge_startup_timeout_s": self.anemll_forge_startup_timeout_s,
+            "anemll_forge_allow_compile": self.anemll_forge_allow_compile,
+            "anemll_forge_skip_chip_check": self.anemll_forge_skip_chip_check,
         }
 
     @classmethod
@@ -1170,6 +1189,18 @@ class IntegrationSettings:
             splash_max_memory_gb=data.get("splash_max_memory_gb"),
             splash_ssd_cache_gb=data.get("splash_ssd_cache_gb"),
             splash_ane_prefill=data.get("splash_ane_prefill", True),
+            anemll_forge_path=data.get("anemll_forge_path") or None,
+            anemll_forge_python=data.get("anemll_forge_python") or None,
+            anemll_forge_ctx=data.get("anemll_forge_ctx") or None,
+            anemll_forge_drafter=data.get("anemll_forge_drafter") or "auto",
+            anemll_forge_port=data.get("anemll_forge_port") or None,
+            anemll_forge_startup_timeout_s=data.get(
+                "anemll_forge_startup_timeout_s", 900
+            ),
+            anemll_forge_allow_compile=data.get("anemll_forge_allow_compile", False),
+            anemll_forge_skip_chip_check=data.get(
+                "anemll_forge_skip_chip_check", False
+            ),
         )
 
 
@@ -2033,6 +2064,14 @@ class GlobalSettings:
         ssd = self.integrations.splash_ssd_cache_gb
         if ssd is not None and ssd < 0:
             errors.append("splash_ssd_cache_gb must be >= 0")
+        forge_ctx = self.integrations.anemll_forge_ctx
+        if forge_ctx is not None and forge_ctx <= 0:
+            errors.append("anemll_forge_ctx must be > 0")
+        forge_port = self.integrations.anemll_forge_port
+        if forge_port is not None and not 0 < forge_port < 65536:
+            errors.append("anemll_forge_port must be between 1 and 65535")
+        if self.integrations.anemll_forge_startup_timeout_s <= 0:
+            errors.append("anemll_forge_startup_timeout_s must be > 0")
 
         # HuggingFace validation
         if self.huggingface.endpoint:

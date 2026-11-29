@@ -1650,6 +1650,9 @@ Example directory structure:
     )
     status_parser.add_argument("--json", action="store_true")
     subparsers.add_parser("doctor", help="Check the setup and say how to fix problems")
+    from .forge_cli import add_parser as add_forge_parser
+
+    add_forge_parser(subparsers)
 
     # Cluster diagnostics and planning for the first implementation slice.
     cluster_parser = subparsers.add_parser(
@@ -1846,6 +1849,10 @@ Example directory structure:
             from .agent_hooks.cli import hooks_command
 
             sys.exit(hooks_command(args))
+        elif args.command == "forge":
+            from .forge_cli import forge_command
+
+            sys.exit(forge_command(args))
         else:
             parser.print_help()
             sys.exit(1)
