@@ -46,6 +46,14 @@ from .._version import __version__ as _nmlx_version
 from ..api.markitdown import MARKITDOWN_MODEL_ID, markitdown_model_visible
 from ..api.openai_models import _coerce_tool_call_arguments
 from ..api.utils import _try_parse_json
+from ..engine.anemll_forge import (
+    FORGE_ENGINE_ID,
+    FORGE_INSTALL_HINT,
+    FORGE_LABEL,
+    AnemllForgeEngine,
+    ctx_label,
+    find_forge_install,
+)
 from ..engine.splash import (
     EXTERNAL_ENGINES,
     SPLASH_INSTALL_HINT,
@@ -908,6 +916,15 @@ class GlobalSettingsRequest(BaseModel):
     splash_max_memory_gb: float | None = None
     splash_ssd_cache_gb: float | None = None
     splash_ane_prefill: bool | None = None
+    # External engines: ANEMLL Forge. Empty path/python means the defaults.
+    anemll_forge_path: str | None = None
+    anemll_forge_python: str | None = None
+    anemll_forge_ctx: int | None = None
+    anemll_forge_drafter: str | None = None
+    anemll_forge_port: int | None = None
+    anemll_forge_startup_timeout_s: int | None = None
+    anemll_forge_allow_compile: bool | None = None
+    anemll_forge_skip_chip_check: bool | None = None
 
     # UI settings
     ui_language: str | None = None
@@ -1099,6 +1116,17 @@ def _external_engines_for_model(engine_pool, model_info: dict, settings) -> list
         return []
     if model_info.get("is_helper"):
         return []
+    if model_info.get("model_format") == "anemll_forge":
+        launch, reason = engine_pool.forge_launch(model_info["id"], settings)
+        return [
+            {
+                "id": FORGE_ENGINE_ID,
+                "label": FORGE_LABEL,
+                "compatible": launch is not None,
+                "reason": reason,
+                "draft_repo": None,
+            }
+        ]
     target, reason = engine_pool.splash_target(model_info["id"], settings)
     draft_repo = (
         engine_pool.splash_draft_to_download(model_info["id"], settings)
@@ -2563,7 +2591,12 @@ async def list_models(is_admin: bool = Depends(require_admin)):
         is_paroquant, paroquant_reason = _paroquant_compat_for_model(model_info)
         compat_ok, compat_reason = _dflash_compat_for_model(model_info)
         mtp_compat_ok, mtp_compat_reason = _mtp_compat_for_model(
-            model_info, external_engine=getattr(settings, "external_engine", None)
+            model_info,
+            external_engine=(
+                FORGE_ENGINE_ID
+                if model_info.get("model_format") == "anemll_forge"
+                else getattr(settings, "external_engine", None)
+            ),
         )
         external_engines = _external_engines_for_model(
             engine_pool, model_info, settings
@@ -4927,6 +4960,96 @@ def _splash_status(global_settings) -> dict:
     }
 
 
+def _apply_forge_settings(request, global_settings) -> bool:
+    """Apply the ANEMLL Forge fields of a global settings update."""
+    sent = request.model_fields_set
+    integrations = global_settings.integrations
+    changed = False
+    for name in ("anemll_forge_path", "anemll_forge_python"):
+        if name in sent:
+            value = (getattr(request, name) or "").strip() or None
+            setattr(integrations, name, value)
+            changed = True
+    if "anemll_forge_path" in sent and integrations.anemll_forge_path:
+        path = Path(integrations.anemll_forge_path).expanduser()
+        if not (path / "forge.py").is_file():
+            raise HTTPException(
+                status_code=400,
+                detail=f"No ANEMLL Forge checkout at {path} (forge.py is missing)",
+            )
+    if "anemll_forge_ctx" in sent:
+        ctx = request.anemll_forge_ctx
+        if ctx is not None and ctx <= 0:
+            raise HTTPException(status_code=400, detail="anemll_forge_ctx must be > 0")
+        integrations.anemll_forge_ctx = ctx or None
+        changed = True
+    if "anemll_forge_drafter" in sent:
+        integrations.anemll_forge_drafter = (
+            request.anemll_forge_drafter or ""
+        ).strip() or "auto"
+        changed = True
+    if "anemll_forge_port" in sent:
+        port = request.anemll_forge_port
+        if port is not None and not 0 < port < 65536:
+            raise HTTPException(
+                status_code=400,
+                detail="anemll_forge_port must be between 1 and 65535",
+            )
+        integrations.anemll_forge_port = port or None
+        changed = True
+    if "anemll_forge_startup_timeout_s" in sent:
+        timeout = request.anemll_forge_startup_timeout_s
+        if timeout is None or timeout <= 0:
+            raise HTTPException(
+                status_code=400,
+                detail="anemll_forge_startup_timeout_s must be > 0",
+            )
+        integrations.anemll_forge_startup_timeout_s = timeout
+        changed = True
+    for name in ("anemll_forge_allow_compile", "anemll_forge_skip_chip_check"):
+        if name in sent:
+            setattr(integrations, name, bool(getattr(request, name)))
+            changed = True
+    return changed
+
+
+def _anemll_forge_status(global_settings) -> dict:
+    """The Forge checkout nMLX would run, and the bundles it serves now."""
+    integrations = global_settings.integrations
+    install, reason = find_forge_install(
+        integrations.anemll_forge_path, integrations.anemll_forge_python
+    )
+    models = []
+    try:
+        engine_pool = _get_engine_pool() if _get_engine_pool is not None else None
+    except HTTPException:  # the server has not created the pool yet
+        engine_pool = None
+    entries = getattr(engine_pool, "_entries", None) or {}
+    for model_id, entry in list(entries.items()):
+        engine = getattr(entry, "engine", None)
+        if not isinstance(engine, AnemllForgeEngine):
+            continue
+        stats = engine.get_stats()
+        models.append(
+            {
+                "id": model_id,
+                "memory_bytes": stats["process_memory_bytes"],
+                "log_path": stats["log_path"],
+                "context": ctx_label(stats["context"]),
+                "speculative": stats["speculative"],
+                "queued_requests": stats["queued_requests"],
+            }
+        )
+    return {
+        "available": install is not None,
+        "path": str(install.checkout) if install else None,
+        "python": str(install.python) if install else None,
+        "reason": reason,
+        "install_hint": FORGE_INSTALL_HINT,
+        "models": models,
+    }
+
+
 def _global_settings_response(global_settings):
     from ..settings import get_auto_ssd_cache_size
 
@@ -5102,8 +5225,25 @@ def _global_settings_response(global_settings):
             "splash_max_memory_gb": global_settings.integrations.splash_max_memory_gb,
             "splash_ssd_cache_gb": global_settings.integrations.splash_ssd_cache_gb,
             "splash_ane_prefill": global_settings.integrations.splash_ane_prefill,
+            "anemll_forge_path": global_settings.integrations.anemll_forge_path,
+            "anemll_forge_python": global_settings.integrations.anemll_forge_python,
+            "anemll_forge_ctx": global_settings.integrations.anemll_forge_ctx,
+            "anemll_forge_drafter": global_settings.integrations.anemll_forge_drafter,
+            "anemll_forge_port": global_settings.integrations.anemll_forge_port,
+            "anemll_forge_startup_timeout_s": (
+                global_settings.integrations.anemll_forge_startup_timeout_s
+            ),
+            "anemll_forge_allow_compile": (
+                global_settings.integrations.anemll_forge_allow_compile
+            ),
+            "anemll_forge_skip_chip_check": (
+                global_settings.integrations.anemll_forge_skip_chip_check
+            ),
         },
-        "external_engines": {"splash": _splash_status(global_settings)},
+        "external_engines": {
+            "splash": _splash_status(global_settings),
+            "anemll_forge": _anemll_forge_status(global_settings),
+        },
         "system": {
             "total_memory_bytes": memory_info["total_bytes"],
             "total_memory": memory_info["total_formatted"],
@@ -6060,6 +6200,7 @@ async def update_global_settings(
             request.splash_ane_prefill
         )
         integrations_changed = True
+    integrations_changed |= _apply_forge_settings(request, global_settings)
     if "markitdown_enabled" in request.model_fields_set:
         global_settings.integrations.markitdown_enabled = bool(
             request.markitdown_enabled

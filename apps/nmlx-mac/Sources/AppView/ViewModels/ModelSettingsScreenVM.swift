@@ -303,6 +303,7 @@ final class ModelSettingsScreenVM {
     /// The engine that serves the model: the setting, or for a GGUF, which
     /// only an external engine runs, the first engine that can serve it.
     var effectiveExternalEngine: String {
+        if model?.isAnemllForge == true { return "anemll_forge" }
         guard externalEngine.isEmpty, model?.isGGUF == true else { return externalEngine }
         let engines = model?.externalEngines ?? []
         return engines.first(where: { $0.compatible })?.id ?? engines.first?.id ?? ""

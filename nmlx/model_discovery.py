@@ -26,7 +26,7 @@ from typing import Literal
 
 from transformers.utils.chat_template_utils import render_jinja_template
 
-from . import gguf
+from . import forge_bundle, gguf
 from nmlx.utils.legacy_keys import legacy_get
 
 logger = logging.getLogger(__name__)
@@ -1957,6 +1957,60 @@ def _register_gguf_folder(
     return True
 
 
+def _register_forge_folder(
+    models: dict[str, DiscoveredModel],
+    folder: Path,
+    model_id: str | None = None,
+    *,
+    source_type: str = "local",
+    source_repo_id: str | None = None,
+) -> bool:
+    """Register an ANEMLL Forge bundle; False if ``folder`` is no bundle.
+
+    Its Core AI packages run only in a Forge server (nmlx/engine/anemll_forge.py),
+    so the Qwen config.json at its top never registers it as a checkpoint.
+    """
+    bundle = forge_bundle.read_bundle(folder)
+    if bundle is None:
+        return False
+    model_id = model_id or folder.name
+    if model_id in models:
+        logger.warning(
+            f"Duplicate model_id '{model_id}' found in {folder}, "
+            f"keeping version from {models[model_id].model_path}"
+        )
+        return True
+    try:
+        config = json.loads((bundle.model_dir / "config.json").read_text())
+        template_text = _read_chat_template_text(bundle.model_dir)
+        models[model_id] = DiscoveredModel(
+            model_id=model_id,
+            model_path=str(folder),
+            model_type="llm",
+            engine_type="batched",
+            estimated_size=forge_bundle.bundle_display_size(bundle),
+            config_model_type=config.get("model_type", ""),
+            # Forge's server answers without thinking unless a request asks.
+            thinking_default=False,
+            preserve_thinking_default=detect_preserve_thinking(
+                bundle.model_dir, template_text
+            ),
+            reasoning_efforts=detect_reasoning_effort(bundle.model_dir, template_text),
+            model_context_length=bundle.max_context,
+            source_type=source_type,
+            source_repo_id=source_repo_id,
+            model_format=forge_bundle.FORGE_MODEL_FORMAT,
+        )
+        logger.info(
+            f"Discovered ANEMLL Forge bundle: {model_id} (builds: "
+            f"{', '.join(b.path.name for b in bundle.builds)}, up to "
+            f"{bundle.max_context} tokens)"
+        )
+    except Exception as e:
+        logger.warning(f"Skipping ANEMLL Forge bundle {model_id} at {folder}: {e}")
+    return True
+
+
 def model_display_name(
     model_id: str,
     model_path: str | Path | None,
@@ -2084,6 +2138,8 @@ def discover_models(
             _register_adapter(adapters, subdir, subdir.name)
         elif _register_gguf_folder(models, subdir, gguf_root):
             pass
+        elif _register_forge_folder(models, subdir):
+            pass
         elif _is_model_dir(subdir):
             # Level 1: direct model folder
             _register_model(models, subdir, subdir.name)
@@ -2102,6 +2158,14 @@ def discover_models(
                     source_type="hf_cache",
                     source_repo_id=hf_resolved.source_repo_id,
                 ) or _skip_splash_package(hf_resolved.snapshot_path):
+                    pass
+                elif _register_forge_folder(
+                    models,
+                    hf_resolved.snapshot_path,
+                    hf_resolved.model_id,
+                    source_type="hf_cache",
+                    source_repo_id=hf_resolved.source_repo_id,
+                ):
                     pass
                 elif _is_hf_cache_mlx_compatible(
                     hf_resolved.snapshot_path,
@@ -2132,6 +2196,8 @@ def discover_models(
                     _register_adapter(adapters, child, child.name)
                 elif _register_gguf_folder(models, child, gguf_root):
                     has_children = True
+                elif _register_forge_folder(models, child):
+                    has_children = True
                 elif _skip_splash_package(child):
                     has_children = True
                 elif _is_model_dir(child):
@@ -2148,6 +2214,8 @@ def discover_models(
     # This supports pointing directly at a single model folder, e.g.:
     #   /Models/Qwen3.5-9B-MLX-4bit/  (contains config.json and weight files)
     if _register_gguf_folder(models, model_dir, gguf_root):
+        pass
+    elif not models and _register_forge_folder(models, model_dir):
         pass
     elif not models and _is_model_dir(model_dir):
         _register_model(models, model_dir, model_dir.name)

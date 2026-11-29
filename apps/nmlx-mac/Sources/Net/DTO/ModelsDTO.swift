@@ -108,6 +108,10 @@ extension ModelDTO {
 
     var isInHFCache: Bool { sourceType == "hf_cache" }
     var isGGUF: Bool { modelFormat == "gguf" }
+    /// An ANEMLL Forge bundle: Core AI packages served on the Neural Engine.
+    var isAnemllForge: Bool { modelFormat == "anemll_forge" }
+    /// Formats no in-process engine loads; an external engine always serves them.
+    var servedExternallyOnly: Bool { isGGUF || isAnemllForge }
 }
 
 /// One entry of `external_engines` in GET /admin/api/models.

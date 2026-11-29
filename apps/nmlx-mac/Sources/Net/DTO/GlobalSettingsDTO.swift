@@ -212,12 +212,39 @@ struct GlobalSettingsDTO: Codable, Equatable, Sendable {
         let splashMaxMemoryGb: Double?
         let splashSsdCacheGb: Double?
         let splashAnePrefill: Bool?
+        /// ANEMLL Forge checkout and Python; nil uses ~/anemll-forge and its .venv.
+        let anemllForgePath: String?
+        let anemllForgePython: String?
+        /// Context cap in tokens; nil is Forge's default 16K.
+        let anemllForgeCtx: Int?
+        let anemllForgeDrafter: String?
+        let anemllForgeAllowCompile: Bool?
+        let anemllForgeSkipChipCheck: Bool?
     }
 
     /// Read-only `external_engines` block: the launcher each external engine
     /// would run on this Mac, and the models it serves now.
     struct ExternalEnginesStatus: Codable, Equatable, Sendable {
         let splash: SplashStatus?
+        let anemllForge: AnemllForgeStatus?
+    }
+
+    /// The ANEMLL Forge checkout nMLX would run, and the bundles it serves now.
+    struct AnemllForgeStatus: Codable, Equatable, Sendable {
+        let available: Bool
+        let path: String?
+        let python: String?
+        let reason: String?
+        let models: [ForgeModel]?
+
+        struct ForgeModel: Codable, Equatable, Sendable {
+            let id: String
+            let memoryBytes: Int?
+            let logPath: String?
+            let context: String?
+            let speculative: Bool?
+            let queuedRequests: Int?
+        }
     }
 
     struct SplashStatus: Codable, Equatable, Sendable {
@@ -337,6 +364,15 @@ struct GlobalSettingsPatch: Encodable, Equatable, Sendable {
     var splashMaxMemoryGb: PatchOptionalInt? = nil
     var splashSsdCacheGb: PatchOptionalInt? = nil
     var splashAnePrefill: Bool? = nil
+
+    // External engines: ANEMLL Forge. An empty path or Python returns to the
+    // default; `.null` context returns to Forge's default cap.
+    var anemllForgePath: String? = nil
+    var anemllForgePython: String? = nil
+    var anemllForgeCtx: PatchOptionalInt? = nil
+    var anemllForgeDrafter: String? = nil
+    var anemllForgeAllowCompile: Bool? = nil
+    var anemllForgeSkipChipCheck: Bool? = nil
 
     /// Path to an MCP server config file. Empty string clears the field on
     /// the server (`global_settings.mcp.config_path = None`). Shared across

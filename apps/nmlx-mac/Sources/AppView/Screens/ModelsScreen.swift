@@ -408,11 +408,17 @@ private struct LibraryRow: View {
                                 defaultValue: "Found in the Hugging Face cache. Other apps that use this cache will need to download it again after you delete it.",
                                 comment: "Tooltip on the HF cache badge in the model library")))
         }
-        for engine in (model.externalEngines ?? []).filter(\.compatible) {
+        for engine in (model.externalEngines ?? []).filter(\.compatible) where !model.isAnemllForge {
             tags.append((engine.label,
                          String(localized: "models.library.external_engine.help",
                                 defaultValue: "\(engine.label) can serve this model. Turn it on in the model's Advanced settings.",
                                 comment: "Tooltip on the external engine badge in the model library; placeholder is the engine name")))
+        }
+        if model.isAnemllForge {
+            tags.append(("ANE",
+                         String(localized: "models.library.anemll_forge.help",
+                                defaultValue: "An ANEMLL Forge bundle, served on the Neural Engine by ANEMLL Forge",
+                                comment: "Tooltip on the ANE badge of an ANEMLL Forge bundle in the model library")))
         }
         if model.isGGUF {
             tags.append(("GGUF",

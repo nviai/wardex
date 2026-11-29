@@ -93,6 +93,8 @@ Run `python -m pytest -q tests/test_model_discovery.py tests/test_splash_engine.
 
 Run `python -m pytest -q tests/test_splash_engine.py -k "122b or flint or pruned"` for the families Splash 1.4.1 adds and pruned MoE GGUFs.
 
+Run `python -m pytest -q tests/test_anemll_forge_engine.py` for the ANEMLL Forge engine: bundle discovery, the M6 check for FP8 builds, the launch plan (build, context cap, drafter), start/health/stop, a first-start compile stopped with its command, streamed thinking and tool calls, and one-at-a-time requests. A fake `forge.py` serves Forge's API shapes, so no Forge checkout, model download or Neural Engine is needed.
+
 Run `python -m pytest -q tests/test_splash_engine.py -k TestDiskCache` and `node --test apps/nmlx-web/tests/ssd_cache_clear_ui.test.cjs` for Splash SSD-cache deletion. These cover idle unload before deletion, busy requests, native file locks, symlink targets, sparse-file disk usage, and cache left by unloaded models. The lock file stays in place so another Splash process cannot bypass it while cache data is being removed.
 
 # Decision model tests

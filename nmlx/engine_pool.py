@@ -33,9 +33,18 @@ if TYPE_CHECKING:
 import mlx.core as mx
 
 from . import gguf
+from .custom_kernels.quant_matmul import fast as quant_fast
 from .engine import BaseEngine, BatchedEngine
+from .engine.anemll_forge import (
+    FORGE_ENGINE_ID,
+    FORGE_LABEL,
+    AnemllForgeEngine,
+    ForgeLaunch,
+    resolve_forge_launch,
+)
 from .engine.decision import DecisionEngine
 from .engine.embedding import EmbeddingEngine
+from .engine.external_process import ExternalEngine
 from .engine.reranker import RerankerEngine
 from .engine.splash import (
     EXTERNAL_ENGINES,
@@ -67,6 +76,7 @@ from .exceptions import (
     describe_ceiling_binding,
     is_metal_out_of_memory,
 )
+from .forge_bundle import FORGE_MODEL_FORMAT
 from .lora_adapters import adapter_info
 from .model_discovery import (
     VLM_NATIVE_TEXT_MODEL_TYPES,
@@ -74,13 +84,12 @@ from .model_discovery import (
     format_size,
     is_realtime_stt_model,
 )
-from .custom_kernels.quant_matmul import fast as quant_fast
 from .model_settings import (
     ModelSettings,
     a8_prefill_on,
-    ced_prefill_on,
     ane_prefill_backend,
     ane_prefill_fraction,
+    ced_prefill_on,
     validate_ane_prefill,
 )
 from .patches.inkling2 import INKLING2_MODEL_TYPES
@@ -455,7 +464,7 @@ class EnginePool:
         self._current_model_memory = 0
         # Splash engines between launch and load completion, which the memory
         # guard must count before entry.engine is set.
-        self._starting_external: dict[str, SplashEngine] = {}
+        self._starting_external: dict[str, ExternalEngine] = {}
         # Scanned model roots, kept for org-qualified display/upload names.
         self._model_dirs: list[Path] = []
         # LoRA adapter folders found in the model roots, by adapter id.
@@ -622,7 +631,11 @@ class EnginePool:
         base = self._entry_resident_size(entry) if base_size is None else base_size
         if self._distributed_deployment_for_entry(entry) is not None:
             return base
-        if self.external_engine_id(entry.model_id, runtime_settings):
+        external_id = self.external_engine_id(entry.model_id, runtime_settings)
+        if external_id == FORGE_ENGINE_ID:
+            # The Core AI packages load into the Forge process as they are.
+            return base
+        if external_id:
             # Splash plans its own budget; none of the MLX reservations apply.
             target, _ = self.splash_target(entry.model_id, runtime_settings)
             if target is not None:
@@ -2198,6 +2211,8 @@ class EnginePool:
             return None, f"Model '{model_id}' not found"
         if entry.engine_type not in ("batched", "vlm"):
             return None, "Splash serves language models only"
+        if entry.model_format == FORGE_MODEL_FORMAT:
+            return None, f"{FORGE_LABEL} serves this model"
         return resolve_splash_target(
             entry.model_path,
             get_global_settings().integrations.splash_path,
@@ -2290,7 +2305,7 @@ class EnginePool:
             get_settings = getattr(self._settings_manager, "get_settings", None)
             if callable(get_settings):
                 settings = get_settings(model_id)
-        if self.external_engine_id(model_id, settings):
+        if self.external_engine_id(model_id, settings) in EXTERNAL_ENGINES:
             await asyncio.to_thread(
                 find_splash_binary, get_global_settings().integrations.splash_path
             )
@@ -2299,6 +2314,11 @@ class EnginePool:
         self, model_id: str, model_settings: object | None
     ) -> str:
         """Why no external engine can serve ``model_id``; empty when one can."""
+        if self.external_engine_id(model_id, model_settings) == FORGE_ENGINE_ID:
+            _, reason = await asyncio.to_thread(
+                self.forge_launch, model_id, model_settings
+            )
+            return reason
         await self._check_splash_launcher(model_id, model_settings)
         _, reason = self.splash_target(model_id, model_settings)
         return reason
@@ -2311,10 +2331,13 @@ class EnginePool:
         A GGUF, which no in-process engine loads, falls back to the default
         external engine when its settings pick none.
         """
+        entry = self._entries.get(model_id)
+        if entry is not None and entry.model_format == FORGE_MODEL_FORMAT:
+            # Core AI packages: nothing but a Forge server runs them.
+            return FORGE_ENGINE_ID
         engine_id = getattr(model_settings, "external_engine", None)
         if engine_id:
             return engine_id
-        entry = self._entries.get(model_id)
         if entry is not None and entry.model_format == "gguf":
             return next(iter(EXTERNAL_ENGINES))
         return None
@@ -2331,7 +2354,7 @@ class EnginePool:
         reason instead of falling back to MLX, since the user asked for it.
         """
         engine_id = self.external_engine_id(entry.model_id, model_settings)
-        if not engine_id:
+        if not engine_id or engine_id == FORGE_ENGINE_ID:
             return None
         if engine_id not in EXTERNAL_ENGINES:
             raise ModelLoadingError(
@@ -2348,13 +2371,51 @@ class EnginePool:
             )
         return target
 
+    def forge_launch(
+        self, model_id: str, model_settings: object | None
+    ) -> tuple[ForgeLaunch | None, str]:
+        """How ANEMLL Forge would serve ``model_id``; else why it cannot."""
+        entry = self._entries.get(model_id)
+        if entry is None:
+            return None, f"Model '{model_id}' not found"
+        return resolve_forge_launch(
+            entry.model_path,
+            get_global_settings().integrations,
+            getattr(model_settings, "max_context_window", None),
+        )
+
+    def _forge_engine_for(
+        self, entry: EngineEntry, model_settings: object | None
+    ) -> AnemllForgeEngine:
+        launch, reason = self.forge_launch(entry.model_id, model_settings)
+        if launch is None:
+            raise ModelLoadingError(
+                entry.model_id, f"{FORGE_LABEL} cannot serve '{entry.model_id}': {reason}"
+            )
+        logger.info(
+            "Serving %s through %s (%s, %s context, drafter %s)",
+            entry.model_id,
+            FORGE_LABEL,
+            launch.build.path,
+            launch.ctx,
+            launch.draft or "off",
+        )
+        settings = get_global_settings()
+        return AnemllForgeEngine(
+            model_id=entry.model_id,
+            launch=launch,
+            log_dir=settings.logging.get_log_dir(settings.base_path) / "anemll-forge",
+        )
+
     def _external_engine_for(
         self,
         entry: EngineEntry,
         model_settings: object | None,
         effective_type: str,
-    ) -> SplashEngine | None:
+    ) -> ExternalEngine | None:
         """The external engine the model's settings select, else None."""
+        if self.external_engine_id(entry.model_id, model_settings) == FORGE_ENGINE_ID:
+            return self._forge_engine_for(entry, model_settings)
         target = self._selected_splash_target(entry, model_settings, effective_type)
         if target is None:
             return None
@@ -2420,12 +2481,12 @@ class EnginePool:
         )
 
     def external_process_memory_bytes(self) -> int:
-        """Memory held by models that run in their own processes (Splash)."""
+        """Memory held by models that run in their own processes (Splash, Forge)."""
         engines = [entry.engine for entry in list(self._entries.values())]
         engines += list(self._starting_external.values())
         total = 0
         for engine in engines:
-            if not isinstance(engine, SplashEngine):
+            if not isinstance(engine, ExternalEngine):
                 continue
             try:
                 total += engine.process_memory_bytes()
@@ -3817,7 +3878,10 @@ class EnginePool:
         logger.info(f"Unloading model: {model_id} (immediate abort)")
         distributed = self._distributed_deployment_for_entry(entry) is not None
         # Splash, like cluster ranks, holds its memory in its own process.
-        external = distributed or isinstance(entry.engine, SplashEngine)
+        external = distributed or isinstance(entry.engine, ExternalEngine)
+        external_label = (
+            "Splash" if isinstance(entry.engine, SplashEngine) else FORGE_LABEL
+        )
         resident_size = self._entry_resident_size(entry)
         settle_size = (
             entry.runtime_settle_size
@@ -3887,7 +3951,7 @@ class EnginePool:
                 0,
                 self._current_model_memory - resident_size,
             )
-            kind = "distributed" if distributed else "Splash"
+            kind = "distributed" if distributed else external_label
             logger.info(
                 f"Unloaded {kind} model: {model_id}, released its process "
                 f"({format_size(resident_size)} planned)"
@@ -4098,7 +4162,7 @@ class EnginePool:
     @staticmethod
     async def _start_engine(engine) -> None:
         """Drain startup before stopping an engine whose acquisition was cancelled."""
-        if isinstance(engine, SplashEngine):
+        if isinstance(engine, ExternalEngine):
             # Splash stops its subprocess when readiness is cancelled; do not
             # defer that cleanup until its startup timeout expires.
             await engine.start()
@@ -4368,7 +4432,7 @@ class EnginePool:
                         prefill_eviction_callback=prefill_eviction_callback,
                     )
 
-            if isinstance(engine, SplashEngine):
+            if isinstance(engine, ExternalEngine):
                 self._starting_external[model_id] = engine
             early_helper = hasattr(
                 type(engine), "prefill_helper"
@@ -4376,7 +4440,7 @@ class EnginePool:
             try:
                 await self._start_engine(engine)
             except Exception as start_error:
-                if isinstance(engine, SplashEngine):
+                if isinstance(engine, ExternalEngine):
                     # start() already stopped Splash; its error carries the
                     # tail of the Splash log. There is no MLX fallback.
                     raise
@@ -4483,7 +4547,7 @@ class EnginePool:
                 )
 
             self._validate_llm_engine_ready(model_id, engine)
-            if isinstance(engine, SplashEngine) and engine.reserved_bytes() > 0:
+            if isinstance(engine, ExternalEngine) and engine.reserved_bytes() > 0:
                 # Splash may grow into the whole budget it planned, so the
                 # pool counts that instead of the weights estimate.
                 resident_size = engine.reserved_bytes()
@@ -4665,7 +4729,7 @@ class EnginePool:
 
             post_load_memory = max(mx.get_active_memory(), get_phys_footprint())
             observed_delta = max(0, post_load_memory - pre_load_memory)
-            if isinstance(engine, SplashEngine):
+            if isinstance(engine, ExternalEngine):
                 # The weights live in the Splash process, not this one.
                 observed_delta = 0
             entry.actual_size = observed_delta or resident_size
@@ -4841,9 +4905,9 @@ class EnginePool:
             deployment = self._distributed_deployment_for_entry(e)
             actual_size = e.actual_size
             external_engine = None
-            if isinstance(e.engine, SplashEngine):
-                # Report the live footprint of the Splash process group.
-                external_engine = "splash"
+            if isinstance(e.engine, ExternalEngine):
+                # Report the live footprint of the server's process group.
+                external_engine = e.engine.external_engine_id
                 actual_size = e.engine.process_memory_bytes() or actual_size
             models.append(
                 {

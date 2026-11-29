@@ -190,6 +190,14 @@ enum SettingsSearch {
             ("integrations.splash.ssd_cache", "disk storage size"),
             ("integrations.splash.ane_prefill", "ANE prompt processing"),
         ])
+        add(.integrations, ["integrations.section.anemll_forge"], [
+            ("integrations.anemll_forge.path", "ANEMLL Forge Neural Engine ANE Core AI checkout folder"),
+            ("integrations.anemll_forge.python", "ANEMLL Forge virtual environment venv interpreter"),
+            ("integrations.anemll_forge.ctx", "ANEMLL Forge context length 192K 64K"),
+            ("integrations.anemll_forge.drafter", "ANEMLL Forge DFlash2 speculative decoding"),
+            ("integrations.anemll_forge.allow_compile", "ANEMLL Forge ANE compile cache"),
+            ("integrations.anemll_forge.skip_chip_check", "ANEMLL Forge M6 M5 chip FP8"),
+        ])
         add(.integrations, ["integrations.websearch.section_label"], [
             ("integrations.websearch.provider", "internet DDGS DuckDuckGo Brave SearXNG"),
             ("integrations.websearch.ddgs_backends", "DDGS custom engines grokipedia mojeek wikipedia yahoo yandex"),

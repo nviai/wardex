@@ -2,6 +2,8 @@
 
 [Splash](https://github.com/incoai/splash) runs Qwen3.8-27B, Qwen3.6-35B-A3B, Qwen3.5-122B-A10B (Ornith-1.5-122B), Qwen3.8-Flash-Next and Flint on its own Metal engine with DFlash2 speculative decoding. nMLX can serve a model through Splash as an external engine instead of its in-process MLX engines, including GGUF files, which only an external engine runs. The model stays in nMLX's model list, API, dashboard and usage statistics like any other; Splash does the inference in its own process.
 
+For Core AI models on the Apple Neural Engine, see the [ANEMLL Forge engine](anemll-forge.md), which works the same way for Forge bundles.
+
 ## Setup
 
 1. Install Splash 1.3.0 or later (1.4.0 or later for Flash-Next, 1.4.1 or later for Ornith-1.5-122B and Flint):
