@@ -297,10 +297,10 @@ private struct AnemllForgeSection: View {
                 }), width: .controlCompact, options: IntegrationsScreenVM.forgeCtxOptions)
             }
             Row(label: String(localized: "integrations.anemll_forge.allow_compile",
-                              defaultValue: "Compile on First Start",
+                              defaultValue: "Compile When Loading",
                               comment: "Row label for letting ANEMLL Forge compile a model while loading it"),
                 sublabel: String(localized: "integrations.anemll_forge.allow_compile.sub",
-                                 defaultValue: "Off: a model that is not compiled yet fails to load with the command to run (nmlx forge compile). On: the load compiles it, which takes minutes to hours.",
+                                 defaultValue: "Off: a model that is not compiled yet fails to load with the command to run (nmlx forge compile). On: loading it compiles it first, which takes minutes to hours. Never while nMLX starts: a pinned model that is not compiled is skipped.",
                                  comment: "Sublabel for letting ANEMLL Forge compile a model while loading it")) {
                 RowSwitch(isOn: vm.bind($vm.forgeAllowCompile, save: {
                     Task { await vm.save(.forgeAllowCompile, client: client) }

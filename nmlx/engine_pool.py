@@ -40,7 +40,11 @@ from .engine.anemll_forge import (
     FORGE_LABEL,
     AnemllForgeEngine,
     ForgeLaunch,
+    ForgeNotCompiledError,
     resolve_forge_launch,
+)
+from .engine.anemll_forge import (
+    STARTUP_PRELOAD as FORGE_STARTUP_PRELOAD,
 )
 from .engine.decision import DecisionEngine
 from .engine.embedding import EmbeddingEngine
@@ -4810,6 +4814,14 @@ class EnginePool:
                         "another model) and retry."
                     ),
                 ) from exc
+            if isinstance(exc, ForgeNotCompiledError):
+                # Not a broken model: compiling it (or turning on Compile When
+                # Loading) fixes it without touching the files, so a retry
+                # must not need a model reload.
+                logger.warning("Model load for '%s' needs a compile first", model_id)
+                raise ModelUnavailableError(
+                    model_id, f"Model '{model_id}' failed to load: {exc}"
+                ) from exc
             if not entry.abort_loading and not entry_detached:
                 self._mark_load_failure(entry, exc)
                 logger.exception(
@@ -4859,12 +4871,17 @@ class EnginePool:
             model_id for model_id, e in self._entries.items() if e.is_pinned
         ]
 
-        for model_id in pinned_models:
-            try:
-                logger.info(f"Preloading pinned model: {model_id}")
-                await self.get_engine(model_id)
-            except Exception as e:
-                logger.error(f"Failed to preload pinned model {model_id}: {e}")
+        # Forge models are not compiled during this preload (see STARTUP_PRELOAD).
+        token = FORGE_STARTUP_PRELOAD.set(True)
+        try:
+            for model_id in pinned_models:
+                try:
+                    logger.info(f"Preloading pinned model: {model_id}")
+                    await self.get_engine(model_id)
+                except Exception as e:
+                    logger.error(f"Failed to preload pinned model {model_id}: {e}")
+        finally:
+            FORGE_STARTUP_PRELOAD.reset(token)
 
     async def shutdown(self) -> None:
         """Shutdown all engines gracefully."""

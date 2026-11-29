@@ -102,7 +102,7 @@ All under **Settings → Integrations → ANEMLL Forge** (`integrations` in `set
 | `anemll_forge_drafter` | `auto` | `auto` (the release default: `drafter/all3` in the 192K bundle, `drafter/dflash2_lut4_gptq.aimodel` in the 64K bundle), `off` (plain decoding, slower), a drafter folder of the bundle such as `gu2a3`, or a path to a `.aimodel` package. |
 | `anemll_forge_port` | a free port | Fixed loopback port for Forge's server. |
 | `anemll_forge_startup_timeout_s` | 900 | How long nMLX waits for Forge to serve after launch. |
-| `anemll_forge_allow_compile` | off | Let a start compile what is not compiled yet instead of failing (then nMLX waits up to 4 hours). |
+| `anemll_forge_allow_compile` | off | Let a load compile what is not compiled yet instead of failing (then nMLX waits up to 4 hours). Never applies to the pinned-model preload at startup: an uncompiled pinned model fails to preload with the compile command, so an app start is never held for hours. |
 | `anemll_forge_skip_chip_check` | off | Skip nMLX's chip check. `NMLX_ANEMLL_FORGE_SKIP_CHIP_CHECK=1` does the same. |
 
 ## How nMLX runs Forge

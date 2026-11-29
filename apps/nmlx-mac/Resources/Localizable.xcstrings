@@ -60028,7 +60028,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compile on First Start"
+            "value" : "Compile When Loading"
           }
         }
       }
@@ -60040,7 +60040,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Off: a model that is not compiled yet fails to load with the command to run (nmlx forge compile). On: the load compiles it, which takes minutes to hours."
+            "value" : "Off: a model that is not compiled yet fails to load with the command to run (nmlx forge compile). On: loading it compiles it first, which takes minutes to hours. Never while nMLX starts: a pinned model that is not compiled is skipped."
           }
         }
       }

@@ -25,6 +25,7 @@ import pytest
 
 from nmlx.engine import anemll_forge as forge_mod
 from nmlx.engine.anemll_forge import (
+    STARTUP_PRELOAD,
     AnemllForgeEngine,
     ForgeNotCompiledError,
     chip_problem,
@@ -35,7 +36,11 @@ from nmlx.engine.anemll_forge import (
     resolve_forge_launch,
 )
 from nmlx.engine_pool import EngineEntry, EnginePool
-from nmlx.exceptions import InvalidRequestError, ModelLoadingError
+from nmlx.exceptions import (
+    InvalidRequestError,
+    ModelLoadingError,
+    ModelUnavailableError,
+)
 from nmlx.forge_bundle import read_bundle
 from nmlx.model_discovery import discover_models
 from nmlx.settings import GlobalSettings, IntegrationSettings
@@ -504,6 +509,35 @@ class TestLifecycle:
         finally:
             await engine.stop()
 
+    async def test_startup_preload_never_compiles(
+        self, setup, tmp_path, no_tokenizer, monkeypatch
+    ):
+        # A pinned Forge model must not hold every app start in "loading"
+        # for the hours a compile takes, even with compiling allowed.
+        monkeypatch.setenv("FAKE_FORGE_MODE", "compile_then_serve")
+        engine = _engine(setup, tmp_path, anemll_forge_allow_compile=True)
+        token = STARTUP_PRELOAD.set(True)
+        try:
+            with pytest.raises(ForgeNotCompiledError) as error:
+                await engine.start()
+        finally:
+            STARTUP_PRELOAD.reset(token)
+        assert "never compiled while nMLX starts" in str(error.value)
+        assert engine._process is None
+
+    async def test_pinned_preload_marks_the_startup(self, monkeypatch):
+        seen = []
+        pool = EnginePool()
+        pool._entries = {"m": type("E", (), {"is_pinned": True})()}
+
+        async def get_engine(model_id):
+            seen.append(STARTUP_PRELOAD.get())
+
+        monkeypatch.setattr(pool, "get_engine", get_engine)
+        await pool.preload_pinned_models()
+        assert seen == [True]
+        assert STARTUP_PRELOAD.get() is False
+
     async def test_exit_during_start_reports_the_error(
         self, setup, tmp_path, no_tokenizer, monkeypatch
     ):
@@ -813,6 +847,24 @@ class TestEnginePool:
             await pool._unload_engine(entry.model_id)
         assert entry.engine is None
         assert not _group_alive(group)
+
+    async def test_not_compiled_load_is_not_cached(
+        self, pool_with_forge, no_tokenizer, monkeypatch
+    ):
+        # After `nmlx forge compile` (or turning on Compile When Loading) the
+        # next load must just work, without reloading the model list.
+        pool, entry = pool_with_forge
+        pool._get_final_ceiling = lambda: 0
+        monkeypatch.setenv("FAKE_FORGE_MODE", "compile")
+        with pytest.raises(ModelUnavailableError, match="has not compiled"):
+            await pool.get_engine(entry.model_id)
+        assert entry.load_failed is False
+        monkeypatch.setenv("FAKE_FORGE_MODE", "ok")
+        engine = await pool.get_engine(entry.model_id)
+        try:
+            assert isinstance(engine, AnemllForgeEngine)
+        finally:
+            await pool._unload_engine(entry.model_id)
 
     async def test_problem_is_empty_when_servable(self, pool_with_forge):
         pool, entry = pool_with_forge

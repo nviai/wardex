@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import contextvars
 import functools
 import json
 import logging
@@ -68,6 +69,15 @@ from .external_process import (
     read_log,
     stop_group,
     watchdog_command,
+)
+
+# Set while nMLX preloads pinned models at startup. A Forge compile takes
+# minutes to hours (2h+ at 192K, again after each macOS update), so the
+# preload never compiles even with "allow compile" on: it would hold the
+# server in "loading" for that long on every app start. Compiling is only
+# done for a load the user starts.
+STARTUP_PRELOAD: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "nmlx_forge_startup_preload", default=False
 )
 
 
@@ -425,7 +435,9 @@ class ForgeNotCompiledError(RuntimeError):
     """Forge would compile the build for the ANE first (minutes to hours)."""
 
 
-def not_compiled_message(launch: ForgeLaunch, missing: int, total: int) -> str:
+def not_compiled_message(
+    launch: ForgeLaunch, missing: int, total: int, *, at_startup: bool = False
+) -> str:
     when = _COMPILE_TIMES.get(
         launch.ctx, "minutes to hours, depending on the context cap"
     )
@@ -436,7 +448,12 @@ def not_compiled_message(launch: ForgeLaunch, missing: int, total: int) -> str:
         f"Compile it once ({when} on M6) with the Python nMLX runs Forge with:\n"
         f"  {launch.compile_hint()}\n"
         f"or run: nmlx forge compile {launch.bundle.root.name}\n"
-        "Or allow compiling on first start in Integrations → ANEMLL Forge."
+        + (
+            "Pinned models are never compiled while nMLX starts; load the model "
+            "yourself with Compile When Loading on to compile it."
+            if at_startup
+            else "Or turn on Compile When Loading in Integrations → ANEMLL Forge."
+        )
     )
 
 
@@ -653,9 +670,12 @@ class AnemllForgeEngine(ExternalEngine):
             if not self._compiling:
                 compile_plan = self._compile_announcement()
                 if compile_plan is not None:
-                    if not launch.allow_compile:
+                    at_startup = STARTUP_PRELOAD.get()
+                    if not launch.allow_compile or at_startup:
                         raise ForgeNotCompiledError(
-                            not_compiled_message(launch, *compile_plan)
+                            not_compiled_message(
+                                launch, *compile_plan, at_startup=at_startup
+                            )
                         )
                     self._compiling = True
                     deadline = max(deadline, time.monotonic() + COMPILE_TIMEOUT_SECONDS)
