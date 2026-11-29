@@ -70,6 +70,17 @@ from .external_process import (
     watchdog_command,
 )
 
+
+def forge_template_kwargs(
+    chat_template_kwargs: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Template kwargs with Forge's default: thinking off unless asked for."""
+    merged = dict(chat_template_kwargs or {})
+    if merged.get("enable_thinking") is None:
+        merged["enable_thinking"] = False
+    return merged
+
+
 logger = logging.getLogger(__name__)
 
 FORGE_ENGINE_ID = "anemll_forge"
@@ -787,6 +798,10 @@ class AnemllForgeEngine(ExternalEngine):
     ) -> AsyncIterator[GenerationOutput]:
         state = StreamState()
         live = LiveRequest(time.monotonic(), body.get("max_tokens"))
+        try:
+            log_offset = self._log_path.stat().st_size
+        except OSError:
+            log_offset = 0
         self._live[request_id] = live
         self._active += 1
         try:
@@ -803,7 +818,7 @@ class AnemllForgeEngine(ExternalEngine):
                         f"{FORGE_LABEL} returned HTTP {response.status_code}: "
                         f"{str(detail)[:500]}"
                     )
-                async for chunk in self._chunks(response):
+                async for chunk in self._chunks(response, self._log_path, log_offset):
                     state.usage = chunk.get("usage") or state.usage
                     for choice in chunk.get("choices") or []:
                         piece, produced = state.add_choice(choice)
@@ -825,7 +840,9 @@ class AnemllForgeEngine(ExternalEngine):
             self._active -= 1
 
     @staticmethod
-    async def _chunks(response: httpx.Response) -> AsyncIterator[dict[str, Any]]:
+    async def _chunks(
+        response: httpx.Response, log_path: Path, log_offset: int
+    ) -> AsyncIterator[dict[str, Any]]:
         async for line in response.aiter_lines():
             if not line.startswith("data:"):
                 continue
@@ -836,6 +853,14 @@ class AnemllForgeEngine(ExternalEngine):
             if chunk.get("error"):
                 raise RuntimeError(f"{FORGE_LABEL} error: {chunk['error']}")
             yield chunk
+        # Forge has already sent 200 when generation starts; a failure inside
+        # it (e.g. a Neural Engine BridgeError) just closes the stream. Treat
+        # an end without [DONE] as an error, not as an empty answer.
+        raise RuntimeError(
+            f"{FORGE_LABEL} stopped mid-response: "
+            f"{_failure_summary(log_path, log_offset) or 'no error logged'} "
+            f"(log: {log_path})"
+        )
 
     @staticmethod
     def _final_output(state: StreamState) -> GenerationOutput:
@@ -899,8 +924,49 @@ class AnemllForgeEngine(ExternalEngine):
         self, messages, tools=None, chat_template_kwargs=None, is_partial=None
     ) -> int:
         return count_chat_tokens(
-            self._tokenizer, messages, tools, chat_template_kwargs, label=FORGE_LABEL
+            self._tokenizer,
+            messages,
+            tools,
+            forge_template_kwargs(chat_template_kwargs),
+            label=FORGE_LABEL,
         )
+
+    def _apply_chat_template(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict] | None = None,
+        chat_template_kwargs: dict[str, Any] | None = None,
+        is_partial: bool | None = None,
+        add_generation_prompt: bool | None = None,
+    ) -> str:
+        """Render the prompt the way Forge will, for nMLX's thinking detection.
+
+        Forge turns thinking off unless the request asks for it, while the
+        Qwen3.8 template defaults to on. Rendering with the template default
+        made nMLX's parser expect an open ``<think>`` and stream the plain
+        answer as reasoning.
+        """
+        if self._tokenizer is None:
+            return ""
+        template_kwargs: dict[str, Any] = {
+            "tokenize": False,
+            "add_generation_prompt": (
+                not bool(is_partial)
+                if add_generation_prompt is None
+                else bool(add_generation_prompt)
+            ),
+            **forge_template_kwargs(chat_template_kwargs),
+        }
+        if is_partial:
+            template_kwargs["continue_final_message"] = True
+            template_kwargs["add_generation_prompt"] = False
+        if tools:
+            template_kwargs["tools"] = tools
+        messages = [
+            {k: v for k, v in m.items() if k != "partial"} if isinstance(m, dict) else m
+            for m in messages
+        ]
+        return self._tokenizer.apply_chat_template(messages, **template_kwargs)
 
     async def stream_generate(
         self, prompt: str | list[int], **kwargs

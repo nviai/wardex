@@ -30,6 +30,7 @@ from nmlx.engine.anemll_forge import (
     chip_problem,
     choose_ctx,
     find_forge_install,
+    forge_template_kwargs,
     parse_ctx,
     resolve_forge_launch,
 )
@@ -682,6 +683,58 @@ class TestRequests:
         with pytest.raises(RuntimeError, match="HTTP 500"):
             await engine.chat([{"role": "user", "content": "hi"}])
         assert engine.get_live_requests() == {"prefilling": [], "generating": []}
+
+    async def test_stream_cut_before_done_is_an_error(
+        self, setup, tmp_path, no_tokenizer
+    ):
+        # Forge sends 200 and the first chunk before generating; a Neural
+        # Engine failure then just closes the connection (seen on an M6).
+        engine = _engine(setup, tmp_path)
+        engine._log_path.parent.mkdir(parents=True, exist_ok=True)
+        engine._log_path.write_text("loaded\n")
+        first = 'data: {"choices": [{"index": 0, "delta": {"role": "assistant", "content": ""}}]}\n\n'
+
+        def handler(request):
+            with open(engine._log_path, "a") as log:
+                log.write(
+                    "coreai_bridge.BridgeError: binding 1 (p64_8k): Request cancelled\n"
+                )
+            return httpx.Response(
+                200, text=first, headers={"Content-Type": "text/event-stream"}
+            )
+
+        engine._client = httpx.AsyncClient(
+            base_url="http://forge", transport=httpx.MockTransport(handler)
+        )
+        with pytest.raises(RuntimeError, match="stopped mid-response.*BridgeError"):
+            await engine.chat([{"role": "user", "content": "hi"}])
+        assert engine.get_live_requests() == {"prefilling": [], "generating": []}
+
+
+class TestThinkingDefault:
+    class _Tokenizer:
+        def apply_chat_template(self, messages, **kwargs):
+            self.kwargs = kwargs
+            opens = (
+                kwargs.get("enable_thinking", True) and kwargs["add_generation_prompt"]
+            )
+            return "<|im_start|>assistant\n" + ("<think>\n" if opens else "")
+
+    def test_prompt_renders_with_forge_default_thinking_off(self, setup, tmp_path):
+        engine = _engine(setup, tmp_path)
+        engine._tokenizer = self._Tokenizer()
+        messages = [{"role": "user", "content": "hi"}]
+        # Forge's default is off; the Qwen template's is on. nMLX must render
+        # like Forge or it streams the plain answer as reasoning.
+        assert not engine._apply_chat_template(messages).endswith("<think>\n")
+        assert engine._tokenizer.kwargs["enable_thinking"] is False
+        assert engine._apply_chat_template(
+            messages, chat_template_kwargs={"enable_thinking": True}
+        ).endswith("<think>\n")
+        assert forge_template_kwargs({"reasoning_effort": "low"}) == {
+            "reasoning_effort": "low",
+            "enable_thinking": False,
+        }
 
 
 # -- engine pool ------------------------------------------------------------------------

@@ -115,6 +115,21 @@ All under **Settings → Integrations → ANEMLL Forge** (`integrations` in `set
 - **Requests.** nMLX forwards `max_tokens`, `temperature`, `top_p`, `top_k`, `min_p`, `presence_penalty`, `stop`, `seed` and `tools`, and from `chat_template_kwargs` the keys `enable_thinking`, `reasoning_effort` and `preserve_thinking`. With thinking on, nMLX's thinking budget goes to Forge as `thinking_budget`. Forge has no repetition or frequency penalty; those are dropped. Thinking is off unless the request or the model's settings turn it on, as in Forge. Images are refused: the model serves text only. Plain completions (`/v1/completions`) are refused; chat, Responses and Messages requests work.
 - **Responses.** Forge returns thinking as `reasoning_content`; nMLX puts it back inside `<think>` tags for its reasoning parser, so clients get it the usual way. Tool calls come back structured and keep their ids. Prompt, completion and cached token counts come from Forge's usage report. A request Forge rejects (for example a prompt longer than the context cap) comes back as a 400 error with Forge's message.
 
+## Measured on an M6
+
+Apple M6, 32 GB, macOS 27.2.1, `anemll-forge-qwen3.8-27B-192K` served through nMLX at the default 16K cap with the `all3` drafter (2026-11-29):
+
+| | Result |
+|---|---|
+| Compile, 16K cap (18 packages) | 5 min 48 s, once |
+| First load of the Forge server | about 40–46 s |
+| Decode, prose (500 tokens) | 21.7 tok/s |
+| Decode, code (500 tokens) | 41.1 tok/s |
+| Prefill, 8,207-token prompt | 27.1 s to first token (about 300 tok/s) |
+| Streaming, thinking on/off, tool calls | work through `/v1/chat/completions` |
+
+The first request right after compiling once failed inside Forge with `BridgeError … ANEProgramProcessRequestDirect() Failed … Request cancelled`; the same request worked after a restart. nMLX now reports such a failure as an error with the Forge log line instead of an empty answer.
+
 ## Limits
 
 - **M6 only for 192K.** The release 0.2.1 packages do not run on the M5 family. Use the release 0.2 bundle (up to 64K) there.
