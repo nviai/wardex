@@ -352,7 +352,7 @@
                                    :placeholder="selectedModel?.id"
                                    class="{{ ms_field }}">
                         </label>
-                        <label class="{{ ms_row }}" x-show="!isGgufModel()">
+                        <label class="{{ ms_row }}" x-show="!isExternalOnlyModel()">
                             <span class="{{ ms_row_label }}">{{ t('modal.model_settings.model_type') }}</span>
                             <select x-model="modelSettings.model_type_override" class="{{ ms_field_short }}">
                                 <option value="">{{ t('modal.model_settings.model_type_auto') }}</option>
@@ -1026,7 +1026,7 @@
                                 <div class="min-w-0">
                                     <span class="text-sm font-medium text-neutral-700">{{ t('modal.model_settings.external_engine') }}</span>
                                     <p class="text-xs text-neutral-500 mt-0.5"
-                                       x-text="isGgufModel() ? window.t('modal.model_settings.external_engine_gguf') : window.t('modal.model_settings.external_engine_hint')"></p>
+                                       x-text="isForgeModel() ? window.t('modal.model_settings.external_engine_forge') : isGgufModel() ? window.t('modal.model_settings.external_engine_gguf') : window.t('modal.model_settings.external_engine_hint')"></p>
                                     <p x-show="externalEngineReason()" class="text-xs text-amber-700 mt-1 break-words" x-text="externalEngineReason()"></p>
                                     <button type="button" x-show="externalEngineDraftRepo()" x-cloak
                                             @click="downloadEngineDraft()"
@@ -1037,10 +1037,10 @@
                                 </div>
                                 <button type="button"
                                         @click="modelSettings.external_engine = modelSettings.external_engine ? '' : firstUsableExternalEngine()"
-                                        :disabled="isGgufModel() || (!modelSettings.external_engine && !firstUsableExternalEngine())"
+                                        :disabled="isExternalOnlyModel() || (!modelSettings.external_engine && !firstUsableExternalEngine())"
                                         :class="[
                                             effectiveExternalEngine() ? 'bg-black' : 'bg-neutral-200',
-                                            (isGgufModel() || (!modelSettings.external_engine && !firstUsableExternalEngine())) ? 'opacity-40 cursor-not-allowed' : ''
+                                            (isExternalOnlyModel() || (!modelSettings.external_engine && !firstUsableExternalEngine())) ? 'opacity-40 cursor-not-allowed' : ''
                                         ]"
                                         role="switch"
                                         :aria-checked="effectiveExternalEngine() ? 'true' : 'false'"

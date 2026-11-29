@@ -222,9 +222,16 @@
                     splash_max_memory_gb: null,
                     splash_ssd_cache_gb: null,
                     splash_ane_prefill: true,
+                    anemll_forge_path: null,
+                    anemll_forge_python: null,
+                    anemll_forge_ctx: null,
+                    anemll_forge_drafter: 'auto',
+                    anemll_forge_allow_compile: false,
+                    anemll_forge_skip_chip_check: false,
                 },
                 external_engines: {
                     splash: { available: false, path: null, auto_detected: null, version: null, label: null, reason: '', install_hint: '', models: [] },
+                    anemll_forge: { available: false, path: null, python: null, reason: '', install_hint: '', models: [] },
                 },
                 ui: { language: 'en', dashboard_layout: null },
                 idle_timeout: { idle_timeout_seconds: null },
@@ -236,6 +243,7 @@
             // Splash launcher path row: manual entry when not detected or changed
             splashPath: { editing: false, draft: '', error: '', saving: false },
             splashOptionsError: '',
+            forgeOptionsError: '',
             // Claude Desktop gateway profile state (macOS auto-config)
             claudeDesktop: { configured: false, working: false, message: '' },
             // Engines selectable for the DDGS Custom provider (ddgs 9.14.1 text registry)
@@ -4845,8 +4853,18 @@
                 return this.modelSettings.model_format === 'gguf';
             },
 
+            isForgeModel() {
+                return this.modelSettings.model_format === 'anemll_forge';
+            },
+
+            // GGUFs and ANEMLL Forge bundles run on an external engine only.
+            isExternalOnlyModel() {
+                return this.isGgufModel() || this.isForgeModel();
+            },
+
             // A GGUF runs on an external engine even when its settings pick none.
             effectiveExternalEngine() {
+                if (this.isForgeModel()) return 'anemll_forge';
                 if (this.modelSettings.external_engine) return this.modelSettings.external_engine;
                 if (!this.isGgufModel()) return '';
                 return this.firstUsableExternalEngine() || this.modelSettings.external_engines?.[0]?.id || '';
@@ -4904,6 +4922,41 @@
                     input.value = previous ?? '';
                 }
                 this.splashOptionsError = error;
+            },
+
+            // Saves the ANEMLL Forge settings only; the server checks the path.
+            async saveForgeSettings() {
+                const i = this.globalSettings.integrations;
+                let error = '';
+                try {
+                    const response = await fetch('/admin/api/global-settings', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            anemll_forge_path: i.anemll_forge_path,
+                            anemll_forge_python: i.anemll_forge_python,
+                            anemll_forge_ctx: i.anemll_forge_ctx,
+                            anemll_forge_drafter: i.anemll_forge_drafter,
+                            anemll_forge_allow_compile: i.anemll_forge_allow_compile,
+                            anemll_forge_skip_chip_check: i.anemll_forge_skip_chip_check,
+                        }),
+                    });
+                    if (!response.ok) {
+                        const data = await response.json().catch(() => ({}));
+                        error = data.detail || window.t('settings.integrations.save_failed');
+                    }
+                } catch (err) {
+                    error = String(err);
+                }
+                this.forgeOptionsError = error;
+                await this.loadGlobalSettings();
+                if (!error) this.loadModels();
+                return error;
+            },
+
+            async saveForgeText(field, input) {
+                this.globalSettings.integrations[field] = (input.value || '').trim() || null;
+                await this.saveForgeSettings();
             },
 
             editSplashPath() {

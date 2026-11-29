@@ -1484,6 +1484,112 @@
                                 </div>
                             </div>
                         </div>
+                        <!-- ANEMLL Forge: Core AI bundles on the Neural Engine (docs/anemll-forge.md) -->
+                        <div class="bg-white rounded-2xl border border-neutral-200 overflow-hidden">
+                            <div class="flex items-center justify-between px-6 py-4 bg-neutral-100 border-b border-neutral-200">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="cpu" class="w-4 h-4 text-neutral-500"></i>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-neutral-600">{{ t('settings.integrations.external_engines.section_label') }}</span>
+                                </div>
+                                <span class="badge bg-neutral-200 text-neutral-600 border-neutral-300">ANEMLL Forge</span>
+                            </div>
+                            <div class="px-4 sm:px-6 py-3 border-b border-neutral-100">
+                                <p class="text-xs text-neutral-500">{{ t('settings.integrations.anemll_forge.description') }}</p>
+                                <p class="text-xs mt-1 break-words"
+                                   :class="globalSettings.external_engines.anemll_forge.available ? 'text-neutral-500' : 'text-amber-700'"
+                                   x-text="globalSettings.external_engines.anemll_forge.available
+                                       ? window.t('settings.integrations.anemll_forge.ready').replace('{path}', globalSettings.external_engines.anemll_forge.path).replace('{python}', globalSettings.external_engines.anemll_forge.python)
+                                       : globalSettings.external_engines.anemll_forge.reason"></p>
+                            </div>
+                            <div class="divide-y divide-neutral-100">
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 sm:px-6 py-4">
+                                    <div class="min-w-0">
+                                        <label class="text-sm text-neutral-700">{{ t('settings.integrations.anemll_forge.path') }}</label>
+                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('settings.integrations.anemll_forge.path_hint') }}</p>
+                                    </div>
+                                    <input type="text" :value="globalSettings.integrations.anemll_forge_path || ''"
+                                           @change="saveForgeText('anemll_forge_path', $event.target)"
+                                           placeholder="~/anemll-forge"
+                                           class="w-full sm:w-64 px-3 py-2 text-sm border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all bg-white font-mono">
+                                </div>
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 sm:px-6 py-4">
+                                    <div class="min-w-0">
+                                        <label class="text-sm text-neutral-700">{{ t('settings.integrations.anemll_forge.python') }}</label>
+                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('settings.integrations.anemll_forge.python_hint') }}</p>
+                                    </div>
+                                    <input type="text" :value="globalSettings.integrations.anemll_forge_python || ''"
+                                           @change="saveForgeText('anemll_forge_python', $event.target)"
+                                           placeholder="&lt;checkout&gt;/.venv/bin/python"
+                                           class="w-full sm:w-64 px-3 py-2 text-sm border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all bg-white font-mono">
+                                </div>
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 sm:px-6 py-4">
+                                    <div class="min-w-0">
+                                        <label class="text-sm text-neutral-700">{{ t('settings.integrations.anemll_forge.ctx') }}</label>
+                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('settings.integrations.anemll_forge.ctx_hint') }}</p>
+                                    </div>
+                                    <select @change="globalSettings.integrations.anemll_forge_ctx = optionalNumber($event.target.value); saveForgeSettings()"
+                                            class="w-full sm:w-64 px-3 py-2 text-sm border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all bg-white">
+                                        <option value="" :selected="!globalSettings.integrations.anemll_forge_ctx">16K ({{ t('settings.integrations.splash.auto') }})</option>
+                                        <template x-for="k in [8, 16, 32, 64, 96, 128, 192]" :key="k">
+                                            <option :value="k * 1024" x-text="k + 'K'" :selected="globalSettings.integrations.anemll_forge_ctx === k * 1024"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 sm:px-6 py-4">
+                                    <div class="min-w-0">
+                                        <label class="text-sm text-neutral-700">{{ t('settings.integrations.anemll_forge.drafter') }}</label>
+                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('settings.integrations.anemll_forge.drafter_hint') }}</p>
+                                    </div>
+                                    <input type="text" :value="globalSettings.integrations.anemll_forge_drafter || 'auto'"
+                                           @change="saveForgeText('anemll_forge_drafter', $event.target)"
+                                           placeholder="auto"
+                                           class="w-full sm:w-64 px-3 py-2 text-sm border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all bg-white font-mono">
+                                </div>
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 sm:px-6 py-4">
+                                    <div class="min-w-0">
+                                        <label class="text-sm text-neutral-700">{{ t('settings.integrations.anemll_forge.allow_compile') }}</label>
+                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('settings.integrations.anemll_forge.allow_compile_hint') }}</p>
+                                    </div>
+                                    <button type="button"
+                                            @click="globalSettings.integrations.anemll_forge_allow_compile = !globalSettings.integrations.anemll_forge_allow_compile; saveForgeSettings()"
+                                            :class="globalSettings.integrations.anemll_forge_allow_compile ? 'bg-black' : 'bg-neutral-200'"
+                                            role="switch"
+                                            :aria-checked="globalSettings.integrations.anemll_forge_allow_compile ? 'true' : 'false'"
+                                            class="relative flex-shrink-0 w-11 h-6 rounded-full transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black">
+                                        <span :class="globalSettings.integrations.anemll_forge_allow_compile ? 'translate-x-5' : 'translate-x-0'"
+                                              class="block w-5 h-5 bg-white rounded-full shadow-sm transform transition-transform duration-300 absolute top-0.5 left-0.5"></span>
+                                    </button>
+                                </div>
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 sm:px-6 py-4">
+                                    <div class="min-w-0">
+                                        <label class="text-sm text-neutral-700">{{ t('settings.integrations.anemll_forge.skip_chip_check') }}</label>
+                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('settings.integrations.anemll_forge.skip_chip_check_hint') }}</p>
+                                    </div>
+                                    <button type="button"
+                                            @click="globalSettings.integrations.anemll_forge_skip_chip_check = !globalSettings.integrations.anemll_forge_skip_chip_check; saveForgeSettings()"
+                                            :class="globalSettings.integrations.anemll_forge_skip_chip_check ? 'bg-black' : 'bg-neutral-200'"
+                                            role="switch"
+                                            :aria-checked="globalSettings.integrations.anemll_forge_skip_chip_check ? 'true' : 'false'"
+                                            class="relative flex-shrink-0 w-11 h-6 rounded-full transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black">
+                                        <span :class="globalSettings.integrations.anemll_forge_skip_chip_check ? 'translate-x-5' : 'translate-x-0'"
+                                              class="block w-5 h-5 bg-white rounded-full shadow-sm transform transition-transform duration-300 absolute top-0.5 left-0.5"></span>
+                                    </button>
+                                </div>
+                                <p x-show="forgeOptionsError" x-cloak class="px-4 sm:px-6 py-3 text-xs text-red-500 break-words" x-text="forgeOptionsError"></p>
+                                <div x-show="globalSettings.external_engines.anemll_forge.models.length" x-cloak class="px-4 sm:px-6 py-4">
+                                    <label class="text-sm text-neutral-700">{{ t('settings.integrations.splash.running') }}</label>
+                                    <template x-for="m in globalSettings.external_engines.anemll_forge.models" :key="m.id">
+                                        <div class="mt-2 text-xs">
+                                            <div class="flex items-center justify-between gap-3">
+                                                <span class="font-medium text-neutral-700 truncate" x-text="m.id + ' · ' + m.context"></span>
+                                                <span class="text-neutral-500 shrink-0" x-text="formatSizeBytes(m.memory_bytes)"></span>
+                                            </div>
+                                            <p class="text-neutral-400 font-mono break-all mt-0.5" x-text="m.log_path"></p>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
                         <div class="bg-white rounded-2xl border border-neutral-200 overflow-hidden">
                             <div class="flex items-center justify-between px-6 py-4 bg-neutral-100 border-b border-neutral-200">
                                 <div class="flex items-center gap-3">
@@ -1854,6 +1960,10 @@
                                                   class="badge bg-neutral-100 text-neutral-500 border-neutral-200"
                                                   @mouseenter="showTip($event.currentTarget, window.t('settings.models.table.gguf_tooltip'))"
                                                   @mouseleave="hideTip()">GGUF</span>
+                                            <span x-show="model.model_format === 'anemll_forge'" x-cloak
+                                                  class="badge bg-neutral-100 text-neutral-500 border-neutral-200"
+                                                  @mouseenter="showTip($event.currentTarget, window.t('settings.models.table.anemll_forge_tooltip'))"
+                                                  @mouseleave="hideTip()">ANE</span>
                                             <span x-show="model.is_helper" x-cloak
                                                   class="badge bg-amber-50 text-amber-700 border-amber-200"
                                                   @mouseenter="showTip($event.currentTarget, window.t('settings.models.table.helper_tooltip'))"

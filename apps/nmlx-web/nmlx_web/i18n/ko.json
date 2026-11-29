@@ -2654,5 +2654,21 @@
   "cluster.cuda_guide.windows_firewall": "관리자 권한 PowerShell에서 이 Mac이 헬퍼에 연결할 수 있게 허용합니다.",
   "cluster.cuda_guide.windows_run": "PowerShell에서 헬퍼를 시작합니다. 헬퍼가 이 Mac에 페어링을 요청하면 헬퍼 로그의 코드를 이 화면에 입력하세요. 이 Mac의 주소가 여러 개면 PC에서 닿는 주소로 바꾸세요.",
   "cluster.cuda_guide.spark_run": "DGX OS에는 Docker와 NVIDIA Container Toolkit이 들어 있습니다. 헬퍼를 시작합니다. 이 화면에 나타나면 Pair를 누르고 헬퍼 로그의 코드를 입력하세요.",
-  "cluster.device_card.helper_ready": "{name}에서 이 Mac 모델의 긴 프롬프트를 빠르게 처리할 수 있습니다."
+  "cluster.device_card.helper_ready": "{name}에서 이 Mac 모델의 긴 프롬프트를 빠르게 처리할 수 있습니다.",
+  "settings.integrations.anemll_forge.description": "Serves ANEMLL Forge bundles (Core AI packages, such as anemll/anemll-forge-qwen3.8-27B-192K) on the Apple Neural Engine through Forge's own server. Forge needs its own checkout with a Python 3.11 environment; see docs/anemll-forge.md.",
+  "settings.integrations.anemll_forge.ready": "Using {path} with {python}.",
+  "settings.integrations.anemll_forge.path": "Forge checkout",
+  "settings.integrations.anemll_forge.path_hint": "Folder of the anemll-forge clone (with forge.py). Empty looks in ~/anemll-forge.",
+  "settings.integrations.anemll_forge.python": "Forge Python",
+  "settings.integrations.anemll_forge.python_hint": "Python of Forge's inference environment. Empty uses the checkout's .venv. Compile and serve with the same Python.",
+  "settings.integrations.anemll_forge.ctx": "Context cap",
+  "settings.integrations.anemll_forge.ctx_hint": "Largest context Forge serves. Each cap is compiled once per macOS version; a model's own context window setting takes precedence.",
+  "settings.integrations.anemll_forge.drafter": "Drafter",
+  "settings.integrations.anemll_forge.drafter_hint": "auto (the release drafter), off (slower), a drafter folder of the bundle such as gu2a3, or a .aimodel path.",
+  "settings.integrations.anemll_forge.allow_compile": "Compile on first start",
+  "settings.integrations.anemll_forge.allow_compile_hint": "Off: a model that is not compiled yet fails to load with the compile command to run (nmlx forge compile). On: the load compiles it, which takes minutes to hours.",
+  "settings.integrations.anemll_forge.skip_chip_check": "Skip the chip check",
+  "settings.integrations.anemll_forge.skip_chip_check_hint": "The 192K packages need an M6 Neural Engine (FP8 attention). Turn this on only to try a build on another chip.",
+  "settings.models.table.anemll_forge_tooltip": "An ANEMLL Forge bundle, served on the Neural Engine by ANEMLL Forge",
+  "modal.model_settings.external_engine_forge": "ANEMLL Forge bundles run on the Neural Engine through ANEMLL Forge only."
 }
