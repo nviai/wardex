@@ -11,6 +11,7 @@ final class IntegrationsScreenVM {
         case mcpConfig
         case splashPath, splashLimits, splashKvFormat, splashActivations
         case splashAnePrefill
+        case forgePaths, forgeCtx, forgeAllowCompile, forgeSkipChipCheck
         case markitdownEnabled, markitdownExposeModel, markitdownMaxFileSize
         case markitdownMaxFiles, markitdownPdfProcessingEngine
     }
@@ -46,6 +47,17 @@ final class IntegrationsScreenVM {
     var splashMaxMemoryGb: String = ""
     var splashSsdCacheGb: String = ""
     private var splashLimitsLoaded = ("", "")
+
+    // External engines: ANEMLL Forge
+    private(set) var forge: GlobalSettingsDTO.AnemllForgeStatus?
+    var forgePath: String = ""
+    var forgePython: String = ""
+    var forgeDrafter: String = "auto"
+    /// Context cap in tokens as text; empty is Forge's default 16K.
+    var forgeCtx: String = ""
+    var forgeAllowCompile = false
+    var forgeSkipChipCheck = false
+    private var forgePathsLoaded = ("", "", "auto")
 
     // MarkItDown
     var markitdownEnabled = true
@@ -244,6 +256,18 @@ final class IntegrationsScreenVM {
     }
 
     /// Show the path field when no launcher was found or the user edits it.
+    var hasPendingForgePaths: Bool {
+        (Self.trimmed(forgePath), Self.trimmed(forgePython), Self.trimmed(forgeDrafter)) != forgePathsLoaded
+    }
+
+    /// Context caps the Forge bundles are built with; "" is Forge's default.
+    static let forgeCtxOptions: [(String, String)] = [
+        ("", String(localized: "integrations.anemll_forge.ctx.auto",
+                    defaultValue: "16K (Auto)",
+                    comment: "ANEMLL Forge context cap option that uses Forge's default 16K"))
+    ]
+        + [8, 16, 32, 64, 96, 128, 192].map { (String($0 * 1024), "\($0)K") }
+
     var showsSplashPathField: Bool {
         editingSplashPath || splash?.available != true
     }
@@ -316,6 +340,13 @@ final class IntegrationsScreenVM {
                 self.splashMaxMemoryGb    = Self.gigabytesText(it.splashMaxMemoryGb)
                 self.splashSsdCacheGb     = Self.gigabytesText(it.splashSsdCacheGb)
                 self.splashLimitsLoaded   = (self.splashMaxMemoryGb, self.splashSsdCacheGb)
+                self.forgePath            = it.anemllForgePath ?? ""
+                self.forgePython          = it.anemllForgePython ?? ""
+                self.forgeDrafter         = it.anemllForgeDrafter ?? "auto"
+                self.forgeCtx             = it.anemllForgeCtx.map(String.init) ?? ""
+                self.forgeAllowCompile    = it.anemllForgeAllowCompile ?? false
+                self.forgeSkipChipCheck   = it.anemllForgeSkipChipCheck ?? false
+                self.forgePathsLoaded     = (forgePath, forgePython, forgeDrafter)
             }
             self.markitdownEnabled = settings.integrations?.markitdownEnabled ?? true
             self.markitdownExposeModel = settings.integrations?.markitdownExposeModel ?? false
@@ -338,6 +369,7 @@ final class IntegrationsScreenVM {
             )
             self.webSearchLoaded = webSearch
             self.splash = settings.externalEngines?.splash
+            self.forge = settings.externalEngines?.anemllForge
             if let mcp = settings.mcp {
                 let path = mcp.configPath ?? ""
                 self.mcpConfigPath = path
@@ -399,6 +431,14 @@ final class IntegrationsScreenVM {
             }
             patch.splashMaxMemoryGb = memory
             patch.splashSsdCacheGb = ssd
+        case .forgePaths:
+            patch.anemllForgePath = Self.trimmed(forgePath)
+            patch.anemllForgePython = Self.trimmed(forgePython)
+            patch.anemllForgeDrafter = Self.trimmed(forgeDrafter).isEmpty ? "auto" : Self.trimmed(forgeDrafter)
+        case .forgeCtx:
+            patch.anemllForgeCtx = Int(forgeCtx).map { .value($0) } ?? .null
+        case .forgeAllowCompile:    patch.anemllForgeAllowCompile = forgeAllowCompile
+        case .forgeSkipChipCheck:   patch.anemllForgeSkipChipCheck = forgeSkipChipCheck
         case .markitdownEnabled:
             guard !isSavingMarkitdownVisibility, markitdownEnabled != markitdownLoaded.enabled else { return }
             patch.markitdownEnabled = markitdownEnabled
@@ -451,6 +491,9 @@ final class IntegrationsScreenVM {
                 await load(client: client)
             case .splashLimits:
                 self.splashLimitsLoaded = (Self.trimmed(splashMaxMemoryGb), Self.trimmed(splashSsdCacheGb))
+            case .forgePaths, .forgeCtx, .forgeSkipChipCheck:
+                // Reload for the checkout status and model compatibility the server resolved.
+                await load(client: client)
             case .markitdownEnabled:
                 if let value = patch.markitdownEnabled { markitdownLoaded.enabled = value }
                 try await refreshModels(client: client)

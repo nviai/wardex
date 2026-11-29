@@ -1007,8 +1007,8 @@ private struct BasicSection: View {
                 TextInput(text: $vm.alias, placeholder: vm.modelID, mono: true, width: .controlMedium)
                     .onSubmit { Task { await vm.save(.alias, client: client) } }
             }
-            // A GGUF's type comes from its file.
-            if vm.model?.isGGUF != true {
+            // A GGUF's type comes from its file; a Forge bundle is a text model.
+            if vm.model?.servedExternallyOnly != true {
                 Row(label: String(localized: "settings.basic.model_type.label",
                                   defaultValue: "Model Type",
                                   comment: "Row label for the model type override popup")) {
@@ -1896,7 +1896,7 @@ private struct ExternalEngineRow: View {
         engines.first(where: { $0.compatible })?.id
     }
 
-    private var isGGUF: Bool { vm.model?.isGGUF == true }
+    private var isGGUF: Bool { vm.model?.servedExternallyOnly == true }
 
     private var draftRepo: String? {
         let engine = engines.first(where: { $0.id == vm.effectiveExternalEngine }) ?? engines.first
@@ -1912,6 +1912,11 @@ private struct ExternalEngineRow: View {
         }
         if usableEngine == nil, let reason = engines.first?.reason, !reason.isEmpty {
             return reason
+        }
+        if vm.model?.isAnemllForge == true {
+            return String(localized: "settings.advanced.external_engine.anemll_forge",
+                          defaultValue: "ANEMLL Forge bundles run on the Neural Engine through ANEMLL Forge only.",
+                          comment: "Sublabel for the external engine toggle of an ANEMLL Forge bundle")
         }
         if isGGUF {
             return String(localized: "settings.advanced.external_engine.gguf",

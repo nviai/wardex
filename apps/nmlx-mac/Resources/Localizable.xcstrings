@@ -60020,6 +60020,258 @@
           }
         }
       }
+    },
+    "integrations.anemll_forge.allow_compile" : {
+      "comment" : "Row label for letting ANEMLL Forge compile a model while loading it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compile on First Start"
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.allow_compile.sub" : {
+      "comment" : "Sublabel for letting ANEMLL Forge compile a model while loading it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off: a model that is not compiled yet fails to load with the command to run (nmlx forge compile). On: the load compiles it, which takes minutes to hours."
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.apply" : {
+      "comment" : "Apply button for the ANEMLL Forge checkout, Python and drafter",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply"
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.ctx" : {
+      "comment" : "Row label for the ANEMLL Forge context cap",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context Cap"
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.ctx.auto" : {
+      "comment" : "ANEMLL Forge context cap option that uses Forge's default 16K",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "16K (Auto)"
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.ctx.sub" : {
+      "comment" : "Sublabel for the ANEMLL Forge context cap",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Largest context Forge serves. Each cap is compiled once per macOS version; a model's own context window takes precedence."
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.drafter" : {
+      "comment" : "Row label for the ANEMLL Forge speculative drafter",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drafter"
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.drafter.sub" : {
+      "comment" : "Sublabel for the ANEMLL Forge speculative drafter",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "auto (the release drafter), off (slower), a drafter folder of the bundle such as gu2a3, or a .aimodel path."
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.not_ready" : {
+      "comment" : "Status pill when the ANEMLL Forge checkout is not usable",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not set up"
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.path" : {
+      "comment" : "Row label for the ANEMLL Forge checkout folder",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forge Checkout"
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.path.sub" : {
+      "comment" : "Sublabel for the ANEMLL Forge checkout folder",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder of the anemll-forge clone (with forge.py). Empty looks in ~/anemll-forge."
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.python" : {
+      "comment" : "Row label for the Python that runs ANEMLL Forge",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forge Python"
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.python.sub" : {
+      "comment" : "Sublabel for the Python that runs ANEMLL Forge",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Python of Forge's inference environment. Empty uses the checkout's .venv. Compile and serve with the same Python."
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.ready" : {
+      "comment" : "Status pill when the ANEMLL Forge checkout is usable",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready"
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.skip_chip_check" : {
+      "comment" : "Row label for skipping the ANEMLL Forge chip check",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip Chip Check"
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.skip_chip_check.sub" : {
+      "comment" : "Sublabel for skipping the ANEMLL Forge chip check",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The 192K packages need an M6 Neural Engine (FP8 attention). Turn this on only to try a build on another chip."
+          }
+        }
+      }
+    },
+    "integrations.anemll_forge.status" : {
+      "comment" : "Row label for the ANEMLL Forge checkout status",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        }
+      }
+    },
+    "integrations.section.anemll_forge" : {
+      "comment" : "Section header for the ANEMLL Forge Neural Engine engine",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ANEMLL Forge"
+          }
+        }
+      }
+    },
+    "integrations.section.anemll_forge.sub" : {
+      "comment" : "Subtitle for the ANEMLL Forge section",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serves ANEMLL Forge bundles (Core AI packages such as anemll/anemll-forge-qwen3.8-27B-192K) on the Neural Engine through Forge's own server and Python 3.11 checkout."
+          }
+        }
+      }
+    },
+    "models.library.anemll_forge.help" : {
+      "comment" : "Tooltip on the ANE badge of an ANEMLL Forge bundle in the model library",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An ANEMLL Forge bundle, served on the Neural Engine by ANEMLL Forge"
+          }
+        }
+      }
+    },
+    "settings.advanced.external_engine.anemll_forge" : {
+      "comment" : "Sublabel for the external engine toggle of an ANEMLL Forge bundle",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ANEMLL Forge bundles run on the Neural Engine through ANEMLL Forge only."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

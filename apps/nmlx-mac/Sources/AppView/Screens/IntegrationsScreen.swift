@@ -18,6 +18,7 @@ struct IntegrationsScreen: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ExternalEnginesSection(vm: vm, client: services.client)
+            AnemllForgeSection(vm: vm, client: services.client)
             MarkItDownSection(vm: vm, client: services.client)
             WebSearchSection(vm: vm, client: services.client)
             ApplicationsSection(vm: vm, client: services.client)
@@ -217,6 +218,124 @@ private struct ExternalEnginesSection: View {
             }
             .buttonStyle(.nmlx(.primary))
             .disabled(!vm.hasPendingSplashLimits)
+        }
+    }
+}
+
+// MARK: - ANEMLL Forge
+
+/// ANEMLL Forge serves Core AI bundles on the Neural Engine from its own
+/// checkout and Python. Forge bundles always run on it (docs/anemll-forge.md).
+private struct AnemllForgeSection: View {
+    @Bindable var vm: IntegrationsScreenVM
+    let client: NMLXClient
+
+    @Environment(\.nmlxTheme) private var theme
+
+    var body: some View {
+        SectionHeader(
+            String(localized: "integrations.section.anemll_forge",
+                   defaultValue: "ANEMLL Forge",
+                   comment: "Section header for the ANEMLL Forge Neural Engine engine"),
+            subtitle: String(localized: "integrations.section.anemll_forge.sub",
+                             defaultValue: "Serves ANEMLL Forge bundles (Core AI packages such as anemll/anemll-forge-qwen3.8-27B-192K) on the Neural Engine through Forge's own server and Python 3.11 checkout.",
+                             comment: "Subtitle for the ANEMLL Forge section")
+        )
+
+        let running = vm.forge?.models ?? []
+        ListGroup {
+            Row(label: String(localized: "integrations.anemll_forge.status",
+                              defaultValue: "Status",
+                              comment: "Row label for the ANEMLL Forge checkout status"),
+                sublabel: vm.forge?.available == true
+                    ? "\(vm.forge?.path ?? "") · \(vm.forge?.python ?? "")"
+                    : (vm.forge?.reason ?? "")) {
+                StatusPill(status: .custom(
+                    color: vm.forge?.available == true ? theme.greenDot : theme.textTertiary,
+                    label: vm.forge?.available == true
+                        ? String(localized: "integrations.anemll_forge.ready",
+                                 defaultValue: "Ready",
+                                 comment: "Status pill when the ANEMLL Forge checkout is usable")
+                        : String(localized: "integrations.anemll_forge.not_ready",
+                                 defaultValue: "Not set up",
+                                 comment: "Status pill when the ANEMLL Forge checkout is not usable"),
+                    fillBg: true
+                ))
+            }
+            Row(label: String(localized: "integrations.anemll_forge.path",
+                              defaultValue: "Forge Checkout",
+                              comment: "Row label for the ANEMLL Forge checkout folder"),
+                sublabel: String(localized: "integrations.anemll_forge.path.sub",
+                                 defaultValue: "Folder of the anemll-forge clone (with forge.py). Empty looks in ~/anemll-forge.",
+                                 comment: "Sublabel for the ANEMLL Forge checkout folder")) {
+                TextInput(text: $vm.forgePath, placeholder: "~/anemll-forge", mono: true, width: .controlMedium)
+            }
+            Row(label: String(localized: "integrations.anemll_forge.python",
+                              defaultValue: "Forge Python",
+                              comment: "Row label for the Python that runs ANEMLL Forge"),
+                sublabel: String(localized: "integrations.anemll_forge.python.sub",
+                                 defaultValue: "Python of Forge's inference environment. Empty uses the checkout's .venv. Compile and serve with the same Python.",
+                                 comment: "Sublabel for the Python that runs ANEMLL Forge")) {
+                TextInput(text: $vm.forgePython, placeholder: "<checkout>/.venv/bin/python", mono: true, width: .controlMedium)
+            }
+            Row(label: String(localized: "integrations.anemll_forge.drafter",
+                              defaultValue: "Drafter",
+                              comment: "Row label for the ANEMLL Forge speculative drafter"),
+                sublabel: String(localized: "integrations.anemll_forge.drafter.sub",
+                                 defaultValue: "auto (the release drafter), off (slower), a drafter folder of the bundle such as gu2a3, or a .aimodel path.",
+                                 comment: "Sublabel for the ANEMLL Forge speculative drafter")) {
+                TextInput(text: $vm.forgeDrafter, placeholder: "auto", mono: true, width: .controlCompact)
+            }
+            Row(label: String(localized: "integrations.anemll_forge.ctx",
+                              defaultValue: "Context Cap",
+                              comment: "Row label for the ANEMLL Forge context cap"),
+                sublabel: String(localized: "integrations.anemll_forge.ctx.sub",
+                                 defaultValue: "Largest context Forge serves. Each cap is compiled once per macOS version; a model's own context window takes precedence.",
+                                 comment: "Sublabel for the ANEMLL Forge context cap")) {
+                Popup(selection: vm.bind($vm.forgeCtx, save: {
+                    Task { await vm.save(.forgeCtx, client: client) }
+                }), width: .controlCompact, options: IntegrationsScreenVM.forgeCtxOptions)
+            }
+            Row(label: String(localized: "integrations.anemll_forge.allow_compile",
+                              defaultValue: "Compile on First Start",
+                              comment: "Row label for letting ANEMLL Forge compile a model while loading it"),
+                sublabel: String(localized: "integrations.anemll_forge.allow_compile.sub",
+                                 defaultValue: "Off: a model that is not compiled yet fails to load with the command to run (nmlx forge compile). On: the load compiles it, which takes minutes to hours.",
+                                 comment: "Sublabel for letting ANEMLL Forge compile a model while loading it")) {
+                RowSwitch(isOn: vm.bind($vm.forgeAllowCompile, save: {
+                    Task { await vm.save(.forgeAllowCompile, client: client) }
+                }))
+            }
+            Row(label: String(localized: "integrations.anemll_forge.skip_chip_check",
+                              defaultValue: "Skip Chip Check",
+                              comment: "Row label for skipping the ANEMLL Forge chip check"),
+                sublabel: String(localized: "integrations.anemll_forge.skip_chip_check.sub",
+                                 defaultValue: "The 192K packages need an M6 Neural Engine (FP8 attention). Turn this on only to try a build on another chip.",
+                                 comment: "Sublabel for skipping the ANEMLL Forge chip check"),
+                isLast: running.isEmpty) {
+                RowSwitch(isOn: vm.bind($vm.forgeSkipChipCheck, save: {
+                    Task { await vm.save(.forgeSkipChipCheck, client: client) }
+                }))
+            }
+            ForEach(Array(running.enumerated()), id: \.element.id) { index, model in
+                Row(label: "\(model.id) · \(model.context ?? "")",
+                    sublabel: model.logPath,
+                    isLast: index == running.count - 1) {
+                    let used = UInt64(max(0, model.memoryBytes ?? 0))
+                    Text("\(SystemMetricsPoller.formatBytesAsGiB(used)) GB")
+                        .font(.nmlxMono(DesignTokens.FontSize.subheadline))
+                        .foregroundStyle(theme.textSecondary)
+                }
+            }
+        }
+        FooterBar {
+            Button(String(localized: "integrations.anemll_forge.apply",
+                          defaultValue: "Apply",
+                          comment: "Apply button for the ANEMLL Forge checkout, Python and drafter")) {
+                Task { await vm.save(.forgePaths, client: client) }
+            }
+            .buttonStyle(.nmlx(.primary))
+            .disabled(!vm.hasPendingForgePaths)
         }
     }
 }

@@ -13,6 +13,40 @@ final class IntegrationsScreenVMTests: XCTestCase {
         return (NMLXClient(port: 18161, session: session), session)
     }
 
+    func testAnemllForgeSettingsLoadAndSave() async throws {
+        let (client, session) = try makeClient()
+        defer { session.invalidateAndCancel() }
+        server.setIntegrations([
+            "anemll_forge_path": "/Users/me/anemll-forge",
+            "anemll_forge_ctx": 65536,
+            "anemll_forge_drafter": "gu2a3",
+            "anemll_forge_allow_compile": true
+        ])
+        let vm = IntegrationsScreenVM()
+        await vm.load(client: client)
+        XCTAssertNil(vm.lastError)
+        XCTAssertEqual(vm.forgePath, "/Users/me/anemll-forge")
+        XCTAssertEqual(vm.forgeCtx, "65536")
+        XCTAssertEqual(vm.forgeDrafter, "gu2a3")
+        XCTAssertTrue(vm.forgeAllowCompile)
+        XCTAssertFalse(vm.forgeSkipChipCheck)
+        XCTAssertFalse(vm.hasPendingForgePaths)
+        XCTAssertTrue(IntegrationsScreenVM.forgeCtxOptions.contains { $0.0 == "196608" && $0.1 == "192K" })
+
+        vm.forgeCtx = ""
+        await vm.save(.forgeCtx, client: client)
+        XCTAssertTrue(server.patches.last?["anemll_forge_ctx"] is NSNull)
+
+        vm.forgePython = "  /opt/py/bin/python  "
+        vm.forgeDrafter = ""
+        XCTAssertTrue(vm.hasPendingForgePaths)
+        await vm.save(.forgePaths, client: client)
+        let patch = try XCTUnwrap(server.patches.last)
+        XCTAssertEqual(patch["anemll_forge_python"] as? String, "/opt/py/bin/python")
+        XCTAssertEqual(patch["anemll_forge_path"] as? String, "/Users/me/anemll-forge")
+        XCTAssertEqual(patch["anemll_forge_drafter"] as? String, "auto")
+    }
+
     func testConfiguredSettingsAndOcrChoicesPreserveHiddenPreference() async throws {
         let (client, session) = try makeClient()
         defer { session.invalidateAndCancel() }
