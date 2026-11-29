@@ -60272,6 +60272,66 @@
           }
         }
       }
+    },
+    "missing_api_key.title" : {
+      "comment" : "Alert title when the server has no API key and the app cannot sign in",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create an API key"
+          }
+        }
+      }
+    },
+    "missing_api_key.message" : {
+      "comment" : "Alert body when the server has no API key",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nMLX needs an API key to manage the server and to accept requests. Use the generated key or type your own. If this server already has a key, enter it here."
+          }
+        }
+      }
+    },
+    "missing_api_key.save" : {
+      "comment" : "Alert button that sets the API key",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Key"
+          }
+        }
+      }
+    },
+    "missing_api_key.later" : {
+      "comment" : "Alert button that dismisses the API key prompt",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        }
+      }
+    },
+    "missing_api_key.wrong" : {
+      "comment" : "Shown in the API key prompt when signing in with the typed key fails",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That is not this server's API key."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

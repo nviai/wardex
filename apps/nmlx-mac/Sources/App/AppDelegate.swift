@@ -40,6 +40,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var welcomeController: WelcomeWindowController?
     private var welcomeCloseObserver: NSObjectProtocol?
 
+    /// Watches the server for the first `.running` so a returning user whose
+    /// settings have no API key gets asked to create one (see
+    /// `promptForMissingAPIKeyIfNeeded`). Asked at most once per launch.
+    private var missingKeyObserver: NSObjectProtocol?
+    private var missingKeyPromptShown = false
+
     /// Set true by `requestQuit()` to permit a real terminate. Cmd-Q / Dock
     /// Quit / "Quit nMLX" from the application menu all route through
     /// `applicationShouldTerminate`, which (when this flag is false) closes
@@ -370,6 +376,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.server = server
             self.menubar = makeMenubar(server: server, config: config)
             services.bind(server: server)
+            watchForMissingAPIKey(server: server)
 
             // Install signal handlers BEFORE the spawn so a fast crash of
             // the parent during startup still reaps any child we managed
@@ -702,6 +709,116 @@ extension AppDelegate: AppControlHandling {
                     message: String(describing: error)
                 )
             }
+        }
+    }
+}
+
+// MARK: - Missing API key
+
+extension AppDelegate {
+    /// The Welcome wizard creates the API key on a first run, but it only
+    /// runs when no settings file exists. Settings written another way
+    /// (`nmlx serve` from the CLI, a copied base directory) can have no key,
+    /// and then every admin call fails with "Not authenticated". Ask for one
+    /// once the server is up instead of leaving the app stuck there.
+    fileprivate func watchForMissingAPIKey(server: ServerProcess) {
+        guard !isRunningUnitTests, missingKeyObserver == nil else { return }
+        missingKeyObserver = NotificationCenter.default.addObserver(
+            forName: ServerProcess.stateDidChangeNotification,
+            object: server,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, case .running = server.state else { return }
+                Task { await self.promptForMissingAPIKeyIfNeeded() }
+            }
+        }
+    }
+
+    private func promptForMissingAPIKeyIfNeeded() async {
+        guard !missingKeyPromptShown else { return }
+        if let key = services.config.apiKey, !key.isEmpty { return }
+        // Only when the server really wants a key: with key checks turned
+        // off the admin API answers without one.
+        do {
+            _ = try await services.client.getGlobalSettings()
+            return
+        } catch NMLXClientError.unauthenticated {
+        } catch {
+            return
+        }
+        guard !missingKeyPromptShown else { return }
+        missingKeyPromptShown = true
+        if let observer = missingKeyObserver {
+            NotificationCenter.default.removeObserver(observer)
+            missingKeyObserver = nil
+        }
+        await runMissingAPIKeyPrompt(suggested: APIKeyGenerator.random(), error: nil)
+    }
+
+    private func runMissingAPIKeyPrompt(suggested: String, error: String?) async {
+        let alert = NSAlert()
+        alert.messageText = String(
+            localized: "missing_api_key.title",
+            defaultValue: "Create an API key",
+            comment: "Alert title when the server has no API key and the app cannot sign in")
+        var info = String(
+            localized: "missing_api_key.message",
+            defaultValue: "nMLX needs an API key to manage the server and to accept requests. Use the generated key or type your own. If this server already has a key, enter it here.",
+            comment: "Alert body when the server has no API key")
+        if let error { info += "\n\n" + error }
+        alert.informativeText = info
+
+        let field = NSTextField(string: suggested)
+        field.frame = NSRect(x: 0, y: 0, width: 320, height: 24)
+        field.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        alert.accessoryView = field
+        alert.addButton(withTitle: String(
+            localized: "missing_api_key.save",
+            defaultValue: "Save Key",
+            comment: "Alert button that sets the API key"))
+        alert.addButton(withTitle: String(
+            localized: "missing_api_key.later",
+            defaultValue: "Later",
+            comment: "Alert button that dismisses the API key prompt"))
+        alert.window.initialFirstResponder = field
+        alert.window.level = .floating
+        NSApp.activate(ignoringOtherApps: true)
+
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let key = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let failure = await applyMissingAPIKey(key) {
+            await runMissingAPIKeyPrompt(suggested: key, error: failure)
+        }
+    }
+
+    /// Sets `key` on a server that has none, or signs in with it when the
+    /// server already has one. Returns an error to show, or nil on success.
+    private func applyMissingAPIKey(_ key: String) async -> String? {
+        let client = services.client
+        do {
+            _ = try await client.setupApiKey(key, confirm: key)
+        } catch NMLXClientError.http(status: 400, let body)
+            where body?.contains("already configured") == true {
+            // The server has a key the app doesn't know: treat the entry as it.
+        } catch {
+            return error.nmlxDescription
+        }
+        var updated = services.config
+        updated.apiKey = key
+        services.updateConfig(updated)
+        do {
+            _ = try await client.getGlobalSettings()
+            return nil
+        } catch NMLXClientError.http(status: 401, _) {
+            updated.apiKey = nil
+            services.updateConfig(updated)
+            return String(
+                localized: "missing_api_key.wrong",
+                defaultValue: "That is not this server's API key.",
+                comment: "Shown in the API key prompt when signing in with the typed key fails")
+        } catch {
+            return error.nmlxDescription
         }
     }
 }
