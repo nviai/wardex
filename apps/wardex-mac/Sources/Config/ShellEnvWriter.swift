@@ -32,6 +32,9 @@ enum ShellEnvWriter {
 
     private static let cliShimBeginMarker = "# Wardex: CLI shim path begin"
     private static let cliShimEndMarker = "# Wardex: CLI shim path end"
+    /// Written by nMLX (the earlier name). Its `~/.nmlx/bin` entry still
+    /// works once `~/.nmlx` links to `~/.wardex`.
+    private static let legacyCLIShimBeginMarker = "# nMLX: CLI shim path begin"
     // Read-only. A Homebrew cask `binary` stanza links the bundle CLI here,
     // and app versions before #4341 linked the shim here.
     private static let publicBinCandidates = [
@@ -276,8 +279,19 @@ enum ShellEnvWriter {
             if raw.contains(cliShimBeginMarker) {
                 return true
             }
+            if raw.contains(legacyCLIShimBeginMarker), legacyBinLinksToShimDir() {
+                return true
+            }
         }
         return false
+    }
+
+    private static func legacyBinLinksToShimDir() -> Bool {
+        let legacy = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".nmlx/bin", isDirectory: true)
+        let shimDir = cliShimURL().deletingLastPathComponent()
+        return legacy.resolvingSymlinksInPath().standardizedFileURL.path
+            == shimDir.resolvingSymlinksInPath().standardizedFileURL.path
     }
 
     private static func ensureCLIPathExport() throws {

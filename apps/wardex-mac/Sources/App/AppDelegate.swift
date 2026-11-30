@@ -202,7 +202,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !isRunningUnitTests {
             do {
                 let cliResult = try ShellEnvWriter.ensureCLIShim()
-                handleCLISetupResult(cliResult)
+                // After this method returns, so a PATH prompt left open
+                // never holds back the server start below.
+                DispatchQueue.main.async { [weak self] in
+                    self?.handleCLISetupResult(cliResult)
+                }
             } catch {
                 NSLog("Wardex: CLI shim setup failed — \(error)")
             }
