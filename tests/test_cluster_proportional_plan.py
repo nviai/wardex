@@ -3,8 +3,8 @@
 
 import pytest
 
-from nmlx.cluster import routes
-from nmlx.cluster.planner import (
+from wardex.cluster import routes
+from wardex.cluster.planner import (
     ModelLayout,
     NodeBudget,
     PlanningError,

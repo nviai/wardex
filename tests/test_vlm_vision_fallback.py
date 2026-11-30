@@ -9,8 +9,8 @@ import pytest
 from mlx.utils import tree_flatten
 from mlx_vlm.models.diffusion_gemma import Model, ModelConfig
 
-from nmlx.engine.vlm import _strip_vision_config_if_orphaned
-from nmlx.utils.model_loading import maybe_apply_pre_load_patches
+from wardex.engine.vlm import _strip_vision_config_if_orphaned
+from wardex.utils.model_loading import maybe_apply_pre_load_patches
 
 
 _TOWER_KEYS = {

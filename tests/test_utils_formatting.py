@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for nmlx.utils.formatting module."""
+"""Tests for wardex.utils.formatting module."""
 
 import pytest
 
-from nmlx.utils.formatting import format_bytes
+from wardex.utils.formatting import format_bytes
 
 
 class TestFormatBytes:

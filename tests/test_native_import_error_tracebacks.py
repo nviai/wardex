@@ -7,11 +7,11 @@ def _assert_detached(exc):
 
 
 def test_optional_native_kernel_import_errors_do_not_retain_tracebacks():
-    from nmlx.custom_kernels.attention import fast as attention_fast
-    from nmlx.custom_kernels.lowbit import fast as lowbit_fast
-    from nmlx.custom_kernels.quant_matmul import fast as quant_fast
-    from nmlx.custom_kernels.sparse_index import fast as index_fast
-    from nmlx.patches.glm_moe_dsa.kernels import fast as glm_dispatch
+    from wardex.custom_kernels.attention import fast as attention_fast
+    from wardex.custom_kernels.lowbit import fast as lowbit_fast
+    from wardex.custom_kernels.quant_matmul import fast as quant_fast
+    from wardex.custom_kernels.sparse_index import fast as index_fast
+    from wardex.patches.glm_moe_dsa.kernels import fast as glm_dispatch
 
     for fast in (attention_fast, index_fast, quant_fast, lowbit_fast):
         _assert_detached(fast.import_error())

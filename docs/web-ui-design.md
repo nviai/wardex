@@ -1,10 +1,10 @@
 # Web UI design rules
 
-These rules cover the web UI in `apps/nmlx-web/nmlx_web`. Colors and type steps apply to every page, including the chat page and the top navbar. The button, choice control, badge and corner rules cover login and the dashboard; the chat page and the navbar keep their own shapes. Use them when you add or change a template, and rebuild the CSS afterwards with `cd apps/nmlx-web && python build_css.py`.
+These rules cover the web UI in `apps/wardex-web/wardex_web`. Colors and type steps apply to every page, including the chat page and the top navbar. The button, choice control, badge and corner rules cover login and the dashboard; the chat page and the navbar keep their own shapes. Use them when you add or change a template, and rebuild the CSS afterwards with `cd apps/wardex-web && python build_css.py`.
 
 ## Colors
 
-The palette and the light semantic colors are defined in `apps/nmlx-web/nmlx_web/static/css/theme.css`, which `base.html` loads before `tailwind.css`; `dashboard.css` supplies the dark values of the neutral utility channels.
+The palette and the light semantic colors are defined in `apps/wardex-web/wardex_web/static/css/theme.css`, which `base.html` loads before `tailwind.css`; `dashboard.css` supplies the dark values of the neutral utility channels.
 
 - Palette entries are named `--palette-<family>-<step>` and hold `R G B` channels, so both `rgb(var(--palette-blue-500))` and `rgb(var(--palette-blue-500) / 0.2)` work.
 - Semantic tokens name a role and point at the palette: `--bg-primary`, `--bg-secondary`, `--bg-tertiary`, `--text-primary` ... `--text-muted`, `--border-faint`, `--border-normal`, `--code-bg`, `--link-color`, `--btn-primary*`, `--switch-on`, `--text-danger`, `--bg-danger-hover`, `--timeline-accent`, `--focus-ring-color`. The status roles are `--success`, `--warning`, `--danger` and `--info`, each with `-soft`, `-line`, `-text` shades; `status.css` maps the badge/notice/dot utilities to them on every page.
@@ -40,7 +40,7 @@ Families outside Tailwind's palette:
 3. A color outside sRGB loses chroma until it fits.
 4. A foreground below its contrast floor steps its lightness away from its backgrounds until it passes.
 
-The Preview header's Save as image button writes both modes, every token's English name and exact hex, and the same palette as JSON in an `nmlx-theme` `tEXt` chunk. The image is English-only so it can be handed to an agent or shared outside the dashboard. `theme_preview.js` draws the preview card for both: the Preview canvases in the UI language, the image with its fixed English labels, so the two never drift apart.
+The Preview header's Save as image button writes both modes, every token's English name and exact hex, and the same palette as JSON in an `wardex-theme` `tEXt` chunk. The image is English-only so it can be handed to an agent or shared outside the dashboard. `theme_preview.js` draws the preview card for both: the Preview canvases in the UI language, the image with its fixed English labels, so the two never drift apart.
 
 ## Type
 

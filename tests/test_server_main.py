@@ -1,4 +1,4 @@
-"""Regression tests for the ``python -m nmlx.server`` entry point.
+"""Regression tests for the ``python -m wardex.server`` entry point.
 
 This path has broken twice: #2241 (main() passed kwargs init_server() no
 longer accepts, TypeError at startup) and #2282 (the admin initial
@@ -28,16 +28,16 @@ import pytest
 
 @pytest.fixture
 def module_entry(monkeypatch, tmp_path):
-    """Run server.main() as ``python -m nmlx.server --model-dir <tmp>``."""
-    from nmlx import server
-    from nmlx.settings import reset_settings
+    """Run server.main() as ``python -m wardex.server --model-dir <tmp>``."""
+    from wardex import server
+    from wardex.settings import reset_settings
 
-    # main() loads GlobalSettings. NMLX_BASE_PATH is first in its base
+    # main() loads GlobalSettings. WARDEX_BASE_PATH is first in its base
     # path resolution order, so setting it (plus HOME for any other ~
     # expansion) keeps the test away from the real user configuration;
     # HOME alone is not enough when a macOS app bootstrap file exists.
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path / "nmlx-base"))
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path / "wardex-base"))
     reset_settings()
 
     # Reset the middleware stack so init_server's add_middleware works
@@ -46,7 +46,7 @@ def module_entry(monkeypatch, tmp_path):
 
     model_dir = tmp_path / "models"
     model_dir.mkdir()
-    argv = ["nmlx.server", "--model-dir", str(model_dir)]
+    argv = ["wardex.server", "--model-dir", str(model_dir)]
     with (
         patch.object(sys, "argv", argv),
         # Keep the process-wide allocator setting out of the test run.
@@ -60,7 +60,7 @@ def module_entry(monkeypatch, tmp_path):
     # in-process tests see main()'s state exactly as a fresh interpreter
     # would (the subprocess test below covers the fresh process for
     # real, wiring included).
-    from nmlx.admin.routes import set_admin_getters
+    from wardex.admin.routes import set_admin_getters
 
     set_admin_getters(
         server.get_server_state,
@@ -84,17 +84,17 @@ def test_main_defaults_to_loopback(module_entry):
 
 
 def test_main_rejects_network_bind_without_api_key(monkeypatch, tmp_path, capsys):
-    from nmlx import server
-    from nmlx.settings import reset_settings
+    from wardex import server
+    from wardex.settings import reset_settings
 
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path / "nmlx-base"))
-    monkeypatch.delenv("NMLX_API_KEY", raising=False)
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path / "wardex-base"))
+    monkeypatch.delenv("WARDEX_API_KEY", raising=False)
     reset_settings()
     model_dir = tmp_path / "models"
     model_dir.mkdir()
     argv = [
-        "nmlx.server",
+        "wardex.server",
         "--model-dir",
         str(model_dir),
         "--host",
@@ -119,17 +119,17 @@ def test_main_rejects_network_bind_without_api_key(monkeypatch, tmp_path, capsys
 
 
 def test_main_accepts_network_bind_with_api_key(monkeypatch, tmp_path):
-    from nmlx import server
-    from nmlx.settings import reset_settings
+    from wardex import server
+    from wardex.settings import reset_settings
 
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path / "nmlx-base"))
-    monkeypatch.delenv("NMLX_API_KEY", raising=False)
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path / "wardex-base"))
+    monkeypatch.delenv("WARDEX_API_KEY", raising=False)
     reset_settings()
     model_dir = tmp_path / "models"
     model_dir.mkdir()
     argv = [
-        "nmlx.server",
+        "wardex.server",
         "--model-dir",
         str(model_dir),
         "--host",
@@ -155,8 +155,8 @@ def test_main_accepts_network_bind_with_api_key(monkeypatch, tmp_path):
 
 
 def test_init_server_rejects_network_bind_without_api_key(tmp_path):
-    from nmlx import server
-    from nmlx.settings import GlobalSettings
+    from wardex import server
+    from wardex.settings import GlobalSettings
 
     settings = GlobalSettings(base_path=tmp_path)
     settings.server.host = "0.0.0.0"
@@ -194,7 +194,7 @@ def test_admin_api_key_setup_succeeds(module_entry):
 
 def test_module_entry_api_key_setup_end_to_end(tmp_path):
     # The double-import layer of #2282 only exists when the module runs
-    # as ``__main__``, so this must be a real ``python -m nmlx.server``
+    # as ``__main__``, so this must be a real ``python -m wardex.server``
     # subprocess; every in-process test is structurally blind to it.
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -204,13 +204,13 @@ def test_module_entry_api_key_setup_end_to_end(tmp_path):
     model_dir.mkdir()
     env = os.environ.copy()
     env["HOME"] = str(tmp_path)
-    env["NMLX_BASE_PATH"] = str(tmp_path / "base")
+    env["WARDEX_BASE_PATH"] = str(tmp_path / "base")
 
     proc = subprocess.Popen(
         [
             sys.executable,
             "-m",
-            "nmlx.server",
+            "wardex.server",
             "--model-dir",
             str(model_dir),
             "--host",
@@ -262,28 +262,28 @@ def test_module_entry_api_key_setup_end_to_end(tmp_path):
 @pytest.fixture
 def wired_downloaders(monkeypatch, tmp_path):
     """Boot the real init_server() wiring with both downloaders present."""
-    from nmlx import server
-    from nmlx.settings import reset_settings
+    from wardex import server
+    from wardex.settings import reset_settings
 
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path / "nmlx-base"))
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path / "wardex-base"))
     reset_settings()
     server.app.middleware_stack = None
 
     model_dir = tmp_path / "models"
     model_dir.mkdir()
-    argv = ["nmlx.server", "--model-dir", str(model_dir)]
+    argv = ["wardex.server", "--model-dir", str(model_dir)]
     with (
         patch.object(sys, "argv", argv),
         patch("mlx.core.set_cache_limit"),
         # The MS downloader is optional and its SDK is not installed here;
         # the wiring under test only needs the constructor to run.
-        patch("nmlx.admin.ms_downloader.MS_SDK_AVAILABLE", True),
+        patch("wardex.admin.ms_downloader.MS_SDK_AVAILABLE", True),
         patch("uvicorn.run"),
     ):
         server.main()
 
-    from nmlx.admin.routes import set_admin_getters
+    from wardex.admin.routes import set_admin_getters
 
     set_admin_getters(
         server.get_server_state,

@@ -1,4 +1,4 @@
-# nMLX venvstacks layer template
+# Wardex venvstacks layer template
 #
 # Layer structure + runtime pin + uv resolver settings live here. The
 # actual `requirements = [...]` for the mlx-base layer is generated

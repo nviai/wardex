@@ -9,8 +9,8 @@ from mlx_lm.models.base import create_causal_mask
 from mlx_lm.models.cache import KVCache
 from mlx_vlm.turboquant import TurboQuantMSEState
 
-import nmlx.affine4 as affine4
-from nmlx.affine4 import (
+import wardex.affine4 as affine4
+from wardex.affine4 import (
     Affine4Codec,
     Affine4KVCache,
     Affine8Codec,
@@ -18,7 +18,7 @@ from nmlx.affine4 import (
     BatchAffine4KVCache,
     BatchAffine8KVCache,
 )
-from nmlx.patches import turboquant_attention
+from wardex.patches import turboquant_attention
 
 
 def random(shape, dtype=mx.float16, seed=0):

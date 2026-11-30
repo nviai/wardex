@@ -12,19 +12,19 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from nmlx.cluster import launch, routes
-from nmlx.cluster.backends import (
+from wardex.cluster import launch, routes
+from wardex.cluster.backends import (
     MemberFabric,
     members_from_host_records,
     select_cluster_backend,
 )
-from nmlx.cluster.deployment import (
+from wardex.cluster.deployment import (
     ClusterDeployment,
     ClusterHost,
     decode_worker_contract,
 )
-from nmlx.cluster.planner import ModelLayout, PipelineAssignment
-from nmlx.cluster.registry import configure_cluster_registry
+from wardex.cluster.planner import ModelLayout, PipelineAssignment
+from wardex.cluster.registry import configure_cluster_registry
 
 
 def _client() -> TestClient:

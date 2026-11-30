@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
-from nmlx.cluster.planner import (
+from wardex.cluster.planner import (
     ModelLayout,
     NodeBudget,
     PlanningError,

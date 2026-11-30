@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
-from nmlx.cache.paged_ssd_cache import (
+from wardex.cache.paged_ssd_cache import (
     PagedSSDBlockMetadata,
     PagedSSDCacheManager,
     SharedHotCacheBudget,
@@ -1008,7 +1008,7 @@ class TestHotCacheWriteBack:
         queue_depth = 4
         block_count = 12  # 3x the queue depth
 
-        with patch("nmlx.cache.paged_ssd_cache._MAX_PENDING_WRITES", queue_depth):
+        with patch("wardex.cache.paged_ssd_cache._MAX_PENDING_WRITES", queue_depth):
             mgr = PagedSSDCacheManager(
                 cache_dir=tmp_path / "wb_queue_full_test",
                 max_size_bytes=100 * 1024**2,
@@ -1307,7 +1307,7 @@ class TestSSDWriteBackSaturation:
 
     def test_paged_ssd_cache_stats_default_and_reset(self):
         """Dataclass: write-back counters default to 0 and reset to 0."""
-        from nmlx.cache.stats import PagedSSDCacheStats
+        from wardex.cache.stats import PagedSSDCacheStats
 
         # Default is zero.
         stats = PagedSSDCacheStats()
@@ -1718,7 +1718,7 @@ class TestHotCacheWriteThrough:
     def test_settings_round_trip_and_scheduler_mapping(self):
         """The flag must survive settings.json serialization and reach
         SchedulerConfig via GlobalSettings.to_scheduler_config()."""
-        from nmlx.settings import CacheSettings, GlobalSettings
+        from wardex.settings import CacheSettings, GlobalSettings
 
         cache = CacheSettings(hot_cache_write_through=True)
         restored = CacheSettings.from_dict(cache.to_dict())

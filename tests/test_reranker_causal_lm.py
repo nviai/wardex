@@ -15,7 +15,7 @@ try:
 except ImportError:
     HAS_MLX = False
 
-from nmlx.models.reranker import MLXRerankerModel, RerankOutput
+from wardex.models.reranker import MLXRerankerModel, RerankOutput
 
 
 class TestXLMRobertaReranker:
@@ -25,7 +25,7 @@ class TestXLMRobertaReranker:
     def test_load_xlm_roberta_switches_to_eval_mode(self, tmp_path):
         """Native reranker load must disable dropout for deterministic scores."""
         from mlx.utils import tree_flatten
-        from nmlx.models.xlm_roberta import Model, ModelArgs
+        from wardex.models.xlm_roberta import Model, ModelArgs
 
         config = {
             "model_type": "xlm-roberta",
@@ -114,7 +114,7 @@ class TestXLMRobertaReranker:
         model.model = fake_model
         docs = ["a b c d e f g", "a b c", "a b c d e", "a b c"]
 
-        with patch("nmlx.models.reranker.ENCODER_BATCH_TOKEN_BUDGET", 12):
+        with patch("wardex.models.reranker.ENCODER_BATCH_TOKEN_BUDGET", 12):
             result = model._rerank_seq_classification("query", docs, max_length=64)
 
         assert result.scores == [7.0, 3.0, 5.0, 3.0]
@@ -1286,8 +1286,8 @@ class TestRerankerClose:
         model._compiled_seq_logits = MagicMock()
 
         with (
-            patch("nmlx.models.reranker.gc.collect") as collect,
-            patch("nmlx.models.reranker.mx") as mock_mx,
+            patch("wardex.models.reranker.gc.collect") as collect,
+            patch("wardex.models.reranker.mx") as mock_mx,
         ):
             model.close()
 

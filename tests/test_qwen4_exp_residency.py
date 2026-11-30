@@ -5,8 +5,8 @@ import json
 import logging
 import struct
 
-from nmlx.engine_pool import EngineEntry, EnginePool
-from nmlx.patches.mlx_vlm_qwen4_exp_compat.residency import (
+from wardex.engine_pool import EngineEntry, EnginePool
+from wardex.patches.mlx_vlm_qwen4_exp_compat.residency import (
     qwen4_exp_residency_estimate,
 )
 
@@ -130,7 +130,7 @@ def test_polled_forced_status_logs_once(tmp_path, caplog):
     between_modes = (estimate.resident_bytes + estimate.mmap_bytes) // 2
     pool._get_residency_ceiling = lambda: between_modes
 
-    with caplog.at_level(logging.WARNING, logger="nmlx.engine_pool"):
+    with caplog.at_level(logging.WARNING, logger="wardex.engine_pool"):
         results = [pool._qwen4_ple_offload_status(entry, None) for _ in range(5)]
 
     assert all(forced is True for _, forced, _ in results)
@@ -143,7 +143,7 @@ def test_forced_status_logs_again_after_a_transition(tmp_path, caplog):
     ceiling = [between_modes]
     pool._get_residency_ceiling = lambda: ceiling[0]
 
-    with caplog.at_level(logging.WARNING, logger="nmlx.engine_pool"):
+    with caplog.at_level(logging.WARNING, logger="wardex.engine_pool"):
         pool._qwen4_ple_offload_status(entry, None)
         ceiling[0] = estimate.resident_bytes
         pool._qwen4_ple_offload_status(entry, None)

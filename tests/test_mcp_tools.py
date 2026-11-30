@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 """
-Tests for MCP tool utilities (nmlx/mcp/tools.py).
+Tests for MCP tool utilities (wardex/mcp/tools.py).
 """
 
 import json
 
 import pytest
 
-from nmlx.mcp.tools import (
+from wardex.mcp.tools import (
     extract_tool_calls,
     format_tool_result,
     format_tool_results,
@@ -17,7 +17,7 @@ from nmlx.mcp.tools import (
     merge_tools,
     openai_call_to_mcp,
 )
-from nmlx.mcp.types import MCPTool, MCPToolResult
+from wardex.mcp.types import MCPTool, MCPToolResult
 
 
 class TestMCPToolToOpenAI:

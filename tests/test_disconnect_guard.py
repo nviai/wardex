@@ -14,8 +14,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import anyio
 import pytest
 
-import nmlx.server as server
-from nmlx.engine_pool import EngineEntry, EnginePool
+import wardex.server as server
+from wardex.engine_pool import EngineEntry, EnginePool
 
 
 class TestDisconnectGuard:
@@ -38,7 +38,7 @@ class TestDisconnectGuard:
     @pytest.mark.asyncio
     async def test_normal_completion(self, mock_request_connected):
         """Test that normal completion returns result."""
-        from nmlx.server import _run_with_disconnect_guard
+        from wardex.server import _run_with_disconnect_guard
 
         async def fake_generate():
             return "result"
@@ -51,7 +51,7 @@ class TestDisconnectGuard:
     @pytest.mark.asyncio
     async def test_disconnect_cancels_task(self, mock_request_disconnects):
         """Test that disconnect cancels the running task."""
-        from nmlx.server import _run_with_disconnect_guard
+        from wardex.server import _run_with_disconnect_guard
 
         cancel_detected = False
 
@@ -74,7 +74,7 @@ class TestDisconnectGuard:
     @pytest.mark.asyncio
     async def test_fast_completion_no_disconnect_check(self, mock_request_connected):
         """Test that fast completions finish without disconnect check."""
-        from nmlx.server import _run_with_disconnect_guard
+        from wardex.server import _run_with_disconnect_guard
 
         async def fast_generate():
             return "fast_result"
@@ -89,7 +89,7 @@ class TestDisconnectGuard:
     @pytest.mark.asyncio
     async def test_disconnect_during_long_generation(self):
         """Test disconnect detection during a long-running generation."""
-        from nmlx.server import _run_with_disconnect_guard
+        from wardex.server import _run_with_disconnect_guard
 
         call_count = 0
 
@@ -116,7 +116,7 @@ class TestDisconnectGuard:
     @pytest.mark.asyncio
     async def test_task_exception_propagates(self, mock_request_connected):
         """Test that task exceptions propagate correctly."""
-        from nmlx.server import _run_with_disconnect_guard
+        from wardex.server import _run_with_disconnect_guard
 
         async def failing_generate():
             raise ValueError("generation failed")

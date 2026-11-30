@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from nmlx.specprefill.planning import plan_specprefill_target
+from wardex.specprefill.planning import plan_specprefill_target
 
 
 def _all_tokens(system_token_count: int, conversation_token_count: int) -> list[int]:

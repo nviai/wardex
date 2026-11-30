@@ -6,8 +6,8 @@ import mlx.core as mx
 import mlx.nn as nn
 import pytest
 
-from nmlx.patches.deepseek_v41.cache import DeepseekV41Cache
-from nmlx.patches.deepseek_v41.sensitivity import measure_sensitivity
+from wardex.patches.deepseek_v41.cache import DeepseekV41Cache
+from wardex.patches.deepseek_v41.sensitivity import measure_sensitivity
 
 
 class Block(nn.Module):
@@ -55,7 +55,7 @@ class Core(nn.Module):
 def test_measure_sensitivity_restores_layers_weights_and_snapshots(
     monkeypatch, cancel_phase
 ):
-    import nmlx.oq as oq
+    import wardex.oq as oq
 
     with mx.stream(mx.cpu):
         model = SimpleNamespace(language_model=Core())
@@ -89,7 +89,7 @@ def test_measure_sensitivity_restores_layers_weights_and_snapshots(
 
 
 def test_measure_sensitivity_replays_each_layers_ced_tail(monkeypatch):
-    import nmlx.oq as oq
+    import wardex.oq as oq
 
     with mx.stream(mx.cpu):
         model = SimpleNamespace(language_model=Core())
@@ -104,7 +104,7 @@ def test_measure_sensitivity_replays_each_layers_ced_tail(monkeypatch):
 
 
 def test_cancellation_during_second_projection_restores_first():
-    from nmlx.patches.deepseek_v41.sensitivity import _quantized_block
+    from wardex.patches.deepseek_v41.sensitivity import _quantized_block
 
     with mx.stream(mx.cpu):
         block = nn.Module()

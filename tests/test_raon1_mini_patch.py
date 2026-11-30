@@ -49,14 +49,14 @@ def _minimal_config(**overrides):
 
 
 def _load_patch_module():
-    from nmlx.patches.raon1_mini import apply_raon1_mini_patch
+    from wardex.patches.raon1_mini import apply_raon1_mini_patch
 
     apply_raon1_mini_patch()
     return importlib.import_module("mlx_lm.models.raon1_mini")
 
 
 def test_preflight_trusts_only_the_vendored_module(tmp_path):
-    from nmlx.utils.model_loading import (
+    from wardex.utils.model_loading import (
         maybe_apply_pre_load_patches,
         preflight_text_remote_code,
     )
@@ -168,7 +168,7 @@ def test_nvfp4_checkpoint_loads_strictly_without_remote_code(tmp_path):
 
     from mlx_lm.utils import load_model
 
-    from nmlx.utils.model_loading import maybe_apply_pre_load_patches
+    from wardex.utils.model_loading import maybe_apply_pre_load_patches
 
     maybe_apply_pre_load_patches(str(tmp_path))
     loaded, loaded_config = load_model(tmp_path, strict=True)

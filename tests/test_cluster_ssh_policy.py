@@ -7,11 +7,11 @@ import subprocess
 
 import pytest
 
-from nmlx.cluster.ssh_policy import (
+from wardex.cluster.ssh_policy import (
     apply_cluster_ssh_policy,
     cluster_ssh_options,
 )
-from nmlx.cluster.transport import _mlx_config_ssh_policy
+from wardex.cluster.transport import _mlx_config_ssh_policy
 
 
 def test_new_aliases_are_accepted_without_weakening_changed_key_checks():
@@ -23,7 +23,7 @@ def test_new_aliases_are_accepted_without_weakening_changed_key_checks():
     assert "AddressFamily=inet" in options
     assert "StrictHostKeyChecking=accept-new" in options
     assert "CheckHostIP=no" in options
-    assert "IdentityFile=~/.ssh/nmlx_cluster" in options
+    assert "IdentityFile=~/.ssh/wardex_cluster" in options
     assert "LogLevel=ERROR" in options
     assert "StrictHostKeyChecking=no" not in options
     assert "ConnectTimeout=5" in options

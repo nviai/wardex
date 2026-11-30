@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Transparent wrapper around a command hook (the ``nmlx-hook`` shim, or
-``nmlx hook`` without curl): forwards stdin/stdout/exit code unchanged and
+"""Transparent wrapper around a command hook (the ``wardex-hook`` shim, or
+``wardex hook`` without curl): forwards stdin/stdout/exit code unchanged and
 appends one JSON line per call to ``$BENCH_HOOK_LOG``.
 
 Usage (as a Claude Code command hook): hook_logger.py <argv of the real hook...>

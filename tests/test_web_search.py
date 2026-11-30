@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for nmlx/websearch.py and nmlx/api/websearch_routes.py.
+"""Tests for wardex/websearch.py and wardex/api/websearch_routes.py.
 
 Covers result sanitization, provider adapters (ddgs is monkeypatched,
 brave/searxng use httpx.MockTransport), backend selection for the ddgs
@@ -16,10 +16,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import nmlx.websearch as websearch
-from nmlx.api import websearch_routes
-from nmlx.settings import IntegrationSettings
-from nmlx.websearch import (
+import wardex.websearch as websearch
+from wardex.api import websearch_routes
+from wardex.settings import IntegrationSettings
+from wardex.websearch import (
     BraveProvider,
     SearXNGProvider,
     WebSearchError,
@@ -734,8 +734,8 @@ class TestWebRoutes:
 
 class TestAdminWebSearchTest:
     def _client(self):
-        from nmlx.admin import routes as admin_routes
-        from nmlx.admin.auth import require_admin
+        from wardex.admin import routes as admin_routes
+        from wardex.admin.auth import require_admin
 
         app = FastAPI()
         app.include_router(admin_routes.router)

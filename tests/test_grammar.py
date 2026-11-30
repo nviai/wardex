@@ -18,17 +18,17 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from nmlx.api.grammar import (
+from wardex.api.grammar import (
     GRAMMAR_CACHE_LIMIT_BYTES,
     GrammarConstraintProcessor,
     create_grammar_compiler,
 )
-from nmlx.api.openai_models import StructuredOutputOptions
-from nmlx.api.thinking import ThinkingBudgetProcessor
-from nmlx.patches.k2_horizon.tool_grammar import compile_tool_grammar
-from nmlx.request import Request, SamplingParams
-from nmlx.scheduler import Scheduler
-from nmlx.server import (
+from wardex.api.openai_models import StructuredOutputOptions
+from wardex.api.thinking import ThinkingBudgetProcessor
+from wardex.patches.k2_horizon.tool_grammar import compile_tool_grammar
+from wardex.request import Request, SamplingParams
+from wardex.scheduler import Scheduler
+from wardex.server import (
     _compile_bare_grammar,
     _compile_with_structural_tag,
     _patch_output_format,
@@ -90,7 +90,7 @@ class TestBuildFormatElement:
 
     @staticmethod
     def _call(**kwargs):
-        from nmlx.server import _build_format_element
+        from wardex.server import _build_format_element
         return _build_format_element(**kwargs)
 
     def test_none_when_no_args(self):
@@ -170,14 +170,14 @@ class TestNormalizeStructuredOutputs:
     """Tests for guided_grammar compatibility normalization."""
 
     def test_guided_grammar_becomes_structured_outputs_grammar(self):
-        from nmlx.server import _normalize_structured_outputs
+        from wardex.server import _normalize_structured_outputs
 
         assert _normalize_structured_outputs(None, 'root ::= "YES"') == {
             "grammar": 'root ::= "YES"',
         }
 
     def test_structured_outputs_takes_precedence_over_guided_grammar(self):
-        from nmlx.server import _normalize_structured_outputs
+        from wardex.server import _normalize_structured_outputs
 
         assert _normalize_structured_outputs(
             {"regex": r"\d+"},
@@ -185,7 +185,7 @@ class TestNormalizeStructuredOutputs:
         ) == {"regex": r"\d+"}
 
     def test_empty_guided_grammar_returns_none(self):
-        from nmlx.server import _normalize_structured_outputs
+        from wardex.server import _normalize_structured_outputs
 
         assert _normalize_structured_outputs(None, "") is None
 
@@ -194,7 +194,7 @@ class TestSettingsGuidedGrammar:
     """Tests for model-level guided grammar defaults."""
 
     def test_disabled_setting_returns_none(self):
-        from nmlx.server import _settings_guided_grammar
+        from wardex.server import _settings_guided_grammar
 
         settings = SimpleNamespace(
             guided_grammar_enabled=False,
@@ -203,7 +203,7 @@ class TestSettingsGuidedGrammar:
         assert _settings_guided_grammar(settings) is None
 
     def test_enabled_empty_setting_returns_none(self):
-        from nmlx.server import _settings_guided_grammar
+        from wardex.server import _settings_guided_grammar
 
         settings = SimpleNamespace(
             guided_grammar_enabled=True,
@@ -212,7 +212,7 @@ class TestSettingsGuidedGrammar:
         assert _settings_guided_grammar(settings) is None
 
     def test_enabled_setting_returns_trimmed_grammar(self):
-        from nmlx.server import _settings_guided_grammar
+        from wardex.server import _settings_guided_grammar
 
         settings = SimpleNamespace(
             guided_grammar_enabled=True,
@@ -225,7 +225,7 @@ class TestEffectiveGuidedGrammar:
     """Tests for request-vs-settings guided grammar precedence."""
 
     def test_request_guided_grammar_wins(self):
-        from nmlx.server import _effective_guided_grammar
+        from wardex.server import _effective_guided_grammar
 
         assert _effective_guided_grammar(
             request_guided_grammar='root ::= "REQ"',
@@ -233,14 +233,14 @@ class TestEffectiveGuidedGrammar:
         ) == 'root ::= "REQ"'
 
     def test_settings_guided_grammar_used_when_request_unstructured(self):
-        from nmlx.server import _effective_guided_grammar
+        from wardex.server import _effective_guided_grammar
 
         assert _effective_guided_grammar(
             settings_guided_grammar='root ::= "SETTINGS"',
         ) == 'root ::= "SETTINGS"'
 
     def test_settings_guided_grammar_skipped_for_response_format(self):
-        from nmlx.server import _effective_guided_grammar
+        from wardex.server import _effective_guided_grammar
 
         assert _effective_guided_grammar(
             response_format={"type": "json_object"},
@@ -248,7 +248,7 @@ class TestEffectiveGuidedGrammar:
         ) is None
 
     def test_settings_guided_grammar_skipped_for_structured_outputs(self):
-        from nmlx.server import _effective_guided_grammar
+        from wardex.server import _effective_guided_grammar
 
         assert _effective_guided_grammar(
             structured_outputs={"regex": r"\d+"},
@@ -265,7 +265,7 @@ class TestPatchOutputFormat:
 
     @staticmethod
     def _call(tag_dict, user_grammar):
-        from nmlx.server import _patch_output_format
+        from wardex.server import _patch_output_format
         return _patch_output_format(tag_dict, user_grammar)
 
     def test_replaces_top_level_any_text(self):
@@ -344,7 +344,7 @@ class TestCompileWithStructuralTag:
 
     @staticmethod
     def _call(compiler, fmt, reasoning_parser, chat_template_kwargs=None):
-        from nmlx.server import _compile_with_structural_tag
+        from wardex.server import _compile_with_structural_tag
         return _compile_with_structural_tag(compiler, fmt, reasoning_parser, chat_template_kwargs)
 
     @requires_xgrammar
@@ -458,7 +458,7 @@ class TestCompileBareGrammar:
 
     @staticmethod
     def _call(compiler, fmt):
-        from nmlx.server import _compile_bare_grammar
+        from wardex.server import _compile_bare_grammar
         return _compile_bare_grammar(compiler, fmt)
 
     def test_json_schema(self):
@@ -502,7 +502,7 @@ class TestCompileGrammarForRequest:
 
     @staticmethod
     def _call(engine, **kwargs):
-        from nmlx.server import _compile_grammar_for_request
+        from wardex.server import _compile_grammar_for_request
         return _compile_grammar_for_request(engine, **kwargs)
 
     def test_returns_none_when_no_grammar_requested(self):
@@ -511,7 +511,7 @@ class TestCompileGrammarForRequest:
 
     def test_plain_text_does_not_build_the_grammar_compiler(self):
         """No format requested: the lazy xgrammar build must not run."""
-        from nmlx.server import _compile_grammar_for_request
+        from wardex.server import _compile_grammar_for_request
 
         touched = []
 
@@ -746,7 +746,7 @@ class TestResponseFormatRequestsStrict:
 
     @staticmethod
     def _call(response_format):
-        from nmlx.server import _response_format_requests_strict
+        from wardex.server import _response_format_requests_strict
         return _response_format_requests_strict(response_format)
 
     def test_none(self):
@@ -777,7 +777,7 @@ class TestResponseFormatRequestsStrict:
         }) is False
 
     def test_pydantic_model_strict_true(self):
-        from nmlx.api.openai_models import ResponseFormat, ResponseFormatJsonSchema
+        from wardex.api.openai_models import ResponseFormat, ResponseFormatJsonSchema
         rf = ResponseFormat(
             type="json_schema",
             json_schema=ResponseFormatJsonSchema(name="t", strict=True, schema={}),
@@ -794,7 +794,7 @@ class TestResponseFormatRequestsGrammar:
 
     @staticmethod
     def _call(response_format):
-        from nmlx.server import _response_format_requests_grammar
+        from wardex.server import _response_format_requests_grammar
         return _response_format_requests_grammar(response_format)
 
     def test_none(self):
@@ -824,11 +824,11 @@ class TestResponseFormatRequestsGrammar:
         assert self._call({"type": "json"}) is False
 
     def test_pydantic_text_model(self):
-        from nmlx.api.openai_models import ResponseFormat
+        from wardex.api.openai_models import ResponseFormat
         assert self._call(ResponseFormat(type="text")) is False
 
     def test_pydantic_json_schema_model(self):
-        from nmlx.api.openai_models import ResponseFormat, ResponseFormatJsonSchema
+        from wardex.api.openai_models import ResponseFormat, ResponseFormatJsonSchema
         rf = ResponseFormat(
             type="json_schema",
             json_schema=ResponseFormatJsonSchema(name="t", schema={}),
@@ -842,7 +842,7 @@ class TestResponseFormatWarningHeader:
 
     @staticmethod
     def _call(response_format):
-        from nmlx.server import _response_format_warning_header
+        from wardex.server import _response_format_warning_header
         return _response_format_warning_header(response_format)
 
     @staticmethod
@@ -854,20 +854,20 @@ class TestResponseFormatWarningHeader:
 
     def test_strict_header_names_strict_intent(self):
         header = self._call(self._strict_rf(True))
-        assert header.startswith('199 nmlx "')
+        assert header.startswith('199 wardex "')
         assert header.endswith('"')
         assert "strict" in header
         assert "NOT schema-enforced" in header
 
     def test_non_strict_header_is_generic(self):
         header = self._call(self._strict_rf(False))
-        assert header.startswith('199 nmlx "')
+        assert header.startswith('199 wardex "')
         assert "not enforced" in header
         assert "strict" not in header
 
     def test_json_object_header_is_generic(self):
         header = self._call({"type": "json_object"})
-        assert header.startswith('199 nmlx "')
+        assert header.startswith('199 wardex "')
         assert "strict" not in header
 
     def test_header_value_is_single_line_ascii(self):
@@ -914,7 +914,7 @@ class TestGrammarConstraintProcessor:
 
     def test_masks_invalid_tokens(self, compiler):
         """Bitmask should suppress some tokens for a constrained grammar."""
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
 
         comp, vocab_size = compiler
         ebnf = 'root ::= "hello"'
@@ -929,7 +929,7 @@ class TestGrammarConstraintProcessor:
 
     def test_passthrough_after_termination(self, compiler):
         """After grammar terminates, logits should pass through unmodified."""
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
 
         comp, vocab_size = compiler
 
@@ -949,7 +949,7 @@ class TestGrammarConstraintProcessor:
 
     def test_first_call_does_not_accept(self, compiler):
         """First call should apply bitmask without accepting any token."""
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
 
         comp, vocab_size = compiler
         cg = comp.compile_grammar('root ::= "x"')
@@ -962,7 +962,7 @@ class TestGrammarConstraintProcessor:
         assert not proc.is_terminated
 
     def test_is_terminated_property(self, compiler):
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
 
         comp, vocab_size = compiler
         cg = comp.compile_grammar('root ::= ""')
@@ -972,7 +972,7 @@ class TestGrammarConstraintProcessor:
     def test_call_marks_the_row_pending(self, compiler):
         """The scheduler accepts at the top of the *next* step, so the
         processor must remember that a token is in flight for its row."""
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
 
         comp, vocab_size = compiler
         cg = comp.compile_grammar('root ::= "{}"')
@@ -985,7 +985,7 @@ class TestGrammarConstraintProcessor:
     def test_accept_token_clears_pending(self, compiler):
         """One accept per sampled token: the flag must not survive it, or a
         later step would feed the matcher the same id twice."""
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
 
         comp, vocab_size = compiler
         cg = comp.compile_grammar('root ::= "{}"')
@@ -998,7 +998,7 @@ class TestGrammarConstraintProcessor:
     def test_terminated_row_is_never_pending(self, compiler):
         """A terminated matcher stops masking; it must also stop asking to
         be advanced, because fill_next_token_bitmask would then raise."""
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
 
         comp, vocab_size = compiler
         cg = comp.compile_grammar('root ::= "{"')
@@ -1022,7 +1022,7 @@ class TestSchedulerGrammarPath:
     """Tests for grammar processor construction in _build_sampler_and_processors."""
 
     def _make_scheduler(self, *, vocab_size=256, compiled_grammar=None):
-        from nmlx.request import Request, SamplingParams
+        from wardex.request import Request, SamplingParams
 
         scheduler = MagicMock()
         scheduler.model = MagicMock()
@@ -1043,21 +1043,21 @@ class TestSchedulerGrammarPath:
 
     def test_no_grammar_no_processor(self):
         """When compiled_grammar is None, no grammar processor is added."""
-        from nmlx.scheduler import Scheduler
+        from wardex.scheduler import Scheduler
 
         sched, sp, req = self._make_scheduler()
         sched._get_model_vocab_size = Scheduler._get_model_vocab_size.__get__(sched)
         sched._build_sampler_and_processors = Scheduler._build_sampler_and_processors.__get__(sched)
 
         _, processors = sched._build_sampler_and_processors(sp, req)
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
         grammar_procs = [p for p in processors if isinstance(p, GrammarConstraintProcessor)]
         assert len(grammar_procs) == 0
 
     def test_grammar_processor_added_when_compiled_grammar(self):
         """When compiled_grammar is set, a GrammarConstraintProcessor is created."""
         xgr = pytest.importorskip("xgrammar")
-        from nmlx.scheduler import Scheduler
+        from wardex.scheduler import Scheduler
 
         vocab = [f"<tok_{i}>" for i in range(256)]
         ti = xgr.TokenizerInfo(vocab)
@@ -1069,14 +1069,14 @@ class TestSchedulerGrammarPath:
         sched._build_sampler_and_processors = Scheduler._build_sampler_and_processors.__get__(sched)
 
         _, processors = sched._build_sampler_and_processors(sp, req)
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
         grammar_procs = [p for p in processors if isinstance(p, GrammarConstraintProcessor)]
         assert len(grammar_procs) == 1
 
     def test_skipped_when_vocab_size_unavailable(self):
         """Grammar processor is skipped when vocab_size cannot be determined."""
         xgr = pytest.importorskip("xgrammar")
-        from nmlx.scheduler import Scheduler
+        from wardex.scheduler import Scheduler
 
         vocab = [f"<tok_{i}>" for i in range(256)]
         ti = xgr.TokenizerInfo(vocab)
@@ -1089,7 +1089,7 @@ class TestSchedulerGrammarPath:
         sched._build_sampler_and_processors = Scheduler._build_sampler_and_processors.__get__(sched)
 
         _, processors = sched._build_sampler_and_processors(sp, req)
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
         grammar_procs = [p for p in processors if isinstance(p, GrammarConstraintProcessor)]
         assert len(grammar_procs) == 0
 
@@ -1321,20 +1321,20 @@ class TestGrammarProcessorAdvance:
         return xgr.GrammarCompiler(ti), len(vocab)
 
     def test_advance_returns_true_on_first_call(self, compiler):
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
         comp, vs = compiler
         proc = GrammarConstraintProcessor(comp.compile_grammar('root ::= "ab"'), vs)
         assert proc.advance(mx.array([])) is True
 
     def test_advance_accepts_token(self, compiler):
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
         comp, vs = compiler
         proc = GrammarConstraintProcessor(comp.compile_grammar('root ::= "ab"'), vs)
         proc.advance(mx.array([]))
         assert proc.advance(mx.array([ord("a")])) is True
 
     def test_advance_returns_false_when_terminated(self, compiler):
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
         comp, vs = compiler
         proc = GrammarConstraintProcessor(comp.compile_grammar('root ::= "a"'), vs)
         proc.advance(mx.array([]))
@@ -1344,7 +1344,7 @@ class TestGrammarProcessorAdvance:
     def test_advance_then_batch_fill(self, compiler):
         """advance + batch_fill_next_token_bitmask produces correct mask."""
         xgr = pytest.importorskip("xgrammar")
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
         comp, vs = compiler
 
         proc1 = GrammarConstraintProcessor(comp.compile_grammar('root ::= "a"'), vs)
@@ -1370,7 +1370,7 @@ class TestGrammarProcessorAdvance:
         assert not is_allowed(bitmask[1], ord("a")), "proc2 should not allow 'a'"
 
     def test_matcher_property(self, compiler):
-        from nmlx.api.grammar import GrammarConstraintProcessor
+        from wardex.api.grammar import GrammarConstraintProcessor
         xgr = pytest.importorskip("xgrammar")
         comp, vs = compiler
         proc = GrammarConstraintProcessor(comp.compile_grammar('root ::= "x"'), vs)
@@ -1386,7 +1386,7 @@ class TestGetModelVocabSize:
 
     @staticmethod
     def _call(model):
-        from nmlx.scheduler import Scheduler
+        from wardex.scheduler import Scheduler
         sched = MagicMock()
         sched.model = model
         return Scheduler._get_model_vocab_size(sched)
@@ -1417,8 +1417,8 @@ class TestListGrammarParsers:
     def client(self):
         from fastapi import FastAPI
         from starlette.testclient import TestClient
-        from nmlx.admin.auth import require_admin
-        from nmlx.admin.routes import router
+        from wardex.admin.auth import require_admin
+        from wardex.admin.routes import router
 
         app = FastAPI()
         app.include_router(router)

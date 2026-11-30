@@ -6,7 +6,7 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
-from nmlx.cluster.pairing import PairingRequestError
+from wardex.cluster.pairing import PairingRequestError
 from tests.test_cluster_pairing import _loopback_pair
 
 

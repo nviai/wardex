@@ -2,7 +2,7 @@
 """
 Tests for cache statistics classes and interface.
 
-This module tests the unified cache statistics for nMLX, including
+This module tests the unified cache statistics for Wardex, including
 base classes and implementation-specific metrics.
 """
 
@@ -10,14 +10,14 @@ from typing import Any, Dict
 
 import pytest
 
-from nmlx.cache.stats import (
+from wardex.cache.stats import (
     BaseCacheStats,
     PagedCacheStats,
     PagedSSDCacheStats,
     PrefixCacheStats,
     VLMCacheStats,
 )
-from nmlx.cache.interface import CacheManager
+from wardex.cache.interface import CacheManager
 
 
 class TestBaseCacheStats:

@@ -1,9 +1,0 @@
-# Applied in order on top of MLX_COMMIT.
-0001-mlx-serve-cuda-custom-kernel-disk-cache.patch
-0002-mlx-serve-cuda-sorted-gather-experts.patch
-0003-nmlx-cuda-gather-qmm-rhs-affine.patch
-0004-nmlx-cuda-affine-dequant-round-once.patch
-0005-nmlx-cuda-expert-kernel-64bit-strides.patch
-0006-nmlx-cuda-cublaslt-float32-reduction.patch
-0007-nmlx-cuda-cudnn-sdpa-head-dim-256.patch
-0008-nmlx-cuda-qmm-naive-batch-on-grid-x.patch

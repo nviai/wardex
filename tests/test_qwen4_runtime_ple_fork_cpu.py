@@ -22,7 +22,7 @@ import numpy as np
 
 SOURCE = (
     Path(__file__).resolve().parents[1]
-    / "nmlx/patches/mlx_vlm_qwen4_exp_compat/vendor/mlx_vlm/models/qwen4_exp/language.py"
+    / "wardex/patches/mlx_vlm_qwen4_exp_compat/vendor/mlx_vlm/models/qwen4_exp/language.py"
 )
 
 

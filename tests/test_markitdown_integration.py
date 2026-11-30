@@ -17,8 +17,8 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.responses import StreamingResponse
 
-import nmlx.server as server_module
-from nmlx.api.markitdown import (
+import wardex.server as server_module
+from wardex.api.markitdown import (
     MARKITDOWN_EMPTY_PDF_MESSAGE,
     MARKITDOWN_MODEL_ID,
     MarkItDownFile,
@@ -31,15 +31,15 @@ from nmlx.api.markitdown import (
     quiet_pdf_parser_loggers,
     stream_attachment_to_markdown_async,
 )
-from nmlx.api.markitdown_pdf_fallback import (
+from wardex.api.markitdown_pdf_fallback import (
     convert_pdf_with_ocr_engine,
     resolve_pdf_ocr_model,
     stream_pdf_with_ocr_engine,
 )
-from nmlx.api.openai_models import ChatCompletionRequest, Message
-from nmlx.engine_pool import EngineEntry, EnginePool
-from nmlx.server import ServerState, app
-from nmlx.settings import GlobalSettings
+from wardex.api.openai_models import ChatCompletionRequest, Message
+from wardex.engine_pool import EngineEntry, EnginePool
+from wardex.server import ServerState, app
+from wardex.settings import GlobalSettings
 
 
 def _data_uri(payload: bytes = b"doc", mime_type: str = "application/pdf") -> str:
@@ -84,7 +84,7 @@ def test_openai_models_hides_markitdown_by_default():
     state.engine_pool = _EmptyPool()
     state.global_settings = GlobalSettings()
 
-    with patch("nmlx.server._server_state", state):
+    with patch("wardex.server._server_state", state):
         client = TestClient(app, raise_server_exceptions=False)
         response = client.get("/v1/models")
 
@@ -98,7 +98,7 @@ def test_openai_models_includes_markitdown_when_exposed():
     state.engine_pool = _EmptyPool()
     state.global_settings = _settings_with_markitdown_model()
 
-    with patch("nmlx.server._server_state", state):
+    with patch("wardex.server._server_state", state):
         client = TestClient(app, raise_server_exceptions=False)
         response = client.get("/v1/models")
 
@@ -113,7 +113,7 @@ def test_openai_models_hides_markitdown_when_disabled():
     state.global_settings = _settings_with_markitdown_model()
     state.global_settings.integrations.markitdown_enabled = False
 
-    with patch("nmlx.server._server_state", state):
+    with patch("wardex.server._server_state", state):
         client = TestClient(app, raise_server_exceptions=False)
         response = client.get("/v1/models")
 
@@ -128,7 +128,7 @@ def test_openai_models_hides_markitdown_when_not_exposed():
     state.global_settings = GlobalSettings()
     state.global_settings.integrations.markitdown_expose_model = False
 
-    with patch("nmlx.server._server_state", state):
+    with patch("wardex.server._server_state", state):
         client = TestClient(app, raise_server_exceptions=False)
         response = client.get("/v1/models")
 
@@ -148,9 +148,9 @@ def test_markitdown_chat_completion_converts_file(monkeypatch, mime_type):
         assert file.mime_type == "application/pdf"
         return "# Converted"
 
-    monkeypatch.setattr("nmlx.api.markitdown.convert_file_to_markdown", fake_convert)
+    monkeypatch.setattr("wardex.api.markitdown.convert_file_to_markdown", fake_convert)
 
-    with patch("nmlx.server._server_state", state):
+    with patch("wardex.server._server_state", state):
         client = TestClient(app, raise_server_exceptions=False)
         response = client.post(
             "/v1/chat/completions",
@@ -176,9 +176,9 @@ def test_markitdown_chat_completion_uses_latest_user_turn(monkeypatch):
     def fake_convert(file: MarkItDownFile, **kwargs) -> str:
         return f"# Converted {file.filename}"
 
-    monkeypatch.setattr("nmlx.api.markitdown.convert_file_to_markdown", fake_convert)
+    monkeypatch.setattr("wardex.api.markitdown.convert_file_to_markdown", fake_convert)
 
-    with patch("nmlx.server._server_state", state):
+    with patch("wardex.server._server_state", state):
         client = TestClient(app, raise_server_exceptions=False)
         response = client.post(
             "/v1/chat/completions",
@@ -209,7 +209,7 @@ def test_markitdown_chat_completion_disabled_returns_404():
     state.global_settings = GlobalSettings()
     state.global_settings.integrations.markitdown_enabled = False
 
-    with patch("nmlx.server._server_state", state):
+    with patch("wardex.server._server_state", state):
         client = TestClient(app, raise_server_exceptions=False)
         response = client.post(
             "/v1/chat/completions",
@@ -229,7 +229,7 @@ def test_markitdown_chat_completion_hidden_model_returns_404():
     state.global_settings = GlobalSettings()
     state.global_settings.integrations.markitdown_expose_model = False
 
-    with patch("nmlx.server._server_state", state):
+    with patch("wardex.server._server_state", state):
         client = TestClient(app, raise_server_exceptions=False)
         response = client.post(
             "/v1/chat/completions",
@@ -266,7 +266,7 @@ def test_markitdown_stream_response_starts_before_conversion(monkeypatch):
     )
 
     async def exercise():
-        with patch("nmlx.server._server_state", state):
+        with patch("wardex.server._server_state", state):
             response = await server_module._create_markitdown_chat_completion(
                 request,
                 None,
@@ -307,7 +307,7 @@ def test_markitdown_fast_conversion_returns_plain_response(monkeypatch):
     """A conversion that resolves within the keepalive grace period skips
     the StreamingResponse/leading-space dance entirely and returns a plain
     response with a real status code -- see
-    ``nmlx.server._json_response_or_keepalive``.
+    ``wardex.server._json_response_or_keepalive``.
     """
     state = ServerState()
     state.engine_pool = _EmptyPool()
@@ -327,7 +327,7 @@ def test_markitdown_fast_conversion_returns_plain_response(monkeypatch):
     )
 
     async def exercise():
-        with patch("nmlx.server._server_state", state):
+        with patch("wardex.server._server_state", state):
             response = await server_module._create_markitdown_chat_completion(
                 request,
                 None,
@@ -369,7 +369,7 @@ def test_markitdown_slow_conversion_streams_keepalive_before_body(monkeypatch):
     )
 
     async def exercise():
-        with patch("nmlx.server._server_state", state):
+        with patch("wardex.server._server_state", state):
             response = await server_module._create_markitdown_chat_completion(
                 request,
                 None,
@@ -392,7 +392,7 @@ def test_preprocess_file_parts_for_llm(monkeypatch):
     def fake_convert(file: MarkItDownFile, **kwargs) -> str:
         return "Converted text"
 
-    monkeypatch.setattr("nmlx.api.markitdown.convert_file_to_markdown", fake_convert)
+    monkeypatch.setattr("wardex.api.markitdown.convert_file_to_markdown", fake_convert)
     messages = [
         Message(
             role="user",
@@ -420,7 +420,7 @@ def test_preprocess_file_parts_works_when_model_not_exposed(monkeypatch):
     def fake_convert(file: MarkItDownFile, **kwargs) -> str:
         return "Converted text"
 
-    monkeypatch.setattr("nmlx.api.markitdown.convert_file_to_markdown", fake_convert)
+    monkeypatch.setattr("wardex.api.markitdown.convert_file_to_markdown", fake_convert)
     settings = GlobalSettings()
     settings.integrations.markitdown_expose_model = False
 
@@ -443,7 +443,7 @@ def test_text_and_markdown_file_parts_are_inlined_without_converter(monkeypatch)
         called = True
         raise AssertionError("plain text attachments should not use MarkItDown")
 
-    monkeypatch.setattr("nmlx.api.markitdown.convert_file_to_markdown", fake_convert)
+    monkeypatch.setattr("wardex.api.markitdown.convert_file_to_markdown", fake_convert)
 
     processed = preprocess_markitdown_file_parts(
         [
@@ -480,7 +480,7 @@ def test_preprocess_file_parts_does_not_create_mixed_content_warning(monkeypatch
     def fake_convert(file: MarkItDownFile, **kwargs) -> str:
         return "Converted text"
 
-    monkeypatch.setattr("nmlx.api.markitdown.convert_file_to_markdown", fake_convert)
+    monkeypatch.setattr("wardex.api.markitdown.convert_file_to_markdown", fake_convert)
     messages = [
         Message(
             role="user",
@@ -511,7 +511,7 @@ def test_preprocess_allows_missing_historical_file_parts(monkeypatch):
     def fake_convert(file: MarkItDownFile, **kwargs) -> str:
         raise AssertionError("missing historical files should not be converted")
 
-    monkeypatch.setattr("nmlx.api.markitdown.convert_file_to_markdown", fake_convert)
+    monkeypatch.setattr("wardex.api.markitdown.convert_file_to_markdown", fake_convert)
 
     processed = preprocess_markitdown_file_parts(
         [
@@ -571,7 +571,7 @@ def test_async_preprocess_allows_missing_historical_file_parts(monkeypatch):
     def fake_convert(file: MarkItDownFile, **kwargs) -> str:
         raise AssertionError("missing historical files should not be converted")
 
-    monkeypatch.setattr("nmlx.api.markitdown.convert_file_to_markdown", fake_convert)
+    monkeypatch.setattr("wardex.api.markitdown.convert_file_to_markdown", fake_convert)
 
     async def exercise():
         return await preprocess_markitdown_file_parts_async(
@@ -608,7 +608,7 @@ def test_server_llm_preprocess_allows_stored_document_placeholders(monkeypatch):
     def fake_convert(file: MarkItDownFile, **kwargs) -> str:
         raise AssertionError("stored document placeholders should not be converted")
 
-    monkeypatch.setattr("nmlx.api.markitdown.convert_file_to_markdown", fake_convert)
+    monkeypatch.setattr("wardex.api.markitdown.convert_file_to_markdown", fake_convert)
 
     state = ServerState()
     state.engine_pool = _EmptyPool()
@@ -635,7 +635,7 @@ def test_server_llm_preprocess_allows_stored_document_placeholders(monkeypatch):
     )
 
     async def exercise():
-        with patch("nmlx.server._server_state", state):
+        with patch("wardex.server._server_state", state):
             return await server_module._preprocess_markitdown_files_for_llm(request)
 
     processed = asyncio.run(exercise())
@@ -762,7 +762,7 @@ def test_empty_pdf_conversion_logs_warning(monkeypatch, caplog):
     fake_markitdown = types.ModuleType("markitdown")
     fake_markitdown.StreamInfo = FakeStreamInfo
     monkeypatch.setitem(sys.modules, "markitdown", fake_markitdown)
-    monkeypatch.setattr("nmlx.api.markitdown._converter", FakeConverter())
+    monkeypatch.setattr("wardex.api.markitdown._converter", FakeConverter())
 
     caplog.set_level("WARNING")
     with pytest.raises(MarkItDownRequestError) as exc_info:
@@ -848,7 +848,7 @@ def test_ocr_pdf_engine_converts_pages_in_order_limits_concurrency_and_unloads(
     pool = FakePool()
 
     monkeypatch.setattr(
-        "nmlx.api.markitdown_pdf_fallback.render_pdf_pages_to_image_data_uris",
+        "wardex.api.markitdown_pdf_fallback.render_pdf_pages_to_image_data_uris",
         lambda file: ["page1", "page2", "page3"],
     )
 
@@ -924,7 +924,7 @@ def test_ocr_pdf_engine_streams_ready_prefix_in_page_order(monkeypatch):
     settings = GlobalSettings()
     settings.scheduler.max_concurrent_requests = 3
     monkeypatch.setattr(
-        "nmlx.api.markitdown_pdf_fallback.render_pdf_pages_to_image_data_uris",
+        "wardex.api.markitdown_pdf_fallback.render_pdf_pages_to_image_data_uris",
         lambda file: ["page1", "page2", "page3"],
     )
 
@@ -982,7 +982,7 @@ def test_missing_ocr_model_falls_back_to_markitdown(monkeypatch, stream, empty):
         return "" if empty else "Extracted PDF text"
 
     monkeypatch.setattr(
-        "nmlx.api.markitdown._convert_file_with_markitdown", fake_convert
+        "wardex.api.markitdown._convert_file_with_markitdown", fake_convert
     )
     settings = GlobalSettings()
     settings.integrations.markitdown_pdf_processing_engine = "GLM-OCR-bf16"
@@ -1026,10 +1026,10 @@ def test_ocr_runtime_error_does_not_fall_back(monkeypatch, stream):
         pytest.fail("An available OCR model must not fall back to MarkItDown")
 
     monkeypatch.setattr(
-        "nmlx.api.markitdown._convert_file_with_markitdown", unexpected_fallback
+        "wardex.api.markitdown._convert_file_with_markitdown", unexpected_fallback
     )
     monkeypatch.setattr(
-        "nmlx.api.markitdown_pdf_fallback.render_pdf_pages_to_image_data_uris",
+        "wardex.api.markitdown_pdf_fallback.render_pdf_pages_to_image_data_uris",
         lambda file: ["data:image/png;base64,test"],
     )
     settings = GlobalSettings()
@@ -1124,7 +1124,7 @@ def test_async_preprocess_uses_ocr_pdf_processing_engine(monkeypatch):
     settings = GlobalSettings()
     settings.integrations.markitdown_pdf_processing_engine = "OCR-Model"
     monkeypatch.setattr(
-        "nmlx.api.markitdown_pdf_fallback.convert_pdf_with_ocr_engine",
+        "wardex.api.markitdown_pdf_fallback.convert_pdf_with_ocr_engine",
         fake_convert,
     )
 

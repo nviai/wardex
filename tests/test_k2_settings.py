@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-from nmlx.engine_pool import EnginePool
-from nmlx.model_settings import ModelSettings, ModelSettingsManager
+from wardex.engine_pool import EnginePool
+from wardex.model_settings import ModelSettings, ModelSettingsManager
 
 
 @pytest.fixture
@@ -38,8 +38,8 @@ def test_k2_rejects_unsupported_kwargs_before_template_fallback(kwargs):
     from types import SimpleNamespace
     from unittest.mock import MagicMock
 
-    from nmlx.engine.batched import BatchedEngine
-    from nmlx.exceptions import InvalidRequestError
+    from wardex.engine.batched import BatchedEngine
+    from wardex.exceptions import InvalidRequestError
 
     for engine in (BatchedEngine("base"),):
         engine._tokenizer = MagicMock()
@@ -51,7 +51,7 @@ def test_k2_rejects_unsupported_kwargs_before_template_fallback(kwargs):
 
 
 def test_k2_ane_setting_roundtrip_and_reservation(models, tmp_path):
-    from nmlx.patches.k2_horizon.ane_prefill import prefill_memory_reservation
+    from wardex.patches.k2_horizon.ane_prefill import prefill_memory_reservation
 
     base = models
     assert ModelSettings(qwen35_ane_prefill_enabled=True).qwen35_ane_prefill_enabled
@@ -111,14 +111,14 @@ async def test_k2_unload_checks_weights_not_ane_admission_reserve(
     settings = ModelSettings(qwen35_ane_prefill_enabled=ane_enabled)
     reservation = 20 * gib if ane_enabled else 0
     with (
-        patch("nmlx.engine_pool.BatchedEngine", return_value=engine),
-        patch("nmlx.engine_pool.mx") as mlx,
-        patch("nmlx.engine_pool.gc"),
-        patch("nmlx.engine_pool.get_phys_footprint", side_effect=lambda: active),
-        patch("nmlx.engine_pool.get_mlx_executor", return_value=None),
+        patch("wardex.engine_pool.BatchedEngine", return_value=engine),
+        patch("wardex.engine_pool.mx") as mlx,
+        patch("wardex.engine_pool.gc"),
+        patch("wardex.engine_pool.get_phys_footprint", side_effect=lambda: active),
+        patch("wardex.engine_pool.get_mlx_executor", return_value=None),
         patch("asyncio.sleep", new_callable=AsyncMock) as sleep,
         patch(
-            "nmlx.patches.k2_horizon.ane_prefill.prefill_memory_reservation",
+            "wardex.patches.k2_horizon.ane_prefill.prefill_memory_reservation",
             return_value=20 * gib,
         ),
     ):
@@ -143,7 +143,7 @@ async def test_admin_rejects_invalid_k2_ane_settings(
 ):
     from fastapi import HTTPException
 
-    from nmlx.admin import routes
+    from wardex.admin import routes
 
     base = models
     pool = EnginePool()
@@ -166,7 +166,7 @@ async def test_admin_rejects_invalid_k2_ane_settings(
 
 
 def test_k2_ane_profile_persists_without_becoming_a_global_template(tmp_path):
-    from nmlx.model_profiles import filter_universal_fields
+    from wardex.model_profiles import filter_universal_fields
 
     fields = dict(
         qwen35_ane_prefill_enabled=True,
@@ -193,7 +193,7 @@ async def test_admin_model_response_describes_controls(
 ):
     from unittest.mock import MagicMock
 
-    from nmlx.admin import routes
+    from wardex.admin import routes
 
     pool = MagicMock()
     pool.get_status.return_value = {"models": [{"id": "model", "config_model_type": model_type}]}
@@ -218,7 +218,7 @@ async def test_admin_model_response_describes_controls(
 
 
 def test_helper_model_does_not_offer_k2_ane():
-    from nmlx.admin.routes import _model_options
+    from wardex.admin.routes import _model_options
 
     assert _model_options(
         {"config_model_type": "k2_horizon", "is_helper": True}, None
@@ -229,7 +229,7 @@ def test_helper_model_does_not_offer_k2_ane():
     "model_type,default", [("k2_horizon", 1 / 3), ("qwen3_5", 0.53)]
 )
 def test_shared_ane_defaults_and_explicit_settings(model_type, default):
-    from nmlx.model_settings import ane_prefill_fraction, validate_ane_prefill
+    from wardex.model_settings import ane_prefill_fraction, validate_ane_prefill
 
     settings = ModelSettings(qwen35_ane_prefill_enabled=True)
     validate_ane_prefill(settings.to_dict(), model_type)
@@ -289,7 +289,7 @@ async def test_shared_ane_manual_enable_and_profile_validation(
     models, tmp_path, monkeypatch, model_type, width, fraction
 ):
     from fastapi import HTTPException
-    from nmlx.admin import routes
+    from wardex.admin import routes
 
     pool = EnginePool()
     pool.discover_models(str(tmp_path))
@@ -321,7 +321,7 @@ async def test_shared_ane_manual_enable_and_profile_validation(
     "flag", ["dflash_enabled", "specprefill_enabled", "mtp_enabled", "vlm_mtp_enabled"]
 )
 def test_k2_ane_conflicts_checked_with_model_metadata(flag):
-    from nmlx.model_settings import validate_ane_prefill
+    from wardex.model_settings import validate_ane_prefill
 
     settings = ModelSettings(qwen35_ane_prefill_enabled=True, **{flag: True})
     with pytest.raises(ValueError, match=flag):

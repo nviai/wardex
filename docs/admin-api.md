@@ -1,18 +1,18 @@
 # Admin API
 
-The admin API under `/admin/api/` manages a running nMLX server: settings, models, downloads, quantization, benchmarks, and serving stats. The web UI and the macOS app use the same endpoints. It stays available when the server runs without the web UI (`nmlx serve --headless` or `NMLX_HEADLESS=1`), so scripts and other clients can control the server the same way.
+The admin API under `/admin/api/` manages a running Wardex server: settings, models, downloads, quantization, benchmarks, and serving stats. The web UI and the macOS app use the same endpoints. It stays available when the server runs without the web UI (`wardex serve --headless` or `WARDEX_HEADLESS=1`), so scripts and other clients can control the server the same way.
 
 ## Authentication
 
 Send the main API key as a Bearer token:
 
 ```bash
-curl -H "Authorization: Bearer $NMLX_API_KEY" http://127.0.0.1:8000/admin/api/stats
+curl -H "Authorization: Bearer $WARDEX_API_KEY" http://127.0.0.1:8000/admin/api/stats
 ```
 
 - Only the main API key is accepted. Sub keys are for the inference API (`/v1/*`) and get 401 here. Rejected keys are logged by fingerprint, never in plain text.
 - `POST /admin/api/models/{model_id}/load` and `POST /admin/api/models/{model_id}/import-mtplx` also accept sub keys.
-- Browsers use a session cookie instead. `POST /admin/api/login` with `{"api_key": "...", "remember": false}` sets `nmlx_admin_session`, valid for 24 hours, or 30 days with `"remember": true`. `POST /admin/api/logout` clears it.
+- Browsers use a session cookie instead. `POST /admin/api/login` with `{"api_key": "...", "remember": false}` sets `wardex_admin_session`, valid for 24 hours, or 30 days with `"remember": true`. `POST /admin/api/logout` clears it.
 - With "Disable all authentication" (`skip_api_key_verification`) enabled and a loopback-only bind, admin requests need no credentials. "Allow inference without API key" (`allow_unauthenticated_inference`) does not affect admin authentication.
 - Failed authentication returns 401 with a JSON `detail`. A browser request without credentials (`Accept: text/html`) is redirected to the `/admin` login page instead, except in headless mode, where there is no login page.
 
@@ -45,9 +45,9 @@ curl -H "Authorization: Bearer $NMLX_API_KEY" http://127.0.0.1:8000/admin/api/st
 | `GET /admin/api/device-info` | Chip, GPU cores, and memory |
 | `POST /admin/api/ssd-cache/clear`, `POST /admin/api/hot-cache/clear` | Clear the SSD or in-memory KV cache |
 
-Inference responses (`/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses`) carry the engine request id in the `X-nMLX-Request-ID` header. Streaming responses send it before prefill starts, so a client can find its request in the `waiting` and `prefilling` rows of `activity` by `request_id` while it waits. A `/v1/completions` request with a list of prompts has no single id and gets no header.
+Inference responses (`/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses`) carry the engine request id in the `X-Wardex-Request-ID` header. Streaming responses send it before prefill starts, so a client can find its request in the `waiting` and `prefilling` rows of `activity` by `request_id` while it waits. A `/v1/completions` request with a list of prompts has no single id and gets no header.
 
-The same endpoints accept an `X-nMLX-Cache-Store: off` request header. The request still reuses any cached prefix, but its own prompt and output are not stored in the hot or SSD cache, so one-shot calls such as summaries do not evict prefixes that other requests reuse. Other values, or no header, keep the default behavior. Anthropic `cache_control` blocks and HTTP `Cache-Control` headers do not change what the engine stores.
+The same endpoints accept an `X-Wardex-Cache-Store: off` request header. The request still reuses any cached prefix, but its own prompt and output are not stored in the hot or SSD cache, so one-shot calls such as summaries do not evict prefixes that other requests reuse. Other values, or no header, keep the default behavior. Anthropic `cache_control` blocks and HTTP `Cache-Control` headers do not change what the engine stores.
 
 ### Models
 
@@ -108,21 +108,21 @@ Downloads, oQ, uploads, and benchmarks run in the background. The start call ret
 ## Examples
 
 ```bash
-export NMLX=http://127.0.0.1:8000
-export AUTH="Authorization: Bearer $NMLX_API_KEY"
+export WARDEX=http://127.0.0.1:8000
+export AUTH="Authorization: Bearer $WARDEX_API_KEY"
 
 # Loaded models and serving stats
-curl -s -H "$AUTH" "$NMLX/admin/api/stats"
+curl -s -H "$AUTH" "$WARDEX/admin/api/stats"
 
 # Load a model
-curl -s -X POST -H "$AUTH" "$NMLX/admin/api/models/Qwen3-8B-4bit/load"
+curl -s -X POST -H "$AUTH" "$WARDEX/admin/api/models/Qwen3-8B-4bit/load"
 
 # Change a setting at runtime
 curl -s -X POST -H "$AUTH" -H "Content-Type: application/json" \
-  -d '{"max_concurrent_requests": 16}' "$NMLX/admin/api/global-settings"
+  -d '{"max_concurrent_requests": 16}' "$WARDEX/admin/api/global-settings"
 
 # Download a model and watch progress
 curl -s -X POST -H "$AUTH" -H "Content-Type: application/json" \
-  -d '{"repo_id": "mlx-community/Qwen3-8B-4bit"}' "$NMLX/admin/api/hf/download"
-curl -s -H "$AUTH" "$NMLX/admin/api/hf/tasks"
+  -d '{"repo_id": "mlx-community/Qwen3-8B-4bit"}' "$WARDEX/admin/api/hf/download"
+curl -s -H "$AUTH" "$WARDEX/admin/api/hf/tasks"
 ```

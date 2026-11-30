@@ -11,7 +11,7 @@ unknown values fall back to the default with a warning.
 
 import pytest
 
-from nmlx.patches.deepseek_v4.chat_template_v4 import (
+from wardex.patches.deepseek_v4.chat_template_v4 import (
     DEFAULT_REASONING_EFFORT,
     apply_chat_template,
     normalize_reasoning_effort,

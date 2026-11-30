@@ -13,8 +13,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-import nmlx.admin.routes as admin_routes
-import nmlx.server  # noqa: F401 — triggers set_admin_getters
+import wardex.admin.routes as admin_routes
+import wardex.server  # noqa: F401 — triggers set_admin_getters
 
 MODEL_ID = "test-model"
 
@@ -62,8 +62,8 @@ class _reclaim_env:
         self._patches = [
             patch("mlx.core.clear_cache", self.clear_cache),
             patch("mlx.core.synchronize", self.synchronize),
-            patch("nmlx.engine_core.get_mlx_executor", self.get_mlx_executor),
-            patch("nmlx.utils.proc_memory.get_phys_footprint", self.footprint),
+            patch("wardex.engine_core.get_mlx_executor", self.get_mlx_executor),
+            patch("wardex.utils.proc_memory.get_phys_footprint", self.footprint),
         ]
         for p in self._patches:
             p.start()

@@ -4,19 +4,19 @@ git status --short
 git status
 git diff
 git diff --stat HEAD~1
-git diff --cached -- nmlx/agent_hooks/rules.py
+git diff --cached -- wardex/agent_hooks/rules.py
 git log --oneline -n 20
 git log --oneline --graph --decorate --all | head -50
 git show HEAD --stat
 git add -A
-git add nmlx/agent_hooks/rules_safety.py tests/test_agent_hooks_safety.py
+git add wardex/agent_hooks/rules_safety.py tests/test_agent_hooks_safety.py
 git commit -m "fix: handle empty command"
 git commit --amend --no-edit
 git checkout main
 git checkout -b feat/agent-hooks
 git checkout -- src/app.py
 git switch -c fix/typo
-git restore --staged nmlx/server.py
+git restore --staged wardex/server.py
 git stash
 git stash pop
 git stash list
@@ -32,7 +32,7 @@ git branch -d old-feature
 git branch -a
 git remote -v
 git tag v0.8.1
-git blame -L 10,40 nmlx/agent_hooks/dispatcher.py
+git blame -L 10,40 wardex/agent_hooks/dispatcher.py
 git cherry-pick abc1234
 git reset HEAD~1
 git reset --soft HEAD~1
@@ -66,12 +66,12 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 uv pip install -r requirements.txt
 uv run pytest -q
-python -c "import nmlx; print(nmlx.__version__)"
+python -c "import wardex; print(wardex.__version__)"
 python manage.py migrate
 python manage.py runserver
-ruff check nmlx
-ruff format nmlx/agent_hooks
-mypy nmlx
+ruff check wardex
+ruff format wardex/agent_hooks
+mypy wardex
 black .
 cargo build --release
 cargo test --quiet
@@ -86,21 +86,21 @@ make -j8 build
 cmake -S . -B build && cmake --build build -j
 ls -la
 ls -la ~/.claude
-cd nmlx && ls
+cd wardex && ls
 pwd
 cat README.md
-head -n 50 nmlx/agent_hooks/rules.py
+head -n 50 wardex/agent_hooks/rules.py
 tail -f logs/server.log
-grep -rn "TODO" nmlx/ | head
-rg -n "def classify_bash" nmlx
+grep -rn "TODO" wardex/ | head
+rg -n "def classify_bash" wardex
 find . -name "*.pyc" -delete
 find . -type d -name __pycache__ -exec rm -rf {} +
-find nmlx -name "*.py" | xargs wc -l
+find wardex -name "*.py" | xargs wc -l
 fd -e py rules
-wc -l nmlx/agent_hooks/*.py
-sed -n '1,80p' nmlx/agent_hooks/dispatcher.py
+wc -l wardex/agent_hooks/*.py
+sed -n '1,80p' wardex/agent_hooks/dispatcher.py
 awk '{print $1}' access.log | sort | uniq -c | sort -rn | head
-jq '.features' ~/.nmlx/agent_hooks.json
+jq '.features' ~/.wardex/agent_hooks.json
 cat package.json | jq .scripts
 echo $PATH
 echo "hello" > /tmp/out.txt
@@ -112,9 +112,9 @@ cp -r templates/ build/templates/
 mv old_name.py new_name.py
 rm -rf node_modules
 rm -rf build dist .pytest_cache
-rm -f /tmp/nmlx-test.sock
+rm -f /tmp/wardex-test.sock
 rm -rf /tmp/build-1234
-rm -rf "$TMPDIR/nmlx-cache"
+rm -rf "$TMPDIR/wardex-cache"
 rm tests/fixtures/tmp.json
 rm -r __pycache__
 rmdir empty_dir
@@ -223,9 +223,9 @@ less +F server.log
 man rsync
 history | tail
 alias ll="ls -la"
-nmlx hooks stats
-nmlx hooks set bash_risk shadow
+wardex hooks stats
+wardex hooks set bash_risk shadow
 crontab -l
 systemctl status nginx
-launchctl list | grep nmlx
+launchctl list | grep wardex
 cd build && rm -rf *

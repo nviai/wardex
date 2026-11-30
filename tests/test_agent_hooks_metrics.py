@@ -12,13 +12,13 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from nmlx.agent_hooks import AgentHooksService, AgentHooksSettings
-from nmlx.agent_hooks import cli as hooks_cli
-from nmlx.agent_hooks import config as hooks_config
-from nmlx.agent_hooks import metrics as hm
-from nmlx.agent_hooks.config import load_hooks_settings, save_hooks_settings
-from nmlx.agent_hooks.metrics import HookMetrics
-from nmlx.api import hooks_routes
+from wardex.agent_hooks import AgentHooksService, AgentHooksSettings
+from wardex.agent_hooks import cli as hooks_cli
+from wardex.agent_hooks import config as hooks_config
+from wardex.agent_hooks import metrics as hm
+from wardex.agent_hooks.config import load_hooks_settings, save_hooks_settings
+from wardex.agent_hooks.metrics import HookMetrics
+from wardex.api import hooks_routes
 
 
 def _bash_pre(command, **extra):
@@ -337,8 +337,8 @@ def test_routes_samples_flag_stats(svc, router, prefix, tmp_path, monkeypatch):
 def test_admin_snapshot_lists_trusted_files(base, tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     repo = tmp_path / "repo"
-    (repo / ".nmlx").mkdir(parents=True)
-    toml = repo / ".nmlx" / "hooks.toml"
+    (repo / ".wardex").mkdir(parents=True)
+    toml = repo / ".wardex" / "hooks.toml"
     toml.write_text('[features.read_guard]\nmode = "off"\n')
     real = os.path.realpath(toml)
     _write(base, {"trusted_project_files": [
@@ -370,9 +370,9 @@ def test_admin_snapshot_lists_trusted_files(base, tmp_path, monkeypatch):
 
 def _repo(tmp_path, body='[features.read_guard]\nmode = "off"\nmax_read_tokens = 5\n'):
     repo = tmp_path / "repo"
-    (repo / ".nmlx").mkdir(parents=True)
+    (repo / ".wardex").mkdir(parents=True)
     (repo / "src" / "deep").mkdir(parents=True)
-    (repo / ".nmlx" / "hooks.toml").write_text(body)
+    (repo / ".wardex" / "hooks.toml").write_text(body)
     return repo
 
 
@@ -382,12 +382,12 @@ def test_project_file_ignored_until_trusted(tmp_path, caplog):
     settings = AgentHooksSettings.from_dict(
         {"features": {"read_guard": {"mode": "on"}}}
     )
-    with caplog.at_level(logging.WARNING, logger="nmlx.agent_hooks.config"):
+    with caplog.at_level(logging.WARNING, logger="wardex.agent_hooks.config"):
         assert settings.feature("read_guard", cwd)["mode"] == "on"
         assert settings.feature("read_guard", cwd)["mode"] == "on"
     assert sum("untrusted" in r.message for r in caplog.records) == 1
 
-    path = os.path.realpath(repo / ".nmlx" / "hooks.toml")
+    path = os.path.realpath(repo / ".wardex" / "hooks.toml")
     trusted = AgentHooksSettings.from_dict({
         "features": {"read_guard": {"mode": "on"}},
         "trusted_project_files": [
@@ -400,7 +400,7 @@ def test_project_file_ignored_until_trusted(tmp_path, caplog):
     assert trusted.feature("read_guard", str(tmp_path))["mode"] == "on"
 
     # A modified file is ignored again (mtime/size change invalidates cache).
-    (repo / ".nmlx" / "hooks.toml").write_text(
+    (repo / ".wardex" / "hooks.toml").write_text(
         '[features.read_guard]\nmode = "shadow"\n# edited\n'
     )
     assert trusted.feature("read_guard", cwd)["mode"] == "on"
@@ -408,7 +408,7 @@ def test_project_file_ignored_until_trusted(tmp_path, caplog):
 
 def test_projects_entry_wins_over_project_file(tmp_path):
     repo = _repo(tmp_path)
-    path = os.path.realpath(repo / ".nmlx" / "hooks.toml")
+    path = os.path.realpath(repo / ".wardex" / "hooks.toml")
     settings = AgentHooksSettings.from_dict({
         "trusted_project_files": [
             {"path": path, "sha256": hooks_config.file_sha256(path)}
@@ -425,14 +425,14 @@ def test_project_file_bad_toml_and_unknown_features(tmp_path):
         tmp_path,
         body='[features.nope]\nmode = "on"\n[features.cmd_rewrite]\nmode = "loud"\n',
     )
-    path = os.path.realpath(repo / ".nmlx" / "hooks.toml")
+    path = os.path.realpath(repo / ".wardex" / "hooks.toml")
     settings = AgentHooksSettings.from_dict({
         "trusted_project_files": [
             {"path": path, "sha256": hooks_config.file_sha256(path)}
         ],
     })  # fmt: skip
     assert settings.feature("cmd_rewrite", str(repo))["mode"] == "shadow"
-    (repo / ".nmlx" / "hooks.toml").write_text("not [ toml")
+    (repo / ".wardex" / "hooks.toml").write_text("not [ toml")
     assert settings.feature("cmd_rewrite", str(repo))["mode"] == "shadow"
 
 
@@ -455,7 +455,7 @@ def test_project_file_lookup_is_cached(tmp_path, monkeypatch):
 
 @pytest.fixture
 def cli_base(tmp_path, monkeypatch):
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path))
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path))
     return tmp_path
 
 
@@ -500,7 +500,7 @@ def test_cli_trust_untrust(cli_base, tmp_path, monkeypatch, capsys):
     run = hooks_cli.hooks_command
     assert run(SimpleNamespace(hooks_action="trust", path=None)) == 0
     s = load_hooks_settings(cli_base)
-    path = os.path.realpath(repo / ".nmlx" / "hooks.toml")
+    path = os.path.realpath(repo / ".wardex" / "hooks.toml")
     assert s.trusted_project_files == [
         {"path": path, "sha256": hooks_config.file_sha256(path)}
     ]

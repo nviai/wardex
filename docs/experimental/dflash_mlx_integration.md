@@ -1,10 +1,10 @@
-# DFlash in nMLX
+# DFlash in Wardex
 
 ## Overview
 
 DFlash is block diffusion speculative decoding (arXiv:2602.06036). A small draft model reads hidden states captured from a few target layers and proposes a whole block of tokens in one forward pass; the target verifies the block in a single forward and keeps the longest accepted prefix.
 
-nMLX runs DFlash inside its standard engines. `BatchedEngine` (mlx-lm text models) and `VLMBatchedEngine` (mlx-vlm models) attach a DFlash block drafter to the Lightning MTP decode loop, so DFlash requests use the scheduler, continuous batching, and the paged hot/SSD prefix cache like any other request. The external dflash-mlx engine (`DFlashEngine`) that earlier versions used is gone.
+Wardex runs DFlash inside its standard engines. `BatchedEngine` (mlx-lm text models) and `VLMBatchedEngine` (mlx-vlm models) attach a DFlash block drafter to the Lightning MTP decode loop, so DFlash requests use the scheduler, continuous batching, and the paged hot/SSD prefix cache like any other request. The external dflash-mlx engine (`DFlashEngine`) that earlier versions used is gone.
 
 ## Supported targets
 
@@ -19,7 +19,7 @@ nMLX runs DFlash inside its standard engines. `BatchedEngine` (mlx-lm text model
 | Muse Glimmer (`muse_glimmer`) | VLM | single row |
 | MiniCPM-V 4.7 (`minicpmv4_7`) | VLM | concurrent rows |
 
-"Single row" means a request speculates while it decodes alone; a batch of two or more decodes normally, since rows that accept different counts would need a ragged rollback of sliding-window caches. MiMo V2 checkpoints with the omnimodal vision sidecar load on the VLM engine and run without DFlash; other model types also load without DFlash and log a warning. The gate lives in `nmlx/utils/model_loading.py` (`dflash_batched_supported`, `dflash_compatibility`).
+"Single row" means a request speculates while it decodes alone; a batch of two or more decodes normally, since rows that accept different counts would need a ragged rollback of sliding-window caches. MiMo V2 checkpoints with the omnimodal vision sidecar load on the VLM engine and run without DFlash; other model types also load without DFlash and log a warning. The gate lives in `wardex/utils/model_loading.py` (`dflash_batched_supported`, `dflash_compatibility`).
 
 ## Settings
 
@@ -47,16 +47,16 @@ Removed with the external engine: the dflash-mlx L1/L2 prefix caches (`dflash_in
 
 | Path | Role |
 |---|---|
-| `nmlx/speculative/dflash/__init__.py` | Load, bind and attach the drafter; block size and verify mode. |
-| `nmlx/speculative/dflash/drafter.py` | `DFlashDrafter`: per-row context rings, cohorts, predraft, prefix-hit restore. |
-| `nmlx/speculative/dflash/variants.py` | Per-checkpoint pieces of the draft forward (Laguna fused QKV, gate and per-capture norms; Muse encoder; MiMo mask embedding; partial RoPE). |
-| `nmlx/speculative/dflash/selection.py`, `kernels.py` | Proposal sampling, the DFlash2 candidate selector and its Metal kernels. |
-| `nmlx/patches/mlx_lm_mtp/` | Lightning MTP verify, acceptance, rollback and depth controllers; `drafter_target.py` adds captures and rollback to plain-attention targets (Qwen3, Laguna, MiMo V2, Muse Glimmer). |
-| `nmlx/patches/mlx_vlm_mtp/*_vlm_runtime.py` | Captures for Qwen3.5, GLM-5.3 and Gemma 4 VLM targets. |
-| `nmlx/scheduler.py` | Prefill capture and seeding (`_dflash_prefill_capture`, `_dflash_seed_prefill`). |
-| `nmlx/engine_pool.py` | Gate, drafter load after engine start, memory estimate. |
+| `wardex/speculative/dflash/__init__.py` | Load, bind and attach the drafter; block size and verify mode. |
+| `wardex/speculative/dflash/drafter.py` | `DFlashDrafter`: per-row context rings, cohorts, predraft, prefix-hit restore. |
+| `wardex/speculative/dflash/variants.py` | Per-checkpoint pieces of the draft forward (Laguna fused QKV, gate and per-capture norms; Muse encoder; MiMo mask embedding; partial RoPE). |
+| `wardex/speculative/dflash/selection.py`, `kernels.py` | Proposal sampling, the DFlash2 candidate selector and its Metal kernels. |
+| `wardex/patches/mlx_lm_mtp/` | Lightning MTP verify, acceptance, rollback and depth controllers; `drafter_target.py` adds captures and rollback to plain-attention targets (Qwen3, Laguna, MiMo V2, Muse Glimmer). |
+| `wardex/patches/mlx_vlm_mtp/*_vlm_runtime.py` | Captures for Qwen3.5, GLM-5.3 and Gemma 4 VLM targets. |
+| `wardex/scheduler.py` | Prefill capture and seeding (`_dflash_prefill_capture`, `_dflash_seed_prefill`). |
+| `wardex/engine_pool.py` | Gate, drafter load after engine start, memory estimate. |
 
-Draft checkpoints load through mlx-vlm's drafter classes (DFlash v1, DFlash2, Laguna, Muse Glimmer assistant). nMLX rebuilds partial RoPE from the checkpoint config because mlx-vlm rotates the whole head, and applies MiMo's attention value scale and trained mask embedding, which the v1 class does not read.
+Draft checkpoints load through mlx-vlm's drafter classes (DFlash v1, DFlash2, Laguna, Muse Glimmer assistant). Wardex rebuilds partial RoPE from the checkpoint config because mlx-vlm rotates the whole head, and applies MiMo's attention value scale and trained mask embedding, which the v1 class does not read.
 
 ## Tests
 

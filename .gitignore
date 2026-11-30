@@ -110,13 +110,13 @@ packaging/_build/
 *.dmg
 
 # Generated engine commit metadata (build-time artifact)
-nmlx/_engine_commits.json
+wardex/_engine_commits.json
 
 # Generated build info (build-time artifact)
-nmlx/_build_info.py
+wardex/_build_info.py
 
 # Tailwind CSS standalone CLI binary (download on demand via build_css.py).
-# Unanchored so a copy left at the old nmlx/admin/ location stays ignored.
+# Unanchored so a copy left at the old wardex/admin/ location stays ignored.
 tailwindcss-*
 
 # Git worktrees

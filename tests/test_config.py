@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for nmlx.config module."""
+"""Tests for wardex.config module."""
 
 import pytest
 
-from nmlx.config import parse_size
+from wardex.config import parse_size
 
 
 class TestParseSize:

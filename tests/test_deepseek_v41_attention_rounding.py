@@ -4,9 +4,9 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from nmlx.custom_kernels.attention import fast
-from nmlx.patches.deepseek_v41.kernels import packed_sparse_attention
-from nmlx.patches.deepseek_v41.quantization import pack_activation, unpack_activation
+from wardex.custom_kernels.attention import fast
+from wardex.patches.deepseek_v41.kernels import packed_sparse_attention
+from wardex.patches.deepseek_v41.quantization import pack_activation, unpack_activation
 
 
 def reference(q, window, pooled, wi, ci, sink, scale, round_probabilities=True):

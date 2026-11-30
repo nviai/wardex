@@ -10,9 +10,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
-from nmlx.api.embedding_utils import find_non_finite_embeddings
-from nmlx.models.embedding import EmbeddingOutput
-from nmlx.server import ServerState, app
+from wardex.api.embedding_utils import find_non_finite_embeddings
+from wardex.models.embedding import EmbeddingOutput
+from wardex.server import ServerState, app
 
 
 def test_find_non_finite_embeddings_reports_bad_items_only():
@@ -61,13 +61,13 @@ def _post_embeddings(
 
     state = ServerState()
     with (
-        patch("nmlx.server._JSON_KEEPALIVE_GRACE_S", 0 if keepalive else 2),
-        patch("nmlx.server._server_state", state),
-        patch("nmlx.server.get_embedding_engine", AsyncMock(return_value=engine)),
-        patch("nmlx.server.acquire_embedding_engine", _acquire),
-        patch("nmlx.server.get_embedding_max_length", return_value=512),
-        patch("nmlx.server.resolve_model_id", return_value="emb"),
-        patch("nmlx.server.get_server_metrics", return_value=MagicMock()),
+        patch("wardex.server._JSON_KEEPALIVE_GRACE_S", 0 if keepalive else 2),
+        patch("wardex.server._server_state", state),
+        patch("wardex.server.get_embedding_engine", AsyncMock(return_value=engine)),
+        patch("wardex.server.acquire_embedding_engine", _acquire),
+        patch("wardex.server.get_embedding_max_length", return_value=512),
+        patch("wardex.server.resolve_model_id", return_value="emb"),
+        patch("wardex.server.get_server_metrics", return_value=MagicMock()),
     ):
         client = TestClient(app)
         return client.post(

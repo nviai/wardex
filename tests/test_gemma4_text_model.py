@@ -14,7 +14,7 @@ import pytest
 
 pytest.importorskip("mlx_lm.models.gemma4")
 
-from nmlx.patches.mlx_lm_mtp import gemma4_text_model
+from wardex.patches.mlx_lm_mtp import gemma4_text_model
 
 
 def _sanitize(weights):

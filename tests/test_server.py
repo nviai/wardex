@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for nmlx.server module - sampling parameter resolution and exception handlers."""
+"""Tests for wardex.server module - sampling parameter resolution and exception handlers."""
 
 import asyncio
 import json
@@ -12,22 +12,22 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-import nmlx.api.body_limit as body_limit
-import nmlx.server as srv
-from nmlx.api.body_limit import RequestBodySizeLimitMiddleware
-from nmlx.engine.base import GenerationOutput
-from nmlx.engine.batched import BatchedEngine
-from nmlx.engine.decision import DecisionEngine
-from nmlx.engine.vlm import VLMBatchedEngine
-from nmlx.engine_pool import EngineEntry
-from nmlx.exceptions import (
+import wardex.api.body_limit as body_limit
+import wardex.server as srv
+from wardex.api.body_limit import RequestBodySizeLimitMiddleware
+from wardex.engine.base import GenerationOutput
+from wardex.engine.batched import BatchedEngine
+from wardex.engine.decision import DecisionEngine
+from wardex.engine.vlm import VLMBatchedEngine
+from wardex.engine_pool import EngineEntry
+from wardex.exceptions import (
     InvalidRequestError,
     ModelNotFoundError,
     ModelUnavailableError,
 )
-from nmlx.model_settings import ModelSettings, ModelSettingsManager
-from nmlx.request import TokenLogprob
-from nmlx.server import (
+from wardex.model_settings import ModelSettings, ModelSettingsManager
+from wardex.request import TokenLogprob
+from wardex.server import (
     EngineType,
     SamplingDefaults,
     ServerState,
@@ -41,7 +41,7 @@ from nmlx.server import (
     get_max_context_window,
     get_sampling_params,
 )
-from nmlx.settings import GlobalSettings
+from wardex.settings import GlobalSettings
 
 
 def _mock_pool() -> MagicMock:
@@ -64,7 +64,7 @@ class TestBoundarySnapshotLifecycle:
             _scheduler_config=SimpleNamespace(paged_ssd_cache_dir=tmp_path)
         )
 
-        with patch("nmlx.server._server_state", state):
+        with patch("wardex.server._server_state", state):
             _reset_boundary_snapshots_for_server()
 
         assert (tmp_path / "_boundary_snapshots").exists()
@@ -82,7 +82,7 @@ class TestBoundarySnapshotLifecycle:
             _scheduler_config=SimpleNamespace(paged_ssd_cache_dir=None)
         )
 
-        with patch("nmlx.server._server_state", state):
+        with patch("wardex.server._server_state", state):
             _reset_boundary_snapshots_for_server()
 
         assert stale_dir.exists()
@@ -99,7 +99,7 @@ def test_legacy_ced_ssd_cache_is_removed_and_root_kept(tmp_path):
     state.engine_pool = SimpleNamespace(
         _scheduler_config=SimpleNamespace(paged_ssd_cache_dir=tmp_path)
     )
-    with patch("nmlx.server._server_state", state):
+    with patch("wardex.server._server_state", state):
         _remove_legacy_ced_ssd_cache_for_server()
 
     assert not (tmp_path / "deepseek_v41_ced_v1").exists()
@@ -108,8 +108,8 @@ def test_legacy_ced_ssd_cache_is_removed_and_root_kept(tmp_path):
 
 @pytest.mark.asyncio
 async def test_text_completion_stream_forwards_transport_request_id():
-    from nmlx.api.openai_models import CompletionRequest
-    from nmlx.server import stream_completion
+    from wardex.api.openai_models import CompletionRequest
+    from wardex.server import stream_completion
 
     class Engine:
         tokenizer = None
@@ -155,8 +155,8 @@ class _PrefillingChatEngine:
         self.closed = False
 
     async def stream_chat(self, messages, **kwargs):
-        from nmlx.engine.base import GenerationOutput
-        from nmlx.prefill_progress import get_prefill_tracker
+        from wardex.engine.base import GenerationOutput
+        from wardex.prefill_progress import get_prefill_tracker
 
         self.kwargs = kwargs
         tracker = get_prefill_tracker()
@@ -195,8 +195,8 @@ class _PrefillingChatEngine:
 
 
 async def _chat_stream_payloads(engine, return_progress):
-    from nmlx.api.openai_models import ChatCompletionRequest, Message
-    from nmlx.server import stream_chat_completion
+    from wardex.api.openai_models import ChatCompletionRequest, Message
+    from wardex.server import stream_chat_completion
 
     request = ChatCompletionRequest(
         model="model",
@@ -272,8 +272,8 @@ async def test_chat_stream_without_return_progress_is_unchanged(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_chat_stream_prompt_progress_cancel_closes_engine_stream():
-    from nmlx.api.openai_models import ChatCompletionRequest, Message
-    from nmlx.server import stream_chat_completion
+    from wardex.api.openai_models import ChatCompletionRequest, Message
+    from wardex.server import stream_chat_completion
 
     engine = _PrefillingChatEngine(prefill_steps=1, step_s=10.0)
     request = ChatCompletionRequest(
@@ -298,9 +298,9 @@ async def test_chat_stream_prompt_progress_cancel_closes_engine_stream():
 
 @pytest.mark.asyncio
 async def test_completion_stream_prompt_progress_without_tracker_entry():
-    from nmlx.api.openai_models import CompletionRequest
-    from nmlx.engine.base import GenerationOutput
-    from nmlx.server import stream_completion
+    from wardex.api.openai_models import CompletionRequest
+    from wardex.engine.base import GenerationOutput
+    from wardex.server import stream_completion
 
     class Engine:
         tokenizer = None
@@ -451,7 +451,7 @@ class TestGetSamplingParams:
     def setup_server_state(self):
         """Set up a clean server state for each test."""
         state = ServerState()
-        with patch("nmlx.server._server_state", state):
+        with patch("wardex.server._server_state", state):
             self._state = state
             yield
 
@@ -717,7 +717,7 @@ class TestExceptionHandlers:
     @pytest.fixture
     def client(self):
         """Create a test client for the FastAPI app."""
-        from nmlx.server import _server_state
+        from wardex.server import _server_state
 
         original_key = _server_state.api_key
         original_settings = _server_state.global_settings
@@ -820,7 +820,7 @@ class TestExceptionHandlers:
         from fastapi.exceptions import RequestValidationError
         from pydantic import BaseModel, ValidationError, field_validator
 
-        from nmlx.server import validation_exception_handler
+        from wardex.server import validation_exception_handler
 
         class _ExternalApiLike(BaseModel):
             base_url: str
@@ -856,7 +856,7 @@ class TestModelFallback:
     def setup_server_state(self):
         """Set up a clean server state for each test."""
         state = ServerState()
-        with patch("nmlx.server._server_state", state):
+        with patch("wardex.server._server_state", state):
             self._state = state
             yield
 
@@ -961,7 +961,7 @@ class TestGetEngineLLMTypeValidation:
     @pytest.fixture(autouse=True)
     def setup_server_state(self):
         state = ServerState()
-        with patch("nmlx.server._server_state", state):
+        with patch("wardex.server._server_state", state):
             self._state = state
             yield
 
@@ -975,7 +975,7 @@ class TestGetEngineLLMTypeValidation:
     @pytest.mark.asyncio
     async def test_llm_rejects_stt_engine(self):
         """Requesting an STT model on an LLM endpoint returns HTTP 400, not 500."""
-        from nmlx.engine.stt import STTEngine
+        from wardex.engine.stt import STTEngine
 
         stt = MagicMock(spec=STTEngine)
         self._pool_returning(stt)
@@ -991,7 +991,7 @@ class TestGetEngineLLMTypeValidation:
     @pytest.mark.asyncio
     async def test_llm_rejects_tts_engine(self):
         """Requesting a TTS model on an LLM endpoint returns HTTP 400."""
-        from nmlx.engine.tts import TTSEngine
+        from wardex.engine.tts import TTSEngine
 
         tts = MagicMock(spec=TTSEngine)
         self._pool_returning(tts)
@@ -1003,7 +1003,7 @@ class TestGetEngineLLMTypeValidation:
     @pytest.mark.asyncio
     async def test_llm_rejects_sts_engine(self):
         """Requesting an STS model on an LLM endpoint returns HTTP 400."""
-        from nmlx.engine.sts import STSEngine
+        from wardex.engine.sts import STSEngine
 
         sts = MagicMock(spec=STSEngine)
         self._pool_returning(sts)
@@ -1015,7 +1015,7 @@ class TestGetEngineLLMTypeValidation:
     @pytest.mark.asyncio
     async def test_llm_rejects_embedding_engine(self):
         """Requesting an embedding model on an LLM endpoint returns HTTP 400."""
-        from nmlx.engine.embedding import EmbeddingEngine
+        from wardex.engine.embedding import EmbeddingEngine
 
         emb = MagicMock(spec=EmbeddingEngine)
         self._pool_returning(emb)
@@ -1027,7 +1027,7 @@ class TestGetEngineLLMTypeValidation:
     @pytest.mark.asyncio
     async def test_llm_rejects_reranker_engine(self):
         """Requesting a reranker model on an LLM endpoint returns HTTP 400."""
-        from nmlx.engine.reranker import RerankerEngine
+        from wardex.engine.reranker import RerankerEngine
 
         rr = MagicMock(spec=RerankerEngine)
         self._pool_returning(rr)
@@ -1048,7 +1048,7 @@ class TestGetEngineLLMTypeValidation:
     @pytest.mark.asyncio
     async def test_llm_accepts_llm_engine(self):
         """A genuine LLM engine passes validation and is returned as-is."""
-        from nmlx.engine.base import BaseEngine
+        from wardex.engine.base import BaseEngine
 
         llm = MagicMock(spec=BaseEngine)
         self._pool_returning(llm)
@@ -1070,7 +1070,7 @@ class TestGetMaxContextWindow:
     @pytest.fixture(autouse=True)
     def setup_server_state(self):
         state = ServerState()
-        with patch("nmlx.server._server_state", state):
+        with patch("wardex.server._server_state", state):
             self._state = state
             yield
 
@@ -1180,7 +1180,7 @@ class TestExposedProfileModels:
     @pytest.fixture
     def manager(self, tmp_path):
         """Swap a real ModelSettingsManager into the live server state."""
-        import nmlx.server as server_module
+        import wardex.server as server_module
 
         original_pool = server_module._server_state.engine_pool
         original_settings_manager = server_module._server_state.settings_manager
@@ -1194,7 +1194,7 @@ class TestExposedProfileModels:
 
     @pytest.mark.asyncio
     async def test_v1_models_includes_exposed_profile_models(self, manager):
-        import nmlx.server as server_module
+        import wardex.server as server_module
 
         manager.set_settings("qwen-base", ModelSettings(max_context_window=100000))
         self._save_exposed_profile(
@@ -1214,7 +1214,7 @@ class TestExposedProfileModels:
     async def test_v1_models_status_includes_exposed_profile_capabilities(
         self, manager
     ):
-        import nmlx.server as server_module
+        import wardex.server as server_module
 
         manager.set_settings(
             "qwen-base",
@@ -1244,7 +1244,7 @@ class TestExposedProfileModels:
 
     @pytest.mark.asyncio
     async def test_v1_models_status_lists_chat_ui_reasoning_levels(self, manager):
-        import nmlx.server as server_module
+        import wardex.server as server_module
 
         class Pool(self._FakePool):
             def get_status(self):
@@ -1270,7 +1270,7 @@ class TestExposedProfileModels:
     async def test_v1_models_advertises_alias_form_for_exposed_profiles(self, manager):
         """With a base-model alias set, the catalog lists <alias>:<profile> —
         consistent with the base model being listed under its alias."""
-        import nmlx.server as server_module
+        import wardex.server as server_module
 
         manager.set_settings(
             "qwen-base", ModelSettings(model_alias="gpt-4", max_context_window=100000)
@@ -1290,8 +1290,8 @@ class TestExposedProfileModels:
 
     def test_sampling_params_use_exposed_profile_settings(self, manager):
         """Runtime settings come from the requested profile model, not its source."""
-        import nmlx.server as server_module
-        from nmlx.engine_pool import EnginePool
+        import wardex.server as server_module
+        from wardex.engine_pool import EnginePool
 
         pool = EnginePool()
         pool._entries["qwen-base"] = object()
@@ -1305,7 +1305,7 @@ class TestExposedProfileModels:
 
     @pytest.mark.asyncio
     async def test_get_engine_passes_exposed_profile_runtime_settings(self, manager):
-        import nmlx.server as server_module
+        import wardex.server as server_module
 
         class RuntimePool:
             def __init__(self):
@@ -1336,8 +1336,8 @@ class TestExposedProfileModels:
         assert manager.get_settings("qwen-base").mtp_enabled is False
 
     def test_thinking_budget_uses_exposed_profile_settings(self, manager):
-        import nmlx.server as server_module
-        from nmlx.engine_pool import EnginePool
+        import wardex.server as server_module
+        from wardex.engine_pool import EnginePool
 
         pool = EnginePool()
         pool._entries["qwen-base"] = object()
@@ -1388,8 +1388,8 @@ class TestExposedProfileModels:
         limiter.release.assert_called_once_with(10)
 
     def test_max_context_window_uses_exposed_profile_settings(self, manager):
-        import nmlx.server as server_module
-        from nmlx.engine_pool import EnginePool
+        import wardex.server as server_module
+        from wardex.engine_pool import EnginePool
 
         pool = EnginePool()
         pool._entries["qwen-base"] = object()
@@ -1475,7 +1475,7 @@ class TestHealthPreloadReadiness:
     async def test_health_503_while_preloading(self):
         from fastapi import Response
 
-        from nmlx import server as server_mod
+        from wardex import server as server_mod
 
         old = server_mod._server_state.pinned_preload_complete
         try:
@@ -1491,7 +1491,7 @@ class TestHealthPreloadReadiness:
     async def test_health_200_after_preload(self):
         from fastapi import Response
 
-        from nmlx import server as server_mod
+        from wardex import server as server_mod
 
         old = server_mod._server_state.pinned_preload_complete
         try:
@@ -1869,7 +1869,7 @@ def test_chat_routes_reuse_final_prepared_prompt(
     assert prepared == ("canonical prompt", [11, 12, 13])
     generated = streamed_kwargs[0] if stream else engine.chat.call_args.kwargs
     assert generated["_prepared_prompt"] is prepared
-    assert generated["_request_id"] == response.headers["x-nmlx-request-id"]
+    assert generated["_request_id"] == response.headers["x-wardex-request-id"]
     assert generated["chat_template_kwargs"]["preserve_thinking"] is True
     if path == "/v1/messages" and stream:
         events = [

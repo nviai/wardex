@@ -17,7 +17,7 @@ import pytest
 pytest.importorskip("mlx_vlm")
 from mlx.utils import tree_flatten
 
-from nmlx.patches.minimax_m3_mlx_lm import apply_minimax_m3_mlx_lm_patch
+from wardex.patches.minimax_m3_mlx_lm import apply_minimax_m3_mlx_lm_patch
 
 CONFIG = {
     "model_type": "minimax_m3_vl",
@@ -73,7 +73,7 @@ class _Group:
 def _no_stage_pin_leaks_between_tests():
     """A pin is a process global; one test's must never reach the next."""
 
-    from nmlx.patches.minimax_m3_mlx_lm.pipeline_patch import clear_assigned_stage
+    from wardex.patches.minimax_m3_mlx_lm.pipeline_patch import clear_assigned_stage
 
     clear_assigned_stage()
     yield
@@ -225,7 +225,7 @@ def test_no_collective_is_attempted_on_one_node(monkeypatch):
 
 
 def test_the_patch_is_idempotent():
-    from nmlx.patches.minimax_m3_mlx_lm.pipeline_patch import (
+    from wardex.patches.minimax_m3_mlx_lm.pipeline_patch import (
         apply_minimax_m3_pipeline_patch,
     )
 
@@ -244,7 +244,7 @@ def test_the_planners_uneven_split_is_honoured_not_recomputed():
     limit. Pinning the range is what makes a Workstation reserve mean anything.
     """
 
-    from nmlx.patches.minimax_m3_mlx_lm.pipeline_patch import (
+    from wardex.patches.minimax_m3_mlx_lm.pipeline_patch import (
         clear_assigned_stage,
         set_assigned_stage,
     )
@@ -262,9 +262,9 @@ def test_the_planners_uneven_split_is_honoured_not_recomputed():
 
 
 def test_without_an_assignment_the_even_split_is_unchanged():
-    """Outside nMLX's launcher nothing is pinned; behaviour must not change."""
+    """Outside Wardex's launcher nothing is pinned; behaviour must not change."""
 
-    from nmlx.patches.minimax_m3_mlx_lm.pipeline_patch import clear_assigned_stage
+    from wardex.patches.minimax_m3_mlx_lm.pipeline_patch import clear_assigned_stage
 
     clear_assigned_stage()
     model = _model()
@@ -275,7 +275,7 @@ def test_without_an_assignment_the_even_split_is_unchanged():
 def test_the_effective_stage_reports_what_will_load_not_what_was_planned():
     """What the memory guard must consult."""
 
-    from nmlx.patches.minimax_m3_mlx_lm.pipeline_patch import (
+    from wardex.patches.minimax_m3_mlx_lm.pipeline_patch import (
         clear_assigned_stage,
         effective_stage,
         set_assigned_stage,

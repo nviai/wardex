@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for the cross-engine decode-activity registry."""
 
-from nmlx.decode_activity import DecodeActivityRegistry, get_decode_activity
+from wardex.decode_activity import DecodeActivityRegistry, get_decode_activity
 
 
 class TestDecodeActivityRegistry:

@@ -10,8 +10,8 @@ from unittest.mock import MagicMock
 import mlx.core as mx
 import pytest
 
-from nmlx.patches import qwen38_modelopt_mixed as bridge
-from nmlx.utils import model_loading
+from wardex.patches import qwen38_modelopt_mixed as bridge
+from wardex.utils import model_loading
 
 
 def _config() -> dict:

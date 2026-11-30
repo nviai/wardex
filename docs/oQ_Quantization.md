@@ -1,6 +1,6 @@
-# oQ: nMLX Quantization
+# oQ: Wardex Quantization
 
-oQ turns a full-precision Hugging Face model into a smaller MLX model. The result is a standard MLX safetensors model, so it runs in nMLX and also loads in mlx-lm, mlx-vlm and other apps that read MLX models. No custom loader is needed. The one exception is [oQh](#oqh), which only nMLX can run.
+oQ turns a full-precision Hugging Face model into a smaller MLX model. The result is a standard MLX safetensors model, so it runs in Wardex and also loads in mlx-lm, mlx-vlm and other apps that read MLX models. No custom loader is needed. The one exception is [oQh](#oqh), which only Wardex can run.
 
 oQ is mixed precision. Before writing anything it measures how much each layer suffers from quantization, then spends extra bits where they help most while keeping the total size close to the level you picked.
 
@@ -52,7 +52,7 @@ The first oQe run of a model collects the imatrix and saves it in `.oqe_imatrix`
 
 oQh is a variant of oQe for the Qwen3.5, Qwen3.6 and Qwen3.8 dense and MoE models, Qwen3.8-Flash-Next, GLM-5.3, DeepSeek V4.1, Hy4 and Hy4-flash. It gives the same file size as oQe at the same level with lower error. In Qwen3.8-Flash-Next, GLM-5.3, DeepSeek V4.1, Hy4 and Hy4-flash only the routed experts change; the other layers keep their current format and their fast kernels. DeepSeek V4.1 takes oQh below oQ4 only, because oQ4 keeps the original FP4 experts. Turn on **Rotated codes (oQh)** in the oQe section; the output name ends in `h`, for example `Qwen3.5-9B-oQ2.5h`.
 
-oQh is an nMLX format. It needs the oQh kernels, which `make install`, `make dev` and the app build include. mlx-lm, mlx-vlm and other MLX apps cannot load it, and Splash, A8 prefill, ANE prefill and MoE expert offload do not run it. The Prefill Accelerator runs oQh models on Mac helpers and on CUDA helpers that list the model's family as oQh capable (Qwen3.5 / 3.6 / 3.8 dense, Qwen3.8 Flash-Next, GLM-5.3 and DeepSeek V4.1). In a cluster, GLM-5.3 and DeepSeek V4.1 oQh models run tensor parallel on up to two nodes; other oQh models do not run tensor parallel.
+oQh is an Wardex format. It needs the oQh kernels, which `make install`, `make dev` and the app build include. mlx-lm, mlx-vlm and other MLX apps cannot load it, and Splash, A8 prefill, ANE prefill and MoE expert offload do not run it. The Prefill Accelerator runs oQh models on Mac helpers and on CUDA helpers that list the model's family as oQh capable (Qwen3.5 / 3.6 / 3.8 dense, Qwen3.8 Flash-Next, GLM-5.3 and DeepSeek V4.1). In a cluster, GLM-5.3 and DeepSeek V4.1 oQh models run tensor parallel on up to two nodes; other oQh models do not run tensor parallel.
 
 How it differs from oQe:
 
@@ -96,7 +96,7 @@ Every model ends up with its own bit layout, because the plan follows that model
 
 ### Calibration data
 
-Both data sets ship with nMLX, so nothing is downloaded.
+Both data sets ship with Wardex, so nothing is downloaded.
 
 - **Sensitivity:** 600 samples of code, English, Korean, Chinese and Japanese text, tool calling and reasoning. oQ uses 128 sequences of 256 tokens.
 - **oQe imatrix:** about 2,700 samples covering tool calling, chat, reasoning, code and English, Korean, Chinese and Japanese text. oQe uses 128 sequences of 512 tokens. For MoE models it keeps sampling, up to 1,024 sequences, until every expert has seen enough tokens.

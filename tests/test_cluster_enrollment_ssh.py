@@ -5,7 +5,7 @@ import stat
 
 import pytest
 
-from nmlx.cluster.ssh_keys import pin_enrolled_host_key
+from wardex.cluster.ssh_keys import pin_enrolled_host_key
 
 
 def _key(material: bytes) -> str:
@@ -52,7 +52,7 @@ def test_enrolled_host_key_never_overwrites_a_changed_identity(tmp_path):
     "hostname",
     (
         "cuda-worker-1; touch /tmp/pwned",
-        "nmlxworker@cuda-worker-1 && id",
+        "wardexworker@cuda-worker-1 && id",
         "-oProxyCommand=id",
     ),
 )

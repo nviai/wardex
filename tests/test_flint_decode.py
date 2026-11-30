@@ -10,7 +10,7 @@ flint = pytest.importorskip("mlx_vlm.models.flint.language")
 
 from mlx_vlm.models.flint.config import ModelConfig  # noqa: E402
 
-from nmlx.patches import flint_decode  # noqa: E402
+from wardex.patches import flint_decode  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
     not mx.metal.is_available(), reason="Flint decode kernels need Metal"
@@ -119,7 +119,7 @@ def test_patched_layer_matches_stock_decode():
     layer = _tiny_layer()
     x = mx.random.normal((1, 1, 256)).astype(mx.bfloat16)
     assert flint_decode.apply_flint_decode_patch()
-    ref = flint.DecoderLayer._nmlx_flint_original_call(layer, x)
+    ref = flint.DecoderLayer._wardex_flint_original_call(layer, x)
     out = layer(x)
     assert out.shape == ref.shape and out.dtype == ref.dtype
     # Only the k-sum order differs from the composed path.
@@ -138,7 +138,7 @@ def test_patched_rows_match_stock(monkeypatch, shape):
     x = mx.random.normal((*shape, 256)).astype(mx.bfloat16)
     mask = "causal" if shape[1] > 1 else None
     out = layer(x, mask=mask)
-    ref = flint.DecoderLayer._nmlx_flint_original_call(layer, x, mask=mask)
+    ref = flint.DecoderLayer._wardex_flint_original_call(layer, x, mask=mask)
     assert calls
     assert out.shape == ref.shape and out.dtype == ref.dtype
     assert mx.abs(out.astype(mx.float32) - ref.astype(mx.float32)).max().item() < 0.05

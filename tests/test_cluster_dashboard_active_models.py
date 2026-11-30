@@ -4,7 +4,7 @@
 The Active Models card and runtime-cache observability are fed by
 ``GET /admin/api/stats``; distributed engines own no local scheduler, so the
 rows are adapted from rank zero's telemetry marker instead. The template
-checks live in apps/nmlx-web/tests/test_cluster_dashboard_active_models_ui.py.
+checks live in apps/wardex-web/tests/test_cluster_dashboard_active_models_ui.py.
 """
 
 import json
@@ -13,11 +13,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from nmlx.admin import routes as admin_routes
-from nmlx.cluster.deployment import ClusterDeployment, ClusterHost
-from nmlx.cluster.planner import PipelineAssignment
-from nmlx.engine.distributed import DistributedBatchedEngine
-from nmlx.engine_pool import EngineEntry, EnginePool
+from wardex.admin import routes as admin_routes
+from wardex.cluster.deployment import ClusterDeployment, ClusterHost
+from wardex.cluster.planner import PipelineAssignment
+from wardex.engine.distributed import DistributedBatchedEngine
+from wardex.engine_pool import EngineEntry, EnginePool
 
 
 
@@ -279,7 +279,7 @@ def _build_active_models(pool):
         patch.object(admin_routes, "_get_settings_manager", return_value=None),
         patch.object(admin_routes, "_get_global_settings", return_value=None),
         patch(
-            "nmlx.prefill_progress.get_prefill_tracker",
+            "wardex.prefill_progress.get_prefill_tracker",
             return_value=_EmptyPrefillTracker(),
         ),
     ):

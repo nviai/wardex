@@ -1,8 +1,8 @@
 """Record a model family's Prefill Accelerator contract fixture.
 
 A fixture holds a tiny checkpoint, one split prompt and every array that
-crossed the link. tests/test_prefill_helper.py checks that nMLX still sends
-those arrays; a helper built from other code (apps/nmlx-cuda-helper) loads the
+crossed the link. tests/test_prefill_helper.py checks that Wardex still sends
+those arrays; a helper built from other code (apps/wardex-cuda-helper) loads the
 checkpoint and must reproduce them.
 
   python tests/fixtures/record_prefill_contract.py <family> [--force]
@@ -69,7 +69,7 @@ def _deepseek_v41_config(lm):
     return {
         "model_type": "deepseek_v41",
         "text_config": {_DEEPSEEK_V41_NAMES.get(k, k): v for k, v in text.items()},
-        "nmlx_deepseek_v41": {
+        "wardex_deepseek_v41": {
             "version": 1,
             "quantized_modules": {},
             "engram_tables": {},

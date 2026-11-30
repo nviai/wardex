@@ -6,10 +6,10 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from nmlx.custom_kernels.quant_matmul import fast as quant_fast
-from nmlx.patches.deepseek_v41 import a8, language
-from nmlx.patches.deepseek_v41.config import ModelConfig
-from nmlx.patches.deepseek_v41.quantization import QuantizedProjection
+from wardex.custom_kernels.quant_matmul import fast as quant_fast
+from wardex.patches.deepseek_v41 import a8, language
+from wardex.patches.deepseek_v41.config import ModelConfig
+from wardex.patches.deepseek_v41.quantization import QuantizedProjection
 
 
 @pytest.mark.parametrize("length", [1, 32])

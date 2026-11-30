@@ -2,7 +2,7 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from nmlx.patches.deepseek_v41.head import project_logits
+from wardex.patches.deepseek_v41.head import project_logits
 
 
 @pytest.mark.parametrize("length", [1, 3, 5, 8])

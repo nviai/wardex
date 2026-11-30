@@ -9,13 +9,13 @@ import numpy as np
 import pytest
 from mlx_vlm.models.switch_layers import SwitchGLU
 
-from nmlx.custom_kernels.quant_matmul import fast as quant_fast
-from nmlx.patches import m5_gather_qmm_a8 as a8
-from nmlx.patches import m5_gather_qmm_nax as nax
-from nmlx.patches import qwen35_moe_gate_up as gate_up
-from nmlx.patches import qwen35_moe_weighted_sum as weighted_sum_patch
-from nmlx.patches import qwen35_oq_a8
-from nmlx.patches.moe_expert_offload import OffloadSwitchGLU
+from wardex.custom_kernels.quant_matmul import fast as quant_fast
+from wardex.patches import m5_gather_qmm_a8 as a8
+from wardex.patches import m5_gather_qmm_nax as nax
+from wardex.patches import qwen35_moe_gate_up as gate_up
+from wardex.patches import qwen35_moe_weighted_sum as weighted_sum_patch
+from wardex.patches import qwen35_oq_a8
+from wardex.patches.moe_expert_offload import OffloadSwitchGLU
 
 GROUP = 64
 E, H, INTER, TOPK = 16, 256, 128, 10
@@ -23,7 +23,7 @@ E, H, INTER, TOPK = 16, 256, 128, 10
 
 def _a8_ready() -> bool:
     try:
-        from nmlx.custom_kernels.quant_matmul import fast
+        from wardex.custom_kernels.quant_matmul import fast
 
         return bool(fast.oq_a8_available()) and a8._get_kernel() is not None
     except Exception:
@@ -86,7 +86,7 @@ def _contract_reference(problem):
     ``Sa[m] * (Qa[m] @ dequantize(W)[e].T)`` with Stage A's own ``Qa``/``Sa``.
     Equal to ``Sa * sum_g (Sw_g * acc_g + Bw_g * Ra_g)`` up to float32 order."""
     x, wq, s, b, idx, rmap = problem
-    from nmlx.custom_kernels.quant_matmul import fast
+    from wardex.custom_kernels.quant_matmul import fast
 
     # Plain Stage A: the kernel's ``_v8`` variant permutes the K slots of every
     # group into the order its fragment loads expect (the sum is unchanged).
@@ -450,10 +450,10 @@ def test_supports_declines_unsupported_layouts(kwargs):
 @pytest.fixture(autouse=True)
 def _restore_call_patch(monkeypatch):
     monkeypatch.setattr(a8, "_warned", set())
-    orig = getattr(SwitchGLU, "_nmlx_gate_up_original_call", SwitchGLU.__call__)
+    orig = getattr(SwitchGLU, "_wardex_gate_up_original_call", SwitchGLU.__call__)
     yield
     SwitchGLU.__call__ = orig
-    for attr in ("_nmlx_gate_up_fused_call", "_nmlx_gate_up_original_call"):
+    for attr in ("_wardex_gate_up_fused_call", "_wardex_gate_up_original_call"):
         if hasattr(SwitchGLU, attr):
             delattr(SwitchGLU, attr)
     gate_up._CALL_PATCHED = False

@@ -10,7 +10,7 @@ import math
 import mlx.core as mx
 import pytest
 
-from nmlx.patches import mlx_vlm_qwen4_exp_compat as compat
+from wardex.patches import mlx_vlm_qwen4_exp_compat as compat
 
 
 compat.apply_mlx_vlm_qwen4_exp_compat_patch()

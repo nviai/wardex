@@ -21,8 +21,8 @@ from mlx_lm.generate import DEFAULT_QUANTIZED_KV_START
 from mlx_lm.tokenizer_utils import TokenizerWrapper
 from mlx_lm.tool_parsers import json_tools, qwen3_coder
 
-import nmlx.cluster.inference_worker as inference_worker
-from nmlx.cluster.inference_worker import (
+import wardex.cluster.inference_worker as inference_worker
+from wardex.cluster.inference_worker import (
     _bind_generation_thread_stream,
     _cross_thread_generation_stream,
     _execution_settings,
@@ -36,7 +36,7 @@ from nmlx.cluster.inference_worker import (
     _write_cancel_request,
     build_parser,
 )
-from nmlx.cluster.planner import PipelineAssignment
+from wardex.cluster.planner import PipelineAssignment
 
 GiB = 1024**3
 
@@ -282,7 +282,7 @@ def test_cluster_mtp_runs_only_with_every_rank_in_its_role():
     def rank_zero(calls):
         return SimpleNamespace(
             language_model=SimpleNamespace(
-                _nmlx_mtp_decode_enabled=True,
+                _wardex_mtp_decode_enabled=True,
                 mtp=object(),
                 configure_mtp=calls.append,
             )
@@ -292,17 +292,17 @@ def test_cluster_mtp_runs_only_with_every_rank_in_its_role():
     calls = []
     ready = rank_zero(calls)
     sync = inference_worker._arm_cluster_mtp(ready, group, 0, fake_mx(2))
-    assert sync.is_leader and ready._nmlx_cluster_mtp is sync
+    assert sync.is_leader and ready._wardex_cluster_mtp is sync
     # A peer short of its role turns MTP off on every rank.
     lost = rank_zero(calls)
     assert inference_worker._arm_cluster_mtp(lost, group, 0, fake_mx(1)) is None
     assert calls == [False]
-    assert not lost.language_model._nmlx_mtp_decode_enabled
-    assert not hasattr(lost, "_nmlx_cluster_mtp")
+    assert not lost.language_model._wardex_mtp_decode_enabled
+    assert not hasattr(lost, "_wardex_cluster_mtp")
 
 
 def test_cluster_mtp_sees_the_sampling_a_request_asked_for():
-    from nmlx.patches.mlx_lm_mtp import batch_generator as bg
+    from wardex.patches.mlx_lm_mtp import batch_generator as bg
 
     args = SimpleNamespace(
         sampling=SimpleNamespace(
@@ -373,7 +373,7 @@ def test_rank_keeps_gpu_warm_while_serving_and_after_until_idle_window():
         assert ticks.acquire(timeout=2)
 
     assert not any(
-        thread.name == "nmlx-cluster-gpu-keep-warm" for thread in threading.enumerate()
+        thread.name == "wardex-cluster-gpu-keep-warm" for thread in threading.enumerate()
     )
 
 
@@ -697,7 +697,7 @@ def test_the_loaded_stage_survives_into_the_marker_a_reader_sees(tmp_path):
 #
 # These drive ``run_worker`` end to end with fakes at the process boundaries
 # (MLX's distributed init, mlx-lm's ModelProvider and server loop, the Metal
-# wired limit) and let everything nMLX owns run for real: the argument parser,
+# wired limit) and let everything Wardex owns run for real: the argument parser,
 # the runtime marker, the admission arithmetic, the stage pin and its guard.
 # ---------------------------------------------------------------------------
 
@@ -836,11 +836,11 @@ def _run_rank(
     import mlx.core as mx
     import mlx_lm.server as mlx_server
 
-    import nmlx._torch_stub as torch_stub
-    import nmlx.patches.mlx_lm_pipeline_index as pipeline_index
-    import nmlx.process_memory_enforcer as enforcer
-    import nmlx.utils.model_loading as model_loading
-    from nmlx.patches.minimax_m3_mlx_lm import pipeline_patch
+    import wardex._torch_stub as torch_stub
+    import wardex.patches.mlx_lm_pipeline_index as pipeline_index
+    import wardex.process_memory_enforcer as enforcer
+    import wardex.utils.model_loading as model_loading
+    from wardex.patches.minimax_m3_mlx_lm import pipeline_patch
 
     assignments = assignments or _uneven_plan()
     assignment = assignments[rank]
@@ -920,7 +920,7 @@ def _run_rank(
     monkeypatch.setattr(mlx_server, "ModelProvider", FakeProvider)
     monkeypatch.setattr(mlx_server, "run", fake_run)
 
-    # --- nMLX seams we want to observe rather than execute -----------------
+    # --- Wardex seams we want to observe rather than execute -----------------
     monkeypatch.setattr(
         inference_worker,
         "decode_worker_contract",
@@ -1073,7 +1073,7 @@ def test_an_idle_deployment_survives_past_the_stale_window(monkeypatch, tmp_path
     its own watchdog.
     """
 
-    from nmlx.cluster.liveness import check_peers, raise_if_peer_lost
+    from wardex.cluster.liveness import check_peers, raise_if_peer_lost
 
     record = _run_rank(monkeypatch, tmp_path, rank=0)
     idle_marker = dict(record["marker_while_serving"])
@@ -1183,7 +1183,7 @@ def test_the_stage_guard_answers_the_same_question_from_either_side_of_the_pin(
     the one state a real launch guarantees is impossible.
     """
 
-    from nmlx.patches.minimax_m3_mlx_lm import pipeline_patch
+    from wardex.patches.minimax_m3_mlx_lm import pipeline_patch
 
     assignments = _uneven_plan()
     calls: list[int] = []
@@ -1217,7 +1217,7 @@ def test_the_wired_limit_is_not_raised_before_anything_admits_the_rank(
     """It ran 36 lines before the guard, unconditionally, at Apple's maximum.
 
     Wired memory is not pageable, so this is the difference between "the model
-    dies" and "the Mac cannot be typed on" — and single-node nMLX on the same
+    dies" and "the Mac cannot be typed on" — and single-node Wardex on the same
     machine leaves the limit alone entirely.
     """
 
@@ -1255,7 +1255,7 @@ def test_the_wired_limit_asks_for_the_admission_budget_not_apples_maximum(
     is retuned rather than being pinned here.
     """
 
-    from nmlx.cluster.memory_guard import admission_budget
+    from wardex.cluster.memory_guard import admission_budget
 
     record = _run_rank(monkeypatch, tmp_path, ceiling=107 * GiB)
 
@@ -1287,7 +1287,7 @@ def test_a_host_without_the_enforcer_loads_rather_than_failing(monkeypatch):
     real_import = builtins.__import__
 
     def refuse(name, *args, **kwargs):
-        if name == "nmlx.process_memory_enforcer":
+        if name == "wardex.process_memory_enforcer":
             raise ImportError("no engine stack on this Mac")
         return real_import(name, *args, **kwargs)
 
@@ -1406,7 +1406,7 @@ def test_the_prefill_guard_is_sized_from_the_step_this_server_will_use(
 def test_the_rank_reaches_ready_and_records_what_bounded_it(monkeypatch, tmp_path):
     """The whole path, once, so the marker a reader sees is the one that ran."""
 
-    from nmlx.cluster.memory_guard import admission_budget
+    from wardex.cluster.memory_guard import admission_budget
 
     record = _run_rank(monkeypatch, tmp_path, rank=0)
 
@@ -1689,7 +1689,7 @@ def test_think_token_ids_returns_empty_when_unsupported():
 
 
 def test_install_thinking_budget_support_appends_processor_per_request():
-    from nmlx.api.thinking import ThinkingBudgetProcessor
+    from wardex.api.thinking import ThinkingBudgetProcessor
 
     calls = []
 
@@ -1783,7 +1783,7 @@ def test_install_thinking_budget_support_does_not_need_the_http_stack():
 
         sys.meta_path.insert(0, NoHttpStack())
 
-        from nmlx.cluster import inference_worker
+        from wardex.cluster import inference_worker
 
 
         class Tokenizer:

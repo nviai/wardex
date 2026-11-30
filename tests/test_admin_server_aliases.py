@@ -12,14 +12,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import HTTPException
 
-import nmlx.admin.routes as admin_routes
-import nmlx.server  # noqa: F401 — ensure server module is imported first (triggers set_admin_getters)
-import nmlx.utils.network as network
-from nmlx.admin.routes import GlobalSettingsRequest
-from nmlx.scheduler import SchedulerConfig
-from nmlx.server import _server_state
-from nmlx.settings import GlobalSettings
-from nmlx.utils.network import (
+import wardex.admin.routes as admin_routes
+import wardex.server  # noqa: F401 — ensure server module is imported first (triggers set_admin_getters)
+import wardex.utils.network as network
+from wardex.admin.routes import GlobalSettingsRequest
+from wardex.scheduler import SchedulerConfig
+from wardex.server import _server_state
+from wardex.settings import GlobalSettings
+from wardex.utils.network import (
     detect_server_aliases,
     is_loopback_bind,
     is_loopback_bind_host,
@@ -72,7 +72,7 @@ def _patched_global_settings(gs):
 
 
 # =============================================================================
-# Unit tests for nmlx.utils.network
+# Unit tests for wardex.utils.network
 # =============================================================================
 
 
@@ -538,7 +538,7 @@ class TestUpdateGlobalSettingsNetworkAuth:
 
         with (
             _patched_global_settings(gs),
-            patch.object(nmlx.server, "_server_state", server_state),
+            patch.object(wardex.server, "_server_state", server_state),
         ):
             result = asyncio.run(
                 admin_routes.update_global_settings(request=request, is_admin=True)
@@ -760,12 +760,12 @@ class TestGetGlobalSettingsGdnSplit:
             "total_formatted": "16GB",
             "auto_limit_formatted": "10GB",
             "available_bytes": 8 * 1024**3,
-            "nmlx_phys_footprint_bytes": 2 * 1024**3,
+            "wardex_phys_footprint_bytes": 2 * 1024**3,
             "free_memory_bytes": 4 * 1024**3,
             "inactive_memory_bytes": 2 * 1024**3,
             "active_memory_bytes": 2 * 1024**3,
             "iogpu_wired_limit_bytes": 0,
-            "nmlx_wired_limit_request_bytes": 0,
+            "wardex_wired_limit_request_bytes": 0,
             "memory_guard_preview": {},
         }
         disk_info = {"total_bytes": 100 * 1024**3, "total_formatted": "100GB"}
@@ -821,8 +821,8 @@ class TestApplyCacheSettingsRuntimeGdn:
     """Runtime cache rebuild uses the newly persisted GDN policy."""
 
     def test_syncs_effective_mode_codec_and_limits_to_pool_template(self):
-        from nmlx.scheduler import SchedulerConfig
-        from nmlx.server import _server_state
+        from wardex.scheduler import SchedulerConfig
+        from wardex.server import _server_state
 
         gs = GlobalSettings()
         gs.cache.ssd_cache_max_size = "1GB"
@@ -892,7 +892,7 @@ class TestUpdateGlobalSettingsSampling:
         with (
             _patched_global_settings(gs),
             patch.object(
-                nmlx.server,
+                wardex.server,
                 "_server_state",
                 server_state,
             ),
@@ -920,7 +920,7 @@ class TestUpdateGlobalSettingsSampling:
         with (
             _patched_global_settings(gs),
             patch.object(
-                nmlx.server,
+                wardex.server,
                 "_server_state",
                 server_state,
             ),
@@ -960,7 +960,7 @@ class TestUpdateGlobalSettingsEmbeddingBatchSize:
         with (
             _patched_global_settings(gs),
             patch.object(
-                nmlx.server,
+                wardex.server,
                 "_server_state",
                 server_state,
             ),
@@ -1004,7 +1004,7 @@ class TestUpdateGlobalSettingsEmbeddingBatchSize:
         with (
             _patched_global_settings(gs),
             patch.object(
-                nmlx.server,
+                wardex.server,
                 "_server_state",
                 server_state,
             ),
@@ -1031,7 +1031,7 @@ class TestUpdateGlobalSettingsEmbeddingBatchSize:
         with (
             _patched_global_settings(gs),
             patch.object(
-                nmlx.server,
+                wardex.server,
                 "_server_state",
                 server_state,
             ),
@@ -1058,7 +1058,7 @@ class TestUpdateGlobalSettingsEmbeddingBatchSize:
         with (
             _patched_global_settings(gs),
             patch.object(
-                nmlx.server,
+                wardex.server,
                 "_server_state",
                 server_state,
             ),
@@ -1092,7 +1092,7 @@ class TestUpdateGlobalSettingsMaxConcurrentRequests:
         with (
             _patched_global_settings(gs),
             patch.object(
-                nmlx.server, "_server_state", SimpleNamespace(engine_pool=pool)
+                wardex.server, "_server_state", SimpleNamespace(engine_pool=pool)
             ),
         ):
             return asyncio.run(
@@ -1268,7 +1268,7 @@ def test_global_defaults_ignore_overrides_and_do_not_write(tmp_path, monkeypatch
     gs.model.model_dirs = [str(tmp_path / "models")]
     gs.save()
     original = (tmp_path / "settings.json").read_bytes()
-    monkeypatch.setenv("NMLX_PORT", "9456")
+    monkeypatch.setenv("WARDEX_PORT", "9456")
     app = FastAPI()
     app.include_router(admin_routes.router)
     app.dependency_overrides[admin_routes.require_admin] = lambda: True
@@ -1290,8 +1290,8 @@ def test_global_defaults_ignore_overrides_and_do_not_write(tmp_path, monkeypatch
 
 @pytest.mark.parametrize("cache_size", ["auto", "1536MB"])
 def test_cache_settings_roundtrip_preserves_engines(tmp_path, cache_size):
-    from nmlx.scheduler import SchedulerConfig
-    from nmlx.server import _server_state
+    from wardex.scheduler import SchedulerConfig
+    from wardex.server import _server_state
 
     gs = GlobalSettings(base_path=tmp_path)
     gs.save = MagicMock()
@@ -1358,7 +1358,7 @@ def test_gdn_storage_alias_only_rebuilds_on_policy_change(alias, split):
 def test_unavailable_ssd_cache_dir_stays_off_on_save(tmp_path):
     not_a_dir = tmp_path / "not-a-dir"
     not_a_dir.write_text("")
-    gs = GlobalSettings(base_path=tmp_path / "nmlx")
+    gs = GlobalSettings(base_path=tmp_path / "wardex")
     gs.cache.ssd_cache_dir = str(not_a_dir / "cache")
     gs.cache.ssd_cache_max_size = "1GB"
     gs.ensure_directories()

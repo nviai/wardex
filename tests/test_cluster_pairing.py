@@ -17,9 +17,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from nmlx.cluster import pairing, pairing_routes
-from nmlx.cluster.discovery import PeerCaps
-from nmlx.cluster.pairing import (
+from wardex.cluster import pairing, pairing_routes
+from wardex.cluster.discovery import PeerCaps
+from wardex.cluster.pairing import (
     CODE_TTL_SECONDS,
     LOCKOUT_SECONDS,
     MAX_CODE_ATTEMPTS,
@@ -419,7 +419,7 @@ def test_unpair_revokes_everything(tmp_path):
 
 
 def test_forget_route_unpairs_through_the_real_manager(tmp_path, monkeypatch):
-    from nmlx.cluster import routes
+    from wardex.cluster import routes
 
     coordinator, joiner, _, _ = _loopback_pair(tmp_path)
     code = joiner.start_join()["code"]
@@ -468,7 +468,7 @@ def test_enrollment_failure_does_not_pair(tmp_path):
     code = joiner.start_join()["code"]
     coordinator.handle_join_request(joiner.build_join_request(code))
 
-    from nmlx.cluster.pairing import EnrollmentDriveError
+    from wardex.cluster.pairing import EnrollmentDriveError
 
     with pytest.raises(EnrollmentDriveError, match="not paired"):
         coordinator.approve("join-node", code)
@@ -746,7 +746,7 @@ def test_ssh_keys_must_match_the_control_mode(tmp_path):
 
 
 def test_default_enrollment_requires_key_and_verified_address(monkeypatch):
-    from nmlx.cluster import ssh_keys
+    from wardex.cluster import ssh_keys
 
     monkeypatch.setattr(
         ssh_keys,
@@ -766,7 +766,7 @@ def test_default_enrollment_requires_key_and_verified_address(monkeypatch):
 
 
 def test_default_enrollment_propagates_host_key_failure(monkeypatch):
-    from nmlx.cluster import ssh_keys
+    from wardex.cluster import ssh_keys
 
     monkeypatch.setattr(
         ssh_keys,
@@ -798,7 +798,7 @@ def test_default_enrollment_propagates_host_key_failure(monkeypatch):
 
 
 def test_default_enrollment_formats_ipv6_known_host_target(monkeypatch):
-    from nmlx.cluster import ssh_keys
+    from wardex.cluster import ssh_keys
 
     targets: list[str] = []
     monkeypatch.setattr(
@@ -943,7 +943,7 @@ def test_fallback_identity_persists_node_id(tmp_path):
 
 
 def pairing_load(base_path):
-    from nmlx.cluster.pairing import load_node_identity
+    from wardex.cluster.pairing import load_node_identity
 
     return load_node_identity(base_path)
 
@@ -991,7 +991,7 @@ def test_registry_bridge_against_real_module_a_registry(tmp_path):
     leave a newly approved device memory-only.
     """
 
-    from nmlx.cluster.registry import DeviceRegistry
+    from wardex.cluster.registry import DeviceRegistry
 
     registry = DeviceRegistry(tmp_path / "devices.json")
     bridge = DeviceRegistryBridge(registry)
@@ -1084,7 +1084,7 @@ def test_endpoints_full_flow(tmp_path, monkeypatch):
     joiner = _manager(tmp_path, node_id="join-node", name="Joiner")
     paired_marks: list[str] = []
     monkeypatch.setattr(
-        "nmlx.cluster.discovery.get_discovery_service",
+        "wardex.cluster.discovery.get_discovery_service",
         lambda: SimpleNamespace(mark_paired=paired_marks.append),
     )
     code = joiner.start_join()["code"]
@@ -1322,9 +1322,9 @@ def test_join_status_rejects_substituted_coordinator_identity(tmp_path):
 def test_pairing_preserves_ports_for_both_nodes_after_restart(
     tmp_path, coord_port, join_port
 ):
-    from nmlx.cluster.discovery import DiscoveryConfig, DiscoveryService
-    from nmlx.cluster.identity import NodeIdentity
-    from nmlx.cluster.registry import DeviceRegistry
+    from wardex.cluster.discovery import DiscoveryConfig, DiscoveryService
+    from wardex.cluster.identity import NodeIdentity
+    from wardex.cluster.registry import DeviceRegistry
 
     coord_registry = DeviceRegistry(tmp_path / "coord.json")
     join_registry = DeviceRegistry(tmp_path / "join.json")
@@ -1354,7 +1354,7 @@ def test_pairing_preserves_ports_for_both_nodes_after_restart(
 
 
 def test_sender_local_ipv6_scope_does_not_block_ipv4_enrollment(tmp_path, monkeypatch):
-    from nmlx.cluster import ssh_keys
+    from wardex.cluster import ssh_keys
 
     manager = _manager(tmp_path, node_id="local", name="Local")
     manager._address_provider = lambda: ["fe80::1%en0", "192.168.1.2"]

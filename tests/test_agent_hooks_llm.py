@@ -9,8 +9,8 @@ import types
 
 import pytest
 
-from nmlx.agent_hooks import AgentHooksSettings, llm
-from nmlx.agent_hooks.dispatcher import Dispatcher
+from wardex.agent_hooks import AgentHooksSettings, llm
+from wardex.agent_hooks.dispatcher import Dispatcher
 
 LLM_ON = {"enabled": True, "model": "", "max_tokens": 256}
 RULE_CONFIG = {"mode": "on", "timeout_ms": 3000}
@@ -368,7 +368,7 @@ class TestRealClient:
         assert client.complete("s", "p", llm_settings=LLM_ON, timeout_s=0.5) is None
 
     def _fake_server(self, monkeypatch, engine, entries=None):
-        """A fake nmlx.server module with an engine pool on a running loop."""
+        """A fake wardex.server module with an engine pool on a running loop."""
 
         class Pool:
             def __init__(self):
@@ -415,11 +415,11 @@ class TestRealClient:
                 raise AssertionError("hooks must never load a model")
 
         pool = Pool()
-        server = types.ModuleType("nmlx.server")
+        server = types.ModuleType("wardex.server")
         server._server_state = types.SimpleNamespace(engine_pool=pool)
-        monkeypatch.setitem(__import__("sys").modules, "nmlx.server", server)
+        monkeypatch.setitem(__import__("sys").modules, "wardex.server", server)
         monkeypatch.delitem(
-            __import__("sys").modules, "nmlx.engine.base", raising=False
+            __import__("sys").modules, "wardex.engine.base", raising=False
         )
 
         loop = asyncio.new_event_loop()
@@ -530,7 +530,7 @@ class TestDispatcher:
         specific = result.response["hookSpecificOutput"]
         assert specific["hookEventName"] == "PreToolUse"
         assert specific["additionalContext"] == (
-            "nMLX hooks: Possible CLAUDE.md rule break: No print — adds print"
+            "Wardex hooks: Possible CLAUDE.md rule break: No print — adds print"
         )
         assert "permissionDecision" not in specific  # never denies
         assert any(
@@ -566,7 +566,7 @@ class TestDispatcher:
             "claude_code", "PostToolUse", payload, settings
         )
         context = result.response["hookSpecificOutput"]["additionalContext"]
-        assert context.startswith("nMLX hooks review: possible bug in m.py")
+        assert context.startswith("Wardex hooks review: possible bug in m.py")
 
     def test_default_client_fails_open(self, repo):
         settings = AgentHooksSettings.from_dict(

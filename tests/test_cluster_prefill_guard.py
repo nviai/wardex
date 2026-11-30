@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import pytest
 
-from nmlx.cluster.prefill_guard import RankPrefillGuard, build_guard, rank_monitor
-from nmlx.exceptions import PrefillMemoryExceededError
+from wardex.cluster.prefill_guard import RankPrefillGuard, build_guard, rank_monitor
+from wardex.exceptions import PrefillMemoryExceededError
 
 GiB = 1024**3
 
@@ -169,7 +169,7 @@ def test_no_ceiling_disables_the_guard():
 
 def test_build_guard_uses_this_macs_ceiling(monkeypatch):
     monkeypatch.setattr(
-        "nmlx.cluster.memory_guard.ceiling_breakdown",
+        "wardex.cluster.memory_guard.ceiling_breakdown",
         lambda tier: {"hard_limit": 12 * GiB},
     )
     guard = build_guard(_Model(), rank=0, node_id="mbp", layer_count=32)
@@ -181,5 +181,5 @@ def test_build_guard_survives_a_host_with_no_enforcer(monkeypatch):
     def _boom(_tier):
         raise RuntimeError("no enforcer here")
 
-    monkeypatch.setattr("nmlx.cluster.memory_guard.ceiling_breakdown", _boom)
+    monkeypatch.setattr("wardex.cluster.memory_guard.ceiling_breakdown", _boom)
     assert not build_guard(_Model(), rank=0).active

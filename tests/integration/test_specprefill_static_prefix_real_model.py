@@ -16,19 +16,19 @@ four deliberately distinct phases:
 3. Hot-cache clearing and pressure reclaim leave the SSD prefix reusable.
 4. Changed system material misses safely and creates a distinct exact chain.
 
-The test never downloads checkpoints, never contacts a running nMLX server,
+The test never downloads checkpoints, never contacts a running Wardex server,
 never reads or writes the user's persisted model settings, and stores its paged
 cache under pytest's temporary directory. It is marked ``slow`` and requires
 explicit model paths because the known validation pairs use a 27B or 35B target
 plus a 4B draft and consequently need substantial Apple Silicon unified
-memory. Timing is printed by nMLX for human inspection but is intentionally not
+memory. Timing is printed by Wardex for human inspection but is intentionally not
 an assertion: target-prefill latency varies with hardware, thermals, and other
 processes, while the phase-specific cache telemetry is deterministic.
 
 Example using the locally available validation pair::
 
-    NMLX_SPECPREFILL_TARGET_PATH="$HOME/.nmlx/models/Jundot/Qwen3.6-27B-oQ4e-mtp" \
-    NMLX_SPECPREFILL_DRAFT_PATH="$HOME/.nmlx/models/lmstudio-community/Qwen3.5-4B-MLX-4bit" \
+    WARDEX_SPECPREFILL_TARGET_PATH="$HOME/.wardex/models/Jundot/Qwen3.6-27B-oQ4e-mtp" \
+    WARDEX_SPECPREFILL_DRAFT_PATH="$HOME/.wardex/models/lmstudio-community/Qwen3.5-4B-MLX-4bit" \
     uv run pytest tests/integration/test_specprefill_static_prefix_real_model.py \
       -o addopts="" -m slow -s -q
 """
@@ -56,8 +56,8 @@ pytestmark = [
     ),
 ]
 
-_TARGET_PATH_ENV = "NMLX_SPECPREFILL_TARGET_PATH"
-_DRAFT_PATH_ENV = "NMLX_SPECPREFILL_DRAFT_PATH"
+_TARGET_PATH_ENV = "WARDEX_SPECPREFILL_TARGET_PATH"
+_DRAFT_PATH_ENV = "WARDEX_SPECPREFILL_DRAFT_PATH"
 _PREFIX_CACHE_BLOCK_SIZE_TOKENS = 256
 _STATIC_PREFIX_MINIMUM_TOKENS = 1024
 _SPECPREFILL_THRESHOLD_TOKENS = 128
@@ -200,9 +200,9 @@ def test_issue_2177_static_prefix_reuse_with_real_qwen_models(
     # or accidentally reserve unified memory.
     import mlx.core as mx
 
-    from nmlx.engine.vlm import VLMBatchedEngine
-    from nmlx.model_settings import ModelSettings
-    from nmlx.scheduler import SchedulerConfig
+    from wardex.engine.vlm import VLMBatchedEngine
+    from wardex.model_settings import ModelSettings
+    from wardex.scheduler import SchedulerConfig
 
     async def run_real_model_validation() -> None:
         caplog.set_level(logging.INFO)

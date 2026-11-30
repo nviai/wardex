@@ -11,9 +11,9 @@ from unittest.mock import patch
 import mlx.core as mx
 import pytest
 
-import nmlx.specprefill.target as target_workflow
-from nmlx.patches.specprefill import _OffsetAdjustedRoPE
-from nmlx.specprefill.planning import plan_specprefill_target
+import wardex.specprefill.target as target_workflow
+from wardex.patches.specprefill import _OffsetAdjustedRoPE
+from wardex.specprefill.planning import plan_specprefill_target
 
 
 class _Logger:
@@ -228,14 +228,14 @@ def _run(
         ),
         patch.object(target_workflow.mx, "stream", side_effect=use_stream),
         patch(
-            "nmlx.patches.specprefill._find_attention_layers",
+            "wardex.patches.specprefill._find_attention_layers",
             return_value=[(0, attention_layer)],
         ),
         patch(
-            "nmlx.patches.specprefill._get_attn_module",
+            "wardex.patches.specprefill._get_attn_module",
             return_value=attention_module,
         ),
-        patch("nmlx.patches.specprefill.sparse_prefill", side_effect=sparse_prefill),
+        patch("wardex.patches.specprefill.sparse_prefill", side_effect=sparse_prefill),
     ):
         result = target_workflow.run_specprefill_target_prefill(
             target_model=model,

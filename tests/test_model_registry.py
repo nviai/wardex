@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from nmlx.model_registry import (
+from wardex.model_registry import (
     ModelOwnershipError,
     ModelRegistry,
     get_registry,

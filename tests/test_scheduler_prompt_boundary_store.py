@@ -6,8 +6,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from nmlx.request import Request, SamplingParams
-from nmlx.scheduler import Scheduler, SchedulerConfig
+from wardex.request import Request, SamplingParams
+from wardex.scheduler import Scheduler, SchedulerConfig
 
 
 def _scheduler() -> Scheduler:

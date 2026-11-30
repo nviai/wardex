@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from nmlx.adapter.output_parser import _K2_MARKERS, K2HorizonOutputParserSession
-from nmlx.api.tool_calling import ToolCallStreamFilter, parse_tool_calls
-from nmlx.patches.k2_horizon.tool_parser import parse_tool_call
+from wardex.adapter.output_parser import _K2_MARKERS, K2HorizonOutputParserSession
+from wardex.api.tool_calling import ToolCallStreamFilter, parse_tool_calls
+from wardex.patches.k2_horizon.tool_parser import parse_tool_call
 
 
 def k2_tokenizer():
@@ -150,8 +150,8 @@ def test_failed_group_parse_preserves_the_whole_attempt_without_partial_executio
 def test_missing_grammar_backend_does_not_reject_k2_tools():
     # Keep this outside the xgrammar-dependent test module so a core-only
     # installation still tests the optional-dependency contract.
-    from nmlx.engine.batched import BatchedEngine
-    from nmlx.patches.k2_horizon.tool_grammar import compile_tool_grammar
+    from wardex.engine.batched import BatchedEngine
+    from wardex.patches.k2_horizon.tool_grammar import compile_tool_grammar
 
     tools = [{"type": "function", "function": {"name": "read"}}]
     assert compile_tool_grammar(None, tools) is None
@@ -164,8 +164,8 @@ def test_missing_grammar_backend_does_not_reject_k2_tools():
 
 
 def test_missing_grammar_does_not_apply_the_constrained_prefix_guard():
-    from nmlx.engine.batched import BatchedEngine
-    from nmlx.exceptions import InvalidRequestError
+    from wardex.engine.batched import BatchedEngine
+    from wardex.exceptions import InvalidRequestError
 
     engine = BatchedEngine("K2")
     engine._model = SimpleNamespace(args=SimpleNamespace(model_type="k2_horizon"))
@@ -180,8 +180,8 @@ def test_missing_grammar_does_not_apply_the_constrained_prefix_guard():
 
 
 def test_malformed_output_does_not_fail_its_batch_request(mock_model, mock_tokenizer):
-    from nmlx.request import Request, RequestStatus, SamplingParams
-    from nmlx.scheduler import Scheduler, SchedulerConfig
+    from wardex.request import Request, RequestStatus, SamplingParams
+    from wardex.scheduler import Scheduler, SchedulerConfig
 
     scheduler = Scheduler(
         model=mock_model,

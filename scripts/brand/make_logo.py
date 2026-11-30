@@ -1,4 +1,4 @@
-"""Generate every nmlx (NVIAI MLX) logo asset from one glyph definition.
+"""Generate every wardex (NVIAI MLX) logo asset from one glyph definition.
 
 The glyph is an "N" whose top-right corner is a detached node: two stems
 joined by a diagonal path, the node standing for a neuron / the model.
@@ -15,8 +15,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-MAC = ROOT / "apps/nmlx-mac/Resources"
-WEB = ROOT / "apps/nmlx-web/nmlx_web/static"
+MAC = ROOT / "apps/wardex-mac/Resources"
+WEB = ROOT / "apps/wardex-web/wardex_web/static"
 
 
 def shapes(w: float = 16.0, ring: float | None = None):
@@ -133,8 +133,8 @@ def main() -> None:
         path.write_text(text)
         print("wrote", path.relative_to(ROOT))
     icon_dir = MAC / "AppIcon.icon/Assets"
-    glyph_png(icon_dir / "nmlx_glyph_1024.png")
-    print("wrote", (icon_dir / "nmlx_glyph_1024.png").relative_to(ROOT))
+    glyph_png(icon_dir / "wardex_glyph_1024.png")
+    print("wrote", (icon_dir / "wardex_glyph_1024.png").relative_to(ROOT))
 
 
 if __name__ == "__main__":

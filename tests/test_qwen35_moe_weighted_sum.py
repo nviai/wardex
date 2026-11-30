@@ -9,8 +9,8 @@ import types
 import mlx.core as mx
 import pytest
 
-from nmlx.request import Request, SamplingParams
-from nmlx.scheduler import Scheduler, SchedulerConfig
+from wardex.request import Request, SamplingParams
+from wardex.scheduler import Scheduler, SchedulerConfig
 
 
 class _Switch:
@@ -27,7 +27,7 @@ class _Block:
 
 @pytest.fixture(autouse=True)
 def _fresh_moe_patch(monkeypatch):
-    import nmlx.patches.qwen35_moe_weighted_sum as patch
+    import wardex.patches.qwen35_moe_weighted_sum as patch
 
     monkeypatch.setattr(patch, "_PATCHED", False, raising=False)
 
@@ -48,15 +48,15 @@ def _fresh_moe_patch(monkeypatch):
     for cls, original in originals:
         cls.__call__ = original
         for name in (
-            "_nmlx_qwen_moe_weighted_sum_patched",
-            "_nmlx_qwen_moe_weighted_sum_original_call",
+            "_wardex_qwen_moe_weighted_sum_patched",
+            "_wardex_qwen_moe_weighted_sum_original_call",
         ):
             if hasattr(cls, name):
                 delattr(cls, name)
 
 
 def test_moe_weighted_sum_route_gate(monkeypatch):
-    import nmlx.patches.qwen35_moe_weighted_sum as patch
+    import wardex.patches.qwen35_moe_weighted_sum as patch
 
     monkeypatch.setattr(patch.mx.metal, "is_available", lambda: True)
     x = mx.zeros((1, 1024, 128), dtype=mx.bfloat16)
@@ -76,7 +76,7 @@ def test_moe_weighted_sum_route_gate(monkeypatch):
 @pytest.mark.skipif(not mx.metal.is_available(), reason="Metal is required")
 def test_external_prefill_evaluates_native_weighted_sum_on_engine_stream():
     """The issue #2170 native op must stay on the per-engine worker stream."""
-    from nmlx.custom_kernels.quant_matmul import fast
+    from wardex.custom_kernels.quant_matmul import fast
 
     if not fast.has_symbol("moe_weighted_sum"):
         pytest.skip("moe_weighted_sum native kernel unavailable")
@@ -150,15 +150,15 @@ def test_external_prefill_evaluates_native_weighted_sum_on_engine_stream():
 def test_qwen3_moe_patch_matches_stock_and_skips_decode(monkeypatch, top_k):
     from mlx_lm.models import qwen3_moe
 
-    from nmlx.custom_kernels.quant_matmul import fast
-    from nmlx.patches.qwen35_moe_weighted_sum import (
+    from wardex.custom_kernels.quant_matmul import fast
+    from wardex.patches.qwen35_moe_weighted_sum import (
         apply_qwen35_moe_weighted_sum_patch,
     )
 
     if not fast.has_symbol("moe_weighted_sum"):
         pytest.skip("moe_weighted_sum native kernel unavailable")
 
-    monkeypatch.setattr("nmlx.patches.qwen35_moe_weighted_sum._MIN_TOKENS", 16)
+    monkeypatch.setattr("wardex.patches.qwen35_moe_weighted_sum._MIN_TOKENS", 16)
 
     args = types.SimpleNamespace(
         hidden_size=128,

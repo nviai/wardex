@@ -2,13 +2,13 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from nmlx.custom_kernels.attention import fast
-from nmlx.patches.deepseek_v4.sparse_attention_nax import (
+from wardex.custom_kernels.attention import fast
+from wardex.patches.deepseek_v4.sparse_attention_nax import (
     nax_sparse_attention_available,
 )
-from nmlx.patches.deepseek_v41.kernels import packed_sparse_attention
-from nmlx.patches.deepseek_v41.packed_attention import nax_packed_sparse_attention
-from nmlx.patches.deepseek_v41.quantization import pack_activation
+from wardex.patches.deepseek_v41.kernels import packed_sparse_attention
+from wardex.patches.deepseek_v41.packed_attention import nax_packed_sparse_attention
+from wardex.patches.deepseek_v41.quantization import pack_activation
 
 pytestmark = pytest.mark.skipif(
     not fast.has_symbol("packed_sparse_attention"),

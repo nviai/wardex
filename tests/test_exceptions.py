@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for nmlx.exceptions module."""
+"""Tests for wardex.exceptions module."""
 
 import pytest
 
-from nmlx.exceptions import (
+from wardex.exceptions import (
     # Base exception
-    NMLXError,
+    WardexError,
     # Cache exceptions
     CacheError,
     CacheCorruptionError,
@@ -31,7 +31,7 @@ from nmlx.exceptions import (
     # Configuration exceptions
     ConfigurationError,
     # Memory exceptions
-    NMLXMemoryError,
+    WardexMemoryError,
     OutOfMemoryError,
     # Engine pool exceptions
     EnginePoolError,
@@ -50,12 +50,12 @@ from nmlx.exceptions import (
 )
 
 
-class TestNMLXError:
-    """Test cases for base NMLXError exception."""
+class TestWardexError:
+    """Test cases for base WardexError exception."""
 
     def test_basic_instantiation(self):
         """Test basic exception creation."""
-        error = NMLXError("Test error message")
+        error = WardexError("Test error message")
         assert str(error) == "Test error message"
         assert error.message == "Test error message"
         assert error.details == {}
@@ -63,14 +63,14 @@ class TestNMLXError:
     def test_with_details(self):
         """Test exception with details dictionary."""
         details = {"key": "value", "count": 42}
-        error = NMLXError("Error with details", details=details)
+        error = WardexError("Error with details", details=details)
         assert error.details == details
         assert "details:" in str(error)
         assert "key" in str(error)
 
     def test_inheritance(self):
-        """Test that NMLXError inherits from Exception."""
-        error = NMLXError("Test")
+        """Test that WardexError inherits from Exception."""
+        error = WardexError("Test")
         assert isinstance(error, Exception)
 
 
@@ -78,9 +78,9 @@ class TestCacheExceptions:
     """Test cases for cache-related exceptions."""
 
     def test_cache_error_inheritance(self):
-        """Test CacheError inherits from NMLXError."""
+        """Test CacheError inherits from WardexError."""
         error = CacheError("Cache error")
-        assert isinstance(error, NMLXError)
+        assert isinstance(error, WardexError)
 
     def test_cache_corruption_error(self):
         """Test CacheCorruptionError with all attributes."""
@@ -121,9 +121,9 @@ class TestSchedulerExceptions:
     """Test cases for scheduler-related exceptions."""
 
     def test_scheduler_error_inheritance(self):
-        """Test SchedulerError inherits from NMLXError."""
+        """Test SchedulerError inherits from WardexError."""
         error = SchedulerError("Scheduler error")
-        assert isinstance(error, NMLXError)
+        assert isinstance(error, WardexError)
 
     def test_request_error(self):
         """Test RequestError with request_id."""
@@ -136,7 +136,7 @@ class TestSchedulerExceptions:
         error = RequestNotFoundError("Request not found", request_id="req-789")
         assert isinstance(error, RequestError)
         assert isinstance(error, SchedulerError)
-        assert isinstance(error, NMLXError)
+        assert isinstance(error, WardexError)
 
     def test_request_aborted_error(self):
         """Test RequestAbortedError."""
@@ -153,9 +153,9 @@ class TestModelExceptions:
     """Test cases for model-related exceptions."""
 
     def test_model_error_inheritance(self):
-        """Test ModelError inherits from NMLXError."""
+        """Test ModelError inherits from WardexError."""
         error = ModelError("Model error")
-        assert isinstance(error, NMLXError)
+        assert isinstance(error, WardexError)
 
     def test_model_load_error(self):
         """Test ModelLoadError with model_name."""
@@ -181,9 +181,9 @@ class TestAPIExceptions:
     """Test cases for API-related exceptions."""
 
     def test_api_error_inheritance(self):
-        """Test APIError inherits from NMLXError."""
+        """Test APIError inherits from WardexError."""
         error = APIError("API error")
-        assert isinstance(error, NMLXError)
+        assert isinstance(error, WardexError)
 
     def test_invalid_request_error(self):
         """Test InvalidRequestError with field attribute."""
@@ -212,16 +212,16 @@ class TestConfigurationError:
             config_key="max_tokens",
         )
         assert error.config_key == "max_tokens"
-        assert isinstance(error, NMLXError)
+        assert isinstance(error, WardexError)
 
 
 class TestMemoryExceptions:
     """Test cases for memory-related exceptions."""
 
-    def test_nmlx_memory_error_inheritance(self):
-        """Test NMLXMemoryError inherits from NMLXError."""
-        error = NMLXMemoryError("Memory error")
-        assert isinstance(error, NMLXError)
+    def test_wardex_memory_error_inheritance(self):
+        """Test WardexMemoryError inherits from WardexError."""
+        error = WardexMemoryError("Memory error")
+        assert isinstance(error, WardexError)
 
     def test_out_of_memory_error(self):
         """Test OutOfMemoryError with memory attributes."""
@@ -232,16 +232,16 @@ class TestMemoryExceptions:
         )
         assert error.requested_bytes == 8 * 1024**3
         assert error.available_bytes == 2 * 1024**3
-        assert isinstance(error, NMLXMemoryError)
+        assert isinstance(error, WardexMemoryError)
 
 
 class TestEnginePoolExceptions:
     """Test cases for engine pool exceptions."""
 
     def test_engine_pool_error_inheritance(self):
-        """Test EnginePoolError inherits from NMLXError."""
+        """Test EnginePoolError inherits from WardexError."""
         error = EnginePoolError("Engine pool error")
-        assert isinstance(error, NMLXError)
+        assert isinstance(error, WardexError)
 
     def test_model_not_found_error(self):
         """Test ModelNotFoundError with available_models."""
@@ -298,9 +298,9 @@ class TestMCPExceptions:
     """Test cases for MCP-related exceptions."""
 
     def test_mcp_error_inheritance(self):
-        """Test MCPError inherits from NMLXError."""
+        """Test MCPError inherits from WardexError."""
         error = MCPError("MCP error")
-        assert isinstance(error, NMLXError)
+        assert isinstance(error, WardexError)
 
     def test_mcp_connection_error(self):
         """Test MCPConnectionError."""
@@ -422,8 +422,8 @@ class TestCacheCorruptionPatterns:
 class TestExceptionHierarchy:
     """Test the full exception hierarchy."""
 
-    def test_all_exceptions_inherit_from_nmlx_error(self):
-        """Test that all custom exceptions inherit from NMLXError."""
+    def test_all_exceptions_inherit_from_wardex_error(self):
+        """Test that all custom exceptions inherit from WardexError."""
         exceptions_to_test = [
             CacheError("test"),
             CacheCorruptionError("test"),
@@ -444,7 +444,7 @@ class TestExceptionHierarchy:
             RateLimitError("test"),
             AuthenticationError("test"),
             ConfigurationError("test"),
-            NMLXMemoryError("test"),
+            WardexMemoryError("test"),
             OutOfMemoryError("test"),
             EnginePoolError("test"),
             MCPError("test"),
@@ -453,23 +453,23 @@ class TestExceptionHierarchy:
         ]
 
         for exc in exceptions_to_test:
-            assert isinstance(exc, NMLXError), f"{type(exc).__name__} should inherit from NMLXError"
+            assert isinstance(exc, WardexError), f"{type(exc).__name__} should inherit from WardexError"
             assert isinstance(exc, Exception), f"{type(exc).__name__} should inherit from Exception"
 
     def test_engine_pool_special_exceptions(self):
         """Test engine pool exceptions that have special constructors."""
         # These have different constructor signatures
         exc1 = ModelNotFoundError("model", [])
-        assert isinstance(exc1, NMLXError)
+        assert isinstance(exc1, WardexError)
 
         exc2 = ModelTooLargeError("model", 100, 50)
-        assert isinstance(exc2, NMLXError)
+        assert isinstance(exc2, WardexError)
 
         exc3 = InsufficientMemoryError(100, 50, "message")
-        assert isinstance(exc3, NMLXError)
+        assert isinstance(exc3, WardexError)
 
         exc4 = ModelLoadingError("model")
-        assert isinstance(exc4, NMLXError)
+        assert isinstance(exc4, WardexError)
 
 
 class TestCeilingBindingAdvice:
@@ -501,9 +501,9 @@ class TestCeilingBindingAdvice:
         assert "close other apps" in advice.lower()
         assert "raise memory_guard_tier (safe → balanced → aggressive)" in advice
         assert "lower memory_guard_tier" not in advice
-        # nMLX's own use, so the rest of the gap reads as other apps' memory.
-        assert "leave nMLX 7.00GB of the 12.00GB static cap" in advice
-        assert "nMLX itself uses 1.00GB of that" in advice
+        # Wardex's own use, so the rest of the gap reads as other apps' memory.
+        assert "leave Wardex 7.00GB of the 12.00GB static cap" in advice
+        assert "Wardex itself uses 1.00GB of that" in advice
         assert advice.endswith("or use a smaller model")
 
     def test_metal_cap_binding_names_sysctl(self):

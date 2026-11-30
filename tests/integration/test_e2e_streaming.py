@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """
-End-to-end streaming tests for nMLX server.
+End-to-end streaming tests for Wardex server.
 
 Tests streaming response formats for OpenAI and Anthropic APIs
 using mock AsyncIterator without loading actual models.
@@ -14,7 +14,7 @@ from typing import Any, AsyncIterator, Dict, List, Optional
 
 import pytest
 
-from nmlx.engine.base import BaseEngine
+from wardex.engine.base import BaseEngine
 
 
 @dataclass
@@ -247,7 +247,7 @@ class TestOpenAIStreamingFormat:
     def client(self, mock_engine_pool):
         """Create test client with mocked state."""
         from fastapi.testclient import TestClient
-        from nmlx.server import app, _server_state
+        from wardex.server import app, _server_state
 
         original_pool = _server_state.engine_pool
         original_default = _server_state.default_model
@@ -386,7 +386,7 @@ class TestAnthropicStreamingFormat:
     def client(self, mock_engine_pool):
         """Create test client with mocked state."""
         from fastapi.testclient import TestClient
-        from nmlx.server import app, _server_state
+        from wardex.server import app, _server_state
 
         original_pool = _server_state.engine_pool
         original_default = _server_state.default_model
@@ -502,8 +502,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_completion_yields_sse(self):
         """Test stream_completion yields SSE formatted strings."""
-        from nmlx.server import stream_completion
-        from nmlx.api.openai_models import CompletionRequest
+        from wardex.server import stream_completion
+        from wardex.api.openai_models import CompletionRequest
 
         engine = MockBaseEngine()
         request = CompletionRequest(model="test-model", prompt="Hello", stream=True)
@@ -524,8 +524,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_completion_json_content(self):
         """Test stream_completion events contain valid JSON."""
-        from nmlx.server import stream_completion
-        from nmlx.api.openai_models import CompletionRequest
+        from wardex.server import stream_completion
+        from wardex.api.openai_models import CompletionRequest
 
         engine = MockBaseEngine()
         request = CompletionRequest(
@@ -550,8 +550,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_yields_sse(self):
         """Test stream_chat_completion yields SSE formatted strings."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         request = ChatCompletionRequest(
@@ -573,8 +573,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_first_chunk_has_role(self):
         """Test first streaming chunk has assistant role."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         request = ChatCompletionRequest(
@@ -604,13 +604,13 @@ class TestStreamingHelperFunctions:
         With several models loaded, interleaved summaries are otherwise
         unattributable.
         """
-        from nmlx.api.openai_models import CompletionRequest
-        from nmlx.server import stream_completion
+        from wardex.api.openai_models import CompletionRequest
+        from wardex.server import stream_completion
 
         engine = MockBaseEngine()
         request = CompletionRequest(model="my-alias", prompt="Hello", stream=True)
 
-        with caplog.at_level("INFO", logger="nmlx.server"):
+        with caplog.at_level("INFO", logger="wardex.server"):
             async for _ in stream_completion(
                 engine,
                 "Hello",
@@ -627,8 +627,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_summary_log_names_resolved_model(self, caplog):
         """The summary reports the resolved model, not the requested alias."""
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
-        from nmlx.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
 
         engine = MockBaseEngine()
         request = ChatCompletionRequest(
@@ -638,7 +638,7 @@ class TestStreamingHelperFunctions:
         )
 
         messages = [{"role": "user", "content": "Hi"}]
-        with caplog.at_level("INFO", logger="nmlx.server"):
+        with caplog.at_level("INFO", logger="wardex.server"):
             async for _ in stream_chat_completion(
                 engine,
                 messages,
@@ -661,8 +661,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_prompt_opened_thinking_streams_as_reasoning(self):
         """If the rendered prompt opens <think>, initial deltas are reasoning."""
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
-        from nmlx.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
 
         class PromptOpenedThinkingTokenizer(MockTokenizer):
             think_start = "<think>"
@@ -745,8 +745,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_partial_prompt_opened_thinking(self):
         """Partial-mode prompt detection must mirror continue_final_message."""
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
-        from nmlx.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
 
         class PartialThinkingTokenizer(MockTokenizer):
             think_start = "<think>"
@@ -850,8 +850,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_with_tools_streams_content_incrementally(self):
         """Tool availability must not force full buffering of normal text deltas."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -923,8 +923,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_sanitizes_tool_call_markup_inside_reasoning(self):
         """Reasoning deltas should keep prose while suppressing tool-call markup."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -1027,8 +1027,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_sanitizes_fragmented_reasoning_tool_call_markup(self):
         """Fragmented tool-call tags inside reasoning should never leak to the client."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -1131,8 +1131,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_anthropic_messages_sanitizes_tool_call_markup_inside_thinking(self):
         """Anthropic thinking blocks should hide raw tool-call markup and emit tool_use."""
-        from nmlx.server import stream_anthropic_messages
-        from nmlx.api.anthropic_models import MessagesRequest
+        from wardex.server import stream_anthropic_messages
+        from wardex.api.anthropic_models import MessagesRequest
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -1244,8 +1244,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_anthropic_messages_starts_parser_when_prompt_opens_thinking(self):
         """Prompt-opened thinking must stream as thinking, not public text."""
-        from nmlx.server import stream_anthropic_messages
-        from nmlx.api.anthropic_models import MessagesRequest
+        from wardex.server import stream_anthropic_messages
+        from wardex.api.anthropic_models import MessagesRequest
 
         class PromptOpenedThinkingTokenizer(MockTokenizer):
             think_start = "<think>"
@@ -1329,8 +1329,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_anthropic_tool_only_stream_starts_with_tool_use_block(self):
         """A tool-only response should not emit an empty text block before tool_use."""
-        from nmlx.server import stream_anthropic_messages
-        from nmlx.api.anthropic_models import MessagesRequest
+        from wardex.server import stream_anthropic_messages
+        from wardex.api.anthropic_models import MessagesRequest
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -1406,8 +1406,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_with_tools_and_tool_calls_keeps_prior_content(self):
         """A tool_call finish should end the turn, not suppress already-generated text."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -1495,8 +1495,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_with_tools_parsed_from_text_does_not_leak_markup(self):
         """Parsed-from-text tool calls must not appear in streamed content deltas."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         # Non-Harmony path: no output.tool_calls; tool calls parsed from inline text.
@@ -1604,8 +1604,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_with_tools_parsed_from_split_text_does_not_leak_partial_markup(self):
         """Split <tool_call> markup across chunks must not leak raw fragments in content deltas."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         # Non-Harmony path with fragmented tool-call markup across chunks.
@@ -1726,8 +1726,8 @@ class TestStreamingHelperFunctions:
         """A validated XML call need not wait for a later terminal output."""
         from mlx_lm.tool_parsers.qwen3_coder import parse_tool_call
 
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
-        from nmlx.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
 
         engine = MockBaseEngine()
         engine._supports_early_tool_call_streaming = True
@@ -1862,8 +1862,8 @@ class TestStreamingHelperFunctions:
     async def test_coalesced_content_tool_content_preserves_raw_fifo(self):
         from mlx_lm.tool_parsers.qwen3_coder import parse_tool_call
 
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
-        from nmlx.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
 
         engine = MockBaseEngine()
         engine._supports_early_tool_call_streaming = True
@@ -1932,8 +1932,8 @@ class TestStreamingHelperFunctions:
     async def test_seventeen_call_overflow_keeps_eighteenth_terminal_ordered(self):
         from mlx_lm.tool_parsers.qwen3_coder import parse_tool_call
 
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
-        from nmlx.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
 
         engine = MockBaseEngine()
         engine._supports_early_tool_call_streaming = True
@@ -2011,8 +2011,8 @@ class TestStreamingHelperFunctions:
     async def test_same_output_structured_call_beats_enabled_raw_candidate(self):
         from mlx_lm.tool_parsers.qwen3_coder import parse_tool_call
 
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
-        from nmlx.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
 
         engine = MockBaseEngine()
         engine._supports_early_tool_call_streaming = True
@@ -2078,8 +2078,8 @@ class TestStreamingHelperFunctions:
         """Default-false capability keeps scheduler structure authoritative."""
         from mlx_lm.tool_parsers.qwen3_coder import parse_tool_call
 
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
-        from nmlx.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
 
         engine = MockBaseEngine()  # explicit capability remains false
         engine.tokenizer.has_tool_calling = True
@@ -2155,8 +2155,8 @@ class TestStreamingHelperFunctions:
         """The Qwen early gate must not tighten unrelated terminal parsing."""
         from mlx_lm.tool_parsers.qwen3_coder import parse_tool_call
 
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
-        from nmlx.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
 
         engine = MockBaseEngine()  # explicit early-stream capability is false
         engine.tokenizer.has_tool_calling = True
@@ -2221,8 +2221,8 @@ class TestStreamingHelperFunctions:
         """Clients receive unknown calls so they can return a tool error."""
         from mlx_lm.tool_parsers.qwen3_coder import parse_tool_call
 
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
-        from nmlx.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
 
         engine = MockBaseEngine()
         engine._supports_early_tool_call_streaming = True
@@ -2295,8 +2295,8 @@ class TestStreamingHelperFunctions:
         ]
 
     def test_semantic_tool_dedupe_preserves_duplicate_occurrences(self):
-        from nmlx.api.openai_models import FunctionCall, ToolCall
-        from nmlx.server import _merge_streamed_tool_call_prefix
+        from wardex.api.openai_models import FunctionCall, ToolCall
+        from wardex.server import _merge_streamed_tool_call_prefix
 
         early = ToolCall(
             id="call_early",
@@ -2322,12 +2322,12 @@ class TestStreamingHelperFunctions:
         self,
         monkeypatch,
     ):
-        from nmlx.api.openai_models import (
+        from wardex.api.openai_models import (
             ChatCompletionChunk,
             ChatCompletionRequest,
             Message,
         )
-        from nmlx.server import stream_chat_completion
+        from wardex.server import stream_chat_completion
 
         visible_serialized = False
         original_dump = ChatCompletionChunk.model_dump_json
@@ -2351,7 +2351,7 @@ class TestStreamingHelperFunctions:
                 assert visible_serialized
             return value
 
-        monkeypatch.setattr("nmlx.server.time.perf_counter", perf_counter)
+        monkeypatch.setattr("wardex.server.time.perf_counter", perf_counter)
         engine = MockBaseEngine()
         engine.set_stream_outputs(
             [
@@ -2390,8 +2390,8 @@ class TestStreamingHelperFunctions:
     def test_local_engine_capability_requires_explicit_parser_absence(self):
         from types import SimpleNamespace
 
-        from nmlx.engine.batched import BatchedEngine
-        from nmlx.engine.vlm import VLMBatchedEngine
+        from wardex.engine.batched import BatchedEngine
+        from wardex.engine.vlm import VLMBatchedEngine
 
         for engine_type in (BatchedEngine, VLMBatchedEngine):
             engine = engine_type.__new__(engine_type)
@@ -2408,7 +2408,7 @@ class TestStreamingHelperFunctions:
     def test_early_tool_gate_requires_exact_qwen3_coder_parser(self):
         from mlx_lm.tool_parsers.qwen3_coder import parse_tool_call
 
-        from nmlx.server import _chat_can_stream_qwen_tool_envelopes
+        from wardex.server import _chat_can_stream_qwen_tool_envelopes
 
         engine = MockBaseEngine()
         engine._supports_early_tool_call_streaming = True
@@ -2429,8 +2429,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_with_tools_parsed_from_namespaced_text_does_not_leak_markup(self):
         """Supported namespaced tags must not leak into streamed content deltas."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -2547,8 +2547,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_with_tools_parsed_from_tokenizer_delimiters_does_not_leak_markup(self):
         """Split tokenizer delimiters must not leak into streamed content deltas."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.tokenizer.has_tool_calling = True
@@ -2674,8 +2674,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_suppresses_unmatched_tool_like_literal_suffix_under_clean_output_strict(self):
         """Clean-output strict contract suppresses unmatched tool-like suffixes."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -2756,8 +2756,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_literal_bracket_marker_without_parse_is_preserved(self):
         """Literal bracket marker text should not be truncated when no tool call parses."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -2845,8 +2845,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_with_bracket_tool_call_parses_without_leak(self):
         """Valid bracket tool-call envelopes should not leak into streamed content."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -2940,8 +2940,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_with_bracket_tool_call_then_visible_text_preserves_tail(self):
         """Tool envelope suppression must not truncate ordinary prose that follows it."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -3036,8 +3036,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_with_bracket_hyphen_tool_name_parses_without_leak(self):
         """Bracket parser/filter should accept common hyphenated tool names."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -3131,8 +3131,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_with_long_bracket_tool_call_does_not_leak_markup(self):
         """Long bracket envelopes should remain suppressed until complete."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         long_note = "x" * 320
@@ -3231,8 +3231,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_drops_unresolved_bracket_control_fragment_at_finish(self):
         """Unclosed bracket control fragments should not leak at stream end."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -3313,8 +3313,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_preserves_literal_bracket_and_suppresses_later_parseable_envelope(self):
         """A literal early bracket marker must not block later valid bracket suppression."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         mixed = (
@@ -3402,8 +3402,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_sanitizes_unresolved_bracket_prefix_before_later_tool_call(self):
         """Unresolved early bracket prefixes should not leak even when a later bracket call parses."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         mixed = (
@@ -3490,8 +3490,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_with_hyphen_namespaced_tool_call_parses_without_leak(self):
         """Hyphenated namespaced tool_call tags should parse into structured tool_calls."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -3589,8 +3589,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_preserves_non_tool_namespaced_like_suffix_literal(self):
         """Trailing namespaced-looking literals that are not tool_call tags should be preserved."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -3670,8 +3670,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_chat_completion_preserves_non_tool_angle_identifier_suffix_literal(self):
         """Trailing '<identifier' literal should not be dropped as tool-control markup."""
-        from nmlx.server import stream_chat_completion
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
 
         engine = MockBaseEngine()
         engine.set_stream_outputs([
@@ -3753,8 +3753,8 @@ class TestStreamingHelperFunctions:
         self, caplog
     ):
         """OpenAI streaming should recover only the withheld malformed suffix."""
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
-        from nmlx.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
 
         engine = MockBaseEngine()
         first = "Before <tool_"
@@ -3797,7 +3797,7 @@ class TestStreamingHelperFunctions:
             tools=tools,
         )
 
-        with caplog.at_level(logging.WARNING, logger="nmlx.api.tool_calling"):
+        with caplog.at_level(logging.WARNING, logger="wardex.api.tool_calling"):
             events = [
                 event
                 async for event in stream_chat_completion(
@@ -3841,8 +3841,8 @@ class TestStreamingHelperFunctions:
         self, caplog
     ):
         """A structured call must win over raw malformed-envelope recovery."""
-        from nmlx.api.openai_models import ChatCompletionRequest, Message
-        from nmlx.server import stream_chat_completion
+        from wardex.api.openai_models import ChatCompletionRequest, Message
+        from wardex.server import stream_chat_completion
 
         engine = MockBaseEngine()
         raw = "Before <tool_call>malformed"
@@ -3874,7 +3874,7 @@ class TestStreamingHelperFunctions:
             tools=tools,
         )
 
-        with caplog.at_level(logging.WARNING, logger="nmlx.api.tool_calling"):
+        with caplog.at_level(logging.WARNING, logger="wardex.api.tool_calling"):
             events = [
                 event
                 async for event in stream_chat_completion(
@@ -3913,8 +3913,8 @@ class TestStreamingHelperFunctions:
         self, caplog
     ):
         """Anthropic streaming should emit recovered text instead of an empty block."""
-        from nmlx.api.anthropic_models import MessagesRequest
-        from nmlx.server import stream_anthropic_messages
+        from wardex.api.anthropic_models import MessagesRequest
+        from wardex.server import stream_anthropic_messages
 
         engine = MockBaseEngine()
         raw = "Before <tool_call><function=write><parameter=content>cut"
@@ -3958,7 +3958,7 @@ class TestStreamingHelperFunctions:
             ],
         )
 
-        with caplog.at_level(logging.WARNING, logger="nmlx.api.tool_calling"):
+        with caplog.at_level(logging.WARNING, logger="wardex.api.tool_calling"):
             events = [
                 event
                 async for event in stream_anthropic_messages(
@@ -3993,8 +3993,8 @@ class TestStreamingHelperFunctions:
     @pytest.mark.asyncio
     async def test_stream_responses_api_recovers_unclosed_paired_envelope(self, caplog):
         """Responses deltas and terminal text should agree after recovery."""
-        from nmlx.api.responses_models import ResponsesRequest
-        from nmlx.server import stream_responses_api
+        from wardex.api.responses_models import ResponsesRequest
+        from wardex.server import stream_responses_api
 
         engine = MockBaseEngine()
         raw = "Before <tool_call><function=write><parameter=content>cut"
@@ -4024,7 +4024,7 @@ class TestStreamingHelperFunctions:
         ]
         request = ResponsesRequest(model="test-model", input="Hi", stream=True)
 
-        with caplog.at_level(logging.WARNING, logger="nmlx.api.tool_calling"):
+        with caplog.at_level(logging.WARNING, logger="wardex.api.tool_calling"):
             events = [
                 event
                 async for event in stream_responses_api(
@@ -4062,8 +4062,8 @@ class TestStreamingHelperFunctions:
         self,
     ):
         """If the rendered prompt opens <think>, initial deltas are reasoning."""
-        from nmlx.api.responses_models import ResponsesRequest
-        from nmlx.server import stream_responses_api
+        from wardex.api.responses_models import ResponsesRequest
+        from wardex.server import stream_responses_api
 
         class PromptOpenedThinkingTokenizer(MockTokenizer):
             think_start = "<think>"
@@ -4182,7 +4182,7 @@ class TestStreamingEdgeCases:
     def client(self, mock_engine_pool):
         """Create test client with mocked state."""
         from fastapi.testclient import TestClient
-        from nmlx.server import app, _server_state
+        from wardex.server import app, _server_state
 
         original_pool = _server_state.engine_pool
         original_default = _server_state.default_model
@@ -4302,10 +4302,10 @@ class TestK2OptionalToolGrammar:
     @pytest.fixture
     def k2_client(self, monkeypatch):
         from fastapi.testclient import TestClient
-        from nmlx.api import grammar
-        from nmlx.engine.batched import BatchedEngine
-        from nmlx.patches.k2_horizon.tool_parser import parse_tool_call
-        from nmlx.server import app, _server_state
+        from wardex.api import grammar
+        from wardex.engine.batched import BatchedEngine
+        from wardex.patches.k2_horizon.tool_parser import parse_tool_call
+        from wardex.server import app, _server_state
 
         class K2Engine(MockBaseEngine):
             grammar_compiler = BatchedEngine.grammar_compiler
@@ -4475,8 +4475,8 @@ def test_k2_responses_normalizes_assistant_history(monkeypatch, stream, tool_his
     from fastapi.testclient import TestClient
     from jinja2 import TemplateError
 
-    from nmlx.engine.batched import BatchedEngine
-    from nmlx.server import _server_state, app
+    from wardex.engine.batched import BatchedEngine
+    from wardex.server import _server_state, app
 
     class StrictK2Tokenizer(MockTokenizer):
         def apply_chat_template(self, messages, **kwargs):
@@ -4549,10 +4549,10 @@ async def test_naked_qwen_calls_preserve_arguments_without_streamed_xml(
 ):
     from mlx_lm.tool_parsers.qwen3_coder import parse_tool_call
 
-    from nmlx.api.anthropic_models import MessagesRequest
-    from nmlx.api.openai_models import ChatCompletionRequest
-    from nmlx.api.responses_models import ResponsesRequest
-    from nmlx.server import (
+    from wardex.api.anthropic_models import MessagesRequest
+    from wardex.api.openai_models import ChatCompletionRequest
+    from wardex.api.responses_models import ResponsesRequest
+    from wardex.server import (
         stream_anthropic_messages,
         stream_chat_completion,
         stream_responses_api,
@@ -4690,10 +4690,10 @@ async def _recovery_stream(
     tools=None,
     qwen_parser=True,
 ):
-    from nmlx.api.anthropic_models import MessagesRequest
-    from nmlx.api.openai_models import ChatCompletionRequest
-    from nmlx.api.responses_models import ResponsesRequest
-    from nmlx.server import (
+    from wardex.api.anthropic_models import MessagesRequest
+    from wardex.api.openai_models import ChatCompletionRequest
+    from wardex.api.responses_models import ResponsesRequest
+    from wardex.server import (
         stream_anthropic_messages,
         stream_chat_completion,
         stream_responses_api,
@@ -5216,8 +5216,8 @@ def _nonstream_tool_call_client(
 
     from fastapi.testclient import TestClient
 
-    from nmlx.engine.batched import BatchedEngine
-    from nmlx.server import _server_state, app
+    from wardex.engine.batched import BatchedEngine
+    from wardex.server import _server_state, app
 
     engine = BatchedEngine("test-model")
     engine._loaded = True
@@ -5390,7 +5390,7 @@ async def test_tool_generation_error_code_survives_json_keepalive(delayed):
     import asyncio
     from types import SimpleNamespace
 
-    from nmlx.server import (
+    from wardex.server import (
         _ToolCallGenerationError,
         _with_json_keepalive,
         http_exception_handler,
@@ -5453,10 +5453,10 @@ async def test_qwen_malformed_first_call_does_not_consume_later_valid_call():
 async def test_attribute_cdata_preserves_write_call_in_stream(
     api, chunk_size, value, wrapped
 ):
-    from nmlx.api.openai_models import ChatCompletionRequest
-    from nmlx.api.anthropic_models import MessagesRequest
-    from nmlx.api.responses_models import ResponsesRequest
-    from nmlx.server import (
+    from wardex.api.openai_models import ChatCompletionRequest
+    from wardex.api.anthropic_models import MessagesRequest
+    from wardex.api.responses_models import ResponsesRequest
+    from wardex.server import (
         stream_chat_completion,
         stream_anthropic_messages,
         stream_responses_api,
@@ -5523,8 +5523,8 @@ def _responses_tool_call_client(monkeypatch, body: str):
 
     from fastapi.testclient import TestClient
 
-    from nmlx.engine.batched import BatchedEngine
-    from nmlx.server import _server_state, app
+    from wardex.engine.batched import BatchedEngine
+    from wardex.server import _server_state, app
 
     engine = BatchedEngine("test-model")
     engine._loaded = True
@@ -5653,8 +5653,8 @@ def test_responses_namespace_tool_continuation(
 ):
     import copy
 
-    from nmlx.api.responses_utils import ResponseStore
-    from nmlx.server import _server_state
+    from wardex.api.responses_utils import ResponseStore
+    from wardex.server import _server_state
 
     monkeypatch.setattr(
         _server_state, "responses_store", ResponseStore(state_dir=tmp_path)
@@ -5750,10 +5750,10 @@ def test_responses_namespace_tool_continuation(
 
 
 async def _stream_thinking_channels(api, engine, tools=None):
-    from nmlx.api.anthropic_models import MessagesRequest as AnthropicMessagesRequest
-    from nmlx.api.openai_models import ChatCompletionRequest
-    from nmlx.api.responses_models import ResponsesRequest
-    from nmlx.server import (
+    from wardex.api.anthropic_models import MessagesRequest as AnthropicMessagesRequest
+    from wardex.api.openai_models import ChatCompletionRequest
+    from wardex.api.responses_models import ResponsesRequest
+    from wardex.server import (
         stream_anthropic_messages,
         stream_chat_completion,
         stream_responses_api,
@@ -5879,8 +5879,8 @@ async def test_stream_unclosed_thinking_tool_turn_keeps_reasoning(api):
 
 
 async def test_responses_stream_reports_resolved_sampling():
-    from nmlx.api.responses_models import ResponsesRequest
-    from nmlx.server import stream_responses_api
+    from wardex.api.responses_models import ResponsesRequest
+    from wardex.server import stream_responses_api
 
     engine = MockBaseEngine()
     engine.set_stream_outputs(

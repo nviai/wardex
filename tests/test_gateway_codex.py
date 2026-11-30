@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Codex gateway: ChatGPT-login passthrough, quota headers, auto fallback to
-local and back, and the `nmlx codex --route auto` command line."""
+local and back, and the `wardex codex --route auto` command line."""
 
 import json
 import os
@@ -13,12 +13,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.responses import JSONResponse
 
-from nmlx.api import gateway_routes
-from nmlx.gateway import cli
-from nmlx.gateway.codex_quota import CodexQuotaTracker
-from nmlx.gateway.codex_service import CodexGateway, to_local_responses_body
-from nmlx.gateway.service import ClaudeGateway
-from nmlx.settings import ClaudeCodeSettings, IntegrationSettings
+from wardex.api import gateway_routes
+from wardex.gateway import cli
+from wardex.gateway.codex_quota import CodexQuotaTracker
+from wardex.gateway.codex_service import CodexGateway, to_local_responses_body
+from wardex.gateway.service import ClaudeGateway
+from wardex.settings import ClaudeCodeSettings, IntegrationSettings
 
 NOW = 1_800_000_000
 SSE = (
@@ -40,9 +40,9 @@ CODEX_HEADERS = {
     "x-codex-turn-state": "sticky-route-token",
     "x-codex-window-id": "win-1",
     "x-codex-exclude": "tools",
-    "x-nmlx-key": "nmlx-secret",
-    "x-nmlx-route": "auto",
-    "x-nmlx-local-model": "qwen-local",
+    "x-wardex-key": "wardex-secret",
+    "x-wardex-route": "auto",
+    "x-wardex-local-model": "qwen-local",
 }
 
 
@@ -187,15 +187,15 @@ def _post(s, headers=None, **extra):
 
 
 def test_login_headers_and_stream_pass_through_unchanged(setup):
-    r, raw = _post(setup, headers={"x-nmlx-route": "codex"})
+    r, raw = _post(setup, headers={"x-wardex-route": "codex"})
     assert r.status_code == 200 and r.content == SSE
     assert r.headers["content-type"].startswith("text/event-stream")
     request = setup.upstream.calls[0]
     assert str(request.url) == "https://chatgpt.com/backend-api/codex/responses"
     for name, value in CODEX_HEADERS.items():
-        if not name.startswith("x-nmlx-"):
+        if not name.startswith("x-wardex-"):
             assert request.headers[name] == value
-    assert not any(k.lower().startswith("x-nmlx-") for k in request.headers)
+    assert not any(k.lower().startswith("x-wardex-") for k in request.headers)
     assert request.headers["accept-encoding"] == "identity"
     assert request.content == raw  # body byte for byte
     assert setup.local == []
@@ -365,14 +365,14 @@ def test_proactive_threshold_switches_before_the_block(setup):
 
 def test_codex_route_never_falls_back(setup):
     setup.upstream.queue.append(_limit_reached())
-    r, _ = _post(setup, headers={"x-nmlx-route": "codex"})
+    r, _ = _post(setup, headers={"x-wardex-route": "codex"})
     assert r.status_code == 429 and b"usage_limit_reached" in r.content
     assert setup.local == []
 
 
 def test_without_local_model_the_limit_error_is_returned(setup):
     setup.upstream.queue.append(_limit_reached())
-    headers = {k: v for k, v in CODEX_HEADERS.items() if k != "x-nmlx-local-model"}
+    headers = {k: v for k, v in CODEX_HEADERS.items() if k != "x-wardex-local-model"}
     r = setup.client.post("/gateway/codex/responses", json=_body(), headers=headers)
     assert r.status_code == 429 and setup.local == []
 
@@ -380,7 +380,7 @@ def test_without_local_model_the_limit_error_is_returned(setup):
 def test_server_default_local_model(setup):
     setup.state["settings"] = _settings(codex_model="qwen-default")
     setup.upstream.queue.append(_limit_reached())
-    headers = {k: v for k, v in CODEX_HEADERS.items() if k != "x-nmlx-local-model"}
+    headers = {k: v for k, v in CODEX_HEADERS.items() if k != "x-wardex-local-model"}
     r = setup.client.post("/gateway/codex/responses", json=_body(), headers=headers)
     assert r.json()["model"] == "qwen-default"
 
@@ -406,7 +406,7 @@ def test_codex_auto_argv(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("CODEX_HOME", raising=False)
     settings = SimpleNamespace(
-        auth=SimpleNamespace(api_key="nmlx-secret"),
+        auth=SimpleNamespace(api_key="wardex-secret"),
         integrations=IntegrationSettings(codex_model="qwen-default"),
     )
     monkeypatch.setattr(cli, "_settings", lambda: settings)
@@ -421,23 +421,23 @@ def test_codex_auto_argv(monkeypatch, tmp_path):
     )  # fmt: skip
     args = SimpleNamespace(route="auto", local_model="qwen-x")
     assert cli.codex_command(args, ["exec", "hi"]) == 0
-    p = "model_providers.nmlx_gateway"
+    p = "model_providers.wardex_gateway"
     assert captured["argv"] == [
         "/bin/codex",
-        "-c", 'model_provider="nmlx_gateway"',
-        "-c", f'{p}.name="nMLX gateway"',
+        "-c", 'model_provider="wardex_gateway"',
+        "-c", f'{p}.name="Wardex gateway"',
         "-c", f'{p}.base_url="http://127.0.0.1:8000/gateway/codex"',
         "-c", f'{p}.wire_api="responses"',
         "-c", f"{p}.requires_openai_auth=true",
-        "-c", f'{p}.http_headers.X-NMLX-Route="auto"',
+        "-c", f'{p}.http_headers.X-Wardex-Route="auto"',
         "-c", f'{p}.http_headers.version="0.172.0"',
-        "-c", f'{p}.http_headers.X-NMLX-Local-Model="qwen-x"',
-        "-c", f'{p}.env_http_headers.X-NMLX-Key="NMLX_GATEWAY_KEY"',
+        "-c", f'{p}.http_headers.X-Wardex-Local-Model="qwen-x"',
+        "-c", f'{p}.env_http_headers.X-Wardex-Key="WARDEX_GATEWAY_KEY"',
         "exec", "hi",
     ]  # fmt: skip
     # The key travels in the child env, never on the command line.
-    assert captured["env"]["NMLX_GATEWAY_KEY"] == "nmlx-secret"
-    assert not any("nmlx-secret" in a for a in captured["argv"])
+    assert captured["env"]["WARDEX_GATEWAY_KEY"] == "wardex-secret"
+    assert not any("wardex-secret" in a for a in captured["argv"])
     assert not (tmp_path / ".codex").exists()  # nothing written to Codex config
 
 
@@ -476,8 +476,8 @@ def test_status_shows_codex_quota(monkeypatch, tmp_path, capsys):
 
 
 def test_local_body_is_accepted_by_the_responses_endpoint_models():
-    from nmlx.api.responses_models import ResponsesRequest
-    from nmlx.api.responses_utils import (
+    from wardex.api.responses_models import ResponsesRequest
+    from wardex.api.responses_utils import (
         convert_responses_input_to_messages,
         convert_responses_tools,
     )
@@ -538,7 +538,7 @@ def test_local_freeform_calls_go_back_as_custom_tool_calls(setup):
         return StreamingResponse(chunks(), media_type="text/event-stream")
 
     setup.gateway._local_handler = local
-    r, _ = _post(setup, headers={"x-nmlx-route": "local"})
+    r, _ = _post(setup, headers={"x-wardex-route": "local"})
     events = [
         json.loads(line[6:])
         for line in r.content.decode().splitlines()
@@ -573,7 +573,7 @@ def test_local_non_streaming_answer_is_rewritten_too(setup):
 
     setup.gateway._local_handler = local
     for stream in (False, True):
-        r, _ = _post(setup, headers={"x-nmlx-route": "local"}, stream=stream)
+        r, _ = _post(setup, headers={"x-wardex-route": "local"}, stream=stream)
         item = json.loads(r.content)["output"][0]
         assert item["type"] == "custom_tool_call" and item["input"].startswith("***")
 
@@ -581,7 +581,7 @@ def test_local_non_streaming_answer_is_rewritten_too(setup):
 def test_codex_version_header_only_when_known():
     args = cli.codex_gateway_overrides("http://h", codex_version=None)
     assert not any(".version=" in a for a in args)
-    assert 'model_providers.nmlx_gateway.http_headers.version="0.172.0"' in (
+    assert 'model_providers.wardex_gateway.http_headers.version="0.172.0"' in (
         cli.codex_gateway_overrides("http://h", codex_version="0.172.0")
     )
 
@@ -616,7 +616,7 @@ def test_codex_login_hint_reads_only_the_file_presence(monkeypatch, tmp_path):
 
 
 def test_local_mode_is_not_a_fallback(setup):
-    _post(setup, headers={"x-nmlx-route": "local"})
+    _post(setup, headers={"x-wardex-route": "local"})
     assert setup.gateway.last_route.kind == "local"
     assert setup.gateway.last_fallback is None
 
@@ -651,11 +651,11 @@ def test_codex_put_updates_integrations(setup):
 
 def test_default_route_applies_without_the_header(setup):
     setup.state["settings"] = _settings(codex_model="qwen-default", route_mode="local")
-    headers = {k: v for k, v in CODEX_HEADERS.items() if k != "x-nmlx-route"}
+    headers = {k: v for k, v in CODEX_HEADERS.items() if k != "x-wardex-route"}
     r = setup.client.post("/gateway/codex/responses", json=_body(), headers=headers)
     assert r.json()["model"] == "qwen-local" and setup.upstream.calls == []
     # The session's own header still wins.
-    r, _ = _post(setup, headers={"x-nmlx-route": "codex"})
+    r, _ = _post(setup, headers={"x-wardex-route": "codex"})
     assert r.content == SSE
 
 

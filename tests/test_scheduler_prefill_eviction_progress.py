@@ -7,9 +7,9 @@ import mlx.core as mx
 import pytest
 from mlx_lm.models.cache import KVCache
 
-from nmlx.request import Request, RequestStatus, SamplingParams
-from nmlx.scheduler import Scheduler, SchedulerConfig, _PrefillEvictionNeeded
-from nmlx.server import _usage_timing_fields
+from wardex.request import Request, RequestStatus, SamplingParams
+from wardex.scheduler import Scheduler, SchedulerConfig, _PrefillEvictionNeeded
+from wardex.server import _usage_timing_fields
 
 
 class _RecordingModel:

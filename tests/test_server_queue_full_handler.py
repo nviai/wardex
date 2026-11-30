@@ -4,17 +4,17 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from nmlx.exceptions import SchedulerQueueFullError
+from wardex.exceptions import SchedulerQueueFullError
 
 
 def _build_test_app():
     """Build a minimal FastAPI app that re-uses the same exception handler.
 
-    Importing nmlx.server would pull in heavy server-state init. We pluck the
+    Importing wardex.server would pull in heavy server-state init. We pluck the
     handler function out of the module and register it against a fresh app
     so the test stays fast and free of state.
     """
-    import nmlx.server as srv
+    import wardex.server as srv
 
     app = FastAPI()
     app.add_exception_handler(

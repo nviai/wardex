@@ -10,16 +10,16 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from nmlx.agent_hooks import AgentHooksService, AgentHooksSettings, rules
-from nmlx.agent_hooks.cli import run_hook
-from nmlx.agent_hooks.config import (
+from wardex.agent_hooks import AgentHooksService, AgentHooksSettings, rules
+from wardex.agent_hooks.cli import run_hook
+from wardex.agent_hooks.config import (
     FEATURE_DEFAULTS,
     load_hooks_settings,
     save_hooks_settings,
 )
-from nmlx.agent_hooks.dispatcher import Dispatcher
-from nmlx.agent_hooks.metrics import HookMetrics
-from nmlx.api import hooks_routes
+from wardex.agent_hooks.dispatcher import Dispatcher
+from wardex.agent_hooks.metrics import HookMetrics
+from wardex.api import hooks_routes
 
 
 def _settings(**modes):
@@ -370,9 +370,9 @@ def test_hooks_settings_file_roundtrip(tmp_path):
 def test_cli_set_writes_hooks_file_not_settings_json(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from nmlx.agent_hooks.cli import hooks_command
+    from wardex.agent_hooks.cli import hooks_command
 
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path))
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path))
     args = SimpleNamespace(hooks_action="set", target="master", value="on")
     assert hooks_command(args) == 0
     args = SimpleNamespace(hooks_action="set", target="read_guard", value="on")
@@ -487,7 +487,7 @@ def stub_server():
 
 
 def test_cli_shim_forwards(stub_server, tmp_path, monkeypatch):
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path))
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path))
     out = io.StringIO()
     code = run_hook("pre-tool-use", "codex", url=stub_server, api_key="k",
                     stdin=io.StringIO(json.dumps(_bash_pre("ls"))), stdout=out)  # fmt: skip
@@ -498,7 +498,7 @@ def test_cli_shim_forwards(stub_server, tmp_path, monkeypatch):
 
 
 def test_cli_shim_failure_policy(tmp_path, monkeypatch):
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path))
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path))
     dead = "http://127.0.0.1:9"
     payload = json.dumps(_bash_pre("ls"))
     assert (
@@ -512,7 +512,7 @@ def test_cli_shim_failure_policy(tmp_path, monkeypatch):
     assert run_hook("pre-tool-use", "codex", url=dead, timeout=1,
                     stdin=io.StringIO(payload), stderr=err) == 2  # fmt: skip
     assert "fail closed" in err.getvalue()
-    monkeypatch.setenv("NMLX_HOOKS_DISABLE", "1")
+    monkeypatch.setenv("WARDEX_HOOKS_DISABLE", "1")
     assert (
         run_hook(
             "pre-tool-use", "codex", url=dead, stdin=io.StringIO(payload), stderr=err
@@ -525,10 +525,10 @@ def test_cli_shim_failure_policy(tmp_path, monkeypatch):
 
 
 def test_install_merges_and_uninstall_restores(tmp_path, monkeypatch):
-    from nmlx.agent_hooks import install
+    from wardex.agent_hooks import install
 
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path / "base"))
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path / "base"))
     cfg = tmp_path / ".claude" / "settings.json"
     cfg.parent.mkdir()
     mine = {"matcher": "Edit", "hooks": [{"type": "command", "command": "prettier"}]}
@@ -547,7 +547,7 @@ def test_install_merges_and_uninstall_restores(tmp_path, monkeypatch):
         "Bash",
         "Read|Write|Edit|MultiEdit|NotebookEdit",
     ]
-    assert (tmp_path / ".claude" / "settings.json.nmlx-backup").exists()
+    assert (tmp_path / ".claude" / "settings.json.wardex-backup").exists()
 
     after = install.uninstall("claude")
     assert not after["installed"]
@@ -555,10 +555,10 @@ def test_install_merges_and_uninstall_restores(tmp_path, monkeypatch):
 
 
 def test_install_refuses_invalid_json(tmp_path, monkeypatch):
-    from nmlx.agent_hooks import install
+    from wardex.agent_hooks import install
 
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path / "base"))
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path / "base"))
     cfg = tmp_path / ".codex" / "hooks.json"
     cfg.parent.mkdir()
     cfg.write_text("{oops")

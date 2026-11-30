@@ -8,8 +8,8 @@ import mlx.nn as nn
 import pytest
 from mlx_lm.models.cache import make_prompt_cache
 
-from nmlx.patches.k2_horizon import apply_k2_horizon_patch
-from nmlx.patches.k2_horizon.k2_horizon_model import GroupedRMSNorm, Model, ModelArgs
+from wardex.patches.k2_horizon import apply_k2_horizon_patch
+from wardex.patches.k2_horizon.k2_horizon_model import GroupedRMSNorm, Model, ModelArgs
 
 
 def small_config(**overrides):
@@ -125,7 +125,7 @@ def test_indexed_checkpoint_roundtrip(tmp_path, quantized):
 
 
 def test_mova_router_preserves_source_partition_rounding():
-    from nmlx.patches.k2_horizon.k2_horizon_model import router_logits
+    from wardex.patches.k2_horizon.k2_horizon_model import router_logits
 
     x = mx.ones((1, 4), mx.bfloat16)
     weights = mx.array([[1, 1 / 256, -1, 0], [0, 0, 1 / 512, 0]], mx.bfloat16)
@@ -138,7 +138,7 @@ def test_mova_router_preserves_source_partition_rounding():
 
 
 def test_yarn_rotation_uses_each_batch_offset():
-    from nmlx.patches.k2_horizon.k2_horizon_model import YarnRoPE
+    from wardex.patches.k2_horizon.k2_horizon_model import YarnRoPE
 
     rope = YarnRoPE(
         SimpleNamespace(
@@ -167,7 +167,7 @@ def test_yarn_rotation_uses_each_batch_offset():
 
 
 def test_router_bias_only_changes_selection():
-    from nmlx.patches.k2_horizon.k2_horizon_model import route
+    from wardex.patches.k2_horizon.k2_horizon_model import route
 
     x = mx.ones((2, 1, 4), mx.bfloat16)
     weight = mx.zeros((3, 4), mx.bfloat16)

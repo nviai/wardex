@@ -3,12 +3,12 @@
 
 from __future__ import annotations
 
-from nmlx.adapter.gemma4 import (
+from wardex.adapter.gemma4 import (
     Gemma4OutputParserSession,
     _strip_thinking,
     extract_gemma4_messages,
 )
-from nmlx.api.openai_models import Message
+from wardex.api.openai_models import Message
 
 
 def _tool_call_dict(id: str, name: str, args: str = "{}") -> dict:

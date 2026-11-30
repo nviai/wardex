@@ -1,20 +1,20 @@
-# Contributing to nMLX
+# Contributing to Wardex
 
 Thank you for contributing! Bug fixes, performance improvements, model support, UI improvements, translations, and documentation are welcome.
 
 ## Issues and Feature Requests
 
-- Report bugs with the bug report form. Include your nMLX version, Mac chip and RAM, model, steps to reproduce, and logs.
-- Ask questions in [Q&A](https://github.com/nviai/nmlx/discussions/categories/q-a).
-- Post feature requests in [Ideas](https://github.com/nviai/nmlx/discussions/categories/ideas). If you want to build one yourself, feel free to open a PR right away. Linking the idea helps.
+- Report bugs with the bug report form. Include your Wardex version, Mac chip and RAM, model, steps to reproduce, and logs.
+- Ask questions in [Q&A](https://github.com/nviai/wardex/discussions/categories/q-a).
+- Post feature requests in [Ideas](https://github.com/nviai/wardex/discussions/categories/ideas). If you want to build one yourself, feel free to open a PR right away. Linking the idea helps.
 
 ## Getting Started
 
-nMLX requires Apple Silicon, macOS 15.0+, and Python 3.11–3.13. Fork the repository and create a branch from current `main`:
+Wardex requires Apple Silicon, macOS 15.0+, and Python 3.11–3.13. Fork the repository and create a branch from current `main`:
 
 ```bash
-git clone https://github.com/<your-username>/nmlx.git
-cd nmlx
+git clone https://github.com/<your-username>/wardex.git
+cd wardex
 git checkout -b fix/describe-the-change
 make dev        # Editable install with dev tools and the native custom kernels
 ```
@@ -44,7 +44,7 @@ python -m pytest                      # Excludes slow and integration tests
 
 See [TESTING.md](TESTING.md) for additional checks. For inference or cache changes, include a representative real-model check when possible, covering affected features such as prefix reuse, streaming, or concurrent requests. State what you ran and what remains untested; CI or mocked tests do not replace hardware validation.
 
-UI and UX changes, in the admin dashboard or the macOS app, must include before and after screenshots of the actual screen in the PR description. Use a short screen recording when the change is about interaction. UI PRs are reviewed once screenshots are attached. Run relevant JavaScript tests and build the macOS app (`make app`) when those components change. The web UI lives in `apps/nmlx-web/nmlx_web/` and its tests in `apps/nmlx-web/tests/`. After editing its templates, JavaScript, or translation keys (`apps/nmlx-web/nmlx_web/i18n/en.json` is the source), rebuild the CSS and normalize the catalogs:
+UI and UX changes, in the admin dashboard or the macOS app, must include before and after screenshots of the actual screen in the PR description. Use a short screen recording when the change is about interaction. UI PRs are reviewed once screenshots are attached. Run relevant JavaScript tests and build the macOS app (`make app`) when those components change. The web UI lives in `apps/wardex-web/wardex_web/` and its tests in `apps/wardex-web/tests/`. After editing its templates, JavaScript, or translation keys (`apps/wardex-web/wardex_web/i18n/en.json` is the source), rebuild the CSS and normalize the catalogs:
 
 ```bash
 make web
@@ -73,7 +73,7 @@ Describe the problem, your approach, related issues, and validation results. Upd
 
 Address review comments or explain your disagreement, then request another review. After resolving conflicts, preserve fixes already on `main` and rerun relevant checks. CI must pass before merge.
 
-I maintain nMLX independently and normally squash-merge PRs. Review timing depends on scope and the validation needed; focused, reproducible changes help me review faster.
+I maintain Wardex independently and normally squash-merge PRs. Review timing depends on scope and the validation needed; focused, reproducible changes help me review faster.
 
 For suspected vulnerabilities, follow [SECURITY.md](../SECURITY.md) and report privately.
 

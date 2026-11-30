@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for nmlx.utils.tokenizer module."""
+"""Tests for wardex.utils.tokenizer module."""
 
 import json
 
-from nmlx.utils.tokenizer import (
+from wardex.utils.tokenizer import (
     apply_qwen3_fix,
     create_streaming_detokenizer,
     get_tokenizer_config,

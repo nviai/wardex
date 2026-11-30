@@ -6,8 +6,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from nmlx.exceptions import SchedulerQueueFullError
-from nmlx.scheduler import Scheduler
+from wardex.exceptions import SchedulerQueueFullError
+from wardex.scheduler import Scheduler
 
 
 @pytest.fixture

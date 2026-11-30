@@ -16,9 +16,9 @@ import json
 
 import pytest
 
-from nmlx.agent_hooks import rules
-from nmlx.agent_hooks.config import AgentHooksSettings
-from nmlx.agent_hooks.dispatcher import Dispatcher
+from wardex.agent_hooks import rules
+from wardex.agent_hooks.config import AgentHooksSettings
+from wardex.agent_hooks.dispatcher import Dispatcher
 
 # Claude Code's constants (2.1.332): BASH_MAX_OUTPUT_LENGTH default and the
 # marker it puts between the head and the end of a persisted output.
@@ -164,8 +164,8 @@ def test_http_route_with_persisted_payload(tmp_path, monkeypatch):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from nmlx.agent_hooks import AgentHooksService
-    from nmlx.api import hooks_routes
+    from wardex.agent_hooks import AgentHooksService
+    from wardex.api import hooks_routes
 
     monkeypatch.setenv("HOME", str(tmp_path))
     (tmp_path / "agent_hooks.json").write_text(

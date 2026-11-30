@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
-from nmlx.server import ServerState, app
+from wardex.server import ServerState, app
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ class TestStatusEndpoint:
     def setup_server_state(self):
         """Set up a clean server state for each test."""
         state = ServerState()
-        with patch("nmlx.server._server_state", state):
+        with patch("wardex.server._server_state", state):
             self._state = state
             yield
 
@@ -246,11 +246,11 @@ class TestStatusCustomKernels:
     @pytest.fixture(autouse=True)
     def setup_server_state(self):
         state = ServerState()
-        with patch("nmlx.server._server_state", state):
+        with patch("wardex.server._server_state", state):
             yield
 
     def test_custom_kernels_block_lists_every_package(self, client):
-        from nmlx.custom_kernels import NATIVE_KERNEL_PACKAGES
+        from wardex.custom_kernels import NATIVE_KERNEL_PACKAGES
 
         resp = client.get("/api/status")
         assert resp.status_code == 200
@@ -272,7 +272,7 @@ class TestStatusCustomKernels:
                 assert report["import_error"], name
 
     def test_native_kernel_status_never_raises_on_broken_package(self):
-        from nmlx import custom_kernels
+        from wardex import custom_kernels
 
         real_import = custom_kernels.importlib.import_module
 

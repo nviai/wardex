@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import mlx.core as mx
 import pytest
 
-from nmlx.cache.vision_feature_cache import VisionFeatureSSDCache
-from nmlx.engine.vlm import VLMBatchedEngine
+from wardex.cache.vision_feature_cache import VisionFeatureSSDCache
+from wardex.engine.vlm import VLMBatchedEngine
 
 _MODEL = "fake-model"
 # t*h*w per image: 4, 4, 8 rows -> 1, 1, 2 merged tokens.

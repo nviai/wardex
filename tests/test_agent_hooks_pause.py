@@ -9,16 +9,16 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from nmlx.agent_hooks import AgentHooksService
-from nmlx.agent_hooks.cli import format_stats, hooks_command, local_status, run_hook
-from nmlx.agent_hooks.config import (
+from wardex.agent_hooks import AgentHooksService
+from wardex.agent_hooks.cli import format_stats, hooks_command, local_status, run_hook
+from wardex.agent_hooks.config import (
     PAUSE_FILENAME,
     hooks_paused,
     load_hooks_settings,
     pause_info,
     set_hooks_paused,
 )
-from nmlx.api import hooks_routes
+from wardex.api import hooks_routes
 
 
 def _bash_pre(command):
@@ -47,7 +47,7 @@ def test_marker_roundtrip(tmp_path):
 
 def test_shim_returns_at_once_when_paused_even_fail_closed(tmp_path, monkeypatch):
     """A hung server must not delay the agent: no connection is attempted."""
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path))
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path))
     (tmp_path / "agent_hooks.json").write_text(
         json.dumps({"enabled": True, "fail_policy": "closed"})
     )
@@ -128,9 +128,9 @@ def test_http_route_and_admin_snapshot(tmp_path, monkeypatch):
 
 
 def test_cli_pause_resume_status(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path))
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path))
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.delenv("NMLX_HOOKS_DISABLE", raising=False)
+    monkeypatch.delenv("WARDEX_HOOKS_DISABLE", raising=False)
     (tmp_path / "agent_hooks.json").write_text(json.dumps({"enabled": True}))
     before = (tmp_path / "agent_hooks.json").read_text()
 
@@ -159,19 +159,19 @@ def test_cli_parser_knows_pause_resume_status(tmp_path, monkeypatch):
 
     import pytest
 
-    from nmlx import cli as nmlx_cli
-    from nmlx.agent_hooks import cli as hooks_cli
+    from wardex import cli as wardex_cli
+    from wardex.agent_hooks import cli as hooks_cli
 
-    # Never touch the real ~/.nmlx, and stop at dispatch.
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path))
+    # Never touch the real ~/.wardex, and stop at dispatch.
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path))
     seen = []
     monkeypatch.setattr(
         hooks_cli, "hooks_command", lambda args: seen.append(args.hooks_action) or 0
     )
     for verb in ("pause", "resume", "status"):
-        monkeypatch.setattr(sys, "argv", ["nmlx", "hooks", verb])
+        monkeypatch.setattr(sys, "argv", ["wardex", "hooks", verb])
         with pytest.raises(SystemExit) as exc:
-            nmlx_cli.main()
+            wardex_cli.main()
         assert exc.value.code == 0
     assert seen == ["pause", "resume", "status"]
     assert not hooks_paused(tmp_path)

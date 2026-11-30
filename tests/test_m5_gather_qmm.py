@@ -6,9 +6,9 @@ from __future__ import annotations
 import mlx.core as mx
 import pytest
 
-import nmlx.patches.m5_gather_qmm as patch_mod
-from nmlx.custom_kernels.nax import is_nax_available
-from nmlx.patches.m5_gather_qmm import apply_m5_gather_qmm_workaround
+import wardex.patches.m5_gather_qmm as patch_mod
+from wardex.custom_kernels.nax import is_nax_available
+from wardex.patches.m5_gather_qmm import apply_m5_gather_qmm_workaround
 
 
 @pytest.fixture(autouse=True)
@@ -19,7 +19,7 @@ def _fresh_state(monkeypatch):
     monkeypatched stand-ins (e.g. call spies on ``_original_gather_qmm``)
     must never leak into ``mx.gather_qmm`` for later test files.
     """
-    was_installed = getattr(mx.gather_qmm, "_nmlx_m5_reroute", False)
+    was_installed = getattr(mx.gather_qmm, "_wardex_m5_reroute", False)
     raw = patch_mod._original_gather_qmm if was_installed else mx.gather_qmm
     saved_defective = patch_mod._defective
     if was_installed:
@@ -34,7 +34,7 @@ def _fresh_state(monkeypatch):
 
 def test_apply_idempotent():
     assert apply_m5_gather_qmm_workaround()
-    assert getattr(mx.gather_qmm, "_nmlx_m5_reroute", False)
+    assert getattr(mx.gather_qmm, "_wardex_m5_reroute", False)
     assert not apply_m5_gather_qmm_workaround()
 
 
@@ -92,7 +92,7 @@ def _kernel_defective_here() -> bool:
     if not mx.metal.is_available():
         return False
     raw = mx.gather_qmm
-    if getattr(raw, "_nmlx_m5_reroute", False):
+    if getattr(raw, "_wardex_m5_reroute", False):
         raw = patch_mod._original_gather_qmm
     saved_orig, saved_flag = patch_mod._original_gather_qmm, patch_mod._defective
     patch_mod._original_gather_qmm = raw

@@ -2,7 +2,7 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from nmlx.patches.deepseek_v41.quantization import (
+from wardex.patches.deepseek_v41.quantization import (
     _pack_activation_reference,
     pack_activation,
 )
@@ -79,7 +79,7 @@ def test_unsupported_geometry_uses_reference(shape):
 
 
 def test_single_row_extract_keeps_independent_container():
-    from nmlx.patches.deepseek_v41.cache import DeepseekV41Cache
+    from wardex.patches.deepseek_v41.cache import DeepseekV41Cache
 
     cache = DeepseekV41Cache(2)
     cache.cache = [mx.array([5]), mx.ones((1, 5, 8))] + [None] * 5
@@ -92,7 +92,7 @@ def test_single_row_extract_keeps_independent_container():
 
 
 def test_batched_extract_selects_requested_row():
-    from nmlx.patches.deepseek_v41.cache import DeepseekV41Cache
+    from wardex.patches.deepseek_v41.cache import DeepseekV41Cache
 
     cache = DeepseekV41Cache(2)
     cache.cache = [mx.array([5, 7]), mx.arange(16).reshape(2, 1, 8)] + [None] * 5

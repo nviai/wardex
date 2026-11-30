@@ -2,7 +2,7 @@
 
 import pytest
 
-from nmlx.cluster.pipeline_smoke_worker import _smoke_assignments
+from wardex.cluster.pipeline_smoke_worker import _smoke_assignments
 
 
 def test_smoke_assignments_cover_layers_in_reverse_pipeline_order():

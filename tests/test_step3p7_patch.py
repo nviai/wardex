@@ -44,7 +44,7 @@ def _text_config(**overrides):
 
 
 def test_apply_registers_step3p7_module():
-    from nmlx.patches.step3p7 import apply_step3p7_patch
+    from wardex.patches.step3p7 import apply_step3p7_patch
 
     apply_step3p7_patch()
 
@@ -58,7 +58,7 @@ def test_apply_registers_step3p7_module():
 
 
 def test_apply_is_idempotent():
-    from nmlx.patches.step3p7 import apply_step3p7_patch, is_applied
+    from wardex.patches.step3p7 import apply_step3p7_patch, is_applied
 
     first = apply_step3p7_patch()
     second = apply_step3p7_patch()
@@ -69,7 +69,7 @@ def test_apply_is_idempotent():
 
 
 def test_get_classes_resolves_step3p7():
-    from nmlx.patches.step3p7 import apply_step3p7_patch
+    from wardex.patches.step3p7 import apply_step3p7_patch
 
     apply_step3p7_patch()
 
@@ -84,7 +84,7 @@ def test_get_classes_resolves_step3p7():
 
 
 def test_step3p7_wrapper_delegates_cache_and_forward():
-    from nmlx.patches.step3p7 import apply_step3p7_patch
+    from wardex.patches.step3p7 import apply_step3p7_patch
 
     apply_step3p7_patch()
 
@@ -103,7 +103,7 @@ def test_step3p7_wrapper_delegates_cache_and_forward():
 
 
 def test_step3p7_sanitize_drops_vision_and_nests_text_weights():
-    from nmlx.patches.step3p7 import apply_step3p7_patch
+    from wardex.patches.step3p7 import apply_step3p7_patch
 
     apply_step3p7_patch()
 
@@ -154,7 +154,7 @@ def test_step3p7_sanitize_drops_vision_and_nests_text_weights():
 
 
 def test_pre_load_dispatch_applies_step3p7_patch(tmp_path):
-    from nmlx.patches import step3p7
+    from wardex.patches import step3p7
 
     step3p7._APPLIED = False
     sys.modules.pop("mlx_lm.models.step3p7", None)
@@ -167,7 +167,7 @@ def test_pre_load_dispatch_applies_step3p7_patch(tmp_path):
         '{"model_type": "step3p7", "text_config": {"model_type": "step3p5"}}'
     )
 
-    from nmlx.utils.model_loading import maybe_apply_pre_load_patches
+    from wardex.utils.model_loading import maybe_apply_pre_load_patches
 
     maybe_apply_pre_load_patches(str(tmp_path))
 
@@ -177,12 +177,12 @@ def test_pre_load_dispatch_applies_step3p7_patch(tmp_path):
 
 @pytest.fixture
 def step3p7_mtp_model():
-    from nmlx.patches.mlx_lm_mtp import (
+    from wardex.patches.mlx_lm_mtp import (
         is_mtp_active,
         set_mtp_active,
         step3p7_model,
     )
-    from nmlx.patches.step3p7 import apply_step3p7_patch
+    from wardex.patches.step3p7 import apply_step3p7_patch
 
     apply_step3p7_patch()
     previous = is_mtp_active()
@@ -318,7 +318,7 @@ def test_step3p7_mtp_sanitize_accepts_nextn_prefixes(
 def test_step3p7_mtp_sanitize_tracks_streaming_norm_transforms(
     step3p7_mtp_model,
 ):
-    from nmlx.oq import _TrackedTensor
+    from wardex.oq import _TrackedTensor
 
     raw = step3p7_mtp_model.sanitize(
         {

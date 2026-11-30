@@ -15,7 +15,7 @@ from mlx_vlm.models.pixtral.image_processing_pixtral import (
 )
 from PIL import Image
 
-from nmlx.patches.mlx_vlm_pixtral_torch_free import apply_pixtral_torch_free_patch
+from wardex.patches.mlx_vlm_pixtral_torch_free import apply_pixtral_torch_free_patch
 
 DEVSTRAL_DIR = Path.home() / "Workspace/models/Devstral-Small-2-24B-Instruct-2512-4bit"
 

@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Per-call latency of each hook transport against a running nMLX server.
+"""Per-call latency of each hook transport against a running Wardex server.
 
 Measures what the agent waits for on one hook call, from spawn (or request)
 to reply, for:
 
-- ``python``: the old ``nmlx hook`` Python shim, as the agent spawns it
-  (reads nMLX settings, then HTTP); installs no longer use it (only without
+- ``python``: the old ``wardex hook`` Python shim, as the agent spawns it
+  (reads Wardex settings, then HTTP); installs no longer use it (only without
   curl), it is kept here as the reference;
-- ``sh+curl``: the ``nmlx-hook`` shim that ``nmlx hooks install`` writes;
+- ``sh+curl``: the ``wardex-hook`` shim that ``wardex hooks install`` writes;
 - ``http``: one POST on a fresh connection with the hook token, which is what
   a Claude Code ``type: "http"`` hook sends (Claude Code's own client may
   reuse connections, so this is an upper bound for the transport part).
@@ -15,7 +15,7 @@ to reply, for:
 Installs into a throwaway HOME, never into ~/.claude or ~/.codex, with the
 shim in that HOME too (the server's ``<base>/hooks/`` is left alone)::
 
-    NMLX_BASE_PATH=<base of the running server> \\
+    WARDEX_BASE_PATH=<base of the running server> \\
         python scripts/agent_hooks_e2e/transport_latency.py [-n 200]
 """
 
@@ -37,8 +37,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from bench_hooks import bench_runtime  # noqa: E402
 
-from nmlx.agent_hooks import install  # noqa: E402
-from nmlx.agent_hooks.config import HOOK_TOKEN_HEADER, load_hook_token  # noqa: E402
+from wardex.agent_hooks import install  # noqa: E402
+from wardex.agent_hooks.config import HOOK_TOKEN_HEADER, load_hook_token  # noqa: E402
 
 PAYLOADS = {
     "PreToolUse Bash": ("pre-tool-use", {
@@ -102,7 +102,7 @@ def main() -> int:
         hooks = json.loads((Path(home) / ".claude/settings.json").read_text())["hooks"]
         http_url = hooks["PostToolUse"][0]["hooks"][0]["url"]
         shim = str(runtime.shim_path)
-        python = [sys.executable, "-m", "nmlx.cli"]
+        python = [sys.executable, "-m", "wardex.cli"]
         results: dict[str, dict] = {}
         for name, (slug, payload) in PAYLOADS.items():
             body = json.dumps(payload)

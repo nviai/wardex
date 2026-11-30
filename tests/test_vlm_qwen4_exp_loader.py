@@ -10,10 +10,10 @@ import pytest
 
 pytest.importorskip("mlx.core")
 
-from nmlx.engine import vlm as vlm_module
-from nmlx.engine.vlm import VLMBatchedEngine
-from nmlx.exceptions import InvalidRequestError
-from nmlx.utils.model_loading import maybe_apply_pre_load_patches
+from wardex.engine import vlm as vlm_module
+from wardex.engine.vlm import VLMBatchedEngine
+from wardex.exceptions import InvalidRequestError
+from wardex.utils.model_loading import maybe_apply_pre_load_patches
 
 
 def test_qwen4_exp_runtime_rejects_audio_only():
@@ -87,7 +87,7 @@ async def test_only_qwen4_exp_loader_defers_parameter_eval_to_materialize(
 ):
     import mlx_vlm.utils as vlm_utils
 
-    from nmlx.utils import model_loading
+    from wardex.utils import model_loading
 
     (tmp_path / "config.json").write_text(
         json.dumps({"model_type": model_type}), encoding="utf-8"
@@ -140,7 +140,7 @@ def test_qwen4_exp_loader_enables_adaptive_depth_three_lightning_mtp(tmp_path):
 
     from mlx_vlm.models.qwen4_exp.language import get_mtp_runtime
 
-    from nmlx.patches.mlx_lm_mtp import get_mtp_depth, is_mtp_active
+    from wardex.patches.mlx_lm_mtp import get_mtp_depth, is_mtp_active
 
     assert get_mtp_runtime().enabled is True
     assert get_mtp_runtime().checkpoint_prefix == "mtp."

@@ -5,8 +5,8 @@ import mlx.core as mx
 import pytest
 from mlx_vlm.models.qwen3_5.language import Qwen3_5RMSNormGated
 
-from nmlx.patches import qwen35_gdn_verify_fused as patch
-from nmlx.patches.qwen35_gdn_verify_fused import _norm_gate_kernel
+from wardex.patches import qwen35_gdn_verify_fused as patch
+from wardex.patches.qwen35_gdn_verify_fused import _norm_gate_kernel
 
 pytestmark = pytest.mark.skipif(not mx.metal.is_available(), reason="requires Metal")
 

@@ -21,38 +21,38 @@ from mlx_lm.models.cache import (  # noqa: E402
     KVCache,
 )
 
-from nmlx import oq  # noqa: E402
-from nmlx.adapter.output_parser import correct_tool_parser_type  # noqa: E402
-from nmlx.custom_kernels import nax  # noqa: E402
-from nmlx.engine.vlm import (  # noqa: E402
+from wardex import oq  # noqa: E402
+from wardex.adapter.output_parser import correct_tool_parser_type  # noqa: E402
+from wardex.custom_kernels import nax  # noqa: E402
+from wardex.engine.vlm import (  # noqa: E402
     _apply_template_thinking_mode,
     _count_image_tokens_real,
 )
-from nmlx.models.vlm import VLMModelAdapter  # noqa: E402
-from nmlx.patches.hy_v4 import (  # noqa: E402
+from wardex.models.vlm import VLMModelAdapter  # noqa: E402
+from wardex.patches.hy_v4 import (  # noqa: E402
     exact,
     indexing,
     language,  # noqa: E402
     layers,
 )
-from nmlx.patches.hy_v4.config import VisionConfig  # noqa: E402
-from nmlx.patches.hy_v4.flash import CompressedIndexer, Engram  # noqa: E402
-from nmlx.patches.hy_v4.language import set_dspark_verify_armed  # noqa: E402
-from nmlx.patches.hy_v4.layers import Indexer  # noqa: E402
-from nmlx.patches.hy_v4.model import (  # noqa: E402
+from wardex.patches.hy_v4.config import VisionConfig  # noqa: E402
+from wardex.patches.hy_v4.flash import CompressedIndexer, Engram  # noqa: E402
+from wardex.patches.hy_v4.language import set_dspark_verify_armed  # noqa: E402
+from wardex.patches.hy_v4.layers import Indexer  # noqa: E402
+from wardex.patches.hy_v4.model import (  # noqa: E402
     Model,
     ModelConfig,
     dequantize_block_fp8,
 )
-from nmlx.patches.hy_v4.processor import (  # noqa: E402
+from wardex.patches.hy_v4.processor import (  # noqa: E402
     HyV4ImageProcessor,
     HyV4Processor,
 )
-from nmlx.patches.hy_v4.rope import rope_index  # noqa: E402
-from nmlx.patches.hy_v4.tool_parser import parse_tool_call  # noqa: E402
-from nmlx.patches.hy_v4.vision import VisionModel  # noqa: E402
-from nmlx.patches.mlx_lm_mtp import cache_rollback  # noqa: E402
-from nmlx.patches.qwen35_verify_qmm import apply_verify_qmm_patch  # noqa: E402
+from wardex.patches.hy_v4.rope import rope_index  # noqa: E402
+from wardex.patches.hy_v4.tool_parser import parse_tool_call  # noqa: E402
+from wardex.patches.hy_v4.vision import VisionModel  # noqa: E402
+from wardex.patches.mlx_lm_mtp import cache_rollback  # noqa: E402
+from wardex.patches.qwen35_verify_qmm import apply_verify_qmm_patch  # noqa: E402
 
 VOCAB = 320
 SEQ = 40
@@ -465,11 +465,11 @@ def _generate(model, prompts, count, use_mtp):
 
     from mlx_lm.generate import BatchGenerator
 
-    from nmlx.models.vlm import VLMModelAdapter
+    from wardex.models.vlm import VLMModelAdapter
 
     lm = model.language_model
     lm.configure_mtp(use_mtp, 3)
-    lm._nmlx_mtp_depth_fixed = True
+    lm._wardex_mtp_depth_fixed = True
     adapter = VLMModelAdapter(
         SimpleNamespace(
             config=SimpleNamespace(model_type=lm.model_type), language_model=lm
@@ -500,7 +500,7 @@ def _generate(model, prompts, count, use_mtp):
 def test_mtp_generation_matches_greedy(monkeypatch, kind, bits):
     """Through the generator (draft, exact verify, accept, rollback), alone and
     with a second request, MTP emits each request's own greedy tokens."""
-    from nmlx.patches.mlx_lm_mtp import apply_mlx_lm_mtp_patch
+    from wardex.patches.mlx_lm_mtp import apply_mlx_lm_mtp_patch
 
     assert apply_mlx_lm_mtp_patch()
     monkeypatch.setattr(language, "EXACT_VERIFY", True)
@@ -527,7 +527,7 @@ def test_mtp_drafts_for_concurrent_requests(monkeypatch, kind):
     In fp32 the batched and single-request arithmetic agree far below the
     logit gaps, so each request must emit what it emits alone.
     """
-    from nmlx.patches.mlx_lm_mtp import apply_mlx_lm_mtp_patch
+    from wardex.patches.mlx_lm_mtp import apply_mlx_lm_mtp_patch
 
     assert apply_mlx_lm_mtp_patch()
     model = _quantized_model(kind, None, dfly=True, calm=True, dtype=mx.float32)
@@ -548,7 +548,7 @@ def test_mtp_drafts_for_concurrent_requests(monkeypatch, kind):
 
 
 def _checkpoint(path, cfg, model):
-    """Save a tiny model as an nMLX-layout BF16 checkpoint."""
+    """Save a tiny model as an Wardex-layout BF16 checkpoint."""
     weights = {
         k: v.astype(mx.bfloat16) if v.dtype == mx.float32 else v
         for k, v in tree_flatten(model.parameters())
@@ -578,7 +578,7 @@ def test_calibration_walk_matches_native_forward(model):
 def test_streamed_calibration_matches_resident(tmp_path, monkeypatch, kind):
     from mlx_vlm.utils import load_model
 
-    from nmlx.patches.hy_v4 import apply_patch
+    from wardex.patches.hy_v4 import apply_patch
 
     apply_patch()
     cfg = _hy4_config() if kind == "hy4" else _flash_config()
@@ -687,7 +687,7 @@ def _sparse_reference(q, kv, idx, scale, q_pe, k_pe, sinks):
 
 @pytest.mark.skipif(not nax.is_nax_available(), reason="needs M5 tensor units")
 def test_nax_paths_match_their_references():
-    from nmlx.patches.glm_moe_dsa.sparse_mla_nax import sparse_mla_attention_nax
+    from wardex.patches.glm_moe_dsa.sparse_mla_nax import sparse_mla_attention_nax
 
     def rel(a, b):
         a, b = a.astype(mx.float32), b.astype(mx.float32)

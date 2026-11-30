@@ -4,7 +4,7 @@
 import pytest
 import mlx.core as mx
 
-fast = pytest.importorskip("nmlx.custom_kernels.attention.fast")
+fast = pytest.importorskip("wardex.custom_kernels.attention.fast")
 
 @pytest.mark.skipif(
     not fast.NATIVE_AVAILABLE, reason="native extension not built"

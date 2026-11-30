@@ -2,13 +2,13 @@
 """Opt-in real-model parity test for Jina reranker v3.5 (dual matching +
 block fusion), following up on jundot/omlx#2422 and PR #2449.
 
-Compares nMLX's MLXRerankerModel against Jina's own reference rerank.py
+Compares Wardex's MLXRerankerModel against Jina's own reference rerank.py
 (shipped inside the model repo) on the same query/documents, using the real
 downloaded checkpoint. Never downloads anything itself.
 
 Run explicitly after downloading jinaai/jina-reranker-v3.5-mlx:
 
-    NMLX_JINA_V35_MODEL_PATH=/absolute/path/to/jina-reranker-v3.5-mlx \
+    WARDEX_JINA_V35_MODEL_PATH=/absolute/path/to/jina-reranker-v3.5-mlx \
         uv run pytest tests/integration/test_jina_v35_real_model.py -m slow -s -q
 
 The ``slow`` marker excludes this test from default pytest runs and
@@ -16,8 +16,8 @@ repository CI. The environment variable prevents accidental use of an
 arbitrary local model.
 
 The reference implementation (rerank.py/modeling.py) is loaded dynamically
-from inside the model directory itself, not vendored into nMLX - it ships
-alongside the weights and isn't nMLX's code to own or maintain.
+from inside the model directory itself, not vendored into Wardex - it ships
+alongside the weights and isn't Wardex's code to own or maintain.
 
 Two scenarios, not one, because block fusion is a weighted average over
 whatever chunking happened - a fair comparison needs matching chunking on
@@ -52,7 +52,7 @@ pytestmark = [
     ),
 ]
 
-_ENV_VAR = "NMLX_JINA_V35_MODEL_PATH"
+_ENV_VAR = "WARDEX_JINA_V35_MODEL_PATH"
 
 _QUERY = "What are the health benefits of green tea?"
 _DOCUMENTS = [
@@ -89,7 +89,7 @@ def _model_path_from_environment() -> Path:
     ):
         pytest.skip(
             f"Reference rerank.py/modeling.py not found alongside {model_path} "
-            "- needed to compare against nMLX's implementation."
+            "- needed to compare against Wardex's implementation."
         )
     return model_path
 
@@ -113,29 +113,29 @@ def _load_reference_reranker(model_path: Path, max_length: int):
         sys.path.remove(str(model_path))
 
 
-def _assert_parity(nmlx_scores: list[float], reference_results: list[dict]):
+def _assert_parity(wardex_scores: list[float], reference_results: list[dict]):
     """Align by original document index, then assert ranking and score
-    parity between nMLX and the reference implementation."""
+    parity between Wardex and the reference implementation."""
     reference_by_index = {r["index"]: r["relevance_score"] for r in reference_results}
-    assert set(reference_by_index) == set(range(len(nmlx_scores))), (
+    assert set(reference_by_index) == set(range(len(wardex_scores))), (
         "Reference did not return a score for every document: "
         f"got indices {sorted(reference_by_index)}, expected "
-        f"{list(range(len(nmlx_scores)))}."
+        f"{list(range(len(wardex_scores)))}."
     )
 
-    nmlx_ranking = sorted(
-        range(len(nmlx_scores)), key=lambda i: nmlx_scores[i], reverse=True
+    wardex_ranking = sorted(
+        range(len(wardex_scores)), key=lambda i: wardex_scores[i], reverse=True
     )
     reference_ranking = sorted(
         reference_by_index, key=lambda i: reference_by_index[i], reverse=True
     )
     assert (
-        nmlx_ranking == reference_ranking
-    ), f"Ranking mismatch: nMLX={nmlx_ranking}, reference={reference_ranking}"
+        wardex_ranking == reference_ranking
+    ), f"Ranking mismatch: Wardex={wardex_ranking}, reference={reference_ranking}"
 
-    for idx in range(len(nmlx_scores)):
-        assert nmlx_scores[idx] == pytest.approx(reference_by_index[idx], abs=1e-3), (
-            f"Score mismatch for doc {idx}: nMLX={nmlx_scores[idx]}, "
+    for idx in range(len(wardex_scores)):
+        assert wardex_scores[idx] == pytest.approx(reference_by_index[idx], abs=1e-3), (
+            f"Score mismatch for doc {idx}: Wardex={wardex_scores[idx]}, "
             f"reference={reference_by_index[idx]}"
         )
 
@@ -144,17 +144,17 @@ def test_jina_v35_matches_reference_single_chunk():
     """Baseline parity: everything fits in one chunk on both sides."""
     model_path = _model_path_from_environment()
 
-    from nmlx.models.reranker import MLXRerankerModel
+    from wardex.models.reranker import MLXRerankerModel
 
     model = MLXRerankerModel(str(model_path))
     model.load()
     assert model._is_jina_v35 is True
-    nmlx_result = model.rerank(_QUERY, _DOCUMENTS, max_length=8192)
+    wardex_result = model.rerank(_QUERY, _DOCUMENTS, max_length=8192)
 
     reference = _load_reference_reranker(model_path, max_length=131072)
     reference_results = reference.rerank(_QUERY, _DOCUMENTS)
 
-    _assert_parity(nmlx_result.scores, reference_results)
+    _assert_parity(wardex_result.scores, reference_results)
     model.close()
 
 
@@ -163,17 +163,17 @@ def test_jina_v35_matches_reference_forced_multi_chunk():
     sides, exercising the real block-fusion path against real weights."""
     model_path = _model_path_from_environment()
 
-    from nmlx.models.reranker import MLXRerankerModel
+    from wardex.models.reranker import MLXRerankerModel
 
     model = MLXRerankerModel(str(model_path))
     model.load()
     assert model._is_jina_v35 is True
-    nmlx_result = model.rerank(_QUERY, _DOCUMENTS, max_length=_FORCED_CHUNK_MAX_LENGTH)
+    wardex_result = model.rerank(_QUERY, _DOCUMENTS, max_length=_FORCED_CHUNK_MAX_LENGTH)
 
     reference = _load_reference_reranker(
         model_path, max_length=_FORCED_CHUNK_MAX_LENGTH
     )
     reference_results = reference.rerank(_QUERY, _DOCUMENTS)
 
-    _assert_parity(nmlx_result.scores, reference_results)
+    _assert_parity(wardex_result.scores, reference_results)
     model.close()

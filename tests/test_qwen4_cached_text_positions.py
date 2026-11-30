@@ -6,8 +6,8 @@ from unittest.mock import MagicMock, patch
 import mlx.core as mx
 import pytest
 
-from nmlx.models.vlm import VLMModelAdapter
-from nmlx.scheduler import _bind_step_rope_deltas, _mark_text_positions
+from wardex.models.vlm import VLMModelAdapter
+from wardex.scheduler import _bind_step_rope_deltas, _mark_text_positions
 from tests.test_scheduler_chunked_prefill import _make_request, _make_scheduler
 from tests.test_vlm_model_adapter import TestPerRequestMRoPEDecode as _MRoPEFixtures
 
@@ -19,7 +19,7 @@ def _adapter():
 
 @pytest.mark.parametrize("cached_tokens", [40000, 40001])
 def test_complete_text_cache_hit_keeps_gathered_decode_and_verify(cached_tokens, monkeypatch):
-    import nmlx.models.vlm as vlm_module
+    import wardex.models.vlm as vlm_module
 
     # This checks the cache-hit proof, not the threshold policy (which keeps
     # the masked path while fused attention rows run): pin the gathered crossover.

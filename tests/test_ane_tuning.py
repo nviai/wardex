@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from nmlx.admin import ane_tuning
-from nmlx.custom_kernels.quant_matmul import ane as fast
-from nmlx.model_settings import ModelSettings
+from wardex.admin import ane_tuning
+from wardex.custom_kernels.quant_matmul import ane as fast
+from wardex.model_settings import ModelSettings
 
 _REAL_BANK_COMPILER_AVAILABLE = fast.ane_bank_compiler_available
 
@@ -30,7 +30,7 @@ def _clear_runs(monkeypatch):
 
 
 def test_nax_fraction_grid_covers_faster_gpu_balance(monkeypatch):
-    import nmlx.custom_kernels.nax as nax
+    import wardex.custom_kernels.nax as nax
 
     monkeypatch.setattr(nax, "is_nax_available", lambda: True)
     assert ane_tuning._fraction_grid() == [0.15, 0.25, 0.35, 0.45, 0.53]
@@ -214,7 +214,7 @@ def test_profile_refinement_reads_only_native_profile_keys():
     """
     import inspect
 
-    from nmlx.custom_kernels.quant_matmul import ane as fast
+    from wardex.custom_kernels.quant_matmul import ane as fast
 
     source = inspect.getsource(ane_tuning._profile_refinement)
     used = set(re.findall(r'\.get\("([a-z0-9_]+_ns|operations)"', source))
@@ -948,7 +948,7 @@ def test_min_viable_gdn_fraction_matches_bank_rule():
     """The floor is the smallest fraction whose aligned slice covers z."""
     from types import SimpleNamespace
 
-    from nmlx.patches import qwen35_ane_prefill as patch
+    from wardex.patches import qwen35_ane_prefill as patch
 
     gdn = SimpleNamespace(
         in_proj_z=SimpleNamespace(weight=SimpleNamespace(shape=(512, 1))),
@@ -996,7 +996,7 @@ def test_profile_refinement_locks_gdn_to_the_z_floor(monkeypatch):
 
 def test_settings_for_candidate_disables_dflash():
     """Tuner staging must load the plain LM engine, never DFlash (#2914)."""
-    from nmlx.model_settings import ModelSettings
+    from wardex.model_settings import ModelSettings
 
     base = ModelSettings(dflash_enabled=True)
     request = ane_tuning.ANETuningRequest(model_id="m")
@@ -1014,7 +1014,7 @@ def test_settings_for_candidate_disables_specprefill():
     SpecPrefill compresses the measurement prompt below the compiled ANE
     tile width, so the ANE never executes and the idle guard aborts the run.
     """
-    from nmlx.model_settings import ModelSettings
+    from wardex.model_settings import ModelSettings
 
     base = ModelSettings(
         specprefill_enabled=True, specprefill_draft_model="draft-model"
@@ -1035,7 +1035,7 @@ def test_unavailable_bank_compiler_yields_gpu_only_verdict(monkeypatch):
     import asyncio
     from unittest.mock import MagicMock
 
-    from nmlx.custom_kernels.quant_matmul import ane as fast
+    from wardex.custom_kernels.quant_matmul import ane as fast
 
     monkeypatch.setattr(fast, "ane_available", lambda: False)
     monkeypatch.setattr(fast, "ane_bank_compiler_available", lambda: False)
@@ -1095,7 +1095,7 @@ async def test_calibration_cancellation_drains_worker(monkeypatch, worker_fails)
 
     monkeypatch.setattr(ane_tuning, "_calibrate_components_sync", calibrate)
     with ThreadPoolExecutor(max_workers=1) as executor:
-        monkeypatch.setattr("nmlx.engine_core.get_mlx_executor", lambda: executor)
+        monkeypatch.setattr("wardex.engine_core.get_mlx_executor", lambda: executor)
         task = asyncio.create_task(
             ane_tuning._calibrate_components(run, object(), ModelSettings())
         )

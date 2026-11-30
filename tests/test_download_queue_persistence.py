@@ -10,8 +10,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from nmlx.admin.hf_downloader import DownloadStatus, DownloadTask, HFDownloader
-from nmlx.admin.ms_downloader import MSDownloader
+from wardex.admin.hf_downloader import DownloadStatus, DownloadTask, HFDownloader
+from wardex.admin.ms_downloader import MSDownloader
 
 
 def _write_rows(path: Path, rows) -> None:
@@ -38,7 +38,7 @@ def queue(request, tmp_path):
         tokens["token"] = token
 
     with patch.object(cls, "_run_download", new=_run), patch(
-        "nmlx.admin.ms_downloader.MS_SDK_AVAILABLE", True
+        "wardex.admin.ms_downloader.MS_SDK_AVAILABLE", True
     ):
         yield SimpleNamespace(
             cls=cls,
@@ -113,7 +113,7 @@ class TestQueuePersistence:
         mock_api.model_info.side_effect = Exception("boom")
 
         with patch(
-            "nmlx.admin.hf_downloader._get_hf_api",
+            "wardex.admin.hf_downloader._get_hf_api",
             return_value=(mock_api, None),
         ):
             await downloader._run_download(task.task_id, "")
@@ -129,7 +129,7 @@ class TestQueuePersistence:
         task = await downloader.start_download("owner/model")
 
         task.status = DownloadStatus.DOWNLOADING
-        with patch("nmlx.admin.hf_downloader.abort_xet_session"):
+        with patch("wardex.admin.hf_downloader.abort_xet_session"):
             await downloader.shutdown()
 
         rows = _read_rows(tasks_file)
@@ -240,7 +240,7 @@ class TestQueuePersistence:
 
         # Simulate a restart: the persisted row re-queues with its token.
         queue.tokens.clear()
-        with patch("nmlx.admin.hf_downloader.abort_xet_session"):
+        with patch("wardex.admin.hf_downloader.abort_xet_session"):
             await downloader.shutdown()
         fresh = queue.cls(
             model_dir=str(downloader._model_dir), tasks_file=tasks_file

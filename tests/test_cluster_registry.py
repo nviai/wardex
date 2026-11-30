@@ -6,9 +6,9 @@ import stat
 
 import pytest
 
-from nmlx.cluster.deployment import ClusterDeployment, ClusterHost
-from nmlx.cluster.planner import PipelineAssignment
-from nmlx.cluster.registry import ClusterRegistry
+from wardex.cluster.deployment import ClusterDeployment, ClusterHost
+from wardex.cluster.planner import PipelineAssignment
+from wardex.cluster.registry import ClusterRegistry
 
 
 def _deployment(model: str, deployment_id: str = "test-cluster") -> ClusterDeployment:

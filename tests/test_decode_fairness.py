@@ -14,20 +14,20 @@ from unittest.mock import MagicMock, patch
 import pytest
 from pydantic import ValidationError
 
-import nmlx.admin.routes as admin_routes
-import nmlx.server as server
-from nmlx.decode_activity import get_decode_activity
-from nmlx.scheduler import (
+import wardex.admin.routes as admin_routes
+import wardex.server as server
+from wardex.decode_activity import get_decode_activity
+from wardex.scheduler import (
     _CONTENDED_PREFILL_CHUNK,
     Scheduler,
     SchedulerConfig,
 )
-from nmlx.settings import GlobalSettings
+from wardex.settings import GlobalSettings
 
 
 @pytest.fixture(autouse=True)
 def _quiet_decode_activity():
-    from nmlx.prefill_progress import get_prefill_tracker
+    from wardex.prefill_progress import get_prefill_tracker
 
     get_decode_activity().clear()
     get_prefill_tracker().clear()
@@ -226,7 +226,7 @@ class TestAdaptiveChunkCap:
         assert s._contended_prefill_cap() == 2048
 
     def test_decode_rate_sampling_solo_vs_contended(self):
-        from nmlx.prefill_progress import get_prefill_tracker
+        from wardex.prefill_progress import get_prefill_tracker
 
         s = _make_scheduler()
         s._sample_decode_rate(10, 0.1)  # no prefill anywhere -> solo

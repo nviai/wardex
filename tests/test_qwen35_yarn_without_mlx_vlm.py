@@ -20,8 +20,8 @@ def test_yarn_patch_imports_and_applies_without_mlx_vlm():
         original = lm_utils.load_config
 
         # The inference worker imports this on every load.
-        import nmlx.utils.model_loading  # noqa: F401
-        from nmlx.patches import qwen35_yarn
+        import wardex.utils.model_loading  # noqa: F401
+        from wardex.patches import qwen35_yarn
 
         qwen35_yarn.apply_qwen35_yarn_patch()
         # mlx-lm models still get the YaRN config hook.

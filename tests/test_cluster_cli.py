@@ -10,7 +10,7 @@ import pytest
 
 def test_cluster_help_is_exposed():
     result = subprocess.run(
-        [sys.executable, "-m", "nmlx.cli", "cluster", "--help"],
+        [sys.executable, "-m", "wardex.cli", "cluster", "--help"],
         capture_output=True,
         text=True,
         timeout=10,
@@ -25,7 +25,7 @@ def test_cluster_help_is_exposed():
 
 def test_cluster_status_json_is_runnable():
     result = subprocess.run(
-        [sys.executable, "-m", "nmlx.cli", "cluster", "status", "--json"],
+        [sys.executable, "-m", "wardex.cli", "cluster", "status", "--json"],
         capture_output=True,
         text=True,
         timeout=30,
@@ -42,7 +42,7 @@ def test_cluster_worker_smoke_json_is_runnable():
         [
             sys.executable,
             "-m",
-            "nmlx.cli",
+            "wardex.cli",
             "cluster",
             "worker-smoke",
             "--json",
@@ -66,7 +66,7 @@ def test_cluster_pipeline_smoke_json_is_runnable():
         [
             sys.executable,
             "-m",
-            "nmlx.cli",
+            "wardex.cli",
             "cluster",
             "pipeline-smoke",
             "--json",
@@ -87,7 +87,7 @@ def test_cluster_status_rejects_hostname_route_target():
         [
             sys.executable,
             "-m",
-            "nmlx.cli",
+            "wardex.cli",
             "cluster",
             "status",
             "--route-to",
@@ -106,7 +106,7 @@ def test_cluster_unequal_plan_json_is_runnable():
         [
             sys.executable,
             "-m",
-            "nmlx.cli",
+            "wardex.cli",
             "cluster",
             "plan",
             "--model-size",

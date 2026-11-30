@@ -13,7 +13,7 @@ from mlx_vlm.models.qwen3_5 import language
 from mlx_vlm.models.qwen3_5.speculative_verifier import Qwen3_5BatchInvariantForward
 from mlx_vlm.speculative.cache_state import start_speculative_cache
 
-from nmlx.patches import qwen35_gdn_prework as prework
+from wardex.patches import qwen35_gdn_prework as prework
 
 pytestmark = pytest.mark.skipif(not mx.metal.is_available(), reason="requires Metal")
 
@@ -23,7 +23,7 @@ def restore_hooks(monkeypatch):
     cls = language.Qwen3_5GatedDeltaNet
     monkeypatch.setattr(cls, "__call__", cls.__call__)
     monkeypatch.setattr(cls, "_normalize_qk", cls._normalize_qk)
-    monkeypatch.setattr(cls, "_nmlx_gdn_prework_patched", False, raising=False)
+    monkeypatch.setattr(cls, "_wardex_gdn_prework_patched", False, raising=False)
     verifier = Qwen3_5BatchInvariantForward
     monkeypatch.setattr(verifier, "_gated_delta", verifier._gated_delta)
     monkeypatch.setattr(

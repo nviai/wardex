@@ -1,19 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0
 """Opt-in real-model integration coverage for Laguna XS.2.
 
-This test never downloads a checkpoint or contacts a running nMLX server. It
+This test never downloads a checkpoint or contacts a running Wardex server. It
 loads the caller-supplied local model through ``BatchedEngine``, then verifies
 that a deterministic repeated prompt reuses a temporary paged-SSD prefix cache.
 
 Run explicitly after downloading a supported checkpoint:
 
-    NMLX_LAGUNA_MODEL_PATH=/absolute/path/to/Laguna-XS.2-4bit \
+    WARDEX_LAGUNA_MODEL_PATH=/absolute/path/to/Laguna-XS.2-4bit \
         uv run pytest tests/integration/test_laguna_real_model.py -m slow -k 4bit -s -q
 
-    NMLX_LAGUNA_5BIT_MODEL_PATH=/absolute/path/to/Laguna-XS.2-5bit \
+    WARDEX_LAGUNA_5BIT_MODEL_PATH=/absolute/path/to/Laguna-XS.2-5bit \
         uv run pytest tests/integration/test_laguna_real_model.py -m slow -k 5bit -s -q
 
-    NMLX_LAGUNA_NVFP4_MODEL_PATH=/absolute/path/to/Laguna-XS.2-nvfp4 \
+    WARDEX_LAGUNA_NVFP4_MODEL_PATH=/absolute/path/to/Laguna-XS.2-nvfp4 \
         uv run pytest tests/integration/test_laguna_real_model.py -m slow -k nvfp4 -s -q
 
 The ``slow`` marker excludes these tests from default pytest runs and repository
@@ -81,20 +81,20 @@ def _model_path_from_environment(
 @pytest.fixture(scope="module")
 def laguna_4bit_model_path() -> Path:
     """Return the explicitly requested downloaded 4-bit checkpoint."""
-    return _model_path_from_environment("NMLX_LAGUNA_MODEL_PATH", 4, "affine")
+    return _model_path_from_environment("WARDEX_LAGUNA_MODEL_PATH", 4, "affine")
 
 
 @pytest.fixture(scope="module")
 def laguna_5bit_model_path() -> Path:
     """Return the exact 5-bit checkpoint reported in issue #2073."""
-    return _model_path_from_environment("NMLX_LAGUNA_5BIT_MODEL_PATH", 5, "affine")
+    return _model_path_from_environment("WARDEX_LAGUNA_5BIT_MODEL_PATH", 5, "affine")
 
 
 @pytest.fixture(scope="module")
 def laguna_nvfp4_model_path() -> Path:
     """Return the primary NVFP4 checkpoint reported in issue #2073."""
     return _model_path_from_environment(
-        "NMLX_LAGUNA_NVFP4_MODEL_PATH",
+        "WARDEX_LAGUNA_NVFP4_MODEL_PATH",
         4,
         "nvfp4",
     )
@@ -125,11 +125,11 @@ def _run_laguna_real_model_validation(
     import mlx.core as mx
     from mlx_lm.models.cache import KVCache, RotatingKVCache
 
-    from nmlx.engine.batched import BatchedEngine
-    from nmlx.engine_pool import EngineEntry
-    from nmlx.model_discovery import detect_thinking_default
-    from nmlx.scheduler import SchedulerConfig
-    from nmlx.server import _server_state, app
+    from wardex.engine.batched import BatchedEngine
+    from wardex.engine_pool import EngineEntry
+    from wardex.model_discovery import detect_thinking_default
+    from wardex.scheduler import SchedulerConfig
+    from wardex.server import _server_state, app
 
     async def run_cache_integration() -> None:
         scheduler_config = SchedulerConfig(

@@ -15,7 +15,7 @@ import mlx.core as mx
 import mlx.nn as nn
 import pytest
 from mlx.utils import tree_flatten
-from nmlx.cache.type_registry import CacheTypeRegistry
+from wardex.cache.type_registry import CacheTypeRegistry
 from mlx_lm.generate_utils import BatchCounters
 from mlx_lm.generate import BatchGenerator
 from mlx_lm.models import qwen3, qwen3_5
@@ -23,22 +23,22 @@ from mlx_lm.models.cache import KVCache, make_prompt_cache
 from mlx_vlm.speculative.drafters.dflash2.config import DFlash2Config
 from mlx_vlm.speculative.drafters.dflash2.dflash2 import DFlash2DraftModel
 
-from nmlx.custom_kernels.quant_matmul import fast as quant_fast
-from nmlx.model_settings import ModelSettings
-from nmlx.patches import batched_decode_qmm, mlx_lm_mtp, qwen35_verify_qmm
-from nmlx.patches.laguna import laguna_model
-from nmlx.patches.mlx_lm_mtp import batch_generator as bg
-from nmlx.patches.mlx_lm_mtp import (
+from wardex.custom_kernels.quant_matmul import fast as quant_fast
+from wardex.model_settings import ModelSettings
+from wardex.patches import batched_decode_qmm, mlx_lm_mtp, qwen35_verify_qmm
+from wardex.patches.laguna import laguna_model
+from wardex.patches.mlx_lm_mtp import batch_generator as bg
+from wardex.patches.mlx_lm_mtp import (
     batched_head,
     cache_rollback,
     fused_batch,
     qwen35_model,
 )
-from nmlx.patches.mlx_lm_mtp.batch_policy import BatchPolicy
-from nmlx.patches.mlx_vlm_mtp import qwen35_verify_linear
-from nmlx.patches.vlm_batch_kv_capacity import apply_batch_kv_capacity_patch
-from nmlx.speculative import dflash as dd
-from nmlx.utils.model_loading import (
+from wardex.patches.mlx_lm_mtp.batch_policy import BatchPolicy
+from wardex.patches.mlx_vlm_mtp import qwen35_verify_linear
+from wardex.patches.vlm_batch_kv_capacity import apply_batch_kv_capacity_patch
+from wardex.speculative import dflash as dd
+from wardex.utils.model_loading import (
     _has_mtp_heads,
     _is_mtp_compatible,
     maybe_apply_pre_load_patches,
@@ -51,7 +51,7 @@ from nmlx.utils.model_loading import (
 
 class TestApplyOrchestrator:
     def test_apply_idempotent(self):
-        from nmlx.patches.mlx_lm_mtp import apply_mlx_lm_mtp_patch
+        from wardex.patches.mlx_lm_mtp import apply_mlx_lm_mtp_patch
 
         first = apply_mlx_lm_mtp_patch()
         second = apply_mlx_lm_mtp_patch()
@@ -62,12 +62,12 @@ class TestApplyOrchestrator:
     def test_module_imports_without_mlx_lm(self, monkeypatch):
         """Importing the package must not fail even if mlx_lm is unavailable."""
         # Just exercise the import path; sub-modules are deferred to apply().
-        import nmlx.patches.mlx_lm_mtp as mtp  # noqa: F401
+        import wardex.patches.mlx_lm_mtp as mtp  # noqa: F401
 
 
 class TestCacheRollback:
     def test_arrays_cache_gains_rollback_slot(self):
-        from nmlx.patches.mlx_lm_mtp import cache_rollback
+        from wardex.patches.mlx_lm_mtp import cache_rollback
 
         applied = cache_rollback.apply()
         assert applied is True
@@ -81,7 +81,7 @@ class TestCacheRollback:
         assert cache.rollback_state is None
 
     def test_full_accept_clears_pooling_undo_chain(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _clear_rollback
+        from wardex.patches.mlx_lm_mtp.batch_generator import _clear_rollback
 
         pool = SimpleNamespace(_undo=object(), _undo_chain=True)
         container = SimpleNamespace(caches=[SimpleNamespace(caches=[pool])])
@@ -99,10 +99,10 @@ class TestMtpBoundaryCommit:
     ):
         import mlx.core as mx
 
-        from nmlx.patches.mlx_lm_mtp import batch_generator as bg
+        from wardex.patches.mlx_lm_mtp import batch_generator as bg
 
         cache = SimpleNamespace(offset=emitted - 1)
-        model = SimpleNamespace(_nmlx_mtp_commit_align=4)
+        model = SimpleNamespace(_wardex_mtp_commit_align=4)
         if clamp is not None:
             model.mtp_clamp_accept = lambda _cache, accepted, _drafts: min(
                 accepted, clamp
@@ -206,7 +206,7 @@ class TestMtpBoundaryCommit:
         assert all(int(mx.argmax(lp).item()) == token for token, lp in drafts)
 
     def test_boundary_emit_replaces_copied_drafts(self, monkeypatch):
-        from nmlx.patches.mlx_lm_mtp import batch_generator as bg
+        from wardex.patches.mlx_lm_mtp import batch_generator as bg
 
         copier = SimpleNamespace(
             extend=lambda history, committed: False,
@@ -245,16 +245,16 @@ class _RecordedControlPlane:
 
 class TestClusterMtpReplay:
     def test_follower_replays_rank_zero_inputs_acceptance_and_seed(self, monkeypatch):
-        from nmlx.cluster.mtp_sync import ClusterMtpSync
+        from wardex.cluster.mtp_sync import ClusterMtpSync
 
         messages = []
         leader = SimpleNamespace(
-            _nmlx_cluster_mtp=ClusterMtpSync(
+            _wardex_cluster_mtp=ClusterMtpSync(
                 rank=0, control_plane=_RecordedControlPlane(messages, leader=True)
             )
         )
         follower = SimpleNamespace(
-            _nmlx_cluster_mtp=ClusterMtpSync(
+            _wardex_cluster_mtp=ClusterMtpSync(
                 rank=1, control_plane=_RecordedControlPlane(messages, leader=False)
             )
         )
@@ -329,9 +329,9 @@ class TestQwen35Model:
     @pytest.fixture(autouse=True)
     def _apply(self):
         try:
-            from nmlx.patches.mlx_lm_mtp import qwen35_model
+            from wardex.patches.mlx_lm_mtp import qwen35_model
         except ImportError:
-            pytest.skip("nmlx.patches.mlx_lm_mtp not importable")
+            pytest.skip("wardex.patches.mlx_lm_mtp not importable")
         applied = qwen35_model.apply()
         if not applied:
             pytest.skip("qwen35_model patch refused to apply (likely mlx_lm absent)")
@@ -406,11 +406,11 @@ class TestQwen35Model:
         # module is gated by the active-flag set right before mlx_lm.load.
         assert hasattr(TextModel, "mtp_forward")
         assert hasattr(TextModel, "make_mtp_cache")
-        assert hasattr(TextModel, "_nmlx_mtp_patched")
+        assert hasattr(TextModel, "_wardex_mtp_patched")
 
     def test_set_mtp_active_toggles_module_flag(self):
         """The active-flag controls whether subsequent loads attach self.mtp."""
-        from nmlx.patches.mlx_lm_mtp import is_mtp_active, set_mtp_active
+        from wardex.patches.mlx_lm_mtp import is_mtp_active, set_mtp_active
 
         prev = is_mtp_active()
         try:
@@ -426,7 +426,7 @@ class TestQwen35Model:
 
         assert hasattr(Model, "mtp_forward")
         assert hasattr(Model, "make_mtp_cache")
-        assert hasattr(Model, "_nmlx_mtp_patched")
+        assert hasattr(Model, "_wardex_mtp_patched")
 
     def test_decoder_layer_omits_n_confirmed_when_zero(self):
         """DFlash replaces linear_attn.__call__ with a hook that has no
@@ -487,9 +487,9 @@ class TestQwen35MtpNormShift:
     @pytest.fixture(autouse=True)
     def _apply(self):
         try:
-            from nmlx.patches.mlx_lm_mtp import qwen35_model
+            from wardex.patches.mlx_lm_mtp import qwen35_model
         except ImportError:
-            pytest.skip("nmlx.patches.mlx_lm_mtp not importable")
+            pytest.skip("wardex.patches.mlx_lm_mtp not importable")
         if not qwen35_model.apply():
             pytest.skip("qwen35_model patch refused to apply")
 
@@ -580,7 +580,7 @@ class TestQwen35MtpNormShift:
         pre-converted source records no transform at all."""
         import mlx.core as mx
 
-        from nmlx.oq import _discover_sanitize_plan
+        from wardex.oq import _discover_sanitize_plan
 
         m = self._model()
 
@@ -622,12 +622,12 @@ class TestQwen35MoeSanitize:
     @pytest.fixture(autouse=True)
     def _apply(self):
         try:
-            from nmlx.patches.mlx_lm_mtp import qwen35_model
+            from wardex.patches.mlx_lm_mtp import qwen35_model
         except ImportError:
-            pytest.skip("nmlx.patches.mlx_lm_mtp not importable")
+            pytest.skip("wardex.patches.mlx_lm_mtp not importable")
         if not qwen35_model.apply():
             pytest.skip("qwen35_model patch refused to apply")
-        from nmlx.patches.mlx_lm_mtp.qwen35_model import _patch_qwen3_5_moe
+        from wardex.patches.mlx_lm_mtp.qwen35_model import _patch_qwen3_5_moe
 
         _patch_qwen3_5_moe()
 
@@ -783,7 +783,7 @@ class TestDeepseekV4Model:
     def test_skip_when_base_patch_not_applied(self, monkeypatch):
         """deepseek_v4 MTP patch must skip cleanly if the base
         DeepSeek-V4 module hasn't been registered (= non-DeepSeek model)."""
-        from nmlx.patches.mlx_lm_mtp import deepseek_v4_model
+        from wardex.patches.mlx_lm_mtp import deepseek_v4_model
 
         # Simulate the base patch not having run by removing the module.
         # No module-level _PATCHED to reset anymore — sub-patcher does its
@@ -803,13 +803,13 @@ class TestDeepseekV4Model:
         not satisfied in this environment.
         """
         try:
-            from nmlx.patches.deepseek_v4 import apply_deepseek_v4_patch
+            from wardex.patches.deepseek_v4 import apply_deepseek_v4_patch
         except ImportError:
-            pytest.skip("nmlx.patches.deepseek_v4 not importable")
+            pytest.skip("wardex.patches.deepseek_v4 not importable")
         if not apply_deepseek_v4_patch():
             pytest.skip("DeepSeek-V4 base patch refused to apply in this env")
 
-        from nmlx.patches.mlx_lm_mtp import deepseek_v4_model
+        from wardex.patches.mlx_lm_mtp import deepseek_v4_model
 
         applied = deepseek_v4_model.apply()
         assert applied is True
@@ -819,7 +819,7 @@ class TestDeepseekV4Model:
         assert hasattr(dsv4, "MTPBlock")
         assert hasattr(dsv4.Model, "mtp_forward")
         assert hasattr(dsv4.Model, "make_mtp_cache")
-        assert hasattr(dsv4.Model, "_nmlx_mtp_patched")
+        assert hasattr(dsv4.Model, "_wardex_mtp_patched")
         # Idempotent.
         applied_again = deepseek_v4_model.apply()
         assert applied_again is True
@@ -828,7 +828,7 @@ class TestDeepseekV4Model:
         """DeepSeek-V4 MTP override must keep the base Metal leak fix."""
         import inspect
 
-        from nmlx.patches.mlx_lm_mtp import deepseek_v4_model
+        from wardex.patches.mlx_lm_mtp import deepseek_v4_model
 
         call_source = inspect.getsource(deepseek_v4_model._patch_deepseek_v4_model_call)
         model_source = inspect.getsource(deepseek_v4_model._patch_model)
@@ -840,7 +840,7 @@ class TestDeepseekV4Model:
 class TestBatchGeneratorDispatch:
     @pytest.fixture(autouse=True)
     def _apply(self):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         applied = batch_generator.apply()
         if not applied:
@@ -849,19 +849,19 @@ class TestBatchGeneratorDispatch:
     def test_generation_batch_is_patched(self):
         from mlx_lm.generate import BatchGenerator, GenerationBatch
 
-        assert hasattr(GenerationBatch, "_nmlx_mtp_patched")
-        assert hasattr(BatchGenerator, "_nmlx_mtp_patched")
+        assert hasattr(GenerationBatch, "_wardex_mtp_patched")
+        assert hasattr(BatchGenerator, "_wardex_mtp_patched")
 
     def test_next_realigns_rows_before_mtp_eligibility(self, monkeypatch):
         """Native MTP must not read stale row slots before scheduler realignment."""
         from mlx_lm.generate import GenerationBatch
 
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         calls = []
         batch = SimpleNamespace(
             uids=[],
-            _nmlx_realign_rows=lambda: calls.append("realign"),
+            _wardex_realign_rows=lambda: calls.append("realign"),
         )
 
         monkeypatch.setattr(
@@ -888,25 +888,25 @@ class TestBatchGeneratorDispatch:
         """If realignment reveals processors, MTP must not activate first."""
         from mlx_lm.generate import GenerationBatch
 
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         processor = object()
         model = SimpleNamespace(
             mtp=object(),
             mtp_forward=lambda *_, **__: None,
-            _nmlx_mtp_decode_enabled=True,
+            _wardex_mtp_decode_enabled=True,
         )
         batch = SimpleNamespace(
             model=model,
             uids=[1],
             logits_processors=[],
-            _nmlx_mtp_activation_safe=True,
+            _wardex_mtp_activation_safe=True,
         )
 
         def realign_rows():
             batch.logits_processors = [[processor]]
 
-        batch._nmlx_realign_rows = realign_rows
+        batch._wardex_realign_rows = realign_rows
 
         monkeypatch.setattr(
             batch_generator,
@@ -929,16 +929,16 @@ class TestBatchGeneratorDispatch:
         assert batch.logits_processors == [[processor]]
 
     def test_decode_eligibility_reads_model_instance_flag_not_global(self):
-        from nmlx.patches.mlx_lm_mtp import (
+        from wardex.patches.mlx_lm_mtp import (
             is_mtp_active,
             set_mtp_active,
         )
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         model = SimpleNamespace(
             mtp=object(),
             mtp_forward=lambda *args, **kwargs: None,
-            _nmlx_mtp_decode_enabled=True,
+            _wardex_mtp_decode_enabled=True,
         )
         gen_batch = SimpleNamespace(
             model=model,
@@ -953,15 +953,15 @@ class TestBatchGeneratorDispatch:
             set_mtp_active(False)
             assert batch_generator._mtp_common_eligible(gen_batch) is True
 
-            model._nmlx_mtp_decode_enabled = False
+            model._wardex_mtp_decode_enabled = False
             assert batch_generator._mtp_common_eligible(gen_batch) is False
         finally:
             set_mtp_active(prior_active)
 
     def test_decode_marker_is_found_on_wrapped_language_model(self):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
-        inner = SimpleNamespace(_nmlx_mtp_decode_enabled=True)
+        inner = SimpleNamespace(_wardex_mtp_decode_enabled=True)
 
         assert (
             batch_generator._model_mtp_decode_enabled(
@@ -978,18 +978,18 @@ class TestBatchGeneratorDispatch:
         assert (
             batch_generator._model_mtp_decode_enabled(
                 SimpleNamespace(
-                    language_model=SimpleNamespace(_nmlx_mtp_decode_enabled=False)
+                    language_model=SimpleNamespace(_wardex_mtp_decode_enabled=False)
                 )
             )
             is False
         )
 
     def test_is_mtp_eligible_requires_mtp_forward_and_solo_batch(self):
-        from nmlx.patches.mlx_lm_mtp import (
+        from wardex.patches.mlx_lm_mtp import (
             is_mtp_active,
             set_mtp_active,
         )
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         _is_mtp_eligible = batch_generator._is_mtp_eligible
 
@@ -1009,7 +1009,7 @@ class TestBatchGeneratorDispatch:
 
             def __init__(self, decode_enabled=True):
                 self.mtp = object()  # placeholder for an actual MTPModule
-                self._nmlx_mtp_decode_enabled = decode_enabled
+                self._wardex_mtp_decode_enabled = decode_enabled
 
             def mtp_forward(self, *_):
                 pass
@@ -1052,16 +1052,16 @@ class TestBatchGeneratorDispatch:
             set_mtp_active(prior_active)
 
     def test_singleton_activation_waits_for_batch_generator_safe_point(self):
-        from nmlx.patches.mlx_lm_mtp import (
+        from wardex.patches.mlx_lm_mtp import (
             is_mtp_active,
             set_mtp_active,
         )
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         class _MtpModel:
             def __init__(self):
                 self.mtp = object()
-                self._nmlx_mtp_decode_enabled = True
+                self._wardex_mtp_decode_enabled = True
 
             def mtp_forward(self, *_):
                 pass
@@ -1073,23 +1073,23 @@ class TestBatchGeneratorDispatch:
                 model=_MtpModel(),
                 uids=[1],
                 logits_processors=[],
-                _nmlx_mtp_activation_safe=False,
+                _wardex_mtp_activation_safe=False,
             )
             assert batch_generator._is_mtp_eligible(batch) is False
 
-            batch._nmlx_mtp_state = batch_generator._MtpState(uid=1)
+            batch._wardex_mtp_state = batch_generator._MtpState(uid=1)
             assert batch_generator._is_mtp_eligible(batch) is True
         finally:
             set_mtp_active(prior_active)
 
     def test_singleton_activation_blocked_after_standard_multirow_decode(self):
-        from nmlx.patches.mlx_lm_mtp import is_mtp_active, set_mtp_active
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import is_mtp_active, set_mtp_active
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         class _MtpModel:
             def __init__(self):
                 self.mtp = object()
-                self._nmlx_mtp_decode_enabled = True
+                self._wardex_mtp_decode_enabled = True
 
             def mtp_forward(self, *_):
                 pass
@@ -1101,12 +1101,12 @@ class TestBatchGeneratorDispatch:
                 model=_MtpModel(),
                 uids=[1],
                 logits_processors=[],
-                _nmlx_mtp_activation_safe=True,
-                _nmlx_mtp_saw_standard_multirow_decode=True,
+                _wardex_mtp_activation_safe=True,
+                _wardex_mtp_saw_standard_multirow_decode=True,
             )
             assert batch_generator._is_mtp_eligible(batch) is False
 
-            batch._nmlx_mtp_state = batch_generator._MtpState(uid=1)
+            batch._wardex_mtp_state = batch_generator._MtpState(uid=1)
             assert batch_generator._is_mtp_eligible(batch) is True
         finally:
             set_mtp_active(prior_active)
@@ -1114,7 +1114,7 @@ class TestBatchGeneratorDispatch:
     def test_batch_generator_activation_safe_helper(self):
         from collections import deque
 
-        from nmlx.patches.mlx_lm_mtp.batch_generator import (
+        from wardex.patches.mlx_lm_mtp.batch_generator import (
             _batch_generator_allows_mtp_activation,
         )
 
@@ -1144,7 +1144,7 @@ class TestBatchGeneratorDispatch:
     ):
         from collections import deque
 
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         class _FakeGenerationBatch:
             def __init__(self, size, next_size, active_state):
@@ -1156,12 +1156,12 @@ class TestBatchGeneratorDispatch:
                     # A real state with a matching uid: the handoff-ready
                     # predicate validates ownership and reads queue depth.
                     self.uids = [1]
-                    self._nmlx_mtp_state = batch_generator._MtpState(
+                    self._wardex_mtp_state = batch_generator._MtpState(
                         uid=1,
                         queue=deque([(5, None, "draft")] * queue_len),
                     )
                 elif active_state == "batch":
-                    self._nmlx_mtp_batch_state = object()
+                    self._wardex_mtp_batch_state = object()
 
             def __len__(self):
                 return self.size
@@ -1287,10 +1287,10 @@ class TestBatchGeneratorDispatch:
         assert bg.completion_batch_size == 4
 
     def test_empty_generation_batch_with_stale_mtp_state_does_not_defer(self):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         class _EmptyBatch:
-            _nmlx_mtp_state = batch_generator._MtpState(uid=1)
+            _wardex_mtp_state = batch_generator._MtpState(uid=1)
 
             def __len__(self):
                 return 0
@@ -1300,13 +1300,13 @@ class TestBatchGeneratorDispatch:
     def test_handoff_ready_truth_table(self):
         from collections import deque
 
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         def make(queue_len=1, **overrides):
             batch = SimpleNamespace(
                 uids=[1],
-                _nmlx_mtp_activation_safe=False,
-                _nmlx_mtp_state=batch_generator._MtpState(
+                _wardex_mtp_activation_safe=False,
+                _wardex_mtp_state=batch_generator._MtpState(
                     uid=1, queue=deque([(5, None, "draft")] * queue_len)
                 ),
             )
@@ -1318,14 +1318,14 @@ class TestBatchGeneratorDispatch:
         assert ready(None) is False
         # Missing activation-safe stamp means no known pending work.
         unstamped = make()
-        delattr(unstamped, "_nmlx_mtp_activation_safe")
+        delattr(unstamped, "_wardex_mtp_activation_safe")
         assert ready(unstamped) is False
-        assert ready(make(_nmlx_mtp_activation_safe=True)) is False
+        assert ready(make(_wardex_mtp_activation_safe=True)) is False
         # Row-wise batch state keeps the deferral.
-        assert ready(make(_nmlx_mtp_batch_state=object())) is False
+        assert ready(make(_wardex_mtp_batch_state=object())) is False
         # Stale or absent singleton state keeps the pin.
         assert ready(make(uids=[2])) is False
-        assert ready(make(_nmlx_mtp_state=None)) is False
+        assert ready(make(_wardex_mtp_state=None)) is False
         assert ready(make(queue_len=0)) is True
         assert ready(make(queue_len=1)) is True
         assert ready(make(queue_len=2)) is False
@@ -1335,13 +1335,13 @@ class TestBatchGeneratorDispatch:
 
         from mlx_lm.generate import GenerationBatch
 
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         state = batch_generator._MtpState(uid=1, queue=deque([(5, None, "draft")]))
         batch = SimpleNamespace(
             uids=[1],
-            _nmlx_mtp_state=state,
-            _nmlx_mtp_activation_safe=False,
+            _wardex_mtp_state=state,
+            _wardex_mtp_activation_safe=False,
         )
 
         calls = []
@@ -1349,7 +1349,7 @@ class TestBatchGeneratorDispatch:
         def fake_handoff(gen_batch, handoff_state):
             assert handoff_state is state
             calls.append("handoff")
-            del gen_batch._nmlx_mtp_state
+            del gen_batch._wardex_mtp_state
             return True
 
         monkeypatch.setattr(
@@ -1379,13 +1379,13 @@ class TestBatchGeneratorDispatch:
 
         from mlx_lm.generate import GenerationBatch
 
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         state = batch_generator._MtpState(uid=1, queue=deque([(5, None, "draft")]))
         batch = SimpleNamespace(
             uids=[1],
-            _nmlx_mtp_state=state,
-            _nmlx_mtp_activation_safe=True,
+            _wardex_mtp_state=state,
+            _wardex_mtp_activation_safe=True,
         )
         sentinel = ["mtp-step"]
 
@@ -1410,11 +1410,11 @@ class TestBatchGeneratorDispatch:
     def test_patched_next_counts_parked_standard_tokens(self, monkeypatch):
         from mlx_lm.generate import GenerationBatch
 
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         batch = SimpleNamespace(
             uids=[7],
-            _nmlx_mtp_park_state=batch_generator._MtpParkState(
+            _wardex_mtp_park_state=batch_generator._MtpParkState(
                 uid=7,
                 tokens_remaining=2,
             ),
@@ -1433,9 +1433,9 @@ class TestBatchGeneratorDispatch:
         monkeypatch.setattr(batch_generator, "_drop_mtp_state", lambda *_, **__: None)
 
         GenerationBatch.next(batch)
-        assert batch._nmlx_mtp_park_state.tokens_remaining == 1
+        assert batch._wardex_mtp_park_state.tokens_remaining == 1
         GenerationBatch.next(batch)
-        assert batch._nmlx_mtp_park_state.tokens_remaining == 0
+        assert batch._wardex_mtp_park_state.tokens_remaining == 0
 
     def _make_handoff_batch(self, monkeypatch, *, queue_entries, next_main=None):
         """Fake singleton batch for _handoff_mtp_for_late_join tests.
@@ -1448,7 +1448,7 @@ class TestBatchGeneratorDispatch:
         import mlx.core as mx
         import numpy as np
 
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         vocab = 8
         backbone_calls = []
@@ -1484,7 +1484,7 @@ class TestBatchGeneratorDispatch:
             _next_logprobs=[],
             _token_context=[],
             prompt_cache=[_FakeCache()],
-            _nmlx_mtp_state=state,
+            _wardex_mtp_state=state,
         )
         return batch_generator, batch, state, backbone_calls
 
@@ -1511,9 +1511,9 @@ class TestBatchGeneratorDispatch:
         assert batch.prompt_cache[0] is old_cache
         assert old_cache.rollback_state is None
         assert old_cache._mtp_draft_stash is None
-        assert not hasattr(batch, "_nmlx_mtp_state")
-        assert not hasattr(batch, "_nmlx_mtp_park_state")
-        assert not hasattr(batch, "_nmlx_mtp_tax_probe")
+        assert not hasattr(batch, "_wardex_mtp_state")
+        assert not hasattr(batch, "_wardex_mtp_park_state")
+        assert not hasattr(batch, "_wardex_mtp_tax_probe")
 
     def test_late_join_handoff_queue_empty_feeds_next_main_without_parking(
         self, monkeypatch
@@ -1532,9 +1532,9 @@ class TestBatchGeneratorDispatch:
         assert batch._next_tokens.tolist() == [5]
         assert batch.prompt_cache[0].rollback_state is None
         assert batch.prompt_cache[0]._mtp_draft_stash is None
-        assert not hasattr(batch, "_nmlx_mtp_state")
-        assert not hasattr(batch, "_nmlx_mtp_park_state")
-        assert not hasattr(batch, "_nmlx_mtp_tax_probe")
+        assert not hasattr(batch, "_wardex_mtp_state")
+        assert not hasattr(batch, "_wardex_mtp_park_state")
+        assert not hasattr(batch, "_wardex_mtp_tax_probe")
 
     def test_late_join_handoff_declines_deep_queue(self, monkeypatch):
         import mlx.core as mx
@@ -1546,7 +1546,7 @@ class TestBatchGeneratorDispatch:
         )
 
         assert bg._handoff_mtp_for_late_join(batch, state) is False
-        assert batch._nmlx_mtp_state is state
+        assert batch._wardex_mtp_state is state
         assert batch._next_tokens.tolist() == [999]
         assert backbone_calls == []
 
@@ -1605,7 +1605,7 @@ class TestBatchGeneratorDispatch:
             with pytest.raises(RuntimeError, match="could not restore") as caught:
                 getattr(bg, handoff)(batch, state)
             assert caught.value.__cause__ is error
-            assert batch._nmlx_mtp_state is state
+            assert batch._wardex_mtp_state is state
             assert batch._next_tokens.tolist() == [999]
         else:
             assert getattr(bg, handoff)(batch, state)
@@ -1615,7 +1615,7 @@ class TestBatchGeneratorDispatch:
             assert batch._token_context[0].tokens.tolist() == [10, 11, 12, 13]
             assert processor.count == 1
             assert processor.prefixes == [[10, 11, 12, 13]] * 2
-            assert not hasattr(batch, "_nmlx_mtp_state")
+            assert not hasattr(batch, "_wardex_mtp_state")
         assert backbone_calls == [1]
 
     def test_performance_park_starts_reentry_cooldown(self, monkeypatch):
@@ -1629,10 +1629,10 @@ class TestBatchGeneratorDispatch:
 
         assert bg._park_mtp_to_standard(batch, state) is True
         assert backbone_calls == [1]
-        assert batch._nmlx_mtp_park_state.uid == 7
-        assert batch._nmlx_mtp_park_state.tokens_remaining == 128
+        assert batch._wardex_mtp_park_state.uid == 7
+        assert batch._wardex_mtp_park_state.tokens_remaining == 128
         assert batch._next_tokens.tolist() == [5]
-        assert not hasattr(batch, "_nmlx_mtp_state")
+        assert not hasattr(batch, "_wardex_mtp_state")
 
     def test_failed_reentry_probe_doubles_cooldown(self, monkeypatch):
         import mlx.core as mx
@@ -1649,20 +1649,20 @@ class TestBatchGeneratorDispatch:
             next_main=mx.array([7], dtype=mx.uint32),
             reentry_probe=True,
         )
-        batch._nmlx_mtp_state = retry
+        batch._wardex_mtp_state = retry
         assert bg._park_mtp_to_standard(batch, retry) is True
-        assert batch._nmlx_mtp_park_state.tokens_remaining == 256
+        assert batch._wardex_mtp_park_state.tokens_remaining == 256
 
     def test_batch_eligibility_requires_safe_activation(self, monkeypatch):
-        from nmlx.patches.mlx_lm_mtp import is_mtp_active, set_mtp_active
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import is_mtp_active, set_mtp_active
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         class _MtpModel:
-            _nmlx_mtp_multi_request = True
+            _wardex_mtp_multi_request = True
 
             def __init__(self):
                 self.mtp = object()
-                self._nmlx_mtp_decode_enabled = True
+                self._wardex_mtp_decode_enabled = True
 
             def mtp_forward(self, *_):
                 pass
@@ -1674,15 +1674,15 @@ class TestBatchGeneratorDispatch:
                 model=_MtpModel(),
                 uids=[1, 2],
                 logits_processors=[],
-                _nmlx_mtp_activation_safe=True,
+                _wardex_mtp_activation_safe=True,
                 prompt_cache=[],
             )
             assert batch_generator._is_mtp_batch_eligible(batch) is True
 
-            batch._nmlx_mtp_activation_safe = False
+            batch._wardex_mtp_activation_safe = False
             assert batch_generator._is_mtp_batch_eligible(batch) is False
 
-            batch._nmlx_mtp_batch_state = batch_generator._MtpBatchState(
+            batch._wardex_mtp_batch_state = batch_generator._MtpBatchState(
                 states={1: batch_generator._MtpState(uid=1)}
             )
             assert batch_generator._is_mtp_batch_eligible(batch) is True
@@ -1694,8 +1694,8 @@ class TestBatchGeneratorDispatch:
         # cache offsets rarely align. Activation must not require alignment:
         # each row is seeded from its own extract_cache view and steady-state
         # row cycles diverge the offsets anyway (#2150).
-        from nmlx.patches.mlx_lm_mtp import is_mtp_active, set_mtp_active
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import is_mtp_active, set_mtp_active
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         class _Offset:
             def __init__(self, values):
@@ -1705,11 +1705,11 @@ class TestBatchGeneratorDispatch:
                 return list(self._values)
 
         class _MtpModel:
-            _nmlx_mtp_multi_request = True
+            _wardex_mtp_multi_request = True
 
             def __init__(self):
                 self.mtp = object()
-                self._nmlx_mtp_decode_enabled = True
+                self._wardex_mtp_decode_enabled = True
 
             def mtp_forward(self, *_):
                 pass
@@ -1721,7 +1721,7 @@ class TestBatchGeneratorDispatch:
                 model=_MtpModel(),
                 uids=[1, 2],
                 logits_processors=[],
-                _nmlx_mtp_activation_safe=True,
+                _wardex_mtp_activation_safe=True,
                 prompt_cache=[SimpleNamespace(offset=_Offset([8, 5]))],
             )
             assert batch_generator._is_mtp_batch_eligible(batch) is True
@@ -1733,15 +1733,15 @@ class TestBatchGeneratorDispatch:
         # only. A batch's first decode step is always standard (MTP has not
         # activated yet), so blocking batch activation on the marker would
         # permanently lock every batch out of row-wise MTP (#2150).
-        from nmlx.patches.mlx_lm_mtp import is_mtp_active, set_mtp_active
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import is_mtp_active, set_mtp_active
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         class _MtpModel:
-            _nmlx_mtp_multi_request = True
+            _wardex_mtp_multi_request = True
 
             def __init__(self):
                 self.mtp = object()
-                self._nmlx_mtp_decode_enabled = True
+                self._wardex_mtp_decode_enabled = True
 
             def mtp_forward(self, *_):
                 pass
@@ -1753,8 +1753,8 @@ class TestBatchGeneratorDispatch:
                 model=_MtpModel(),
                 uids=[1, 2],
                 logits_processors=[],
-                _nmlx_mtp_activation_safe=True,
-                _nmlx_mtp_saw_standard_multirow_decode=True,
+                _wardex_mtp_activation_safe=True,
+                _wardex_mtp_saw_standard_multirow_decode=True,
                 prompt_cache=[],
             )
             assert batch_generator._is_mtp_batch_eligible(batch) is True
@@ -1763,8 +1763,8 @@ class TestBatchGeneratorDispatch:
                 model=_MtpModel(),
                 uids=[1],
                 logits_processors=[],
-                _nmlx_mtp_activation_safe=True,
-                _nmlx_mtp_saw_standard_multirow_decode=True,
+                _wardex_mtp_activation_safe=True,
+                _wardex_mtp_saw_standard_multirow_decode=True,
             )
             assert batch_generator._is_mtp_eligible(singleton) is False
         finally:
@@ -1774,7 +1774,7 @@ class TestBatchGeneratorDispatch:
         # A batch that shrinks back to one row with no residual left padding
         # satisfies the singleton-init invariant again, so the multirow
         # marker must lift and the surviving request regains MTP (#2150).
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         class _Padding:
             def __init__(self, values):
@@ -1785,36 +1785,36 @@ class TestBatchGeneratorDispatch:
 
         batch = SimpleNamespace(
             uids=[1],
-            _nmlx_mtp_saw_standard_multirow_decode=True,
+            _wardex_mtp_saw_standard_multirow_decode=True,
             prompt_cache=[SimpleNamespace(left_padding=_Padding([0]))],
         )
         batch_generator._maybe_clear_multirow_marker(batch)
-        assert batch._nmlx_mtp_saw_standard_multirow_decode is False
+        assert batch._wardex_mtp_saw_standard_multirow_decode is False
 
         # Residual padding: the invariant does not hold — keep the marker.
         padded = SimpleNamespace(
             uids=[1],
-            _nmlx_mtp_saw_standard_multirow_decode=True,
+            _wardex_mtp_saw_standard_multirow_decode=True,
             prompt_cache=[SimpleNamespace(left_padding=_Padding([3]))],
         )
         batch_generator._maybe_clear_multirow_marker(padded)
-        assert padded._nmlx_mtp_saw_standard_multirow_decode is True
+        assert padded._wardex_mtp_saw_standard_multirow_decode is True
 
         # Still multi-row: never clears.
         multirow = SimpleNamespace(
             uids=[1, 2],
-            _nmlx_mtp_saw_standard_multirow_decode=True,
+            _wardex_mtp_saw_standard_multirow_decode=True,
             prompt_cache=[SimpleNamespace(left_padding=_Padding([0, 0]))],
         )
         batch_generator._maybe_clear_multirow_marker(multirow)
-        assert multirow._nmlx_mtp_saw_standard_multirow_decode is True
+        assert multirow._wardex_mtp_saw_standard_multirow_decode is True
 
     def test_singleton_recovery_checks_cachelist_sub_caches(self):
         # CacheList layers (GLM 5.2 / DeepSeek v3.2 lineage) keep left
         # padding on their sub-caches, not on the container. The compactness
         # check must recurse into ``.caches`` instead of skipping the layer,
         # or the marker clears without verifying anything.
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         class _Padding:
             def __init__(self, values):
@@ -1829,17 +1829,17 @@ class TestBatchGeneratorDispatch:
 
         padded = SimpleNamespace(
             uids=[1],
-            _nmlx_mtp_saw_standard_multirow_decode=True,
+            _wardex_mtp_saw_standard_multirow_decode=True,
             prompt_cache=[
                 _CacheList(SimpleNamespace(left_padding=_Padding([3])))
             ],
         )
         batch_generator._maybe_clear_multirow_marker(padded)
-        assert padded._nmlx_mtp_saw_standard_multirow_decode is True
+        assert padded._wardex_mtp_saw_standard_multirow_decode is True
 
         compact = SimpleNamespace(
             uids=[1],
-            _nmlx_mtp_saw_standard_multirow_decode=True,
+            _wardex_mtp_saw_standard_multirow_decode=True,
             prompt_cache=[
                 _CacheList(
                     SimpleNamespace(left_padding=_Padding([0])),
@@ -1848,10 +1848,10 @@ class TestBatchGeneratorDispatch:
             ],
         )
         batch_generator._maybe_clear_multirow_marker(compact)
-        assert compact._nmlx_mtp_saw_standard_multirow_decode is False
+        assert compact._wardex_mtp_saw_standard_multirow_decode is False
 
     def test_mtp_state_valid_requires_single_matching_uid(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import (
+        from wardex.patches.mlx_lm_mtp.batch_generator import (
             _MtpState,
             _mtp_state_valid_for_batch,
         )
@@ -1865,39 +1865,39 @@ class TestBatchGeneratorDispatch:
         assert _mtp_state_valid_for_batch(SimpleNamespace(uids=[7]), None) is False
 
     def test_drop_invalid_mtp_state_after_batch_reshape(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import (
+        from wardex.patches.mlx_lm_mtp.batch_generator import (
             _MtpState,
             _drop_invalid_mtp_state,
         )
 
-        batch = SimpleNamespace(uids=[1, 2], _nmlx_mtp_state=_MtpState(uid=1))
+        batch = SimpleNamespace(uids=[1, 2], _wardex_mtp_state=_MtpState(uid=1))
 
         dropped = _drop_invalid_mtp_state(batch, "test-reshape")
 
         assert dropped is not None
-        assert not hasattr(batch, "_nmlx_mtp_state")
+        assert not hasattr(batch, "_wardex_mtp_state")
 
     def test_drop_invalid_mtp_state_keeps_matching_singleton(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import (
+        from wardex.patches.mlx_lm_mtp.batch_generator import (
             _MtpState,
             _drop_invalid_mtp_state,
         )
 
         state = _MtpState(uid=1)
-        batch = SimpleNamespace(uids=[1], _nmlx_mtp_state=state)
+        batch = SimpleNamespace(uids=[1], _wardex_mtp_state=state)
 
         kept = _drop_invalid_mtp_state(batch, "test-filter")
 
         assert kept is state
-        assert batch._nmlx_mtp_state is state
+        assert batch._wardex_mtp_state is state
 
     def test_prepare_mtp_state_lazy_activates_with_current_uid(self, monkeypatch):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         class _MtpModel:
             def __init__(self):
                 self.mtp = object()
-                self._nmlx_mtp_decode_enabled = True
+                self._wardex_mtp_decode_enabled = True
 
             def mtp_forward(self, *_):
                 pass
@@ -1909,22 +1909,22 @@ class TestBatchGeneratorDispatch:
         )
 
         def fake_post_init(gen_batch):
-            gen_batch._nmlx_mtp_state = batch_generator._MtpState(uid=gen_batch.uids[0])
+            gen_batch._wardex_mtp_state = batch_generator._MtpState(uid=gen_batch.uids[0])
 
         monkeypatch.setattr(batch_generator, "_post_init_mtp", fake_post_init)
 
         state = batch_generator._prepare_mtp_state_for_next(batch)
 
-        assert state is batch._nmlx_mtp_state
+        assert state is batch._wardex_mtp_state
         assert state.uid == 42
 
     def test_prepare_mtp_state_drops_stale_owner_and_reinitializes(self, monkeypatch):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         class _MtpModel:
             def __init__(self):
                 self.mtp = object()
-                self._nmlx_mtp_decode_enabled = True
+                self._wardex_mtp_decode_enabled = True
 
             def mtp_forward(self, *_):
                 pass
@@ -1934,17 +1934,17 @@ class TestBatchGeneratorDispatch:
             model=_MtpModel(),
             uids=[2],
             logits_processors=[],
-            _nmlx_mtp_state=old_state,
+            _wardex_mtp_state=old_state,
         )
 
         def fake_post_init(gen_batch):
-            gen_batch._nmlx_mtp_state = batch_generator._MtpState(uid=gen_batch.uids[0])
+            gen_batch._wardex_mtp_state = batch_generator._MtpState(uid=gen_batch.uids[0])
 
         monkeypatch.setattr(batch_generator, "_post_init_mtp", fake_post_init)
 
         state = batch_generator._prepare_mtp_state_for_next(batch)
 
-        assert state is batch._nmlx_mtp_state
+        assert state is batch._wardex_mtp_state
         assert state is not old_state
         assert state.uid == 2
 
@@ -1961,7 +1961,7 @@ class TestBatchGeneratorDispatch:
         import mlx.core as mx
         import numpy as np
 
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         vocab = 8
 
@@ -1998,7 +1998,7 @@ class TestBatchGeneratorDispatch:
             _next_logprobs=[],
             _token_context=[],
             prompt_cache=[object()],  # old MTP-advanced cache, to be replaced
-            _nmlx_mtp_state=state,
+            _wardex_mtp_state=state,
         )
         return batch_generator, batch, state
 
@@ -2082,7 +2082,7 @@ class TestBatchGeneratorDispatch:
         with pytest.raises(RuntimeError, match="could not restore the committed cache"):
             GenerationBatch.extend(batch, donor)
         assert batch.uids == [7]
-        assert batch._nmlx_mtp_state is state
+        assert batch._wardex_mtp_state is state
 
 
 # ---------------------------------------------------------------------------
@@ -2207,7 +2207,7 @@ class TestRowExactVerifyGate:
         )
 
         class _Model:
-            _nmlx_mtp_row_exact_verify = True
+            _wardex_mtp_row_exact_verify = True
 
             def __call__(self, inputs, **kwargs):
                 return mx.zeros((*inputs.shape, 8)), mx.zeros((*inputs.shape, 4))
@@ -2284,7 +2284,7 @@ class TestResolveSampler:
 
     @pytest.fixture(autouse=True)
     def _apply(self):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         applied = batch_generator.apply()
         if not applied:
@@ -2297,28 +2297,28 @@ class TestResolveSampler:
         )
 
     def test_returns_first_sampler_when_present(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _resolve_sampler
+        from wardex.patches.mlx_lm_mtp.batch_generator import _resolve_sampler
 
         sampler = object()
         batch = self._make_batch(samplers=[sampler])
         assert _resolve_sampler(batch) is sampler
 
     def test_skips_none_sampler_and_uses_fallback(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _resolve_sampler
+        from wardex.patches.mlx_lm_mtp.batch_generator import _resolve_sampler
 
         fallback = object()
         batch = self._make_batch(samplers=[None], fallback_sampler=fallback)
         assert _resolve_sampler(batch) is fallback
 
     def test_uses_fallback_when_samplers_empty(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _resolve_sampler
+        from wardex.patches.mlx_lm_mtp.batch_generator import _resolve_sampler
 
         fallback = object()
         batch = self._make_batch(samplers=[], fallback_sampler=fallback)
         assert _resolve_sampler(batch) is fallback
 
     def test_uses_fallback_when_samplers_missing(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _resolve_sampler
+        from wardex.patches.mlx_lm_mtp.batch_generator import _resolve_sampler
 
         fallback = object()
         batch = self._make_batch(samplers=None, fallback_sampler=fallback)
@@ -2326,7 +2326,7 @@ class TestResolveSampler:
 
     def test_prefers_samplers_0_over_fallback(self):
         """Even if fallback_sampler is set, samplers[0] takes priority."""
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _resolve_sampler
+        from wardex.patches.mlx_lm_mtp.batch_generator import _resolve_sampler
 
         primary = object()
         fallback = object()
@@ -2345,7 +2345,7 @@ class TestIsGreedy:
 
     @pytest.fixture(autouse=True)
     def _apply(self):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         applied = batch_generator.apply()
         if not applied:
@@ -2365,41 +2365,41 @@ class TestIsGreedy:
         return SimpleNamespace()
 
     def test_greedy_when_sampler_temp_is_zero(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _is_greedy
+        from wardex.patches.mlx_lm_mtp.batch_generator import _is_greedy
 
         batch = self._make_batch(samplers=[self._make_sampler(temp=0.0)])
         assert _is_greedy(batch) is True
 
     def test_not_greedy_when_sampler_temp_is_positive(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _is_greedy
+        from wardex.patches.mlx_lm_mtp.batch_generator import _is_greedy
 
         batch = self._make_batch(samplers=[self._make_sampler(temp=0.7)])
         assert _is_greedy(batch) is False
 
     def test_greedy_when_sampler_has_no_temp_attribute(self):
         """Missing ``temp`` defaults to 0.0 → greedy."""
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _is_greedy
+        from wardex.patches.mlx_lm_mtp.batch_generator import _is_greedy
 
         batch = self._make_batch(samplers=[self._make_sampler_no_temp()])
         assert _is_greedy(batch) is True
 
     def test_greedy_when_sampler_is_none(self):
         """No sampler → falls back to fallback_sampler → greedy."""
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _is_greedy
+        from wardex.patches.mlx_lm_mtp.batch_generator import _is_greedy
 
         batch = self._make_batch(samplers=[None], fallback_sampler=None)
         assert _is_greedy(batch) is True
 
     def test_greedy_when_samplers_empty(self):
         """Empty samplers list → falls back to fallback_sampler → greedy."""
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _is_greedy
+        from wardex.patches.mlx_lm_mtp.batch_generator import _is_greedy
 
         batch = self._make_batch(samplers=[], fallback_sampler=None)
         assert _is_greedy(batch) is True
 
     def test_not_greedy_via_fallback_sampler(self):
         """When samplers[0] is None, the fallback sampler's temp is checked."""
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _is_greedy
+        from wardex.patches.mlx_lm_mtp.batch_generator import _is_greedy
 
         batch = self._make_batch(
             samplers=[None],
@@ -2409,7 +2409,7 @@ class TestIsGreedy:
 
     def test_greedy_via_fallback_sampler(self):
         """Fallback sampler with temp=0.0 → greedy."""
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _is_greedy
+        from wardex.patches.mlx_lm_mtp.batch_generator import _is_greedy
 
         batch = self._make_batch(
             samplers=[None],
@@ -2419,7 +2419,7 @@ class TestIsGreedy:
 
     def test_greedy_fallback_no_temp_attribute(self):
         """Fallback sampler without ``temp`` → defaults to 0.0 → greedy."""
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _is_greedy
+        from wardex.patches.mlx_lm_mtp.batch_generator import _is_greedy
 
         batch = self._make_batch(
             samplers=[None],
@@ -2429,7 +2429,7 @@ class TestIsGreedy:
 
     def test_greedy_when_fallback_is_none(self):
         """Both samplers and fallback are None → greedy."""
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _is_greedy
+        from wardex.patches.mlx_lm_mtp.batch_generator import _is_greedy
 
         batch = self._make_batch(samplers=None, fallback_sampler=None)
         assert _is_greedy(batch) is True
@@ -2463,7 +2463,7 @@ class TestMTPPatchSelfHealing:
         """Apply MTP patch, simulate dflash overwriting __call__, then re-apply
         the MTP patch — the class must end up with an n_confirmed-aware __call__
         again."""
-        from nmlx.patches.mlx_lm_mtp import qwen35_model
+        from wardex.patches.mlx_lm_mtp import qwen35_model
 
         assert qwen35_model.apply()
         from mlx_lm.models.qwen3_5 import GatedDeltaNet
@@ -2499,7 +2499,7 @@ class TestMTPPatchSelfHealing:
 
     def test_decoder_layer_reapplies_after_class_overwrite(self):
         """Same scenario for DecoderLayer.__call__."""
-        from nmlx.patches.mlx_lm_mtp import qwen35_model
+        from wardex.patches.mlx_lm_mtp import qwen35_model
 
         assert qwen35_model.apply()
         from mlx_lm.models.qwen3_5 import DecoderLayer
@@ -2533,7 +2533,7 @@ class TestMTPPatchSelfHealing:
         """Top-level apply_mlx_lm_mtp_patch must also re-run sub-patches when
         the underlying classes have been clobbered by another patch (dflash).
         """
-        from nmlx.patches.mlx_lm_mtp import apply_mlx_lm_mtp_patch
+        from wardex.patches.mlx_lm_mtp import apply_mlx_lm_mtp_patch
 
         assert apply_mlx_lm_mtp_patch() is True
         from mlx_lm.models.qwen3_5 import GatedDeltaNet
@@ -2545,7 +2545,7 @@ class TestMTPPatchSelfHealing:
         # Identity check: the current __call__ is the MTP-patched one
         # (has our marker attribute set in the new implementation).
         current_call = GatedDeltaNet.__dict__.get("__call__")
-        assert getattr(current_call, "_nmlx_mtp_call_marker", False), (
+        assert getattr(current_call, "_wardex_mtp_call_marker", False), (
             "__call__ should carry the MTP marker after re-apply, "
             f"got {current_call!r}"
         )
@@ -2566,10 +2566,10 @@ def _fresh_qwen35_module(monkeypatch, name):
 
 def test_gated_delta_net_body_matches_stock_qk_norm(monkeypatch):
     """The MTP body must normalize q/k like the stock body it replaces."""
-    from nmlx.patches.mlx_lm_mtp import qwen35_model
+    from wardex.patches.mlx_lm_mtp import qwen35_model
 
-    stock = _fresh_qwen35_module(monkeypatch, "_nmlx_test_qwen35_stock")
-    patched = _fresh_qwen35_module(monkeypatch, "_nmlx_test_qwen35_mtp")
+    stock = _fresh_qwen35_module(monkeypatch, "_wardex_test_qwen35_stock")
+    patched = _fresh_qwen35_module(monkeypatch, "_wardex_test_qwen35_mtp")
     qwen35_model._patch_gated_delta_net(patched)
 
     args = stock.TextModelArgs(
@@ -2625,7 +2625,7 @@ class TestRestoreOrTrimAtomicity:
     layer's cache)."""
 
     def test_partial_trim_is_rolled_back_to_noop(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _restore_or_trim_caches
+        from wardex.patches.mlx_lm_mtp.batch_generator import _restore_or_trim_caches
 
         good_a = _FakeTrimmable()
         bad = _FakeTrimmable(trimmable=False)
@@ -2635,7 +2635,7 @@ class TestRestoreOrTrimAtomicity:
         assert good_b.trimmed == 0
 
     def test_all_trimmable_trims_all(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _restore_or_trim_caches
+        from wardex.patches.mlx_lm_mtp.batch_generator import _restore_or_trim_caches
 
         caches = [_FakeTrimmable(), _FakeTrimmable()]
         assert _restore_or_trim_caches(caches) is True
@@ -2664,7 +2664,7 @@ class TestRotatingCacheMtpUndo:
     def _run_equivalence(self, make_cache, num_drafts=1):
         import mlx.core as mx
 
-        from nmlx.patches.mlx_lm_mtp import cache_rollback
+        from wardex.patches.mlx_lm_mtp import cache_rollback
 
         cache_rollback.apply()
         cache = make_cache()
@@ -2739,7 +2739,7 @@ class TestRotatingCacheMtpUndo:
         import mlx.core as mx
 
         from mlx_lm.models.cache import RotatingKVCache
-        from nmlx.patches.mlx_lm_mtp import cache_rollback
+        from wardex.patches.mlx_lm_mtp import cache_rollback
 
         cache_rollback.apply()
         cache = RotatingKVCache(max_size=8)
@@ -2753,7 +2753,7 @@ class TestRotatingCacheMtpUndo:
         import mlx.core as mx
 
         from mlx_lm.models.cache import RotatingKVCache
-        from nmlx.patches.mlx_lm_mtp import cache_rollback
+        from wardex.patches.mlx_lm_mtp import cache_rollback
 
         cache_rollback.apply()
         cache = RotatingKVCache(max_size=64)
@@ -2774,7 +2774,7 @@ class TestReversiblePerformancePark:
         model = SimpleNamespace(
             mtp_forward=lambda *a, **k: None,
             mtp=object(),
-            _nmlx_mtp_decode_enabled=True,
+            _wardex_mtp_decode_enabled=True,
         )
         return SimpleNamespace(
             model=model,
@@ -2783,12 +2783,12 @@ class TestReversiblePerformancePark:
         )
 
     def test_cooldown_blocks_then_releases_same_uid(self, monkeypatch):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         gb = self._fake_batch([7])
         assert batch_generator._mtp_common_eligible(gb)
         park = batch_generator._MtpParkState(uid=7, tokens_remaining=2)
-        gb._nmlx_mtp_park_state = park
+        gb._wardex_mtp_park_state = park
         assert not batch_generator._mtp_common_eligible(gb)
         batch_generator._record_parked_standard_step(gb)
         assert not batch_generator._mtp_common_eligible(gb)
@@ -2797,17 +2797,17 @@ class TestReversiblePerformancePark:
         assert batch_generator._mtp_common_eligible(gb)
 
     def test_cooldown_does_not_leak_to_reused_batch(self):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         gb = self._fake_batch([7])
-        gb._nmlx_mtp_park_state = batch_generator._MtpParkState(uid=7)
+        gb._wardex_mtp_park_state = batch_generator._MtpParkState(uid=7)
         # The parked request finished; a new request reuses the batch object.
         gb.uids = [8]
         assert batch_generator._mtp_common_eligible(gb)
-        assert not hasattr(gb, "_nmlx_mtp_park_state")
+        assert not hasattr(gb, "_wardex_mtp_park_state")
 
     def test_failed_probe_uses_bounded_exponential_backoff(self):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         park = batch_generator._MtpParkState(uid=7)
         expected = [256, 512, 1024, 2048, 4096, 4096]
@@ -2818,14 +2818,14 @@ class TestReversiblePerformancePark:
         assert actual == expected
 
     def test_active_probe_stays_eligible_during_prefill_contention(self, monkeypatch):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         gb = self._fake_batch([7])
-        gb._nmlx_mtp_park_state = batch_generator._MtpParkState(
+        gb._wardex_mtp_park_state = batch_generator._MtpParkState(
             uid=7,
             tokens_remaining=0,
         )
-        gb._nmlx_mtp_state = batch_generator._MtpState(
+        gb._wardex_mtp_state = batch_generator._MtpState(
             uid=7,
             reentry_probe=True,
         )
@@ -2833,23 +2833,23 @@ class TestReversiblePerformancePark:
         assert batch_generator._mtp_common_eligible(gb)
 
     def test_singleton_park_does_not_gate_batch_eligibility(self, monkeypatch):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         gb = self._fake_batch([7, 8])
-        gb._nmlx_mtp_park_state = batch_generator._MtpParkState(
+        gb._wardex_mtp_park_state = batch_generator._MtpParkState(
             uid=7,
             tokens_remaining=1,
         )
         batch_generator._record_parked_standard_step(gb)
-        assert gb._nmlx_mtp_park_state.tokens_remaining == 0
+        assert gb._wardex_mtp_park_state.tokens_remaining == 0
         monkeypatch.setattr(batch_generator, "_prefill_activity_recent", lambda: False)
         assert batch_generator._mtp_common_eligible(gb)
 
     def test_due_cooldown_marks_new_state_as_reentry_probe(self, monkeypatch):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         gb = self._fake_batch([7])
-        gb._nmlx_mtp_park_state = batch_generator._MtpParkState(
+        gb._wardex_mtp_park_state = batch_generator._MtpParkState(
             uid=7,
             tokens_remaining=0,
         )
@@ -2859,7 +2859,7 @@ class TestReversiblePerformancePark:
         )
 
         def fake_post_init(batch):
-            batch._nmlx_mtp_state = batch_generator._MtpState(uid=7)
+            batch._wardex_mtp_state = batch_generator._MtpState(uid=7)
 
         monkeypatch.setattr(batch_generator, "_post_init_mtp", fake_post_init)
 
@@ -2868,7 +2868,7 @@ class TestReversiblePerformancePark:
         assert state.reentry_probe is True
 
     def test_existing_controller_accepts_winning_reentry_probe(self):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         controller = batch_generator._DepthController(3)
         controller._warmup = []
@@ -2879,7 +2879,7 @@ class TestReversiblePerformancePark:
             reentry_probe=True,
         )
         gb = self._fake_batch([7])
-        gb._nmlx_mtp_park_state = batch_generator._MtpParkState(
+        gb._wardex_mtp_park_state = batch_generator._MtpParkState(
             uid=7,
             tokens_remaining=0,
         )
@@ -2890,10 +2890,10 @@ class TestReversiblePerformancePark:
             was_warmup=False,
         )
         assert state.reentry_probe is False
-        assert not hasattr(gb, "_nmlx_mtp_park_state")
+        assert not hasattr(gb, "_wardex_mtp_park_state")
 
     def test_losing_reentry_probe_keeps_cooldown_state(self):
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         controller = batch_generator._DepthController(3)
         controller._warmup = []
@@ -2905,7 +2905,7 @@ class TestReversiblePerformancePark:
         )
         gb = self._fake_batch([7])
         park = batch_generator._MtpParkState(uid=7, tokens_remaining=0)
-        gb._nmlx_mtp_park_state = park
+        gb._wardex_mtp_park_state = park
 
         assert not batch_generator._maybe_finish_mtp_reentry_probe(
             gb,
@@ -2913,10 +2913,10 @@ class TestReversiblePerformancePark:
             was_warmup=False,
         )
         assert state.reentry_probe is True
-        assert gb._nmlx_mtp_park_state is park
+        assert gb._wardex_mtp_park_state is park
 
     def test_tax_probe_discarded_when_batch_gains_rows(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import (
+        from wardex.patches.mlx_lm_mtp.batch_generator import (
             _STD_TAX_SKIP,
             _arm_std_tax_probe,
             _record_std_tax_sample,
@@ -2926,13 +2926,13 @@ class TestReversiblePerformancePark:
         _arm_std_tax_probe(gb, 12.0, uid=7)
         for _ in range(_STD_TAX_SKIP + 2):
             _record_std_tax_sample(gb, 10.0)
-        assert hasattr(gb, "_nmlx_mtp_tax_probe")
+        assert hasattr(gb, "_wardex_mtp_tax_probe")
         # Another request merges in mid-probe: multi-row step timings must
         # not contaminate the singleton loop-tax ratio.
         gb.uids = [7, 9]
         _record_std_tax_sample(gb, 10.0)
-        assert not hasattr(gb, "_nmlx_mtp_tax_probe")
-        assert not hasattr(gb.model, "_nmlx_mtp_loop_tax")
+        assert not hasattr(gb, "_wardex_mtp_tax_probe")
+        assert not hasattr(gb.model, "_wardex_mtp_loop_tax")
 
 
 @pytest.fixture(autouse=True)
@@ -2940,7 +2940,7 @@ def _quiet_prefill_tracker():
     """Loop-tax probes consult the process-global prefill tracker; keep
     every test in this module hermetic against activity left behind by
     other suites (or by earlier tests here)."""
-    from nmlx.prefill_progress import get_prefill_tracker
+    from wardex.prefill_progress import get_prefill_tracker
 
     get_prefill_tracker().clear()
     # Batch parking verdicts outlive a cohort (per model object); a model a
@@ -2957,7 +2957,7 @@ class TestLoopTaxHygiene:
     A park that fires while another request is prefilling (any engine on
     the shared GPU) measures a contention-inflated t0; if the std samples
     then run after the contention ends, the t0/t_std ratio poisons
-    ``model._nmlx_mtp_loop_tax`` and every later sequence exits MTP
+    ``model._wardex_mtp_loop_tax`` and every later sequence exits MTP
     against an inflated margin until restart.
     """
 
@@ -2965,12 +2965,12 @@ class TestLoopTaxHygiene:
         return SimpleNamespace(model=SimpleNamespace(), uids=list(uids))
 
     def _tracker(self):
-        from nmlx.prefill_progress import get_prefill_tracker
+        from wardex.prefill_progress import get_prefill_tracker
 
         return get_prefill_tracker()
 
     def _drain_probe(self, gb, std_ms=10.0):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import (
+        from wardex.patches.mlx_lm_mtp.batch_generator import (
             _STD_TAX_SAMPLES,
             _STD_TAX_SKIP,
             _record_std_tax_sample,
@@ -2980,25 +2980,25 @@ class TestLoopTaxHygiene:
             _record_std_tax_sample(gb, std_ms)
 
     def test_probe_not_armed_while_prefill_live(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _arm_std_tax_probe
+        from wardex.patches.mlx_lm_mtp.batch_generator import _arm_std_tax_probe
 
         self._tracker().update("r1", 10, 100, "modelA")
         gb = self._fake_batch([7])
         _arm_std_tax_probe(gb, 12.0, uid=7)
-        assert not hasattr(gb, "_nmlx_mtp_tax_probe")
+        assert not hasattr(gb, "_wardex_mtp_tax_probe")
 
     def test_probe_not_armed_right_after_prefill_end(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _arm_std_tax_probe
+        from wardex.patches.mlx_lm_mtp.batch_generator import _arm_std_tax_probe
 
         tracker = self._tracker()
         tracker.update("r1", 10, 100, "modelA")
         tracker.update("r1", 100, 100, "modelA")  # completes, entry popped
         gb = self._fake_batch([7])
         _arm_std_tax_probe(gb, 12.0, uid=7)
-        assert not hasattr(gb, "_nmlx_mtp_tax_probe")
+        assert not hasattr(gb, "_wardex_mtp_tax_probe")
 
     def test_probe_discarded_when_prefill_ran_during_sampling(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import (
+        from wardex.patches.mlx_lm_mtp.batch_generator import (
             _STD_TAX_SAMPLES,
             _STD_TAX_SKIP,
             _arm_std_tax_probe,
@@ -3007,31 +3007,31 @@ class TestLoopTaxHygiene:
 
         gb = self._fake_batch([7])
         _arm_std_tax_probe(gb, 15.0, uid=7)
-        assert hasattr(gb, "_nmlx_mtp_tax_probe")
+        assert hasattr(gb, "_wardex_mtp_tax_probe")
         for _ in range(_STD_TAX_SKIP + _STD_TAX_SAMPLES - 1):
             _record_std_tax_sample(gb, 10.0)
         # A prefill starts (and would end) inside the sampling window: the
         # finalize step must throw the whole probe away.
         self._tracker().update("r2", 10, 100, "modelB")
         _record_std_tax_sample(gb, 10.0)
-        assert not hasattr(gb, "_nmlx_mtp_tax_probe")
-        assert not hasattr(gb.model, "_nmlx_mtp_loop_tax")
+        assert not hasattr(gb, "_wardex_mtp_tax_probe")
+        assert not hasattr(gb.model, "_wardex_mtp_loop_tax")
 
     def test_clean_probe_still_latches_with_timestamp(self):
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _arm_std_tax_probe
+        from wardex.patches.mlx_lm_mtp.batch_generator import _arm_std_tax_probe
 
         gb = self._fake_batch([7])
         _arm_std_tax_probe(gb, 15.0, uid=7)
         self._drain_probe(gb)
-        assert gb.model._nmlx_mtp_loop_tax == pytest.approx(1.5)
-        assert hasattr(gb.model, "_nmlx_mtp_loop_tax_ts")
+        assert gb.model._wardex_mtp_loop_tax == pytest.approx(1.5)
+        assert hasattr(gb.model, "_wardex_mtp_loop_tax_ts")
 
     def test_tax_log_level_by_threshold(self, caplog):
         import logging
 
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _arm_std_tax_probe
+        from wardex.patches.mlx_lm_mtp.batch_generator import _arm_std_tax_probe
 
-        logger_name = "nmlx.patches.mlx_lm_mtp.batch_generator"
+        logger_name = "wardex.patches.mlx_lm_mtp.batch_generator"
         with caplog.at_level(logging.INFO, logger=logger_name):
             gb = self._fake_batch([7])
             _arm_std_tax_probe(gb, 15.0, uid=7)
@@ -3052,7 +3052,7 @@ class TestLoopTaxHygiene:
     def test_effective_loop_tax_decays_toward_default(self):
         import time
 
-        from nmlx.patches.mlx_lm_mtp.batch_generator import (
+        from wardex.patches.mlx_lm_mtp.batch_generator import (
             _STD_TAX_DECAY_S,
             _DepthController,
             _effective_loop_tax,
@@ -3060,12 +3060,12 @@ class TestLoopTaxHygiene:
 
         model = SimpleNamespace()
         assert _effective_loop_tax(model) is None
-        model._nmlx_mtp_loop_tax = 1.5
+        model._wardex_mtp_loop_tax = 1.5
         # Legacy attribute without a timestamp passes through unchanged.
         assert _effective_loop_tax(model) == pytest.approx(1.5)
-        model._nmlx_mtp_loop_tax_ts = time.monotonic()
+        model._wardex_mtp_loop_tax_ts = time.monotonic()
         assert _effective_loop_tax(model) == pytest.approx(1.5, abs=0.01)
-        model._nmlx_mtp_loop_tax_ts = time.monotonic() - 3 * _STD_TAX_DECAY_S
+        model._wardex_mtp_loop_tax_ts = time.monotonic() - 3 * _STD_TAX_DECAY_S
         aged = _effective_loop_tax(model)
         assert _DepthController.EXIT_MARGIN <= aged < 1.2
 
@@ -3077,7 +3077,7 @@ class TestLoopTaxHygiene:
         the tax and keeps exiting against the 1.15 prior."""
         import time
 
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _arm_std_tax_probe
+        from wardex.patches.mlx_lm_mtp.batch_generator import _arm_std_tax_probe
 
         tracker = self._tracker()
         tracker.update("own", 10, 100, "modelA")
@@ -3085,14 +3085,14 @@ class TestLoopTaxHygiene:
         run_started = time.monotonic()
         gb = self._fake_batch([7])
         _arm_std_tax_probe(gb, 12.0, uid=7, since_ts=run_started)
-        assert hasattr(gb, "_nmlx_mtp_tax_probe")
+        assert hasattr(gb, "_wardex_mtp_tax_probe")
         self._drain_probe(gb, std_ms=12.0)
-        assert gb.model._nmlx_mtp_loop_tax == pytest.approx(1.0)
+        assert gb.model._wardex_mtp_loop_tax == pytest.approx(1.0)
 
     def test_probe_not_armed_when_other_prefill_ran_during_the_run(self):
         import time
 
-        from nmlx.patches.mlx_lm_mtp.batch_generator import _arm_std_tax_probe
+        from wardex.patches.mlx_lm_mtp.batch_generator import _arm_std_tax_probe
 
         run_started = time.monotonic()
         tracker = self._tracker()
@@ -3100,12 +3100,12 @@ class TestLoopTaxHygiene:
         tracker.update("other", 100, 100, "modelB")  # contended the run
         gb = self._fake_batch([7])
         _arm_std_tax_probe(gb, 12.0, uid=7, since_ts=run_started)
-        assert not hasattr(gb, "_nmlx_mtp_tax_probe")
+        assert not hasattr(gb, "_wardex_mtp_tax_probe")
 
     def test_run_scoped_probe_discarded_when_prefill_starts_while_sampling(self):
         import time
 
-        from nmlx.patches.mlx_lm_mtp.batch_generator import (
+        from wardex.patches.mlx_lm_mtp.batch_generator import (
             _STD_TAX_SAMPLES,
             _STD_TAX_SKIP,
             _arm_std_tax_probe,
@@ -3118,8 +3118,8 @@ class TestLoopTaxHygiene:
             _record_std_tax_sample(gb, 10.0)
         self._tracker().update("r2", 10, 100, "modelB")
         _record_std_tax_sample(gb, 10.0)
-        assert not hasattr(gb, "_nmlx_mtp_tax_probe")
-        assert not hasattr(gb.model, "_nmlx_mtp_loop_tax")
+        assert not hasattr(gb, "_wardex_mtp_tax_probe")
+        assert not hasattr(gb.model, "_wardex_mtp_loop_tax")
 
     def test_active_since(self):
         import time
@@ -3155,7 +3155,7 @@ class TestReconcileChunked:
         import mlx.core as mx
         import numpy as np
 
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         shapes = []
 
@@ -3186,7 +3186,7 @@ class TestReconcileChunked:
             _next_logprobs=[],
             _token_context=[],
             prompt_cache=[object()],
-            _nmlx_mtp_state=state,
+            _wardex_mtp_state=state,
             prefill_step_size=512,
         )
         assert batch_generator._reconcile_mtp_to_standard(batch, state) is True
@@ -3203,7 +3203,7 @@ class TestReconcileChunked:
         from mlx_lm.generate import BatchGenerator
         from mlx_lm.models.llama import Model, ModelArgs
 
-        from nmlx.patches.mlx_lm_mtp import batch_generator
+        from wardex.patches.mlx_lm_mtp import batch_generator
 
         class ProbeModel(Model):
             def __init__(self):
@@ -3272,7 +3272,7 @@ class TestReconcileChunked:
 
 def test_chain_rollback_finds_the_method_behind_the_vlm_adapter():
     """Partial rollback reaches the language model through its adapter."""
-    from nmlx.patches.mlx_lm_mtp import batch_generator as bg
+    from wardex.patches.mlx_lm_mtp import batch_generator as bg
 
     calls = []
 
@@ -3292,14 +3292,14 @@ def test_chain_rollback_finds_the_method_behind_the_vlm_adapter():
 class CountingModel(nn.Module):
     """Predict the successor token while retaining every actual input in KV."""
 
-    _nmlx_mtp_multi_request = True
+    _wardex_mtp_multi_request = True
 
     def __init__(self):
         super().__init__()
         self.mtp = nn.Identity()
-        self._nmlx_mtp_decode_enabled = True
-        self._nmlx_mtp_chain = True
-        self._nmlx_mtp_depth = 2
+        self._wardex_mtp_decode_enabled = True
+        self._wardex_mtp_chain = True
+        self._wardex_mtp_depth = 2
         self.model = SimpleNamespace(norm=nn.Identity())
         self.calls = []
 
@@ -3423,7 +3423,7 @@ def test_cache_only_head_drafts_before_backbone_rollback(monkeypatch, cache_only
                 else logits
             )
 
-    RejectDrafts.mtp_forward._nmlx_head_cache_only = cache_only
+    RejectDrafts.mtp_forward._wardex_head_cache_only = cache_only
     rollback = bg._chain_rollback
 
     def record(*args):
@@ -3517,9 +3517,9 @@ def test_batched_handoff_restores_unequal_frontiers(monkeypatch, batch_size):
     model = UnequalDrafts()
     prompts = [[1, 2], [3, 4, 5], [4, 5, 6], [8, 9]][:batch_size]
     limits = [18, 22, 24, 27][:batch_size]
-    model._nmlx_mtp_decode_enabled = False
+    model._wardex_mtp_decode_enabled = False
     expected, expected_terminal = generate(model, prompts, limits)
-    model._nmlx_mtp_decode_enabled = True
+    model._wardex_mtp_decode_enabled = True
     original = bg._mtp_batch_next
     handoffs = []
 
@@ -3536,7 +3536,7 @@ def test_batched_handoff_restores_unequal_frontiers(monkeypatch, batch_size):
             assert bg._feed_batch_mains_to_standard(batch, state)
             assert model.calls[before:] == [((batch_size, 1), 0)]
             bg._drop_mtp_batch_state(batch, "test-handoff")
-            model._nmlx_mtp_decode_enabled = False
+            model._wardex_mtp_decode_enabled = False
             handoffs.append(offsets)
         return result
 
@@ -3557,7 +3557,7 @@ def test_batched_handoff_restores_unequal_frontiers(monkeypatch, batch_size):
 def test_batch_cost_parking_and_reentry_preserve_tokens(
     monkeypatch, batch_size, caplog
 ):
-    from nmlx.patches.mlx_lm_mtp.batch_policy import BatchPolicy
+    from wardex.patches.mlx_lm_mtp.batch_policy import BatchPolicy
 
     standard = BatchPolicy.observe_standard
     mtp = BatchPolicy.observe_mtp
@@ -3580,9 +3580,9 @@ def test_batch_cost_parking_and_reentry_preserve_tokens(
     model = CountingModel()
     prompts = [[1] * (i + 2) for i in range(batch_size)]
     limits = [90] * batch_size
-    model._nmlx_mtp_decode_enabled = False
+    model._wardex_mtp_decode_enabled = False
     expected, _ = generate(model, prompts, limits)
-    model._nmlx_mtp_decode_enabled = True
+    model._wardex_mtp_decode_enabled = True
     with caplog.at_level("INFO", logger=bg.__name__):
         actual, _ = generate(model, prompts, limits)
     assert parks
@@ -3643,7 +3643,7 @@ class CapturingCountingModel(CountingModel):
     ):
         from mlx_vlm.models.base import LanguageModelOutput
 
-        drafter = getattr(self, "_nmlx_drafter", None)
+        drafter = getattr(self, "_wardex_drafter", None)
         scope = getattr(drafter, "scope_uids", None)
         if not return_hidden and scope and capture_layer_ids is None:
             # Mirror the runtime wrapper: ordinary steps feed the drafter.
@@ -3727,8 +3727,8 @@ class TableDrafter:
 
 def _drafted_counting_model(depth, wrong_from=None, adaptive=False):
     model = CapturingCountingModel()
-    model._nmlx_mtp_depth = depth
-    model._nmlx_drafter = TableDrafter(depth, wrong_from=wrong_from, adaptive=adaptive)
+    model._wardex_mtp_depth = depth
+    model._wardex_drafter = TableDrafter(depth, wrong_from=wrong_from, adaptive=adaptive)
     return model
 
 
@@ -3745,13 +3745,13 @@ def test_block_drafter_matches_standard_and_feeds_committed_context(
     prompts = [[1, 2], [10, 11, 12], [30, 31]]
     limits = [12, 8, 15]
     standard = CapturingCountingModel()
-    standard._nmlx_mtp_decode_enabled = False
+    standard._wardex_mtp_decode_enabled = False
     expected, _ = generate(standard, prompts, limits, late_join=late_join)
 
     model = _drafted_counting_model(5, wrong_from=wrong_from, adaptive=adaptive)
     output, terminal = generate(model, prompts, limits, late_join=late_join)
     assert output == expected
-    drafter = model._nmlx_drafter
+    drafter = model._wardex_drafter
     assert drafter.jobs > 0
     # Every verify forward asked for the drafter's layers plus the head layer.
     assert all(ids == drafter.target_layer_ids for _, ids in model.captures)
@@ -3768,15 +3768,15 @@ def test_block_drafter_matches_standard_and_feeds_committed_context(
 
 @pytest.mark.parametrize("wrong", [None, 0, 3])
 def test_block_drafter_copies_keep_output_and_context(monkeypatch, wrong):
-    from nmlx.patches.mlx_lm_mtp import context_copy
+    from wardex.patches.mlx_lm_mtp import context_copy
 
     prompt, limit = [1, 2], 30
     standard = CapturingCountingModel()
-    standard._nmlx_mtp_decode_enabled = False
+    standard._wardex_mtp_decode_enabled = False
     expected, _ = generate(standard, [prompt], [limit])
 
     model = _drafted_counting_model(5)
-    drafter = model._nmlx_drafter
+    drafter = model._wardex_drafter
     drafter.context_copy = True
     copies = []
 
@@ -3803,7 +3803,7 @@ def test_block_drafter_copies_keep_output_and_context(monkeypatch, wrong):
 
 def test_block_drafter_serves_sampled_rows_with_draft_distribution():
     """A sampled row rides Leviathan acceptance against the drafter's q."""
-    from nmlx.utils.sampling import make_sampler
+    from wardex.utils.sampling import make_sampler
 
     mx.random.seed(11)
     model = _drafted_counting_model(3)
@@ -3819,7 +3819,7 @@ def test_block_drafter_serves_sampled_rows_with_draft_distribution():
         0: "length",
         1: "length",
     }
-    assert model._nmlx_drafter.jobs > 0
+    assert model._wardex_drafter.jobs > 0
 
 
 @pytest.mark.parametrize("adaptive", [False, True])
@@ -3829,7 +3829,7 @@ def test_block_drafter_depth_controller_narrows_verify_window(adaptive, rows):
     prompts = [[1, 2], [10, 11, 12], [30, 31]][:rows]
     limits = [40] * rows
     standard = CapturingCountingModel()
-    standard._nmlx_mtp_decode_enabled = False
+    standard._wardex_mtp_decode_enabled = False
     expected, _ = generate(standard, prompts, limits)
 
     model = _drafted_counting_model(7, wrong_from=1, adaptive=adaptive)
@@ -3851,7 +3851,7 @@ def test_block_drafter_depth_controller_narrows_verify_window(adaptive, rows):
 
 def test_block_drafter_clips_sampled_draft_distributions():
     """A narrowed window verifies against the matching prefix of q."""
-    from nmlx.utils.sampling import make_sampler
+    from wardex.utils.sampling import make_sampler
 
     mx.random.seed(5)
     model = _drafted_counting_model(5, wrong_from=0, adaptive=True)
@@ -3942,8 +3942,8 @@ def _tiny_qwen35_text():
 
 
 def test_qwen35_dflash_preparation_preserves_recurrent_rollback(monkeypatch):
-    from nmlx.engine.batched import BatchedEngine
-    from nmlx.patches.mlx_lm_mtp import drafter_target
+    from wardex.engine.batched import BatchedEngine
+    from wardex.patches.mlx_lm_mtp import drafter_target
 
     model = _tiny_qwen35_text()
     engine = BatchedEngine.__new__(BatchedEngine)
@@ -4005,7 +4005,7 @@ def test_text_targets_return_drafter_layer_captures(family, apply_drafter_target
     assert mx.array_equal(verify.hidden_states[0], every.hidden_states[1]).item()
 
     observed = []
-    model._nmlx_drafter = SimpleNamespace(
+    model._wardex_drafter = SimpleNamespace(
         scope_uids=(3,),
         target_layer_ids=[layers - 1],
         observe=lambda uids, caps: observed.append((uids, caps)),
@@ -4013,7 +4013,7 @@ def test_text_targets_return_drafter_layer_captures(family, apply_drafter_target
     try:
         step = model(mx.array([[6]]), cache=make_prompt_cache(model))
     finally:
-        model._nmlx_drafter = None
+        model._wardex_drafter = None
     assert isinstance(step, mx.array)
     [(uids, caps)] = observed
     assert uids == (3,) and caps[0].shape[:2] == (1, 1)
@@ -4028,7 +4028,7 @@ def test_plain_attention_target_drafts_like_plain_decode(
     after Laguna's sliding window wraps."""
     prompts, limits = [[1, 2, 3, 4]], [24]
     plain_model = make_target(seed=3)
-    plain_model._nmlx_mtp_decode_enabled = False
+    plain_model._wardex_mtp_decode_enabled = False
     expected, _ = generate(plain_model, prompts, limits)
 
     model = make_target(seed=3)
@@ -4073,7 +4073,7 @@ def test_plain_attention_target_drafts_like_plain_decode(
     draft.bind(model)
     drafter = dd.DFlashDrafter(draft, block_size=4, source_path="tiny", adaptive=False)
     dd.attach_drafter(model, drafter)
-    assert model._nmlx_mtp_multi_request is False
+    assert model._wardex_mtp_multi_request is False
     trims = []
     rollback = type(model).mtp_partial_rollback
 
@@ -4130,7 +4130,7 @@ def test_clip_to_shared_window_aligns_rows_that_verify():
 
 def test_initial_batch_forward_keeps_model_owned_sampled_rows_in_place(monkeypatch):
     class ModelOwnedCache:
-        _nmlx_mtp_batch_rollback_cache = True
+        _wardex_mtp_batch_rollback_cache = True
         offset = mx.array([5, 7])
 
     calls = []
@@ -4144,7 +4144,7 @@ def test_initial_batch_forward_keeps_model_owned_sampled_rows_in_place(monkeypat
     monkeypatch.setattr(bg, "_call_backbone_captured", backbone)
     batch = SimpleNamespace(
         model=SimpleNamespace(
-            _language_model=SimpleNamespace(_nmlx_mtp_batch_rollback=True)
+            _language_model=SimpleNamespace(_wardex_mtp_batch_rollback=True)
         ),
         uids=[1, 2],
         _next_tokens=mx.array([4, 9]),
@@ -4307,7 +4307,7 @@ def test_pooling_rollback_preserves_each_rows_window_phase(ratio, accepted):
 
     import numpy as np
 
-    from nmlx.patches.deepseek_v4.cache_extras import BatchPoolingCache, PoolingCache
+    from wardex.patches.deepseek_v4.cache_extras import BatchPoolingCache, PoolingCache
 
     def update(cache, inputs):
         kv, gates, _ = cache.accumulate_windows(inputs, inputs * 0.1, 0)
@@ -4372,8 +4372,8 @@ def test_fixed_depth_survivor_does_not_cache_past_length_limit(monkeypatch):
 @pytest.mark.parametrize("prompts", [[[1, 2]], [[1, 2], [10, 11]]])
 def test_fixed_depth_drafts_the_full_depth_every_cycle(prompts):
     model = CountingModel()
-    model._nmlx_mtp_depth = 4
-    model._nmlx_mtp_depth_fixed = True
+    model._wardex_mtp_depth = 4
+    model._wardex_mtp_depth_fixed = True
     output, _ = generate(model, prompts, [24] * len(prompts))
     for uid, prompt in enumerate(prompts):
         assert output[uid] == list(range(prompt[-1] + 1, prompt[-1] + 25))
@@ -4395,7 +4395,7 @@ def test_unrecoverable_batch_cache_failure_does_not_resume_decode(monkeypatch):
 def test_dspark_quantized_output_projection_keeps_each_batch_row():
     from mlx_lm.models.mla import MultiLinear
 
-    from nmlx.patches.deepseek_v4 import apply_deepseek_v4_patch
+    from wardex.patches.deepseek_v4 import apply_deepseek_v4_patch
 
     apply_deepseek_v4_patch()
     from mlx_lm.models.deepseek_v4 import (
@@ -4454,7 +4454,7 @@ def test_eight_requests_share_verification_and_finish_independently():
 def test_singleton_performance_parking_does_not_disable_shared_mtp():
     bg.apply()
     model = CountingModel()
-    model._nmlx_mtp_decode_enabled = False
+    model._wardex_mtp_decode_enabled = False
     gen = BatchGenerator(model, sampler=lambda lp: mx.argmax(lp, -1), max_tokens=16)
     try:
         gen.insert([[1, 2], [10, 11]], max_tokens=[12, 16])
@@ -4463,14 +4463,14 @@ def test_singleton_performance_parking_does_not_disable_shared_mtp():
             if len(gen._generation_batch.uids) == 2:
                 break
         active = gen._generation_batch
-        active._nmlx_mtp_park_state = bg._MtpParkState(uid=0)
-        model._nmlx_mtp_decode_enabled = True
+        active._wardex_mtp_park_state = bg._MtpParkState(uid=0)
+        model._wardex_mtp_decode_enabled = True
         for _ in range(6):
             gen.next()
-            if getattr(active, "_nmlx_mtp_batch_state", None) is not None:
+            if getattr(active, "_wardex_mtp_batch_state", None) is not None:
                 break
-        assert set(active._nmlx_mtp_batch_state.states) == {0, 1}
-        assert not hasattr(active, "_nmlx_mtp_park_state")
+        assert set(active._wardex_mtp_batch_state.states) == {0, 1}
+        assert not hasattr(active, "_wardex_mtp_park_state")
         for _ in range(32):
             gen.next()
             if not len(gen._generation_batch):
@@ -4504,7 +4504,7 @@ def test_shared_acceptance_preserves_different_prefix_lengths(monkeypatch):
     prompts = [[1, 2], [3, 4, 5], [6, 7], [8, 9, 10, 11]]
     limits = [12, 15, 18, 20]
     reference = CountingModel()
-    reference._nmlx_mtp_decode_enabled = False
+    reference._wardex_mtp_decode_enabled = False
     expected, _ = generate(reference, prompts, limits)
     actual, _ = generate(IntermittentDrafts(), prompts, limits)
     assert actual == expected
@@ -4513,7 +4513,7 @@ def test_shared_acceptance_preserves_different_prefix_lengths(monkeypatch):
 
 @pytest.mark.parametrize("batch_size", [2, 4])
 def test_stochastic_shared_acceptance_keeps_row_ownership(batch_size, monkeypatch):
-    from nmlx.utils.sampling import make_sampler
+    from wardex.utils.sampling import make_sampler
 
     monkeypatch.setattr(bg, "_DepthController", lambda *args, **kwargs: None)
     monkeypatch.setattr(bg, "_batch_policy_for_next", lambda batch: None)
@@ -4553,7 +4553,7 @@ def test_stochastic_shared_acceptance_keeps_row_ownership(batch_size, monkeypatc
     ],
 )
 def test_draft_distribution_matches_request_sampling(settings):
-    from nmlx.utils.sampling import make_sampler
+    from wardex.utils.sampling import make_sampler
 
     target = make_sampler(**settings)
     row = SimpleNamespace(samplers=[target], fallback_sampler=target)
@@ -4568,7 +4568,7 @@ def test_greedy_verify_targets_match_the_serial_greedy_sampler():
     """Two bf16 logits one ulp apart (3.0 at id 100, 2.984375 at id 5) below
     half the logsumexp round to one log-probability; serial greedy decoding
     then picks the lower id, and a verify row must pick the same token."""
-    from nmlx.utils.sampling import make_sampler
+    from wardex.utils.sampling import make_sampler
 
     row = mx.full((1, 4096), 2.0, dtype=mx.bfloat16)
     row[0, 5] = 2.984375
@@ -4582,7 +4582,7 @@ def test_greedy_verify_targets_match_the_serial_greedy_sampler():
 
 
 def test_stochastic_acceptance_preserves_target_marginal():
-    from nmlx.utils.sampling import make_sampler
+    from wardex.utils.sampling import make_sampler
 
     previous_device = mx.default_device()
     mx.set_default_device(mx.cpu)
@@ -4610,7 +4610,7 @@ def test_stochastic_acceptance_preserves_target_marginal():
 
 
 def test_sparse_stochastic_acceptance_preserves_filtered_target_marginal():
-    from nmlx.utils.sampling import make_sampler
+    from wardex.utils.sampling import make_sampler
 
     previous_device = mx.default_device()
     mx.set_default_device(mx.cpu)
@@ -4646,7 +4646,7 @@ def test_copied_drafts_preserve_filtered_target_marginal(top_k, copied):
     token still follows the filtered target, on the dense and the top-k path
     for an unlikely copied token (1) and, at top-k 3, outside the support (0).
     """
-    from nmlx.utils.sampling import make_sampler
+    from wardex.utils.sampling import make_sampler
 
     previous_device = mx.default_device()
     mx.set_default_device(mx.cpu)
@@ -4678,7 +4678,7 @@ def test_copied_drafts_preserve_filtered_target_marginal(top_k, copied):
 @pytest.mark.parametrize("dtype", [mx.bfloat16, mx.float16])
 @pytest.mark.parametrize("temperature", [0.7, 1.0])
 def test_acceptance_density_matches_low_precision_sampler(dtype, temperature):
-    from nmlx.utils.sampling import make_sampler
+    from wardex.utils.sampling import make_sampler
 
     previous_device = mx.default_device()
     mx.set_default_device(mx.cpu)
@@ -4698,7 +4698,7 @@ def test_acceptance_density_matches_low_precision_sampler(dtype, temperature):
 
 
 def _adapter(language):
-    from nmlx.models.vlm import VLMModelAdapter
+    from wardex.models.vlm import VLMModelAdapter
 
     return VLMModelAdapter(SimpleNamespace(language_model=language))
 
@@ -4782,7 +4782,7 @@ def _model(family):
         from mlx_vlm.models.qwen3_5.config import ModelConfig, TextConfig, VisionConfig
         from mlx_vlm.models.qwen3_5.language import LanguageModel
 
-        from nmlx.patches.mlx_vlm_mtp import qwen35_vlm_runtime
+        from wardex.patches.mlx_vlm_mtp import qwen35_vlm_runtime
 
         qwen35_vlm_runtime.apply()
         config = TextConfig.from_dict(vars(_model("qwen").args))
@@ -4791,7 +4791,7 @@ def _model(family):
             LanguageModel(config, ModelConfig(config, VisionConfig(), "qwen3_5"))
         )
     if family == "qwen":
-        from nmlx.patches.mlx_lm_mtp import qwen35_model
+        from wardex.patches.mlx_lm_mtp import qwen35_model
 
         qwen35_model.apply()
         from mlx_lm.models.qwen3_5 import TextModel, TextModelArgs
@@ -4824,8 +4824,8 @@ def _model(family):
     if family == "v4_dspark":
         from test_deepseek_v4_dspark import _tiny_config
 
-        from nmlx.patches.deepseek_v4 import apply_deepseek_v4_patch
-        from nmlx.patches.mlx_lm_mtp import deepseek_v4_model
+        from wardex.patches.deepseek_v4 import apply_deepseek_v4_patch
+        from wardex.patches.mlx_lm_mtp import deepseek_v4_model
 
         apply_deepseek_v4_patch()
         deepseek_v4_model.apply()
@@ -4833,7 +4833,7 @@ def _model(family):
 
         return dsv4.Model(_tiny_config(dsv4))
     if family == "inkling":
-        from nmlx.patches.mlx_vlm_mtp import inkling_vlm_runtime
+        from wardex.patches.mlx_vlm_mtp import inkling_vlm_runtime
 
         inkling_vlm_runtime.apply()
         from test_inkling_vlm_mtp import _mtp_language_model
@@ -4846,7 +4846,7 @@ def _model(family):
             _text_config,
         )
 
-        from nmlx.patches.mlx_vlm_mtp import gemma4_vlm_runtime
+        from wardex.patches.mlx_vlm_mtp import gemma4_vlm_runtime
 
         gemma4_vlm_runtime.apply()
         return _adapter(
@@ -4857,7 +4857,7 @@ def _model(family):
     if family == "nemotron":
         from test_nemotron_mtp_patch import TINY_CONFIG
 
-        from nmlx.patches.mlx_lm_mtp import nemotron_h_chain, nemotron_h_model
+        from wardex.patches.mlx_lm_mtp import nemotron_h_chain, nemotron_h_model
 
         nemotron_h_model.apply()
         nemotron_h_chain.apply()
@@ -4868,8 +4868,8 @@ def _model(family):
         from test_glm_moe_dsa_patch import _glm_generate_patch_installed
         from test_glm_mtp_patch import TINY_CFG
 
-        from nmlx.patches.glm_moe_dsa import apply_glm_moe_dsa_patch
-        from nmlx.patches.mlx_lm_mtp import glm_moe_dsa_model
+        from wardex.patches.glm_moe_dsa import apply_glm_moe_dsa_patch
+        from wardex.patches.mlx_lm_mtp import glm_moe_dsa_model
 
         with _glm_generate_patch_installed():
             apply_glm_moe_dsa_patch()
@@ -5000,14 +5000,14 @@ def test_qwen_late_join_preserves_cache_without_history_replay(family, monkeypat
         first = gen.insert([[3, 4, 5], [7, 8, 9, 10, 11]])
         for _ in range(12):
             gen.next()
-            if getattr(gen._generation_batch, "_nmlx_mtp_batch_state", None):
+            if getattr(gen._generation_batch, "_wardex_mtp_batch_state", None):
                 break
-        assert getattr(gen._generation_batch, "_nmlx_mtp_batch_state", None)
+        assert getattr(gen._generation_batch, "_wardex_mtp_batch_state", None)
         new_uid = gen.insert([[12, 13, 14, 15]])[0]
         for _ in range(12):
             gen.next()
             active = gen._generation_batch
-            state = getattr(active, "_nmlx_mtp_batch_state", None)
+            state = getattr(active, "_wardex_mtp_batch_state", None)
             if state is not None and new_uid in state.states:
                 break
         assert tuple(first) in handoffs
@@ -5045,9 +5045,9 @@ def _join_as_batch_row_finishes(model, prompts, joined_prompt, max_tokens=24):
         for _ in range(12):
             step()
             active = gen._generation_batch
-            if getattr(active, "_nmlx_mtp_batch_state", None):
+            if getattr(active, "_wardex_mtp_batch_state", None):
                 break
-        assert getattr(active, "_nmlx_mtp_batch_state", None)
+        assert getattr(active, "_wardex_mtp_batch_state", None)
         # One more emitted token ends row 0 inside the next verify cycle.
         active.max_tokens[0] = active._num_tokens[0] + 1
         new_uid = gen.insert([joined_prompt])[0]
@@ -5174,9 +5174,9 @@ def test_multi_request_mtp_or_singleton_only_matches_standard(
             [7, 8, 9, 10, 11, 12],
         ][:batch_size]
         limits = [12, 16, 9, 20][:batch_size]
-        host._nmlx_mtp_decode_enabled = False
+        host._wardex_mtp_decode_enabled = False
         expected, _ = generate(model, prompts, limits, late_join=late_join)
-        host._nmlx_mtp_decode_enabled = True
+        host._wardex_mtp_decode_enabled = True
         calls = []
         draft_depths = set()
         shared_shapes = []
@@ -5249,7 +5249,7 @@ def test_context_copy_drafts_keep_greedy_output(family, monkeypatch):
     at a position that moves every cycle, so the widest windows (16 rows, or
     the DSpark block depth) are verified with accepted lengths from none to all.
     """
-    from nmlx.patches.mlx_lm_mtp import context_copy
+    from wardex.patches.mlx_lm_mtp import context_copy
 
     previous = mlx_lm_mtp.is_mtp_active()
     try:
@@ -5260,13 +5260,13 @@ def test_context_copy_drafts_keep_greedy_output(family, monkeypatch):
         host = getattr(
             model, "_language_model", getattr(model, "language_model", model)
         )
-        widest = host._nmlx_mtp_depth if family == "v41" else context_copy.MAX_COPY
+        widest = host._wardex_mtp_depth if family == "v41" else context_copy.MAX_COPY
         # ``widest``: nothing flipped.
         flips = sorted({0, 1, min(7, widest), widest - 1, widest})
         prompt = [3, 4, 5, 6, 7, 8, 9, 10]
-        host._nmlx_mtp_decode_enabled = False
+        host._wardex_mtp_decode_enabled = False
         expected, _ = generate(model, [prompt], [64])
-        host._nmlx_mtp_decode_enabled = True
+        host._wardex_mtp_decode_enabled = True
         accepted = []
 
         def propose(self, limit):
@@ -5291,7 +5291,7 @@ def test_context_copy_drafts_keep_greedy_output(family, monkeypatch):
 
 def test_dspark_keeps_its_block_over_shorter_copies(monkeypatch):
     """A copy shorter than the DSpark block would replace a better draft."""
-    from nmlx.patches.mlx_lm_mtp import context_copy
+    from wardex.patches.mlx_lm_mtp import context_copy
 
     previous = mlx_lm_mtp.is_mtp_active()
     try:
@@ -5299,9 +5299,9 @@ def test_dspark_keeps_its_block_over_shorter_copies(monkeypatch):
         model = _model("v41")
         model.configure_mtp(True, 3)
         prompt = [3, 4, 5, 6, 7, 8, 9, 10]
-        model._nmlx_mtp_decode_enabled = False
+        model._wardex_mtp_decode_enabled = False
         expected, _ = generate(model, [prompt], [24])
-        model._nmlx_mtp_decode_enabled = True
+        model._wardex_mtp_decode_enabled = True
         copies = []
         monkeypatch.setattr(
             context_copy.ContextCopy, "propose", lambda self, limit: [1, 2][:limit]
@@ -5320,17 +5320,17 @@ def test_dspark_keeps_its_block_over_shorter_copies(monkeypatch):
 
 def test_batch_policy_skips_copied_windows(monkeypatch):
     """Copied windows are not draft-depth decisions for the batch policy."""
-    from nmlx.patches.mlx_lm_mtp import context_copy
-    from nmlx.patches.mlx_lm_mtp.batch_policy import BatchPolicy
+    from wardex.patches.mlx_lm_mtp import context_copy
+    from wardex.patches.mlx_lm_mtp.batch_policy import BatchPolicy
 
     previous = mlx_lm_mtp.is_mtp_active()
     try:
         mlx_lm_mtp.set_mtp_active(True)
         model = _model("v41")
         prompts = [[3, 4, 5, 6, 7, 8, 9, 10], [5, 6, 7, 8, 9, 10, 11]]
-        model._nmlx_mtp_decode_enabled = False
+        model._wardex_mtp_decode_enabled = False
         expected, _ = generate(model, prompts, [24, 24])
-        model._nmlx_mtp_decode_enabled = True
+        model._wardex_mtp_decode_enabled = True
         prompt_of = {tuple(p[:3]): i for i, p in enumerate(prompts)}
 
         def propose(self, limit):
@@ -5405,7 +5405,7 @@ def test_initialization_uses_one_forward_without_cache_extraction(
 
         def prepare(batch):
             nonlocal checking
-            if getattr(batch, "_nmlx_mtp_batch_state", None) is not None:
+            if getattr(batch, "_wardex_mtp_batch_state", None) is not None:
                 return original(batch)
             cache = batch.prompt_cache
             before = len(calls)
@@ -5430,7 +5430,7 @@ def test_initialization_uses_one_forward_without_cache_extraction(
         prompts = [[3, 4, 5], [3, 6, 7, 8], [4, 5, 6], [7, 8, 9, 10]][:size]
         actual, _ = generate(model, prompts, [20] * size, late_join=late_join)
         assert shared
-        model._language_model._nmlx_mtp_decode_enabled = False
+        model._language_model._wardex_mtp_decode_enabled = False
         expected, _ = generate(model, prompts, [20] * size, late_join=late_join)
         assert actual == expected
     finally:
@@ -5612,7 +5612,7 @@ def test_batched_head_matches_row_caches_across_depth_changes(size, family, stoc
                 state.draft_sampler = ref.draft_sampler = sampler
                 row.samplers = [sampler]
         owner = bg._MtpBatchState(states=dict(enumerate(states)))
-        batch = SimpleNamespace(model=model, _nmlx_mtp_batch_state=owner)
+        batch = SimpleNamespace(model=model, _wardex_mtp_batch_state=owner)
         cache_identity = None
         for cycle, depth in enumerate([2, 4, 1, 3]):
             jobs = []
@@ -5682,14 +5682,14 @@ def test_batched_head_survives_join_and_staggered_finish(
         host = model._language_model
         prompts = [[3, 4, 5], [3, 6, 7, 8], [4, 5, 6], [7, 8, 9, 10]][:size]
         limits = [18, 26, 33, 40][:size]
-        host._nmlx_mtp_decode_enabled = False
+        host._wardex_mtp_decode_enabled = False
         expected, _ = generate(model, prompts, limits, late_join=late_join)
-        host._nmlx_mtp_decode_enabled = True
+        host._wardex_mtp_decode_enabled = True
         owners, reused = [], []
         original = batched_head.draft
 
         def traced(batch, jobs):
-            owner = batch._nmlx_mtp_batch_state
+            owner = batch._wardex_mtp_batch_state
             previous = owner.head
             result = original(batch, jobs)
             owners.append(owner)
@@ -5734,7 +5734,7 @@ def test_cancel_restores_surviving_head_cache(monkeypatch, family):
                     break
             else:
                 batch = gen._generation_batch
-                owner = getattr(batch, "_nmlx_mtp_batch_state", None)
+                owner = getattr(batch, "_wardex_mtp_batch_state", None)
                 if owner is not None and owner.head is not None:
                     survivor = owner.states[uids[0]]
                     assert survivor.mtp_cache is None
@@ -5759,7 +5759,7 @@ def test_cancel_restores_surviving_head_cache(monkeypatch, family):
     "mode", ["matching", "mixed", "unfiltered", "greedy", "custom"]
 )
 def test_draft_filter_batching_preserves_rows_and_rng(dtype, mode):
-    from nmlx.utils.sampling import make_sampler
+    from wardex.utils.sampling import make_sampler
 
     mx.random.seed(718)
     logits = (mx.random.normal((4, 257)) * 3).astype(dtype)
@@ -5805,7 +5805,7 @@ def test_draft_filter_batching_preserves_rows_and_rng(dtype, mode):
 def test_unsupported_adapter_remains_singleton_only(monkeypatch):
     monkeypatch.setattr(bg, "_mtp_common_eligible", lambda _: True)
     model = CountingModel()
-    model._nmlx_mtp_multi_request = False
+    model._wardex_mtp_multi_request = False
     batch = SimpleNamespace(model=model, uids=[1, 2])
     assert not bg._is_mtp_batch_eligible(batch)
     assert "single-request" in bg._ineligibility_reason(batch)
@@ -5820,7 +5820,7 @@ def test_singleton_only_model_decodes_multirow_without_mtp(monkeypatch, late_joi
     monkeypatch.setattr(bg, "_DepthController", lambda *args, **kwargs: None)
     try:
         model = CountingModel()
-        model._nmlx_mtp_multi_request = False
+        model._wardex_mtp_multi_request = False
         singleton_uids = []
         singleton_next = bg._mtp_next
 
@@ -5836,9 +5836,9 @@ def test_singleton_only_model_decodes_multirow_without_mtp(monkeypatch, late_joi
         monkeypatch.setattr(bg, "_mtp_batch_next", forbidden_batch)
         prompts = [[1, 2], [4, 5, 6]]
         limits = [8, 24]
-        model._nmlx_mtp_decode_enabled = False
+        model._wardex_mtp_decode_enabled = False
         expected, _ = generate(model, prompts, limits)
-        model._nmlx_mtp_decode_enabled = True
+        model._wardex_mtp_decode_enabled = True
         model.calls.clear()
         singleton_uids.clear()
         if late_join:
@@ -5919,8 +5919,8 @@ def test_batch_linear_matches_standard_projection(dtype, bits, batch, length):
 @pytest.mark.parametrize("size", [2, 4])
 def test_quantized_qwen_batch_matches_standard(bits, size, monkeypatch):
 
-    from nmlx.patches import mlx_lm_mtp
-    from nmlx.patches.mlx_lm_mtp import batch_generator as bg
+    from wardex.patches import mlx_lm_mtp
+    from wardex.patches.mlx_lm_mtp import batch_generator as bg
 
     active = mlx_lm_mtp.is_mtp_active()
     mlx_lm_mtp.set_mtp_active(True)
@@ -5934,9 +5934,9 @@ def test_quantized_qwen_batch_matches_standard(bits, size, monkeypatch):
         host = model._language_model
         prompts = [[3, 4, 5], [3, 6, 7, 8], [4, 5, 6], [7, 8, 9, 10]][:size]
         limits = [18, 26, 22, 30][:size]
-        host._nmlx_mtp_decode_enabled = False
+        host._wardex_mtp_decode_enabled = False
         expected, _ = generate(model, prompts, limits)
-        host._nmlx_mtp_decode_enabled = True
+        host._wardex_mtp_decode_enabled = True
         from mlx_vlm.speculative.ops import linear as ops
 
         gate = ops._use_target_verify_dense
@@ -5995,9 +5995,9 @@ def test_vector_commit_matches_scalar_states_and_ordinary_tokens(
             [7, 8, 9, 10, 11, 12],
         ][:batch_size]
         limits = [18, 22, 17, 26][:batch_size]
-        host._nmlx_mtp_decode_enabled = False
+        host._wardex_mtp_decode_enabled = False
         expected, _ = generate(model, prompts, limits, late_join=late_join)
-        host._nmlx_mtp_decode_enabled = True
+        host._wardex_mtp_decode_enabled = True
         original = model.rollback_speculative_cache
         checked = []
 
@@ -6057,11 +6057,11 @@ def test_shared_verify_boundary_emit_uses_private_row_cache(monkeypatch, family)
         mx.eval(model.parameters())
         prompts = [[3, 4, 5, 6, 7], [3, 6, 7, 8, 4, 5, 6], [4, 5, 6]]
         limits = [18, 22, 17]
-        host._nmlx_mtp_decode_enabled = False
+        host._wardex_mtp_decode_enabled = False
         expected, _ = generate(model, prompts, limits)
-        host._nmlx_mtp_decode_enabled = True
+        host._wardex_mtp_decode_enabled = True
         # Force boundary crossings within the short generation.
-        model._nmlx_mtp_commit_align = 4
+        model._wardex_mtp_commit_align = 4
         materialized = []
         last_verify_rows = [0]
         original_materialize = bg._materialize_mtp_boundary_emit
@@ -6099,7 +6099,7 @@ def test_lightning_verify_preserves_quantized_linear_dispatch(monkeypatch, batch
     from mlx_vlm.models.qwen3_5 import speculative_verifier
     from mlx_vlm.speculative.ops import linear as ops
 
-    from nmlx.patches import qwen35_verify_qmm
+    from wardex.patches import qwen35_verify_qmm
 
     qwen35_verify_linear.apply()
     monkeypatch.setattr(qwen35_verify_qmm, "_is_armed", lambda: True)
@@ -6123,7 +6123,7 @@ def test_lightning_verify_preserves_quantized_linear_dispatch(monkeypatch, batch
 
 def _nax_available() -> bool:
     try:
-        from nmlx.custom_kernels.nax import is_nax_available
+        from wardex.custom_kernels.nax import is_nax_available
 
         return bool(is_nax_available())
     except Exception:
@@ -6159,7 +6159,7 @@ def _close(actual, expected, tol=1e-2):
 
 @pytest.mark.skipif(not _nax_available(), reason="needs the M5 tensor unit")
 def test_packed_linear_replaces_4bit_projections(monkeypatch):
-    from nmlx.patches import qwen35_packed_linear as packed
+    from wardex.patches import qwen35_packed_linear as packed
 
     # GDN input projections: 4-bit qkv/z pack together, 5-bit b/a stay.
     gdn = nn.Module()
@@ -6220,7 +6220,7 @@ def test_verify_qmm_routes_batched_rows_through_mma_kernel(
     monkeypatch, batch, length, bits, dtype, group_size
 ):
     """rows = batch x block share one weight pass and match stock numerics."""
-    from nmlx.patches import qwen35_verify_qmm
+    from wardex.patches import qwen35_verify_qmm
 
     qwen35_verify_qmm.apply_verify_qmm_patch()
     monkeypatch.setattr(qwen35_verify_qmm, "_is_armed", lambda: True)
@@ -6350,7 +6350,7 @@ def test_batched_decode_stops_at_sixteen_rows_on_nax(monkeypatch, rows, out, rou
 @pytest.mark.parametrize("mode", ["verify", "row_exact", "deepseek", "fp32_scales"])
 def test_batched_decode_leaves_exact_modes_on_stock(monkeypatch, mode):
     """Armed verify and one-row exactness modes own their (rows, 1, K) calls."""
-    from nmlx.patches.deepseek_v4 import decode_consistency
+    from wardex.patches.deepseek_v4 import decode_consistency
 
     layer, calls = _batched_decode_spy(monkeypatch)
     if mode == "fp32_scales":
@@ -6379,7 +6379,7 @@ def test_batched_decode_leaves_exact_modes_on_stock(monkeypatch, mode):
 @pytest.mark.parametrize("rows", [4, 8])
 def test_sg8_kernels_match_quantized_matmul(bits, rows, dtype):
     """Plain, gate/up swiglu and grouped sg8 launches against stock qmm."""
-    from nmlx.patches import qwen35_verify_qmm as vq
+    from wardex.patches import qwen35_verify_qmm as vq
 
     x = (mx.random.normal((rows, 1024)) * 0.5).astype(dtype)
     # Producer-written per-64 sums replace the in-kernel accumulation.
@@ -6413,7 +6413,7 @@ def test_sg8_kernels_match_quantized_matmul(bits, rows, dtype):
 
 @pytest.mark.parametrize("dtype", [mx.bfloat16, mx.float16])
 def test_add_rms_norm_is_bitwise_add_then_rms_norm(dtype):
-    from nmlx.patches import qwen35_verify_qmm as vq
+    from wardex.patches import qwen35_verify_qmm as vq
 
     mx.random.seed(3)
     a = (mx.random.normal((2, 8, 5120)) * 3).astype(dtype)
@@ -6431,7 +6431,7 @@ def test_add_rms_norm_is_bitwise_add_then_rms_norm(dtype):
 @pytest.mark.parametrize("top_p", [0.0, 0.9])
 def test_sparse_mtp_draft_density_matches_dense_sampler(top_p):
     """The top-k draft path draws from the dense sampler's distribution."""
-    from nmlx.utils.sampling import make_sampler
+    from wardex.utils.sampling import make_sampler
 
     sampler = make_sampler(temp=0.7, top_p=top_p, top_k=20)
     mx.random.seed(2)
@@ -6472,7 +6472,7 @@ def test_sparse_draft_q_matches_dense_rows_in_verify():
 
 @pytest.mark.parametrize("top_p", [0.0, 0.95])
 def test_fused_candidate_sampler_matches_sparse_sampler(top_p):
-    from nmlx.utils.sampling import make_sampler
+    from wardex.utils.sampling import make_sampler
 
     sampler = make_sampler(temp=0.8, top_p=top_p, top_k=20)
     mx.random.seed(4)
@@ -6488,7 +6488,7 @@ def test_fused_candidate_sampler_matches_sparse_sampler(top_p):
 @pytest.mark.parametrize("packed", [False, True])
 def test_coarse_draft_head_rescores_candidates_with_exact_weights(packed):
     """Candidates are rescored with the lm_head rows, also from M5's packed layout."""
-    from nmlx.patches import qwen35_packed_linear
+    from wardex.patches import qwen35_packed_linear
 
     class Mtp(nn.Module):
         def __init__(self):
@@ -6505,7 +6505,7 @@ def test_coarse_draft_head_rescores_candidates_with_exact_weights(packed):
         def mtp_forward(self):
             pass
 
-    Language.mtp_forward._nmlx_lm_head_logits = True
+    Language.mtp_forward._wardex_lm_head_logits = True
     mx.random.seed(8)
     lang = Language()
     lang.mtp.fc.weight = lang.mtp.fc.weight.astype(mx.bfloat16)
@@ -6550,7 +6550,7 @@ def test_coarse_draft_head_splits_qwen4_logits_source_from_chain_hidden():
         def mtp_forward(self):
             pass
 
-    Language.mtp_forward._nmlx_lm_head_logits = True
+    Language.mtp_forward._wardex_lm_head_logits = True
     mx.random.seed(9)
     lang = Language(Head())
     head = bg._coarse_draft_head(lang)
@@ -6565,7 +6565,7 @@ def test_coarse_draft_head_splits_qwen4_logits_source_from_chain_hidden():
 @pytest.mark.parametrize("raised", [True, False])
 def test_spec_command_buffers_restore_caps_after_the_step(monkeypatch, raised):
     """Speculative steps raise MLX's buffer caps where measured and always restore them."""
-    from nmlx.custom_kernels.quant_matmul import fast
+    from wardex.custom_kernels.quant_matmul import fast
 
     caps = [(50, 50)]
 
@@ -6612,7 +6612,7 @@ def test_spec_command_buffers_overlapping_engines_restore_mlx_caps(monkeypatch):
 def test_plain_moe_decode_steps_run_under_the_raised_caps(
     monkeypatch, model_type, raised
 ):
-    import nmlx.scheduler as scheduler
+    import wardex.scheduler as scheduler
 
     caps = [(50, 50)]
 
@@ -6651,7 +6651,7 @@ def test_plain_moe_decode_steps_run_under_the_raised_caps(
     ],
 )
 def test_spec_caps_target(monkeypatch, model_type, gpu, enabled, detected):
-    from nmlx.custom_kernels.quant_matmul import fast
+    from wardex.custom_kernels.quant_matmul import fast
 
     target = SimpleNamespace(model_type=model_type)
     calls, detections = [], []
@@ -6675,7 +6675,7 @@ def test_spec_caps_target(monkeypatch, model_type, gpu, enabled, detected):
 def test_batch_park_verdict_outlives_its_cohort():
     """MTP parked at k rows keeps new cohorts of k or more rows parked for what
     is left of the park, until a cohort where MTP holds up clears it."""
-    from nmlx.patches.mlx_lm_mtp.batch_policy import ParkMemory
+    from wardex.patches.mlx_lm_mtp.batch_policy import ParkMemory
 
     memory = ParkMemory()
     lost = BatchPolicy(range(4), 3)
@@ -6713,7 +6713,7 @@ def test_batch_park_expires_while_cohorts_come_and_go():
     cohorts measure MTP after the park and keep running it."""
     import random
 
-    from nmlx.patches.mlx_lm_mtp.batch_policy import ParkMemory
+    from wardex.patches.mlx_lm_mtp.batch_policy import ParkMemory
 
     memory = ParkMemory()
     lost = BatchPolicy(range(8), 3)
@@ -6747,7 +6747,7 @@ def test_batch_park_backoff_survives_cohort_changes():
     """A cohort that starts after a park ended measures MTP again, and when
     MTP loses again it parks for the doubled cooldown although the cohort that
     lost first is gone. A cohort where MTP holds up resets the backoff."""
-    from nmlx.patches.mlx_lm_mtp.batch_policy import ParkMemory
+    from wardex.patches.mlx_lm_mtp.batch_policy import ParkMemory
 
     memory = ParkMemory()
     first = BatchPolicy(range(4), 3)
@@ -6785,7 +6785,7 @@ def test_rows_rebuilt_under_a_lowered_policy_depth_keep_tokens(monkeypatch):
     fired = []
 
     def fall_back_once(batch, batch_state):
-        if not fired and batch._nmlx_mtp_batch_policy.cur < 2:
+        if not fired and batch._wardex_mtp_batch_policy.cur < 2:
             fired.append(True)
             raise bg._MtpStepFallback("test")
         return advance(batch, batch_state)
@@ -6793,9 +6793,9 @@ def test_rows_rebuilt_under_a_lowered_policy_depth_keep_tokens(monkeypatch):
     monkeypatch.setattr(fused_batch, "advance", fall_back_once)
     model = CountingModel()
     prompts, limits = [[1, 2], [10, 11, 12]], [60, 60]
-    model._nmlx_mtp_decode_enabled = False
+    model._wardex_mtp_decode_enabled = False
     expected, _ = generate(model, prompts, limits)
-    model._nmlx_mtp_decode_enabled = True
+    model._wardex_mtp_decode_enabled = True
     actual, _ = generate(model, prompts, limits)
     assert fired
     assert actual == expected

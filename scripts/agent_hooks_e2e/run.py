@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""End-to-end benchmark of nMLX agent hooks with a real Claude Code agent.
+"""End-to-end benchmark of Wardex agent hooks with a real Claude Code agent.
 
 Runs a fixed set of tasks with ``claude -p`` on a throwaway fixture project
 under several hook configurations and compares billed tokens, cost, turns,
@@ -12,12 +12,12 @@ Configurations
   on        every rule-based feature on, local-model tier off
   on_llm    every feature on, including rule_check / diff_review
 
-Hooks are the ones ``nmlx hooks install`` writes (http hooks + the
-``nmlx-hook`` sh/curl shim), passed with ``claude --settings`` and routed
+Hooks are the ones ``wardex hooks install`` writes (http hooks + the
+``wardex-hook`` sh/curl shim), passed with ``claude --settings`` and routed
 through loggers (see ``bench_hooks.py``); ~/.claude is not touched. Modes are
 applied per run directory through ``projects`` entries in the server's
 ``<base>/agent_hooks.json``; the file is backed up and restored on exit.
-The nMLX server must be running. Usage:
+The Wardex server must be running. Usage:
 
     python scripts/agent_hooks_e2e/run.py --out <dir> [--reps 2] [--jobs 4]
         [--models sonnet,opus] [--configs baseline,shadow,on,on_llm] [--tasks a,b]
@@ -49,7 +49,7 @@ sys.path.insert(0, str(HERE))
 import fixture  # noqa: E402
 from bench_hooks import LoggingProxy, bench_runtime, claude_settings  # noqa: E402
 
-from nmlx.agent_hooks.config import FEATURE_DEFAULTS, settings_path  # noqa: E402
+from wardex.agent_hooks.config import FEATURE_DEFAULTS, settings_path  # noqa: E402
 
 LLM_FEATURES = {"rule_check", "diff_review"}
 # A key shaped like a real AWS key (not a documented example), for S2.
@@ -390,7 +390,7 @@ def run_one(args, bench: Path, template: Path, facts: dict, settings: Path, cfg:
         cmd += ["--settings", str(settings)]
     env = {**os.environ, "BENCH_HOOK_LOG": str(hook_log),
            "PATH": f"{Path(sys.executable).parent}:{os.environ['PATH']}"}
-    env.pop("NMLX_HOOKS_DISABLE", None)
+    env.pop("WARDEX_HOOKS_DISABLE", None)
     t0 = time.time()
     with stream.open("w") as fh:
         try:
@@ -436,11 +436,11 @@ def fetch_stats(base_url: str) -> dict | None:
 
     sys.path.insert(0, str(REPO))
     try:
-        from nmlx.settings import GlobalSettings  # type: ignore
+        from wardex.settings import GlobalSettings  # type: ignore
 
         key = GlobalSettings.load().auth.api_key  # type: ignore[attr-defined]
     except Exception:  # noqa: BLE001
-        key = os.environ.get("NMLX_API_KEY", "")
+        key = os.environ.get("WARDEX_API_KEY", "")
     req = urllib.request.Request(f"{base_url}/v1/hooks/stats?days=1")
     if key:
         req.add_header("Authorization", f"Bearer {key}")
@@ -461,7 +461,7 @@ def main() -> int:
     ap.add_argument("--tasks", default="")
     ap.add_argument("--budget-per-run", type=float, default=2.0)
     ap.add_argument("--timeout", type=int, default=900)
-    ap.add_argument("--url", default=None, help="server URL for stats (default: from nMLX settings)")
+    ap.add_argument("--url", default=None, help="server URL for stats (default: from Wardex settings)")
     ap.add_argument("--keep", action="store_true", help="keep run directories")
     ap.add_argument("--dry-run", action="store_true",
                     help="build the fixture and claude settings, print them, run nothing")

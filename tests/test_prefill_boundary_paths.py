@@ -8,9 +8,9 @@ import mlx.core as mx
 import pytest
 from mlx_lm.models.cache import KVCache
 
-from nmlx.prefill_progress import get_prefill_tracker
-from nmlx.request import Request, SamplingParams
-from nmlx.scheduler import Scheduler, SchedulerConfig, _PrefillState
+from wardex.prefill_progress import get_prefill_tracker
+from wardex.request import Request, SamplingParams
+from wardex.scheduler import Scheduler, SchedulerConfig, _PrefillState
 
 
 @pytest.fixture
@@ -18,7 +18,7 @@ def boundary_scheduler():
     model = MagicMock()
     model.layers = []
     # Use the normal forward instead of an auto-created prefill mock.
-    del model._nmlx_prefill
+    del model._wardex_prefill
     tokenizer = MagicMock()
     tokenizer.eos_token_id = 2
     scheduler = Scheduler(
@@ -65,22 +65,22 @@ def boundary_scheduler():
     model.side_effect = forward
     get_prefill_tracker().clear()
     with ExitStack() as patches:
-        patches.enter_context(patch("nmlx.scheduler._sync_and_clear_cache"))
+        patches.enter_context(patch("wardex.scheduler._sync_and_clear_cache"))
         patches.enter_context(
-            patch("nmlx.scheduler.get_phys_footprint", return_value=0)
+            patch("wardex.scheduler.get_phys_footprint", return_value=0)
         )
         patches.enter_context(
-            patch("nmlx.scheduler._prompt_cache_needs_snapshots", return_value=True)
+            patch("wardex.scheduler._prompt_cache_needs_snapshots", return_value=True)
         )
         patches.enter_context(
             patch(
-                "nmlx.scheduler._cache_base_sizes",
+                "wardex.scheduler._cache_base_sizes",
                 side_effect=lambda cache: cache[0].offset,
             )
         )
         patches.enter_context(
             patch(
-                "nmlx.scheduler.mx.eval",
+                "wardex.scheduler.mx.eval",
                 side_effect=lambda *args: events.append(("eval",)),
             )
         )

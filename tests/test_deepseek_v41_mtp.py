@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from test_deepseek_v41 import load_reference_weights, tiny
 
-from nmlx.patches.deepseek_v41.language import LanguageModel
+from wardex.patches.deepseek_v41.language import LanguageModel
 
 
 def mtp_config(**kwargs):
@@ -92,7 +92,7 @@ def test_verify_rollback_restores_all_csa2_slots(prefix, accepted, ratio, monkey
 
 
 def test_rollback_restores_engram_history():
-    from nmlx.patches.deepseek_v41.language import LanguageModel
+    from wardex.patches.deepseek_v41.language import LanguageModel
 
     model = LanguageModel(
         tiny(
@@ -121,7 +121,7 @@ def test_rollback_restores_engram_history():
 def test_shared_batch_generator_activates_and_matches_greedy(monkeypatch):
     from mlx_lm.generate import BatchGenerator
 
-    from nmlx.patches.mlx_lm_mtp import batch_generator
+    from wardex.patches.mlx_lm_mtp import batch_generator
 
     batch_generator.apply()
     model = LanguageModel(mtp_config())
@@ -174,21 +174,21 @@ def test_shared_batch_generator_activates_and_matches_greedy(monkeypatch):
 
 
 def test_mtp_load_flag_is_instance_owned(monkeypatch):
-    from nmlx.patches import mlx_lm_mtp
-    from nmlx.patches.deepseek_v41.language import LanguageModel
+    from wardex.patches import mlx_lm_mtp
+    from wardex.patches.deepseek_v41.language import LanguageModel
 
     monkeypatch.setattr(mlx_lm_mtp, "_MTP_ACTIVE", True)
     enabled = LanguageModel(mtp_config())
     monkeypatch.setattr(mlx_lm_mtp, "_MTP_ACTIVE", False)
     disabled = LanguageModel(mtp_config())
-    assert enabled._nmlx_dspark_decode_enabled
-    assert not disabled._nmlx_dspark_decode_enabled
+    assert enabled._wardex_dspark_decode_enabled
+    assert not disabled._wardex_dspark_decode_enabled
     assert disabled.mtp  # Weight preservation is independent of execution.
-    assert enabled._nmlx_mtp_rowwise_unsupported
+    assert enabled._wardex_mtp_rowwise_unsupported
 
 
 def test_v41_dspark_config_is_eligible():
-    from nmlx.utils.model_loading import _is_mtp_compatible
+    from wardex.utils.model_loading import _is_mtp_compatible
 
     assert _is_mtp_compatible(
         {"dspark_block_size": 5, "dspark_target_layer_ids": [37, 38, 39]},
@@ -198,7 +198,7 @@ def test_v41_dspark_config_is_eligible():
 
 
 def test_acceptance_depth_is_independent_of_timing():
-    from nmlx.patches.deepseek_v41.mtp import AcceptanceDepthController
+    from wardex.patches.deepseek_v41.mtp import AcceptanceDepthController
 
     a, b = AcceptanceDepthController(3), AcceptanceDepthController(3)
     depths = []
@@ -221,8 +221,8 @@ def test_second_request_prefix_preparation_preserves_dspark_owner(
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    from nmlx.models.vlm import VLMModelAdapter
-    from nmlx.patches.mlx_lm_mtp import prompt_priming
+    from wardex.models.vlm import VLMModelAdapter
+    from wardex.patches.mlx_lm_mtp import prompt_priming
 
     model = LanguageModel(mtp_config())
     load_reference_weights(model)
@@ -235,7 +235,7 @@ def test_second_request_prefix_preparation_preserves_dspark_owner(
     first_cache = model.make_cache()
     if has_active_prompt:
         model(mx.array([[3, 4, 5]]), cache=first_cache)
-    before = getattr(model, "_nmlx_mtp_prime_ctx", None)
+    before = getattr(model, "_wardex_mtp_prime_ctx", None)
     sidecar = Mock(block_size=8)
     assert not prompt_priming.prepare_prefix_context(
         adapter,
@@ -244,8 +244,8 @@ def test_second_request_prefix_preparation_preserves_dspark_owner(
         cached_tokens=cached_tokens,
         prefix_cache=sidecar,
     )
-    assert getattr(model, "_nmlx_mtp_prime_ctx", None) is before
-    assert getattr(model, "_nmlx_mtp_prime_plan", None) is None
+    assert getattr(model, "_wardex_mtp_prime_ctx", None) is before
+    assert getattr(model, "_wardex_mtp_prime_plan", None) is None
     sidecar.restore_mtp_prefix_snapshot.assert_not_called()
     if has_active_prompt:
         model(mx.array([[6]]), cache=first_cache, return_hidden=True)
@@ -271,8 +271,8 @@ def test_second_request_prefix_preparation_preserves_dspark_owner(
 def test_interleaved_prefills_keep_their_dspark_contexts():
     from types import SimpleNamespace
 
-    from nmlx.models.vlm import VLMModelAdapter
-    from nmlx.patches.mlx_lm_mtp import prompt_priming
+    from wardex.models.vlm import VLMModelAdapter
+    from wardex.patches.mlx_lm_mtp import prompt_priming
 
     model = LanguageModel(mtp_config())
     load_reference_weights(model)

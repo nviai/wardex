@@ -8,8 +8,8 @@ from copy import deepcopy
 import mlx_lm.utils as mlx_lm_utils
 import pytest
 
-from nmlx.utils import model_loading
-from nmlx.utils.model_loading import normalize_hy_v3_rope_config
+from wardex.utils import model_loading
+from wardex.utils.model_loading import normalize_hy_v3_rope_config
 
 
 @pytest.mark.parametrize(
@@ -93,7 +93,7 @@ def test_mlx_lm_load_config_patch_applies_hy_v3_normalization(monkeypatch):
 
 
 def test_oq_sanitizer_normalizes_legacy_hy_v3_config():
-    from nmlx.oq import _build_model_sanitizer
+    from wardex.oq import _build_model_sanitizer
 
     config = {
         "architectures": ["HYV3ForCausalLM"],
@@ -149,7 +149,7 @@ def test_tool_parser_inference_reads_the_tokenizer_template(
 
     import mlx_lm.tokenizer_utils as tu
 
-    from nmlx.patches import hy_v3
+    from wardex.patches import hy_v3
 
     monkeypatch.setattr(tu, "_infer_tool_parser", tu._infer_tool_parser)
     hy_v3._patch_infer_tool_parser()

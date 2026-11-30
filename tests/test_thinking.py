@@ -3,7 +3,7 @@
 
 import pytest
 
-from nmlx.api.thinking import ThinkingParser, extract_thinking
+from wardex.api.thinking import ThinkingParser, extract_thinking
 
 class TestExtractThinking:
     """Tests for non-streaming extract_thinking()."""
@@ -57,7 +57,7 @@ class TestExtractThinking:
         """Model opened ``<think>`` but never closed it — non-streaming
         path treats the body as content (matching the streaming
         recovery in ThinkingParser.finish())."""
-        from nmlx.api.thinking import extract_thinking
+        from wardex.api.thinking import extract_thinking
         thinking, content = extract_thinking("<think>\nthe whole answer body")
         assert thinking == ""
         assert content == "the whole answer body"
@@ -389,22 +389,22 @@ class TestCleanSpecialTokens:
     """Tests for clean_special_tokens (preserves think tags)."""
 
     def test_preserves_think_tags(self):
-        from nmlx.api.utils import clean_special_tokens
+        from wardex.api.utils import clean_special_tokens
         result = clean_special_tokens("<think>reasoning</think>Answer")
         assert "<think>reasoning</think>Answer" == result
 
     def test_removes_special_tokens(self):
-        from nmlx.api.utils import clean_special_tokens
+        from wardex.api.utils import clean_special_tokens
         result = clean_special_tokens("<|im_end|>Hello<|endoftext|>")
         assert result == "Hello"
 
     def test_removes_minimax_m3_special_tokens(self):
-        from nmlx.api.utils import clean_special_tokens
+        from wardex.api.utils import clean_special_tokens
         result = clean_special_tokens("]~!b[]~b]Hello[e~[]!p~[]!d~[")
         assert result == "Hello"
 
     def test_removes_special_preserves_think(self):
-        from nmlx.api.utils import clean_special_tokens
+        from wardex.api.utils import clean_special_tokens
         result = clean_special_tokens(
             "<|im_start|><think>reasoning</think>Answer<|im_end|>"
         )
@@ -415,17 +415,17 @@ class TestCleanOutputTextBackwardCompat:
     """Verify clean_output_text still strips thinking (backward compat)."""
 
     def test_still_removes_thinking(self):
-        from nmlx.api.utils import clean_output_text
+        from wardex.api.utils import clean_output_text
         result = clean_output_text("<think>reasoning</think>Answer")
         assert result == "Answer"
 
     def test_still_removes_partial_think(self):
-        from nmlx.api.utils import clean_output_text
+        from wardex.api.utils import clean_output_text
         result = clean_output_text("reasoning content</think>Answer")
         assert result == "Answer"
 
     def test_still_removes_special_tokens(self):
-        from nmlx.api.utils import clean_output_text
+        from wardex.api.utils import clean_output_text
         result = clean_output_text("<|im_end|>Hello<|endoftext|>")
         assert result == "Hello"
 

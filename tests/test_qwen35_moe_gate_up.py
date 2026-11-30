@@ -7,8 +7,8 @@ import mlx.core as mx
 import pytest
 from mlx_lm.models.switch_layers import SwitchGLU
 
-import nmlx.patches.qwen35_moe_gate_up as patch_mod
-from nmlx.patches.qwen35_moe_gate_up import apply_qwen35_moe_gate_up_fusion
+import wardex.patches.qwen35_moe_gate_up as patch_mod
+from wardex.patches.qwen35_moe_gate_up import apply_qwen35_moe_gate_up_fusion
 
 E, TOPK, HIDDEN, INTER = 8, 2, 64, 32
 
@@ -68,7 +68,7 @@ def _make_model(
 def _restore_call(monkeypatch):
     from mlx_vlm.models.qwen3_5.speculative_verifier import Qwen3_5BatchInvariantForward
 
-    orig = getattr(SwitchGLU, "_nmlx_gate_up_original_call", SwitchGLU.__call__)
+    orig = getattr(SwitchGLU, "_wardex_gate_up_original_call", SwitchGLU.__call__)
     monkeypatch.setattr(
         Qwen3_5BatchInvariantForward,
         "_switch_glu",
@@ -76,7 +76,7 @@ def _restore_call(monkeypatch):
     )
     yield
     SwitchGLU.__call__ = orig
-    for attr in ("_nmlx_gate_up_fused_call", "_nmlx_gate_up_original_call"):
+    for attr in ("_wardex_gate_up_fused_call", "_wardex_gate_up_original_call"):
         if hasattr(SwitchGLU, attr):
             delattr(SwitchGLU, attr)
     patch_mod._CALL_PATCHED = False
@@ -118,7 +118,7 @@ def test_fused_output_bit_exact(quantize):
 
 def test_laguna_family_fused_bit_exact():
     """The vendored laguna model fuses its nvfp4 SwitchGLU experts."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -249,7 +249,7 @@ def test_vlm_fused_experts_preserve_decode_verify_and_prefill(length):
 
 
 def test_weighted_sum_route_accepts_fused_layout():
-    from nmlx.patches.qwen35_moe_weighted_sum import _should_route
+    from wardex.patches.qwen35_moe_weighted_sum import _should_route
 
     model = _make_model(n_blocks=1)
     apply_qwen35_moe_gate_up_fusion(model)
@@ -339,7 +339,7 @@ def test_vlm_fused_short_block_matches_native_references_without_copying_views(
 def test_expert_ordered_verify_gather_matches_gather_qmm(bits):
     from mlx_vlm.models.switch_layers import SwitchLinear as VLMSwitchLinear
 
-    from nmlx.patches import moe_verify_gather
+    from wardex.patches import moe_verify_gather
 
     mx.random.seed(bits)
     experts, top_k = 16, 10

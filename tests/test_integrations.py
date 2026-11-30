@@ -12,22 +12,22 @@ from unittest.mock import MagicMock, patch
 import pytest
 import yaml
 
-from nmlx.integrations import (
+from wardex.integrations import (
     claude_desktop,
     claude_desktop_app,
     get_integration,
     list_integrations,
 )
-from nmlx.integrations.base import IntegrationContext
-from nmlx.integrations.claude import ClaudeCodeIntegration
-from nmlx.integrations.claude_desktop import (
+from wardex.integrations.base import IntegrationContext
+from wardex.integrations.claude import ClaudeCodeIntegration
+from wardex.integrations.claude_desktop import (
     PROFILE_ID,
-    configure_nmlx_gateway,
+    configure_wardex_gateway,
     is_configured,
     restore,
 )
-from nmlx.integrations.claude_desktop_app import ClaudeDesktopAppIntegration
-from nmlx.integrations.codex import (
+from wardex.integrations.claude_desktop_app import ClaudeDesktopAppIntegration
+from wardex.integrations.codex import (
     FALLBACK_INSTRUCTIONS,
     CodexIntegration,
     capture_codex_instructions,
@@ -38,20 +38,20 @@ from nmlx.integrations.codex import (
     resolve_codex_models,
     write_codex_config,
 )
-from nmlx.integrations.codex_app import CodexAppIntegration, find_codex_app_bundle
-from nmlx.integrations.copilot import CopilotIntegration, copilot_provider_config
-from nmlx.integrations.dsh import (
+from wardex.integrations.codex_app import CodexAppIntegration, find_codex_app_bundle
+from wardex.integrations.copilot import CopilotIntegration, copilot_provider_config
+from wardex.integrations.dsh import (
     DshConfigShapeError,
     DshIntegration,
     find_dsh_app_bundle,
     write_credentials_ref,
     write_dsh_patch,
 )
-from nmlx.integrations.hermes import HermesIntegration
-from nmlx.integrations.openclaw import OpenClawIntegration
-from nmlx.integrations.opencode import OpenCodeIntegration
-from nmlx.integrations.pi import PiIntegration, _get_agent_dir
-from nmlx.integrations.vibe import VibeIntegration
+from wardex.integrations.hermes import HermesIntegration
+from wardex.integrations.openclaw import OpenClawIntegration
+from wardex.integrations.opencode import OpenCodeIntegration
+from wardex.integrations.pi import PiIntegration, _get_agent_dir
+from wardex.integrations.vibe import VibeIntegration
 
 
 def ctx(**overrides) -> IntegrationContext:
@@ -109,13 +109,13 @@ class TestIntegrationContextBaseUrl:
 class TestIntegrationCommands:
     def test_commands_quote_full_app_cli_prefix(self):
         with patch(
-            "nmlx.utils.install.get_cli_prefix",
-            return_value="/Users/me/My Apps/nMLX.app/Contents/MacOS/nmlx-cli",
+            "wardex.utils.install.get_cli_prefix",
+            return_value="/Users/me/My Apps/Wardex.app/Contents/MacOS/wardex-cli",
         ):
             cmd = ClaudeCodeIntegration().get_command(ctx())
 
         assert (
-            cmd == "'/Users/me/My Apps/nMLX.app/Contents/MacOS/nmlx-cli' launch claude"
+            cmd == "'/Users/me/My Apps/Wardex.app/Contents/MacOS/wardex-cli' launch claude"
         )
 
 
@@ -129,11 +129,11 @@ def codex_probe():
     """Stand in for the Codex probes so no real codex runs."""
     with (
         patch(
-            "nmlx.integrations.codex.capture_codex_instructions",
+            "wardex.integrations.codex.capture_codex_instructions",
             return_value="codex built-in instructions",
         ) as probe,
-        patch("nmlx.integrations.codex.check_codex_version"),
-        patch("nmlx.integrations.codex_app.check_codex_version"),
+        patch("wardex.integrations.codex.check_codex_version"),
+        patch("wardex.integrations.codex_app.check_codex_version"),
     ):
         yield probe
 
@@ -148,7 +148,7 @@ class TestCodexIntegration:
     def test_get_command(self):
         codex = CodexIntegration()
         cmd = codex.get_command(ctx(port=8000, api_key="test-key", model="qwen3.5"))
-        assert "nmlx launch codex" in cmd
+        assert "wardex launch codex" in cmd
         assert "--model qwen3.5" in cmd
 
     def test_get_command_no_model(self):
@@ -157,7 +157,7 @@ class TestCodexIntegration:
         assert cmd.endswith("launch codex")
 
     def test_config_args_use_process_scoped_provider(self, tmp_path):
-        catalog = tmp_path / "nmlx-models.json"
+        catalog = tmp_path / "wardex-models.json"
         args = codex_config_args(
             ctx(
                 host="192.168.1.100",
@@ -168,9 +168,9 @@ class TestCodexIntegration:
             catalog,
         )
 
-        assert 'model_provider="nmlx"' in args
-        assert 'model_providers.nmlx.base_url="http://192.168.1.100:9000/v1"' in args
-        assert 'model_providers.nmlx.env_key="NMLX_API_KEY"' in args
+        assert 'model_provider="wardex"' in args
+        assert 'model_providers.wardex.base_url="http://192.168.1.100:9000/v1"' in args
+        assert 'model_providers.wardex.env_key="WARDEX_API_KEY"' in args
         assert f'model_catalog_json="{catalog}"' in args
         assert not any("model_context_window" in arg for arg in args)
 
@@ -245,7 +245,7 @@ class TestCodexIntegration:
             interpreter="/bin/sh",
         )
 
-        with patch("nmlx.integrations.codex._PROBE_TIMEOUT_SECONDS", 1.0):
+        with patch("wardex.integrations.codex._PROBE_TIMEOUT_SECONDS", 1.0):
             assert capture_codex_instructions(codex_bin, dict(os.environ)) is None
 
         child_pid = int(pid_file.read_text())
@@ -266,7 +266,7 @@ class TestCodexIntegration:
             "assert sys.stdin.read() == ''\n"
             "assert os.listdir(os.environ['CODEX_HOME']) == []\n"
             "url = next(a.split('=', 1)[1] for a in sys.argv"
-            " if a.startswith('model_providers.nmlx.base_url='))\n"
+            " if a.startswith('model_providers.wardex.base_url='))\n"
             "body = json.dumps({'instructions': 'built-in'}).encode()\n"
             "req = urllib.request.Request(json.loads(url) + '/responses', body)\n"
             "try:\n"
@@ -286,7 +286,7 @@ class TestCodexIntegration:
         )
 
     def test_configure_does_not_write_codex_config(self):
-        with patch("nmlx.integrations.codex.write_codex_config") as writer:
+        with patch("wardex.integrations.codex.write_codex_config") as writer:
             CodexIntegration().configure(ctx(port=8000, model="new-model"))
 
         writer.assert_not_called()
@@ -312,12 +312,12 @@ class TestCodexIntegration:
             "PYTHONDONTWRITEBYTECODE": "1",
         }
         with (
-            patch("nmlx.integrations.codex.write_codex_config") as writer,
-            patch("nmlx.integrations.codex.os.environ", base_env),
-            patch("nmlx.integrations.codex.os.execvpe", side_effect=fake_execvpe),
-            patch("nmlx.integrations.codex.shutil.which", return_value="/bin/codex"),
+            patch("wardex.integrations.codex.write_codex_config") as writer,
+            patch("wardex.integrations.codex.os.environ", base_env),
+            patch("wardex.integrations.codex.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.codex.shutil.which", return_value="/bin/codex"),
             patch(
-                "nmlx.integrations.codex.CODEX_CONFIG_PATH", tmp_path / "config.toml"
+                "wardex.integrations.codex.CODEX_CONFIG_PATH", tmp_path / "config.toml"
             ),
         ):
             codex.launch(
@@ -331,14 +331,14 @@ class TestCodexIntegration:
             )
 
         assert captured["argv"][-3:] == ["-m", "qwen3.5", "--yolo"]
-        assert 'model_provider="nmlx"' in captured["argv"]
-        (catalog_path,) = tmp_path.glob("nmlx-codex-models-*.json")
+        assert 'model_provider="wardex"' in captured["argv"]
+        (catalog_path,) = tmp_path.glob("wardex-codex-models-*.json")
         assert f'model_catalog_json="{catalog_path}"' in captured["argv"]
         catalog = json.loads(catalog_path.read_text())
         assert catalog["models"][0]["base_instructions"] == (
             "codex built-in instructions"
         )
-        assert captured["env"]["NMLX_API_KEY"] == "key"
+        assert captured["env"]["WARDEX_API_KEY"] == "key"
         assert "PYTHONHOME" not in captured["env"]
         assert "PYTHONPATH" not in captured["env"]
         assert "PYTHONDONTWRITEBYTECODE" not in captured["env"]
@@ -359,15 +359,15 @@ class TestCodexConfigWriter:
                 api_key="test-key",
                 model="qwen3.5",
             ),
-            tmp_path / "nmlx-models.json",
+            tmp_path / "wardex-models.json",
         )
 
         content = config_path.read_text()
         assert 'model = "qwen3.5"' in content
-        assert 'model_provider = "nmlx"' in content
-        assert f'model_catalog_json = "{tmp_path / "nmlx-models.json"}"' in content
+        assert 'model_provider = "wardex"' in content
+        assert f'model_catalog_json = "{tmp_path / "wardex-models.json"}"' in content
         assert 'base_url = "http://192.168.1.100:9000/v1"' in content
-        assert 'env_key = "NMLX_API_KEY"' in content
+        assert 'env_key = "WARDEX_API_KEY"' in content
 
     def test_creates_backup(self, tmp_path):
         config_path = tmp_path / "config.toml"
@@ -390,8 +390,8 @@ class TestCodexConfigWriter:
             "[agents]\n"
             "max_concurrent_threads_per_session = 4\n"
             "\n"
-            "[model_providers.nmlx]\n"
-            'name = "old-nmlx"\n'
+            "[model_providers.wardex]\n"
+            'name = "old-wardex"\n'
         )
 
         write_codex_config(
@@ -403,14 +403,14 @@ class TestCodexConfigWriter:
         assert 'other_key = "value"' in content
         assert "[agents]" in content
         assert "max_concurrent_threads_per_session = 4" in content
-        assert 'name = "nMLX"' in content
-        assert "old-nmlx" not in content
+        assert 'name = "Wardex"' in content
+        assert "old-wardex" not in content
 
     def test_clears_stale_reasoning_effort(self, tmp_path):
         config_path = tmp_path / "config.toml"
         config_path.write_text(
             'model = "old-thinking-model"\n'
-            'model_provider = "nmlx"\n'
+            'model_provider = "wardex"\n'
             'model_reasoning_effort = "high"\n'
         )
 
@@ -449,7 +449,7 @@ class TestCodexAppIntegration:
     def test_get_command(self):
         codex_app = CodexAppIntegration()
         cmd = codex_app.get_command(ctx(port=8000, api_key="key", model="qwen3.5"))
-        assert "nmlx launch codex_app" in cmd
+        assert "wardex launch codex_app" in cmd
         assert "--model qwen3.5" in cmd
 
     def test_configure(self, tmp_path, codex_probe):
@@ -459,7 +459,7 @@ class TestCodexAppIntegration:
         with (
             patch.object(CodexAppIntegration, "CONFIG_PATH", config_path),
             patch(
-                "nmlx.integrations.codex_app.bundled_codex_binary",
+                "wardex.integrations.codex_app.bundled_codex_binary",
                 return_value=bundled,
             ),
         ):
@@ -473,14 +473,14 @@ class TestCodexAppIntegration:
             )
 
         assert codex_probe.call_args.args[0] == bundled
-        (catalog_path,) = config_path.parent.glob("nmlx-codex-app-models-*.json")
+        (catalog_path,) = config_path.parent.glob("wardex-codex-app-models-*.json")
         assert config_path.exists()
         content = config_path.read_text()
         assert 'model = "qwen3.5"' in content
         assert f'model_catalog_json = "{catalog_path}"' in content
-        assert 'model_provider = "nmlx"' in content
+        assert 'model_provider = "wardex"' in content
         assert 'base_url = "http://127.0.0.1:8000/v1"' in content
-        assert 'env_key = "NMLX_API_KEY"' in content
+        assert 'env_key = "WARDEX_API_KEY"' in content
 
     @pytest.mark.usefixtures("codex_probe")
     def test_launch_app(self, tmp_path):
@@ -500,10 +500,10 @@ class TestCodexAppIntegration:
         }
         with (
             patch.object(CodexAppIntegration, "CONFIG_PATH", config_path),
-            patch("nmlx.integrations.codex_app.os.environ", base_env),
-            patch("nmlx.integrations.codex_app.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.codex_app.os.environ", base_env),
+            patch("wardex.integrations.codex_app.os.execvpe", side_effect=fake_execvpe),
             patch(
-                "nmlx.integrations.codex_app.resolve_codex_binary",
+                "wardex.integrations.codex_app.resolve_codex_binary",
                 return_value="/opt/homebrew/bin/codex",
             ),
         ):
@@ -519,7 +519,7 @@ class TestCodexAppIntegration:
 
         # Codex App should launch with "app" subcommand, not "-m <model>"
         assert captured["argv"] == ["/opt/homebrew/bin/codex", "app"]
-        assert captured["env"]["NMLX_API_KEY"] == "key"
+        assert captured["env"]["WARDEX_API_KEY"] == "key"
         assert "PYTHONHOME" not in captured["env"]
         assert "PYTHONPATH" not in captured["env"]
         assert "PYTHONDONTWRITEBYTECODE" not in captured["env"]
@@ -528,8 +528,8 @@ class TestCodexAppIntegration:
         # DMG-only install: no codex CLI on PATH, old bundle folder name
         bundle = make_app_bundle(tmp_path, "Codex.app", "com.openai.codex")
         with (
-            patch("nmlx.integrations.codex_app.shutil.which", return_value=None),
-            patch("nmlx.integrations.codex_app._APP_BUNDLE_ROOTS", (tmp_path,)),
+            patch("wardex.integrations.codex_app.shutil.which", return_value=None),
+            patch("wardex.integrations.codex_app._APP_BUNDLE_ROOTS", (tmp_path,)),
         ):
             assert find_codex_app_bundle() == bundle
             assert CodexAppIntegration().is_installed()
@@ -538,8 +538,8 @@ class TestCodexAppIntegration:
         # Post-rename fresh install: ChatGPT.app folder, codex bundle id
         make_app_bundle(tmp_path, "ChatGPT.app", "com.openai.codex")
         with (
-            patch("nmlx.integrations.codex_app.shutil.which", return_value=None),
-            patch("nmlx.integrations.codex_app._APP_BUNDLE_ROOTS", (tmp_path,)),
+            patch("wardex.integrations.codex_app.shutil.which", return_value=None),
+            patch("wardex.integrations.codex_app._APP_BUNDLE_ROOTS", (tmp_path,)),
         ):
             assert CodexAppIntegration().is_installed()
 
@@ -547,16 +547,16 @@ class TestCodexAppIntegration:
         # The old ChatGPT chat app has a different bundle id and no codex CLI
         make_app_bundle(tmp_path, "ChatGPT.app", "com.openai.chat")
         with (
-            patch("nmlx.integrations.codex_app.shutil.which", return_value=None),
-            patch("nmlx.integrations.codex_app._APP_BUNDLE_ROOTS", (tmp_path,)),
+            patch("wardex.integrations.codex_app.shutil.which", return_value=None),
+            patch("wardex.integrations.codex_app._APP_BUNDLE_ROOTS", (tmp_path,)),
         ):
             assert find_codex_app_bundle() is None
             assert not CodexAppIntegration().is_installed()
 
     def test_not_installed_without_cli_or_bundle(self, tmp_path):
         with (
-            patch("nmlx.integrations.codex_app.shutil.which", return_value=None),
-            patch("nmlx.integrations.codex_app._APP_BUNDLE_ROOTS", (tmp_path,)),
+            patch("wardex.integrations.codex_app.shutil.which", return_value=None),
+            patch("wardex.integrations.codex_app._APP_BUNDLE_ROOTS", (tmp_path,)),
         ):
             assert not CodexAppIntegration().is_installed()
 
@@ -577,9 +577,9 @@ class TestCodexAppIntegration:
 
         with (
             patch.object(CodexAppIntegration, "CONFIG_PATH", config_path),
-            patch("nmlx.integrations.codex_app.shutil.which", return_value=None),
-            patch("nmlx.integrations.codex_app._APP_BUNDLE_ROOTS", (tmp_path,)),
-            patch("nmlx.integrations.codex_app.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.codex_app.shutil.which", return_value=None),
+            patch("wardex.integrations.codex_app._APP_BUNDLE_ROOTS", (tmp_path,)),
+            patch("wardex.integrations.codex_app.os.execvpe", side_effect=fake_execvpe),
         ):
             CodexAppIntegration().launch(
                 ctx(port=8000, api_key="key", model="q", models_status_map=CODEX_STATUS)
@@ -600,7 +600,7 @@ class TestOpenCodeIntegration:
     def test_get_command(self):
         oc = OpenCodeIntegration()
         cmd = oc.get_command(ctx(port=8000, api_key="key", model="qwen3.5"))
-        assert "nmlx launch opencode" in cmd
+        assert "wardex launch opencode" in cmd
         assert "--model qwen3.5" in cmd
 
     def test_configure_new_file(self, tmp_path):
@@ -613,17 +613,17 @@ class TestOpenCodeIntegration:
         assert config_path.exists()
         config = json.loads(config_path.read_text())
         assert (
-            config["provider"]["nmlx"]["options"]["baseURL"]
+            config["provider"]["wardex"]["options"]["baseURL"]
             == "http://127.0.0.1:8000/v1"
         )
-        assert config["provider"]["nmlx"]["npm"] == "@ai-sdk/openai-compatible"
-        assert config["provider"]["nmlx"]["options"]["apiKey"] == "test-key"
-        assert config["provider"]["nmlx"]["models"]["qwen3.5"]["name"] == "qwen3.5"
-        assert config["provider"]["nmlx"]["models"]["qwen3.5"]["modalities"] == {
+        assert config["provider"]["wardex"]["npm"] == "@ai-sdk/openai-compatible"
+        assert config["provider"]["wardex"]["options"]["apiKey"] == "test-key"
+        assert config["provider"]["wardex"]["models"]["qwen3.5"]["name"] == "qwen3.5"
+        assert config["provider"]["wardex"]["models"]["qwen3.5"]["modalities"] == {
             "input": ["text"],
             "output": ["text"],
         }
-        assert config["model"] == "nmlx/qwen3.5"
+        assert config["model"] == "wardex/qwen3.5"
 
     def test_configure_custom_host(self, tmp_path):
         oc = OpenCodeIntegration()
@@ -633,7 +633,7 @@ class TestOpenCodeIntegration:
 
         config = json.loads(config_path.read_text())
         assert (
-            config["provider"]["nmlx"]["options"]["baseURL"]
+            config["provider"]["wardex"]["options"]["baseURL"]
             == "http://10.0.0.5:9000/v1"
         )
 
@@ -663,10 +663,10 @@ class TestOpenCodeIntegration:
             config["provider"]["ollama"]["options"]["baseURL"]
             == "http://localhost:11434/v1"
         )
-        # nmlx provider added
-        assert "nmlx" in config["provider"]
+        # wardex provider added
+        assert "wardex" in config["provider"]
         assert (
-            config["provider"]["nmlx"]["options"]["baseURL"]
+            config["provider"]["wardex"]["options"]["baseURL"]
             == "http://127.0.0.1:9000/v1"
         )
         # Other keys preserved
@@ -696,7 +696,7 @@ class TestOpenCodeIntegration:
 
         # Should create new config despite invalid existing file
         config = json.loads(config_path.read_text())
-        assert "nmlx" in config["provider"]
+        assert "wardex" in config["provider"]
 
     def test_configure_with_limits(self, tmp_path):
         oc = OpenCodeIntegration()
@@ -714,7 +714,7 @@ class TestOpenCodeIntegration:
             )
 
         config = json.loads(config_path.read_text())
-        model_config = config["provider"]["nmlx"]["models"]["qwen3.5"]
+        model_config = config["provider"]["wardex"]["models"]["qwen3.5"]
         assert model_config["limit"]["context"] == 32768
         assert model_config["limit"]["output"] == 8192
 
@@ -733,7 +733,7 @@ class TestOpenCodeIntegration:
             )
 
         config = json.loads(config_path.read_text())
-        model_config = config["provider"]["nmlx"]["models"]["qwen2.5-vl"]
+        model_config = config["provider"]["wardex"]["models"]["qwen2.5-vl"]
         assert model_config["attachment"] is True
         assert model_config["modalities"] == {
             "input": ["text", "image"],
@@ -755,7 +755,7 @@ class TestOpenCodeIntegration:
             )
 
         config = json.loads(config_path.read_text())
-        model_config = config["provider"]["nmlx"]["models"]["qwen3.5"]
+        model_config = config["provider"]["wardex"]["models"]["qwen3.5"]
         assert model_config["limit"]["context"] == 32768
         assert model_config["limit"]["output"] == 32768
 
@@ -767,7 +767,7 @@ class TestOpenCodeIntegration:
             oc.configure(ctx(port=8000, api_key="key", model="qwen3.5"))
 
         config = json.loads(config_path.read_text())
-        model_config = config["provider"]["nmlx"]["models"]["qwen3.5"]
+        model_config = config["provider"]["wardex"]["models"]["qwen3.5"]
         assert "limit" not in model_config
 
     def test_launch_scrubs_python_env(self, tmp_path):
@@ -787,8 +787,8 @@ class TestOpenCodeIntegration:
         }
         with (
             patch.object(OpenCodeIntegration, "CONFIG_PATH", config_path),
-            patch("nmlx.integrations.opencode.os.environ", base_env),
-            patch("nmlx.integrations.opencode.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.opencode.os.environ", base_env),
+            patch("wardex.integrations.opencode.os.execvpe", side_effect=fake_execvpe),
         ):
             oc.launch(ctx(port=8000, api_key="key", model="qwen3.5"))
 
@@ -807,7 +807,7 @@ class TestOpenClawIntegration:
     def test_get_command(self):
         ocl = OpenClawIntegration()
         cmd = ocl.get_command(ctx(port=8000, api_key="key", model="qwen3.5"))
-        assert "nmlx launch openclaw" in cmd
+        assert "wardex launch openclaw" in cmd
         assert "--model qwen3.5" in cmd
 
     def test_configure_new_file(self, tmp_path):
@@ -820,12 +820,12 @@ class TestOpenClawIntegration:
         assert config_path.exists()
         config = json.loads(config_path.read_text())
         assert (
-            config["models"]["providers"]["nmlx"]["baseUrl"]
+            config["models"]["providers"]["wardex"]["baseUrl"]
             == "http://127.0.0.1:8000/v1"
         )
-        assert config["models"]["providers"]["nmlx"]["api"] == "openai-completions"
-        assert config["models"]["providers"]["nmlx"]["apiKey"] == "test-key"
-        assert config["agents"]["defaults"]["model"]["primary"] == "nmlx/qwen3.5"
+        assert config["models"]["providers"]["wardex"]["api"] == "openai-completions"
+        assert config["models"]["providers"]["wardex"]["apiKey"] == "test-key"
+        assert config["agents"]["defaults"]["model"]["primary"] == "wardex/qwen3.5"
         assert config["tools"]["profile"] == "coding"
 
     def test_configure_model_metadata_from_context(self, tmp_path):
@@ -845,7 +845,7 @@ class TestOpenClawIntegration:
             )
 
         model_config = json.loads(config_path.read_text())["models"]["providers"][
-            "nmlx"
+            "wardex"
         ]["models"][0]
         assert model_config["reasoning"] is True
         assert model_config["input"] == ["text", "image"]
@@ -859,7 +859,7 @@ class TestOpenClawIntegration:
             ocl.configure(ctx(port=8000, api_key="key", model="llama"))
 
         model_config = json.loads(config_path.read_text())["models"]["providers"][
-            "nmlx"
+            "wardex"
         ]["models"][0]
         assert model_config["reasoning"] is False
         assert model_config["input"] == ["text"]
@@ -876,7 +876,7 @@ class TestOpenClawIntegration:
 
         config = json.loads(config_path.read_text())
         assert (
-            config["models"]["providers"]["nmlx"]["baseUrl"]
+            config["models"]["providers"]["wardex"]["baseUrl"]
             == "http://192.168.1.100:9000/v1"
         )
 
@@ -896,10 +896,10 @@ class TestOpenClawIntegration:
         # Existing preserved
         assert "ollama" in config["models"]["providers"]
         assert config["channels"]["telegram"]["enabled"] is True
-        # nmlx added
-        assert "nmlx" in config["models"]["providers"]
+        # wardex added
+        assert "wardex" in config["models"]["providers"]
         assert (
-            config["models"]["providers"]["nmlx"]["baseUrl"]
+            config["models"]["providers"]["wardex"]["baseUrl"]
             == "http://127.0.0.1:9000/v1"
         )
 
@@ -983,9 +983,9 @@ class TestOpenClawIntegration:
             # branch and skips gateway start, so execvpe is reached.
             patch.object(OpenClawIntegration, "_port_open", return_value=True),
             patch.object(OpenClawIntegration, "_wait_for_port", return_value=True),
-            patch("nmlx.integrations.openclaw.os.environ", base_env),
-            patch("nmlx.integrations.openclaw.subprocess.run", side_effect=fake_run),
-            patch("nmlx.integrations.openclaw.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.openclaw.os.environ", base_env),
+            patch("wardex.integrations.openclaw.subprocess.run", side_effect=fake_run),
+            patch("wardex.integrations.openclaw.os.execvpe", side_effect=fake_execvpe),
         ):
             ocl.launch(ctx(port=8000, api_key="key", model="qwen3.5"))
 
@@ -1005,7 +1005,7 @@ class TestHermesIntegration:
     def test_get_command(self):
         hermes = HermesIntegration()
         cmd = hermes.get_command(ctx(port=8000, api_key="key", model="qwen3.5"))
-        assert "nmlx launch hermes" in cmd
+        assert "wardex launch hermes" in cmd
         assert "--model qwen3.5" in cmd
 
     def test_get_command_no_model(self):
@@ -1030,13 +1030,13 @@ class TestHermesIntegration:
 
         assert config_path.exists()
         config = yaml.safe_load(config_path.read_text())
-        provider = config["providers"]["nmlx"]
-        assert provider["name"] == "nMLX"
+        provider = config["providers"]["wardex"]
+        assert provider["name"] == "Wardex"
         assert provider["base_url"] == "http://127.0.0.1:8000/v1"
         assert provider["api_key"] == "test-key"
         assert provider["api_mode"] == "chat_completions"
         assert provider["default_model"] == "qwen3.5"
-        assert config["model"]["provider"] == "nmlx"
+        assert config["model"]["provider"] == "wardex"
         assert config["model"]["default"] == "qwen3.5"
         assert config["model"]["context_length"] == 131072
         assert config["model"]["max_tokens"] == 8192
@@ -1048,9 +1048,9 @@ class TestHermesIntegration:
         with patch.object(HermesIntegration, "CONFIG_PATH", config_path):
             hermes.configure(ctx(port=9000, api_key="", model="llama", host="10.0.0.5"))
 
-        provider = yaml.safe_load(config_path.read_text())["providers"]["nmlx"]
+        provider = yaml.safe_load(config_path.read_text())["providers"]["wardex"]
         assert provider["base_url"] == "http://10.0.0.5:9000/v1"
-        assert provider["api_key"] == "nmlx"
+        assert provider["api_key"] == "wardex"
 
     def test_configure_preserves_existing(self, tmp_path):
         config_path = tmp_path / "config.yaml"
@@ -1060,7 +1060,7 @@ class TestHermesIntegration:
                     "theme": "dark",
                     "providers": {
                         "anthropic": {"base_url": "https://api.anthropic.com"},
-                        "nmlx": {"timeout": 120},
+                        "wardex": {"timeout": 120},
                     },
                     "model": {
                         "temperature": 0.2,
@@ -1081,10 +1081,10 @@ class TestHermesIntegration:
         assert (
             config["providers"]["anthropic"]["base_url"] == "https://api.anthropic.com"
         )
-        assert config["providers"]["nmlx"]["timeout"] == 120
-        assert config["providers"]["nmlx"]["base_url"] == "http://127.0.0.1:8000/v1"
+        assert config["providers"]["wardex"]["timeout"] == 120
+        assert config["providers"]["wardex"]["base_url"] == "http://127.0.0.1:8000/v1"
         assert config["model"]["temperature"] == 0.2
-        assert config["model"]["provider"] == "nmlx"
+        assert config["model"]["provider"] == "wardex"
         assert config["model"]["default"] == "qwen3.5"
         assert "base_url" not in config["model"]
         assert "api_key" not in config["model"]
@@ -1107,7 +1107,7 @@ class TestHermesIntegration:
             yaml.safe_dump(
                 {
                     "model": {
-                        "provider": "nmlx",
+                        "provider": "wardex",
                         "default": "old",
                         "context_length": 32768,
                         "max_tokens": 8192,
@@ -1167,7 +1167,7 @@ class TestHermesIntegration:
         hermes = HermesIntegration()
 
         with (
-            patch("nmlx.integrations.base.sys.stdout.isatty", return_value=False),
+            patch("wardex.integrations.base.sys.stdout.isatty", return_value=False),
             patch("builtins.input", side_effect=["1", "2"]),
         ):
             selected = hermes.select_model(
@@ -1191,7 +1191,7 @@ class TestHermesIntegration:
 
         with (
             patch.object(HermesIntegration, "CONFIG_PATH", config_path),
-            patch("nmlx.integrations.hermes.os.execvpe") as execvpe,
+            patch("wardex.integrations.hermes.os.execvpe") as execvpe,
             pytest.raises(SystemExit) as exc,
         ):
             hermes.launch(
@@ -1231,8 +1231,8 @@ class TestHermesIntegration:
         }
         with (
             patch.object(HermesIntegration, "CONFIG_PATH", config_path),
-            patch("nmlx.integrations.hermes.os.environ", base_env),
-            patch("nmlx.integrations.hermes.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.hermes.os.environ", base_env),
+            patch("wardex.integrations.hermes.os.execvpe", side_effect=fake_execvpe),
         ):
             hermes.launch(
                 ctx(
@@ -1257,7 +1257,7 @@ class TestHermesIntegration:
         assert "PYTHONDONTWRITEBYTECODE" not in captured["env"]
 
         config = yaml.safe_load(config_path.read_text())
-        assert config["providers"]["nmlx"]["api_key"] == "secret"
+        assert config["providers"]["wardex"]["api_key"] == "secret"
         assert config["model"]["context_length"] == 131072
         assert config["model"]["max_tokens"] == 8192
 
@@ -1271,8 +1271,8 @@ class TestHermesIntegration:
 
         with (
             patch.object(HermesIntegration, "CONFIG_PATH", config_path),
-            patch("nmlx.integrations.hermes.os.environ", {"PATH": "/usr/bin"}),
-            patch("nmlx.integrations.hermes.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.hermes.os.environ", {"PATH": "/usr/bin"}),
+            patch("wardex.integrations.hermes.os.execvpe", side_effect=fake_execvpe),
         ):
             hermes.launch(ctx(port=8000, api_key="", model=""))
 
@@ -1288,8 +1288,8 @@ class TestHermesIntegration:
 
         with (
             patch.object(HermesIntegration, "CONFIG_PATH", config_path),
-            patch("nmlx.integrations.hermes.os.environ", {"PATH": "/usr/bin"}),
-            patch("nmlx.integrations.hermes.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.hermes.os.environ", {"PATH": "/usr/bin"}),
+            patch("wardex.integrations.hermes.os.execvpe", side_effect=fake_execvpe),
         ):
             hermes.launch(
                 ctx(port=8000, api_key="", model="qwen3.5", extra_args=("--continue",))
@@ -1333,7 +1333,7 @@ class TestPiIntegration:
     def test_get_command(self):
         pi = PiIntegration()
         cmd = pi.get_command(ctx(port=8000, api_key="key", model="qwen3.5"))
-        assert "nmlx launch pi" in cmd
+        assert "wardex launch pi" in cmd
         assert "--model qwen3.5" in cmd
 
     def test_get_command_no_model(self):
@@ -1353,7 +1353,7 @@ class TestPiIntegration:
             pi.configure(ctx(port=8000, api_key="test-key", model="qwen3.5"))
 
         models_config = json.loads(models_path.read_text())
-        provider = models_config["providers"]["nmlx"]
+        provider = models_config["providers"]["wardex"]
         assert provider["baseUrl"] == "http://127.0.0.1:8000/v1"
         assert provider["api"] == "openai-completions"
         assert provider["apiKey"] == "test-key"
@@ -1362,7 +1362,7 @@ class TestPiIntegration:
         assert provider["models"][0]["input"] == ["text"]
 
         settings_config = json.loads(settings_path.read_text())
-        assert settings_config["defaultProvider"] == "nmlx"
+        assert settings_config["defaultProvider"] == "wardex"
         assert settings_config["defaultModel"] == "qwen3.5"
 
     def test_configure_custom_host(self, tmp_path):
@@ -1378,7 +1378,7 @@ class TestPiIntegration:
                 ctx(port=9000, api_key="key", model="test", host="192.168.1.100")
             )
 
-        provider = json.loads(models_path.read_text())["providers"]["nmlx"]
+        provider = json.loads(models_path.read_text())["providers"]["wardex"]
         assert provider["baseUrl"] == "http://192.168.1.100:9000/v1"
 
     def test_configure_creates_backup(self, tmp_path):
@@ -1421,7 +1421,7 @@ class TestPiIntegration:
                 )
             )
 
-        provider = json.loads(models_path.read_text())["providers"]["nmlx"]
+        provider = json.loads(models_path.read_text())["providers"]["wardex"]
         model_config = provider["models"][0]
         assert model_config["input"] == ["text", "image"]
         assert model_config["contextWindow"] == 32768
@@ -1438,7 +1438,7 @@ class TestPiIntegration:
         ):
             pi.configure(ctx(port=8000, model="qwen3.6", reasoning=True))
 
-        model_config = json.loads(models_path.read_text())["providers"]["nmlx"][
+        model_config = json.loads(models_path.read_text())["providers"]["wardex"][
             "models"
         ][0]
         assert model_config["reasoning"] is True
@@ -1454,7 +1454,7 @@ class TestPiIntegration:
         ):
             pi.configure(ctx(port=8000, model="some-thinking-model", reasoning=False))
 
-        model_config = json.loads(models_path.read_text())["providers"]["nmlx"][
+        model_config = json.loads(models_path.read_text())["providers"]["wardex"][
             "models"
         ][0]
         assert model_config["reasoning"] is False
@@ -1470,7 +1470,7 @@ class TestPiIntegration:
         ):
             pi.configure(ctx(port=8000, model="qwen3-thinking"))
 
-        model_config = json.loads(models_path.read_text())["providers"]["nmlx"][
+        model_config = json.loads(models_path.read_text())["providers"]["wardex"][
             "models"
         ][0]
         assert model_config["reasoning"] is True
@@ -1494,11 +1494,11 @@ class TestPiIntegration:
 
         models_config = json.loads(models_path.read_text())
         assert "anthropic" in models_config["providers"]
-        assert models_config["providers"]["nmlx"]["apiKey"] == "nmlx"
+        assert models_config["providers"]["wardex"]["apiKey"] == "wardex"
 
         settings_config = json.loads(settings_path.read_text())
         assert settings_config["theme"] == "dark"
-        assert settings_config["defaultProvider"] == "nmlx"
+        assert settings_config["defaultProvider"] == "wardex"
         assert settings_config["defaultModel"] == "llama"
 
     def test_launch_scrubs_python_env(self, tmp_path):
@@ -1520,12 +1520,12 @@ class TestPiIntegration:
         with (
             patch.object(PiIntegration, "MODELS_PATH", models_path),
             patch.object(PiIntegration, "SETTINGS_PATH", settings_path),
-            patch("nmlx.integrations.pi.os.environ", base_env),
-            patch("nmlx.integrations.pi.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.pi.os.environ", base_env),
+            patch("wardex.integrations.pi.os.execvpe", side_effect=fake_execvpe),
         ):
             pi.launch(ctx(port=8000, api_key="key", model="qwen3.5"))
 
-        assert captured["argv"] == ["pi", "--model", "nmlx/qwen3.5"]
+        assert captured["argv"] == ["pi", "--model", "wardex/qwen3.5"]
         assert "PYTHONHOME" not in captured["env"]
         assert "PYTHONPATH" not in captured["env"]
         assert "PYTHONDONTWRITEBYTECODE" not in captured["env"]
@@ -1539,7 +1539,7 @@ class TestPiIntegration:
 class TestVibeIntegration:
     @staticmethod
     def _launch(context: IntegrationContext) -> tuple[list[str], dict[str, str]]:
-        with patch("nmlx.integrations.vibe.os.execvpe") as execute:
+        with patch("wardex.integrations.vibe.os.execvpe") as execute:
             VibeIntegration().launch(context)
         _, argv, env = execute.call_args.args
         return argv, env
@@ -1567,11 +1567,11 @@ class TestVibeIntegration:
         )
 
         assert argv == ["vibe", "--resume", "session-id"]
-        assert env["NMLX_API_KEY"] == "local-secret"
+        assert env["WARDEX_API_KEY"] == "local-secret"
         assert "PYTHONHOME" not in env
         provider = json.loads(env["VIBE_PROVIDERS"])[0]
         assert provider["api_base"] == "http://127.0.0.1:8000/v1"
-        assert provider["api_key_env_var"] == "NMLX_API_KEY"
+        assert provider["api_key_env_var"] == "WARDEX_API_KEY"
         model = json.loads(env["VIBE_MODELS"])[0]
         assert model["alias"] == env["VIBE_ACTIVE_MODEL"]
         assert model["name"] == "qwen3.5"
@@ -1583,7 +1583,7 @@ class TestVibeIntegration:
 
     def test_launch_without_key_or_context_window(self):
         _, env = self._launch(ctx(model="qwen3.5"))
-        assert env["NMLX_API_KEY"] == "nmlx"
+        assert env["WARDEX_API_KEY"] == "wardex"
         model = json.loads(env["VIBE_MODELS"])[0]
         assert "max_context_length" not in model
         assert model["supports_images"] is False
@@ -1602,7 +1602,7 @@ class TestClaudeCodeIntegration:
     def test_get_command(self):
         cc = ClaudeCodeIntegration()
         cmd = cc.get_command(ctx(port=8000, api_key="key", model="qwen3.5"))
-        assert "nmlx launch claude" in cmd
+        assert "wardex launch claude" in cmd
 
     def test_get_command_ignores_model(self):
         # Claude integration uses TUI selection so the rendered command
@@ -1621,7 +1621,7 @@ class TestClaudeCodeIntegration:
     def test_find_claude_binary_in_path(self):
         cc = ClaudeCodeIntegration()
         with patch(
-            "nmlx.integrations.claude.shutil.which", return_value="/usr/bin/claude"
+            "wardex.integrations.claude.shutil.which", return_value="/usr/bin/claude"
         ):
             assert cc._find_claude_binary() == "claude"
 
@@ -1631,16 +1631,16 @@ class TestClaudeCodeIntegration:
         local_claude.parent.mkdir(parents=True)
         local_claude.write_text("#!/bin/sh\n")
         with (
-            patch("nmlx.integrations.claude.shutil.which", return_value=None),
-            patch("nmlx.integrations.claude.Path.home", return_value=tmp_path),
+            patch("wardex.integrations.claude.shutil.which", return_value=None),
+            patch("wardex.integrations.claude.Path.home", return_value=tmp_path),
         ):
             assert cc._find_claude_binary() == str(local_claude)
 
     def test_find_claude_binary_not_found(self, tmp_path):
         cc = ClaudeCodeIntegration()
         with (
-            patch("nmlx.integrations.claude.shutil.which", return_value=None),
-            patch("nmlx.integrations.claude.Path.home", return_value=tmp_path),
+            patch("wardex.integrations.claude.shutil.which", return_value=None),
+            patch("wardex.integrations.claude.Path.home", return_value=tmp_path),
         ):
             # Falls back to the bare name so the os.execvpe error surfaces clearly.
             assert cc._find_claude_binary() == "claude"
@@ -1661,8 +1661,8 @@ class TestClaudeCodeIntegration:
             "PYTHONDONTWRITEBYTECODE": "1",
         }
         with (
-            patch("nmlx.integrations.claude.os.environ", base_env),
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.environ", base_env),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -1719,7 +1719,7 @@ class TestClaudeCodeIntegration:
         cc = ClaudeCodeIntegration()
 
         with (
-            patch("nmlx.integrations.base.sys.stdout.isatty", return_value=False),
+            patch("wardex.integrations.base.sys.stdout.isatty", return_value=False),
             patch("builtins.input", side_effect=["1", "2"]),
         ):
             selected = cc.select_model(
@@ -1761,7 +1761,7 @@ class TestClaudeCodeIntegration:
             captured["env"] = env
 
         with (
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -1788,7 +1788,7 @@ class TestClaudeCodeIntegration:
             captured["env"] = env
 
         with (
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -1808,12 +1808,12 @@ class TestClaudeCodeIntegration:
         assert env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "65536"
 
     def test_launch_sets_max_context_tokens_for_canonical_claude_alias(self):
-        """nMLX always sets CLAUDE_CODE_MAX_CONTEXT_TOKENS the same way
+        """Wardex always sets CLAUDE_CODE_MAX_CONTEXT_TOKENS the same way
         regardless of the configured model name — whether Claude Code's own
         CLI then honors it for a "claude-*"-canonicalized model name is that
         binary's internal behavior (confirmed live: it does not, for names
         that canonicalize to "claude-*"), not something this integration can
-        special-case. This only guards that nMLX's side of the contract is
+        special-case. This only guards that Wardex's side of the contract is
         unconditional."""
         cc = ClaudeCodeIntegration()
         captured = {}
@@ -1822,7 +1822,7 @@ class TestClaudeCodeIntegration:
             captured["env"] = env
 
         with (
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -1849,7 +1849,7 @@ class TestClaudeCodeIntegration:
             captured["env"] = env
 
         with (
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -1877,8 +1877,8 @@ class TestClaudeCodeIntegration:
             captured["env"] = env
 
         with (
-            patch("nmlx.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -1903,8 +1903,8 @@ class TestClaudeCodeIntegration:
             captured["env"] = env
 
         with (
-            patch("nmlx.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -1944,10 +1944,10 @@ class TestClaudeCodeIntegration:
 
         with (
             patch(
-                "nmlx.integrations.claude.os.environ",
+                "wardex.integrations.claude.os.environ",
                 {"PATH": "/usr/bin", name: value},
             ),
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -1982,10 +1982,10 @@ class TestClaudeCodeIntegration:
 
         with (
             patch(
-                "nmlx.integrations.claude.os.environ",
+                "wardex.integrations.claude.os.environ",
                 {"PATH": "/usr/bin", name: value},
             ),
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -2008,8 +2008,8 @@ class TestClaudeCodeIntegration:
             captured["env"] = env
 
         with (
-            patch("nmlx.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -2031,7 +2031,7 @@ class TestClaudeCodeIntegration:
         assert env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "haiku-local"
         assert env["CLAUDE_CODE_SUBAGENT_MODEL"] == "haiku-local"
 
-    def test_launch_open_server_uses_nmlx_token(self):
+    def test_launch_open_server_uses_wardex_token(self):
         cc = ClaudeCodeIntegration()
         captured = {}
 
@@ -2039,8 +2039,8 @@ class TestClaudeCodeIntegration:
             captured["env"] = env
 
         with (
-            patch("nmlx.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -2049,7 +2049,7 @@ class TestClaudeCodeIntegration:
 
         # Empty api_key means an open server, claude code still needs
         # *some* token so we ship a placeholder.
-        assert captured["env"]["ANTHROPIC_AUTH_TOKEN"] == "nmlx"
+        assert captured["env"]["ANTHROPIC_AUTH_TOKEN"] == "wardex"
 
     def test_launch_without_model(self):
         cc = ClaudeCodeIntegration()
@@ -2059,8 +2059,8 @@ class TestClaudeCodeIntegration:
             captured["env"] = env
 
         with (
-            patch("nmlx.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -2079,8 +2079,8 @@ class TestClaudeCodeIntegration:
             captured["argv"] = argv
 
         with (
-            patch("nmlx.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -2112,8 +2112,8 @@ class TestClaudeCodeIntegration:
             captured["argv"] = argv
 
         with (
-            patch("nmlx.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -2148,8 +2148,8 @@ class TestClaudeCodeIntegration:
             captured["argv"] = argv
 
         with (
-            patch("nmlx.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -2174,8 +2174,8 @@ class TestClaudeCodeIntegration:
             captured["argv"] = argv
 
         with (
-            patch("nmlx.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
-            patch("nmlx.integrations.claude.os.execvpe", side_effect=fake_execvpe),
+            patch("wardex.integrations.claude.os.environ", {"PATH": "/usr/bin"}),
+            patch("wardex.integrations.claude.os.execvpe", side_effect=fake_execvpe),
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -2207,7 +2207,7 @@ class TestClaudeCodeIntegration:
     )
     def test_launch_preserves_explicit_settings(self, settings_args):
         with (
-            patch("nmlx.integrations.claude.os.execvpe") as execute,
+            patch("wardex.integrations.claude.os.execvpe") as execute,
             patch.object(
                 ClaudeCodeIntegration, "_find_claude_binary", return_value="claude"
             ),
@@ -2229,7 +2229,7 @@ class TestClaudeDesktopIntegration:
         calls = []
         monkeypatch.setattr(
             claude_desktop_app,
-            "configure_nmlx_gateway",
+            "configure_wardex_gateway",
             lambda **kwargs: calls.append(kwargs) or True,
         )
         ClaudeDesktopAppIntegration().configure(ctx(port=8123, api_key="secret"))
@@ -2239,7 +2239,7 @@ class TestClaudeDesktopIntegration:
     def test_launch_opens_app_unless_running(self, monkeypatch, capsys, running):
         monkeypatch.setattr(claude_desktop_app.sys, "platform", "darwin")
         monkeypatch.setattr(
-            claude_desktop_app, "configure_nmlx_gateway", lambda **kwargs: True
+            claude_desktop_app, "configure_wardex_gateway", lambda **kwargs: True
         )
         monkeypatch.setattr(
             claude_desktop_app, "is_claude_desktop_running", lambda: running
@@ -2270,12 +2270,12 @@ class TestClaudeDesktopConfigWriter:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data))
 
-    def test_configure_points_profile_at_nmlx(self, tmp_path):
+    def test_configure_points_profile_at_wardex(self, tmp_path):
         paths = claude_desktop._paths(tmp_path)
         self._write(paths["claude_config"], {"deploymentMode": "1p", "theme": "dark"})
 
-        assert configure_nmlx_gateway(8000, None, home=tmp_path) is True
-        configure_nmlx_gateway(8001, None, home=tmp_path)
+        assert configure_wardex_gateway(8000, None, home=tmp_path) is True
+        configure_wardex_gateway(8001, None, home=tmp_path)
 
         assert self._read(paths["claude_config"]) == {
             "deploymentMode": "3p",
@@ -2288,7 +2288,7 @@ class TestClaudeDesktopConfigWriter:
         profile = self._read(paths["profile"])
         assert profile["inferenceProvider"] == "gateway"
         assert profile["inferenceGatewayBaseUrl"] == "http://127.0.0.1:8001"
-        assert profile["inferenceGatewayApiKey"] == "nmlx"
+        assert profile["inferenceGatewayApiKey"] == "wardex"
         assert is_configured(home=tmp_path) is True
 
     def test_restore_hands_back_previous_gateway(self, tmp_path):
@@ -2300,8 +2300,8 @@ class TestClaudeDesktopConfigWriter:
         self._write(paths["claude_config"], {"deploymentMode": "3p"})
         self._write(paths["meta"], other_meta)
 
-        configure_nmlx_gateway(8000, "k", home=tmp_path)
-        configure_nmlx_gateway(8000, "k", home=tmp_path)
+        configure_wardex_gateway(8000, "k", home=tmp_path)
+        configure_wardex_gateway(8000, "k", home=tmp_path)
         assert restore(home=tmp_path) is True
 
         assert self._read(paths["claude_config"])["deploymentMode"] == "3p"
@@ -2311,7 +2311,7 @@ class TestClaudeDesktopConfigWriter:
     def test_restore_without_prior_setup_returns_to_first_party(self, tmp_path):
         paths = claude_desktop._paths(tmp_path)
 
-        configure_nmlx_gateway(8000, "k", home=tmp_path)
+        configure_wardex_gateway(8000, "k", home=tmp_path)
         assert restore(home=tmp_path) is True
 
         assert self._read(paths["claude_config"])["deploymentMode"] == "1p"
@@ -2326,7 +2326,7 @@ class TestClaudeDesktopConfigWriter:
             paths["meta"],
             {"entries": [{"id": "other", "name": "Other"}], "appliedId": "other"},
         )
-        configure_nmlx_gateway(8000, "test-key", home=tmp_path)
+        configure_wardex_gateway(8000, "test-key", home=tmp_path)
         assert restore(home=tmp_path) is True
         restored = {name: path.read_bytes() for name, path in paths.items()}
 
@@ -2352,7 +2352,7 @@ class TestClaudeDesktopConfigWriter:
 
     def test_non_macos_is_noop(self, tmp_path, monkeypatch):
         monkeypatch.setattr(claude_desktop, "_is_macos", lambda: False)
-        assert configure_nmlx_gateway(8000, "k", home=tmp_path) is False
+        assert configure_wardex_gateway(8000, "k", home=tmp_path) is False
         assert restore(home=tmp_path) is False
         assert not (tmp_path / "Library").exists()
 
@@ -2360,14 +2360,14 @@ class TestClaudeDesktopConfigWriter:
 class TestCopilotIntegration:
     @pytest.fixture(autouse=True)
     def model_inventory(self):
-        with patch("nmlx.integrations.base.requests.get") as get:
+        with patch("wardex.integrations.base.requests.get") as get:
             get.side_effect = ConnectionError("public inventory unavailable")
             yield get
 
     def test_get_command(self):
         copilot = CopilotIntegration()
         cmd = copilot.get_command(ctx(port=8000, api_key="key", model="qwen3.5"))
-        assert "nmlx launch copilot" in cmd
+        assert "wardex launch copilot" in cmd
         assert "--model qwen3.5" in cmd
 
     def test_get_command_no_model(self):
@@ -2392,14 +2392,14 @@ class TestCopilotIntegration:
                     "providers": [
                         {"name": "user", "type": "openai", "baseUrl": "https://x/v1"},
                         {
-                            "name": "nmlx",
+                            "name": "wardex",
                             "type": "openai",
                             "baseUrl": "http://stale/v1",
                         },
                     ],
                     "models": [
                         {"id": "their-model", "provider": "user"},
-                        {"id": "stale-model", "provider": "nmlx"},
+                        {"id": "stale-model", "provider": "wardex"},
                     ],
                     "customKey": {"keep": True},
                 }
@@ -2423,8 +2423,8 @@ class TestCopilotIntegration:
             "COPILOT_MODEL": "old-model",
         }
         with (
-            patch("nmlx.integrations.copilot.os.environ", base_env),
-            patch("nmlx.integrations.copilot.os.execvpe", side_effect=fake_exec),
+            patch("wardex.integrations.copilot.os.environ", base_env),
+            patch("wardex.integrations.copilot.os.execvpe", side_effect=fake_exec),
         ):
             copilot.launch(
                 ctx(
@@ -2438,7 +2438,7 @@ class TestCopilotIntegration:
             )
 
         env = captured["env"]
-        assert captured["argv"] == ["copilot", "--model", "nmlx/qwen3.5", "--resume"]
+        assert captured["argv"] == ["copilot", "--model", "wardex/qwen3.5", "--resume"]
         assert captured["path"] == existing_config
         assert "COPILOT_PROVIDER_BASE_URL" not in env
         assert "COPILOT_MODEL" not in env
@@ -2448,7 +2448,7 @@ class TestCopilotIntegration:
         assert captured["config"]["providers"] == [
             {"name": "user", "type": "openai", "baseUrl": "https://x/v1"},
             {
-                "name": "nmlx",
+                "name": "wardex",
                 "type": "openai",
                 "baseUrl": "http://127.0.0.1:8000/v1",
                 "wireApi": "responses",
@@ -2470,13 +2470,13 @@ class TestCopilotIntegration:
     ):
         monkeypatch.setattr(Path, "home", lambda: tmp_path)
         env = {"COPILOT_HOME": str(tmp_path / copilot_home)} if copilot_home else {}
-        with patch("nmlx.integrations.copilot.os.environ", env):
+        with patch("wardex.integrations.copilot.os.environ", env):
             CopilotIntegration().configure(ctx(port=8000, api_key="k", model="m"))
         path = tmp_path / (copilot_home or ".copilot") / "providers.json"
         config = json.loads(path.read_text())
         assert config["providers"] == [
             {
-                "name": "nmlx",
+                "name": "wardex",
                 "type": "openai",
                 "baseUrl": "http://127.0.0.1:8000/v1",
                 "wireApi": "responses",
@@ -2490,7 +2490,7 @@ class TestCopilotIntegration:
         path = tmp_path / "providers.json"
         copilot = CopilotIntegration()
         env = {"COPILOT_PROVIDERS_CONFIG": str(path)}
-        with patch("nmlx.integrations.copilot.os.environ", env):
+        with patch("wardex.integrations.copilot.os.environ", env):
             copilot.configure(ctx(port=8000, api_key="key1", model="old-model"))
             first = json.loads(path.read_text())
             assert first["providers"][0]["bearerToken"] == "key1"
@@ -2510,7 +2510,7 @@ class TestCopilotIntegration:
         launch_ctx = ctx(port=8000, api_key="key", model="m")
         path = tmp_path / "providers.json"
         env = {"COPILOT_PROVIDERS_CONFIG": str(path)}
-        with patch("nmlx.integrations.copilot.os.environ", env):
+        with patch("wardex.integrations.copilot.os.environ", env):
             copilot.configure(launch_ctx)
             mtime = path.stat().st_mtime_ns
             copilot.configure(launch_ctx)
@@ -2523,7 +2523,7 @@ class TestCopilotIntegration:
         path = tmp_path / "providers.json"
         path.symlink_to(target)
         with patch(
-            "nmlx.integrations.copilot.os.environ",
+            "wardex.integrations.copilot.os.environ",
             {"COPILOT_PROVIDERS_CONFIG": str(path)},
         ):
             CopilotIntegration().configure(ctx(api_key="new", model="m"))
@@ -2536,10 +2536,10 @@ class TestCopilotIntegration:
         path = tmp_path / "providers.json"
         path.write_text(existing)
         env = {"COPILOT_PROVIDERS_CONFIG": str(path)}
-        with patch("nmlx.integrations.copilot.os.environ", env):
+        with patch("wardex.integrations.copilot.os.environ", env):
             CopilotIntegration().configure(ctx(port=8000, api_key="k", model="m"))
         config = json.loads(path.read_text())
-        assert config["providers"][0]["name"] == "nmlx"
+        assert config["providers"][0]["name"] == "wardex"
         assert [backup.read_text() for backup in tmp_path.glob("*.bak")] == [existing]
 
     def test_catalog_filters_models_and_preserves_capabilities(self, model_inventory):
@@ -2576,7 +2576,7 @@ class TestCopilotIntegration:
                 },
             )
         )
-        assert config["providers"][0]["bearerToken"] == "nmlx"
+        assert config["providers"][0]["bearerToken"] == "wardex"
         models = {model["id"]: model for model in config["models"]}
         assert set(models) == {"vision-alias", "text"}
         assert models["vision-alias"]["maxOutputTokens"] == 4096
@@ -2605,7 +2605,7 @@ class TestCopilotIntegration:
             "data": [{"id": "text"}, {"id": "vision-alias"}]
         }
         vision = {"model_alias": "vision-alias", "model_type": "vlm"}
-        with patch("nmlx.integrations.copilot.os.execvpe") as execvpe:
+        with patch("wardex.integrations.copilot.os.execvpe") as execvpe:
             CopilotIntegration().launch(
                 ctx(
                     model=model,
@@ -2621,7 +2621,7 @@ class TestCopilotIntegration:
                     },
                 )
             )
-        assert execvpe.call_args.args[1] == ["copilot", "--model", f"nmlx/{expected}"]
+        assert execvpe.call_args.args[1] == ["copilot", "--model", f"wardex/{expected}"]
         registry = json.loads((tmp_path / "providers.json").read_text())
         assert [entry["id"] for entry in registry["models"]] == ["text", "vision-alias"]
         model_inventory.assert_called_once()
@@ -2641,7 +2641,7 @@ class TestCopilotIntegration:
         path.write_text('{"customKey": true}')
         monkeypatch.setenv("COPILOT_PROVIDERS_CONFIG", str(path))
         with (
-            patch("nmlx.integrations.copilot.os.execvpe") as execvpe,
+            patch("wardex.integrations.copilot.os.execvpe") as execvpe,
             pytest.raises(SystemExit, match="no chat models"),
         ):
             CopilotIntegration().launch(
@@ -2653,7 +2653,7 @@ class TestCopilotIntegration:
 
 class TestIntegrationSettings:
     def test_settings_dataclass(self):
-        from nmlx.settings import IntegrationSettings
+        from wardex.settings import IntegrationSettings
 
         settings = IntegrationSettings()
         assert settings.copilot_model is None
@@ -2667,7 +2667,7 @@ class TestIntegrationSettings:
         assert settings.openclaw_tools_profile == "coding"
 
     def test_to_dict(self):
-        from nmlx.settings import IntegrationSettings
+        from wardex.settings import IntegrationSettings
 
         settings = IntegrationSettings(
             codex_model="qwen3.5", vibe_model="local", dsh_model="Qwen3.8"
@@ -2683,7 +2683,7 @@ class TestIntegrationSettings:
         assert d["openclaw_tools_profile"] == "coding"
 
     def test_from_dict(self):
-        from nmlx.settings import IntegrationSettings
+        from wardex.settings import IntegrationSettings
 
         settings = IntegrationSettings.from_dict(
             {
@@ -2705,7 +2705,7 @@ class TestIntegrationSettings:
         assert settings.dsh_model == "Qwen3.8"
 
     def test_from_dict_empty(self):
-        from nmlx.settings import IntegrationSettings
+        from wardex.settings import IntegrationSettings
 
         settings = IntegrationSettings.from_dict({})
         assert settings.codex_model is None
@@ -2744,7 +2744,7 @@ def make_dsh_bundle(root: Path, with_cli: bool = False) -> Path:
 def _route(patch_path: Path, protocol: str = "openai-responses") -> tuple[dict, dict]:
     data = yaml.safe_load(patch_path.read_text())
     pi_ai = next(e for e in data if e.get("id") == "llm-pi-ai")
-    route = pi_ai["config"]["providers"]["nmlx"]
+    route = pi_ai["config"]["providers"]["wardex"]
     assert route["api"] == protocol
     return route, data
 
@@ -2753,10 +2753,10 @@ def _route(patch_path: Path, protocol: str = "openai-responses") -> tuple[dict, 
 def dsh_env(tmp_path, monkeypatch):
     """Write the harness home into tmp_path and stub the model list.
 
-    Pointing NMLX_DSH_HOME at the scratch dir routes every harness file
+    Pointing WARDEX_DSH_HOME at the scratch dir routes every harness file
     there — and exercises the override itself.
     """
-    monkeypatch.setenv("NMLX_DSH_HOME", str(tmp_path))
+    monkeypatch.setenv("WARDEX_DSH_HOME", str(tmp_path))
     monkeypatch.setattr(
         DshIntegration, "_fetch_models", lambda self, c: [dict(m) for m in DSH_MODELS]
     )
@@ -2767,12 +2767,12 @@ class TestDshIntegration:
     def test_get_command(self):
         dsh = DshIntegration()
         cmd = dsh.get_command(ctx(model="Qwen3.8-27B-oQ5e-mtp"))
-        assert "nmlx launch dsh" in cmd
+        assert "wardex launch dsh" in cmd
         assert "--model Qwen3.8-27B-oQ5e-mtp" in cmd
 
     def test_get_command_no_model(self):
         dsh = DshIntegration()
-        assert dsh.get_command(ctx(model="")) == "nmlx launch dsh"
+        assert dsh.get_command(ctx(model="")) == "wardex launch dsh"
 
     def test_type(self):
         assert DshIntegration().type == "config_file"
@@ -2787,17 +2787,17 @@ class TestDshIntegration:
 
     def test_is_installed_with_app_bundle(self, tmp_path, monkeypatch):
         make_dsh_bundle(tmp_path)
-        monkeypatch.setattr("nmlx.integrations.dsh._APP_BUNDLE_ROOTS", (tmp_path,))
+        monkeypatch.setattr("wardex.integrations.dsh._APP_BUNDLE_ROOTS", (tmp_path,))
         assert DshIntegration().is_installed() is True
         assert find_dsh_app_bundle() == tmp_path / "DeepSeek Harness.app"
 
     def test_not_installed(self, tmp_path, monkeypatch):
-        monkeypatch.setattr("nmlx.integrations.dsh._APP_BUNDLE_ROOTS", (tmp_path,))
+        monkeypatch.setattr("wardex.integrations.dsh._APP_BUNDLE_ROOTS", (tmp_path,))
         assert DshIntegration().is_installed() is False
         assert find_dsh_app_bundle() is None
 
     def test_launch_without_bundle_exits(self, monkeypatch):
-        monkeypatch.setattr("nmlx.integrations.dsh.find_dsh_app_bundle", lambda: None)
+        monkeypatch.setattr("wardex.integrations.dsh.find_dsh_app_bundle", lambda: None)
         monkeypatch.setattr(DshIntegration, "configure", lambda self, c: None)
         with pytest.raises(SystemExit):
             DshIntegration().launch(ctx())
@@ -2817,19 +2817,19 @@ class TestDshIntegration:
             # base context supplies) so the route never fails MISSING_CREDENTIAL.
             ("a named model becomes the session default",
              {"model": "Qwen3.8-27B-oQ5e-mtp", "api_key": ""},
-             {"provider": "nmlx", "model": "Qwen3.8-27B-oQ5e-mtp"}, "nmlx"),
+             {"provider": "wardex", "model": "Qwen3.8-27B-oQ5e-mtp"}, "wardex"),
         ]
         for index, (name, overrides, agent, token) in enumerate(cases):
             home = dsh_env / f"case-{index}"
             home.mkdir()
-            monkeypatch.setenv("NMLX_DSH_HOME", str(home))
+            monkeypatch.setenv("WARDEX_DSH_HOME", str(home))
 
             DshIntegration().configure(ctx(**overrides))
 
             for profile in ("desktop", "web"):
                 route, _ = _route(home / "profiles" / profile / "cordis.patch.yml")
                 assert route["baseURL"] == "http://127.0.0.1:8000/v1", name
-                assert route["apiKeyEnv"] == "NMLX_API_KEY", name
+                assert route["apiKeyEnv"] == "WARDEX_API_KEY", name
                 assert [m["id"] for m in route["models"]] == [
                     m["id"] for m in DSH_MODELS
                 ], name
@@ -2846,7 +2846,7 @@ class TestDshIntegration:
                 assert entry["config"] == agent, name
 
             creds = yaml.safe_load((home / ".credentials.yaml").read_text())
-            assert creds["refs"]["NMLX_API_KEY"] == token, name
+            assert creds["refs"]["WARDEX_API_KEY"] == token, name
 
     def test_configure_exits_when_server_has_no_models(self, monkeypatch):
         monkeypatch.setattr(DshIntegration, "_fetch_models", lambda self, c: [])
@@ -2938,11 +2938,11 @@ class TestDshIntegration:
             return MagicMock(returncode=0)
 
         monkeypatch.setattr(
-            "nmlx.integrations.dsh.find_dsh_app_bundle",
+            "wardex.integrations.dsh.find_dsh_app_bundle",
             lambda: Path("/Applications/DeepSeek Harness.app"),
         )
-        monkeypatch.setattr("nmlx.integrations.dsh._app_is_running", lambda: False)
-        monkeypatch.setattr("nmlx.integrations.dsh.subprocess.run", fake_run)
+        monkeypatch.setattr("wardex.integrations.dsh._app_is_running", lambda: False)
+        monkeypatch.setattr("wardex.integrations.dsh.subprocess.run", fake_run)
         monkeypatch.setattr(DshIntegration, "configure", lambda self, c: None)
 
         integration = DshIntegration()
@@ -2978,7 +2978,7 @@ class TestDshPatchWriter:
         # The harness refuses duplicate mapping keys, so each key lands once.
         out = path.read_text()
         assert out.count("providers:") == 1
-        assert out.count("provider: nmlx") == 1
+        assert out.count("provider: wardex") == 1
 
     def test_duplicate_keys_are_refused(self, tmp_path):
         path = tmp_path / "cordis.patch.yml"
@@ -2987,7 +2987,7 @@ class TestDshPatchWriter:
             '  name: "@deepseek-ai/dsh-llm-pi-ai"\n'
             "  config:\n"
             "    providers:\n"
-            "      nmlx:\n"
+            "      wardex:\n"
             "        models:\n"
             "          - id: x\n"
             "    providers:\n"
@@ -3008,8 +3008,8 @@ class TestDshPatchWriter:
             "  config:\n"
             "    providers:\n"
             "      # 用户的旧注释\n"
-            "      nmlx:\n"
-            "        displayName: nmlx\n"
+            "      wardex:\n"
+            "        displayName: wardex\n"
             "        api: openai-completions\n"
             '        baseURL: "http://127.0.0.1:8000/v1"\n'
             "        models:\n"
@@ -3062,7 +3062,7 @@ class TestDshPatchWriter:
         '  name: "@deepseek-ai/dsh-llm-pi-ai"\n'
         "  config:\n"
         "    providers:\n"
-        "      nmlx:\n"
+        "      wardex:\n"
         "        api: openai-completions\n"
         '        baseURL: "http://127.0.0.1:8000/v1"\n'
         "        models:\n"
@@ -3083,7 +3083,7 @@ class TestDshPatchWriter:
              {"provider": "opencode-go1", "model": "mimo-v2.6-flash"}),
             ("a default model rewrites the existing agent entry",
              self._AGENT_ENTRY + self._PI_AI_ENTRY, "Qwen3.8-27B-oQ5e-mtp",
-             {"provider": "nmlx", "model": "Qwen3.8-27B-oQ5e-mtp"}),
+             {"provider": "wardex", "model": "Qwen3.8-27B-oQ5e-mtp"}),
             ("an empty flow config is rewritten",
              "- id: llm-pi-ai\n"
              '  name: "@deepseek-ai/dsh-llm-pi-ai"\n'
@@ -3138,11 +3138,11 @@ class TestDshPatchWriter:
 
     def test_protocol_env_override(self, tmp_path, monkeypatch):
         path = tmp_path / "cordis.patch.yml"
-        monkeypatch.setenv("NMLX_DSH_API", "openai-completions")
+        monkeypatch.setenv("WARDEX_DSH_API", "openai-completions")
         write_dsh_patch(path, "http://127.0.0.1:8000/v1", DSH_MODELS)
         _route(path, protocol="openai-completions")
 
-        monkeypatch.setenv("NMLX_DSH_API", "bogus")
+        monkeypatch.setenv("WARDEX_DSH_API", "bogus")
         with pytest.raises(DshConfigShapeError):
             write_dsh_patch(path, "http://127.0.0.1:8000/v1", DSH_MODELS)
 
@@ -3158,7 +3158,7 @@ class TestDshPatchWriter:
             "  config:\n"
             "    retryPolicy: !!js/object \"{ mode: 'normal' }\"\n"
             "    providers:\n"
-            "      nmlx:\n"
+            "      wardex:\n"
             "        api: openai-completions\n"
             '        baseURL: "http://127.0.0.1:8000/v1"\n'
             "        models:\n"
@@ -3177,15 +3177,15 @@ class TestDshPatchWriter:
         assert 'transcriptView: !!js/string "standard"' in out
 
         # And the result still loads: the route moved, the tags did not.
-        from nmlx.integrations.dsh import _parse_yaml
+        from wardex.integrations.dsh import _parse_yaml
 
         data = _parse_yaml(out, "the written patch")
         entry = next(e for e in data if e.get("id") == "llm-pi-ai")
         assert entry["config"]["retryPolicy"] == "{ mode: 'normal' }"
-        assert entry["config"]["providers"]["nmlx"]["baseURL"] == (
+        assert entry["config"]["providers"]["wardex"]["baseURL"] == (
             "http://127.0.0.1:9000/v1"
         )
-        assert [m["id"] for m in entry["config"]["providers"]["nmlx"]["models"]] == [
+        assert [m["id"] for m in entry["config"]["providers"]["wardex"]["models"]] == [
             m["id"] for m in DSH_MODELS
         ]
 
@@ -3210,30 +3210,30 @@ class TestDshCredentialsRef:
              '      token: "secret"\n'
              "refs:\n"
              '  DEEPSEEK_API_KEY: "dk"\n'
-             '  NMLX_API_KEY: "stale"\n',
+             '  WARDEX_API_KEY: "stale"\n',
              "sk-fresh",
-             {"DEEPSEEK_API_KEY": "dk", "NMLX_API_KEY": "sk-fresh"},
+             {"DEEPSEEK_API_KEY": "dk", "WARDEX_API_KEY": "sk-fresh"},
              {"deepseek-account-platform/default": {
                  "kind": "token", "payload": {"token": "secret"}}}),
             ("appends a missing ref to an existing section",
              'version: 1\nrecords: {}\nrefs:\n  DEEPSEEK_API_KEY: "dk"\n',
              "sk-new",
-             {"DEEPSEEK_API_KEY": "dk", "NMLX_API_KEY": "sk-new"}, {}),
+             {"DEEPSEEK_API_KEY": "dk", "WARDEX_API_KEY": "sk-new"}, {}),
             ("appends a refs section when missing",
              "version: 1\nrecords: {}\n",
-             "sk-new", {"NMLX_API_KEY": "sk-new"}, {}),
+             "sk-new", {"WARDEX_API_KEY": "sk-new"}, {}),
             ("rewrites an inline empty refs as a block",
              "version: 1\nrecords: {}\nrefs: {}\n",
-             "sk-new", {"NMLX_API_KEY": "sk-new"}, {}),
+             "sk-new", {"WARDEX_API_KEY": "sk-new"}, {}),
             ("creates a missing file",
-             None, "sk-new", {"NMLX_API_KEY": "sk-new"}, {}),
+             None, "sk-new", {"WARDEX_API_KEY": "sk-new"}, {}),
         ]
         for index, (name, seed, value, refs, records) in enumerate(cases):
             path = tmp_path / f"credentials-{index}.yaml"
             if seed is not None:
                 path.write_text(seed)
 
-            write_credentials_ref(path, "NMLX_API_KEY", value)
+            write_credentials_ref(path, "WARDEX_API_KEY", value)
 
             data = yaml.safe_load(path.read_text())
             assert data["version"] == 1, name

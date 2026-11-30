@@ -31,8 +31,8 @@ def strict_math_device():
 
 @pytest.fixture(scope="module")
 def runtime():
-    from nmlx.patches.mlx_lm_mtp import set_mtp_active, set_mtp_depth
-    from nmlx.patches.mlx_vlm_mtp import inkling_vlm_runtime
+    from wardex.patches.mlx_lm_mtp import set_mtp_active, set_mtp_depth
+    from wardex.patches.mlx_vlm_mtp import inkling_vlm_runtime
 
     assert inkling_vlm_runtime.apply()
     set_mtp_active(True)
@@ -127,14 +127,14 @@ def test_config_plumb_and_attach(runtime):
     model = _mtp_language_model()
     assert hasattr(model, "mtp")
     assert len(model.mtp.blocks) == 3
-    assert model._nmlx_mtp_decode_enabled
-    assert model._nmlx_mtp_chain
-    assert model._nmlx_mtp_head_prenorm
+    assert model._wardex_mtp_decode_enabled
+    assert model._wardex_mtp_chain
+    assert model._wardex_mtp_head_prenorm
     # No per-cycle clone and no row-wise batch path: provisional rows live
     # on the persistent caches and the next fold trims them.
-    assert model._nmlx_mtp_head_clone is False
-    assert model._nmlx_mtp_rowwise_unsupported is True
-    assert model._nmlx_mtp_depth == 3  # clamped to the shipped block count
+    assert model._wardex_mtp_head_clone is False
+    assert model._wardex_mtp_rowwise_unsupported is True
+    assert model._wardex_mtp_depth == 3  # clamped to the shipped block count
     assert all(
         hasattr(block.transformer_block.self_attn, "qkvr_proj")
         for block in model.mtp.blocks
@@ -326,7 +326,7 @@ def test_prompt_priming_capture_and_take(runtime):
     """Chunked prefill captures the pair window (no head forwards); at
     activation mtp_take_primed folds every block with the lag invariant
     end_j = F - j."""
-    from nmlx.patches.mlx_lm_mtp import prompt_priming
+    from wardex.patches.mlx_lm_mtp import prompt_priming
 
     model = _mtp_language_model()
     cache = model.make_cache()
@@ -352,7 +352,7 @@ def test_prompt_priming_capture_and_take(runtime):
     assert hist == 12  # 11 prompt pairs + seam pair
     assert head_cache.frontier == 12
     assert head_cache.base == [0] * len(head_cache)
-    for j in range(model._nmlx_mtp_depth):
+    for j in range(model._wardex_mtp_depth):
         assert head_cache[j][0].offset == 12 - j, f"block {j} lag broken"
 
     # The primed cache must drive a normal cycle.
@@ -368,7 +368,7 @@ def test_prompt_priming_capture_and_take(runtime):
 def test_prompt_priming_window_slides(runtime, monkeypatch):
     """Prompts longer than the priming window slide chunks out instead of
     invalidating the context."""
-    from nmlx.patches.mlx_lm_mtp import prompt_priming
+    from wardex.patches.mlx_lm_mtp import prompt_priming
 
     monkeypatch.setattr(runtime, "_PRIME_WINDOW", 8)
     model = _mtp_language_model()
@@ -389,7 +389,7 @@ def test_prompt_priming_window_slides(runtime, monkeypatch):
     w_eff = 8
     assert hist == ctx.total + 1
     assert all(b == hist - w_eff for b in head_cache.base)
-    for j in range(model._nmlx_mtp_depth):
+    for j in range(model._wardex_mtp_depth):
         assert head_cache[j][0].offset == w_eff - j
 
 
@@ -397,7 +397,7 @@ def test_keepalive_refolds_lagging_blocks(runtime):
     """A shallow cruise lets deep blocks lag; once the lag crosses the
     threshold the next fold refolds every reachable block from the ring
     (no clamp, honest deep probes afterwards)."""
-    from nmlx.patches.mlx_vlm_mtp.inkling_vlm_runtime import _KEEPALIVE_LAG
+    from wardex.patches.mlx_vlm_mtp.inkling_vlm_runtime import _KEEPALIVE_LAG
 
     model = _mtp_language_model()
     cache = model.make_mtp_cache()
@@ -474,7 +474,7 @@ def test_keepalive_resets_unreachable_block(runtime):
 
 
 def test_controller_observe_time_sample_gate():
-    from nmlx.patches.mlx_lm_mtp.batch_generator import _DepthController
+    from wardex.patches.mlx_lm_mtp.batch_generator import _DepthController
 
     c = _DepthController(4)
     c._warmup = []
@@ -509,7 +509,7 @@ _TINY_LOOP = dict(
 def _inkling2_tiny(formats=("mxfp8",) * 6 + ("nvfp4",) * 6, vision=None, **dims):
     from mlx.utils import tree_flatten
 
-    from nmlx.patches.inkling2 import model as inkling2
+    from wardex.patches.inkling2 import model as inkling2
 
     layers = len(formats)
     text = dict(
@@ -572,7 +572,7 @@ def test_inkling2_incremental_and_chunked_match_full_forward(dims):
 
 
 def test_inkling2_loop_controller_ignores_prefill_chunking():
-    from nmlx.patches.inkling2.model import _mix_messages
+    from wardex.patches.inkling2.model import _mix_messages
 
     # Release shapes: the 2H = 4608 -> r = 64 down projection is where a plain
     # matmul picks a row-count dependent kernel.
@@ -590,10 +590,10 @@ def test_inkling2_loop_controller_ignores_prefill_chunking():
 def test_inkling2_loop_model_type_uses_inkling2(tmp_path):
     from mlx_lm.utils import _get_classes
 
-    from nmlx.patches.inkling2 import apply_inkling2_patch
-    from nmlx.patches.inkling2 import model as inkling2
-    from nmlx.patches.inkling2.dspark import bundled_inkling2_dspark_path
-    from nmlx.utils.model_loading import normalize_inkling2_modelopt_quant
+    from wardex.patches.inkling2 import apply_inkling2_patch
+    from wardex.patches.inkling2 import model as inkling2
+    from wardex.patches.inkling2.dspark import bundled_inkling2_dspark_path
+    from wardex.utils.model_loading import normalize_inkling2_modelopt_quant
 
     assert apply_inkling2_patch()
     assert _get_classes({"model_type": "inkling2_loop"})[0] is inkling2.Model
@@ -632,7 +632,7 @@ def test_inkling2_verify_rollback_matches_sequential_decode(dims):
 
 
 def test_inkling2_fused_kernels_match_reference():
-    from nmlx.patches.inkling2 import kernels
+    from wardex.patches.inkling2 import kernels
 
     hidden = 256
     blocks = [mx.fast.rms_norm(mx.random.normal((2, 3, hidden)), None, 1e-6)] * 4
@@ -674,7 +674,7 @@ def test_inkling2_model_is_freed_without_cyclic_gc():
 
 @pytest.mark.parametrize("bits", [2, 3, 4, 5, 6, 8])
 def test_inkling2_affine_expert_carrier_matches_mlx_packing(bits):
-    from nmlx.patches.inkling2.model import ExpertProj
+    from wardex.patches.inkling2.model import ExpertProj
 
     # 64 columns hide a wrong 3/5/6-bit width; the real 4608 does not.
     packed, _, _ = mx.quantize(mx.zeros((2, 8, 4608)), group_size=128, bits=bits)
@@ -694,7 +694,7 @@ def test_inkling2_affine_expert_carrier_matches_mlx_packing(bits):
 def test_inkling2_flash_attention_matches_masked_sdpa(
     batch, heads, kv_heads, length, keys, window, extent, left_padding
 ):
-    from nmlx.patches.inkling2 import kernels
+    from wardex.patches.inkling2 import kernels
 
     if mx.default_device() != mx.gpu:
         pytest.skip("Metal kernel")
@@ -721,7 +721,7 @@ def test_inkling2_flash_attention_matches_masked_sdpa(
 def test_inkling2_masked_attention_holds_one_mask_block(monkeypatch):
     # NAX hosts run full-attention prefill through the masked path; at 64K
     # keys the masks of all query blocks once took 12 GiB together.
-    from nmlx.patches.inkling2 import kernels
+    from wardex.patches.inkling2 import kernels
 
     if mx.default_device() != mx.gpu:
         pytest.skip("Metal peak memory")
@@ -745,7 +745,7 @@ def test_inkling2_masked_attention_holds_one_mask_block(monkeypatch):
 def test_inkling2_image_processor_pads_normalizes_and_orders_blocks():
     from PIL import Image
 
-    from nmlx.patches.inkling2.processing import Inkling2ImageProcessor
+    from wardex.patches.inkling2.processing import Inkling2ImageProcessor
 
     pixels = np.arange(50 * 90 * 3, dtype=np.uint8).reshape(50, 90, 3)
     out = Inkling2ImageProcessor().preprocess([Image.fromarray(pixels)])
@@ -761,7 +761,7 @@ def test_inkling2_image_processor_pads_normalizes_and_orders_blocks():
 
 
 def test_inkling2_position_table_matches_bilinear_resize():
-    from nmlx.patches.inkling2.vision import _bilinear_taps, _grid_coords
+    from wardex.patches.inkling2.vision import _bilinear_taps, _grid_coords
 
     side, rows, cols = 4, 6, 10
     table = np.random.default_rng(0).normal(size=(side, side)).astype(np.float32)

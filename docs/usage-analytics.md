@@ -5,7 +5,7 @@ Yesterday, 7/30/90 Days, and This Month, with model filtering, token totals,
 per-model generation speed, and a day/hour token heatmap. History starts when
 this version first serves requests; existing all-time totals cannot be backfilled.
 
-Usage stays on this server. No telemetry is sent. Only the canonical nMLX model
+Usage stays on this server. No telemetry is sent. Only the canonical Wardex model
 ID, hourly bucket, request/token counts, and accumulated durations are stored.
 There are no prompts, responses, messages, token IDs, API keys, headers, client
 IPs, upload names, or document contents. Model IDs are the same identifiers used
@@ -48,7 +48,7 @@ GPU busy time. Missing speed measurements return `null`, not invented throughput
 ## Storage and retention
 
 `<base_path>/usage.sqlite3` lives alongside `stats.json` (normally
-`~/.nmlx/usage.sqlite3`; follows `NMLX_BASE_PATH` and the app's base-path setting).
+`~/.wardex/usage.sqlite3`; follows `WARDEX_BASE_PATH` and the app's base-path setting).
 Python's built-in SQLite stores one row per active model/hour with schema version
 1 (`PRAGMA user_version`). Existing cumulative `stats.json` and its clear controls
 remain independent. No new dependency or configuration is required.
@@ -73,9 +73,9 @@ found at startup is moved to one `usage.sqlite3.corrupt` recovery backup (plus a
 SQLite sidecars) and a fresh database is created. Future schema versions are left
 untouched. Runtime corruption can require a server restart.
 
-To reset history, stop nMLX and remove `usage.sqlite3`, `usage.sqlite3-wal`, and
+To reset history, stop Wardex and remove `usage.sqlite3`, `usage.sqlite3-wal`, and
 `usage.sqlite3-shm` from the configured base directory, if present. Remove the
-`.corrupt` backup and its sidecars too if desired. Restart nMLX to begin fresh.
+`.corrupt` backup and its sidecars too if desired. Restart Wardex to begin fresh.
 Clearing Session or All Time in the dashboard does not erase history.
 
 ## Disabling
@@ -83,7 +83,7 @@ Clearing Session or All Time in the dashboard does not erase history.
 Usage history is on by default. Turn it off with the **Record usage history**
 switch (web dashboard: Settings → Usage History; macOS app: Server → Usage
 History), or set `usage.usage_history` to `false` in `settings.json`. The
-`NMLX_USAGE_HISTORY` environment variable (`0`/`false`/`off` or `1`/`true`/`on`)
+`WARDEX_USAGE_HISTORY` environment variable (`0`/`false`/`off` or `1`/`true`/`on`)
 overrides the saved value at startup.
 
 The switch applies immediately, without a restart. Turning it off flushes any
@@ -118,6 +118,6 @@ Unsupported ranges return 422; inaccessible history returns a generic 503.
 For example:
 
 ```sh
-curl -H "Authorization: Bearer $NMLX_API_KEY" \
+curl -H "Authorization: Bearer $WARDEX_API_KEY" \
   'http://127.0.0.1:8000/admin/api/usage?range=month&model=your-model-id'
 ```

@@ -2,12 +2,12 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/icon-rounded-dark.svg" width="140">
     <source media="(prefers-color-scheme: light)" srcset="docs/images/icon-rounded-light.svg" width="140">
-    <img alt="nMLX" src="docs/images/icon-rounded-light.svg" width="140">
+    <img alt="Wardex" src="docs/images/icon-rounded-light.svg" width="140">
   </picture>
 </p>
 
-<h1 align="center">nMLX</h1>
-<p align="center"><b>Mac에 최적화된 LLM 추론 서버</b><br>Continuous Batching과 다단계 KV 캐시로 최적화된 추론 서버를, 메뉴바에서 편리하게</p>
+<h1 align="center">Wardex</h1>
+<p align="center"><b>Mac에서 Claude Code와 Codex를 안전하게 쓰기 위한 로컬 게이트웨이</b><br>비밀 정보 유출과 파괴적인 명령을 막는 안전 훅, 클라우드와 로컬 모델 사이의 라우팅, GPU와 Neural Engine에서의 온디바이스 추론. 이전 이름 nMLX.</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="License">
@@ -38,45 +38,45 @@
 ---
 
 <p align="center">
-  <img src="docs/images/nmlx_dashboard.png" alt="nMLX 관리자 대시보드" width="800">
+  <img src="docs/images/wardex_dashboard.png" alt="Wardex 관리자 대시보드" width="800">
 </p>
 
 > *맥에서 LLM서버 많이 써보셨나요? 다들 많은 불편함을 겪으셨을 겁니다. 어떤 서버는 터미널에서 온갖 명령어를 입력해야 해서 불편하고, 어떤 서버는 GUI인데 이게 편리한가? 싶을만큼 너무 복잡하죠. 저는 그냥 자주 쓰는 모델을 고정 로딩하고, 무거운 모델은 필요할 때 자동으로 교체하고, 컨텍스트 제한을 설정하고, 모든 걸 그냥 쉽고 빠르게 사용하고 싶었습니다.*
 >
-> *nMLX는 Hot Cache-메모리와 Cold Cache-SSD의 두 계층에 걸쳐 KV캐시를 유지합니다. 대화 중간에 컨텍스트가 바뀌어도 모든 과거 컨텍스트가 캐시에 남습니다. Claude Code 같은 도구로 실제 코딩 작업을 해보셨나요? nMLX와 함께라면 가능합니다.*
+> *Wardex는 Hot Cache-메모리와 Cold Cache-SSD의 두 계층에 걸쳐 KV캐시를 유지합니다. 대화 중간에 컨텍스트가 바뀌어도 모든 과거 컨텍스트가 캐시에 남습니다. Claude Code 같은 도구로 실제 코딩 작업을 해보셨나요? Wardex와 함께라면 가능합니다.*
 
 ## 설치
 
 ### macOS 앱
 
-[Releases](https://github.com/nviai/nmlx/releases)에서 `.dmg`를 다운로드하고, Applications에 드래그하면 끝입니다. 앱 내 자동 업데이트를 지원하므로 이후 업그레이드는 클릭 한 번이면 됩니다. macOS 앱은 `~/.nmlx/bin/nmlx` CLI shim도 설치하므로 터미널 명령이나 Apple Shortcuts에서 앱이 관리하는 서버를 제어할 수 있습니다.
+[Releases](https://github.com/nviai/wardex/releases)에서 `.dmg`를 다운로드하고, Applications에 드래그하면 끝입니다. 앱 내 자동 업데이트를 지원하므로 이후 업그레이드는 클릭 한 번이면 됩니다. macOS 앱은 `~/.wardex/bin/wardex` CLI shim도 설치하므로 터미널 명령이나 Apple Shortcuts에서 앱이 관리하는 서버를 제어할 수 있습니다.
 
 ### Homebrew
 
 ```bash
-brew tap nviai/nmlx https://github.com/nviai/nmlx
-brew install nviai/nmlx/nmlx --with-custom-kernel   # 네이티브 커스텀 커널 포함 (전체 Xcode 필요)
-# 전체 Xcode가 없다면 brew install nviai/nmlx/nmlx 로 커널 없이 설치
+brew tap nviai/wardex https://github.com/nviai/wardex
+brew install nviai/wardex/wardex --with-custom-kernel   # 네이티브 커스텀 커널 포함 (전체 Xcode 필요)
+# 전체 Xcode가 없다면 brew install nviai/wardex/wardex 로 커널 없이 설치
 
 # 최신 버전으로 업그레이드
-brew update && brew upgrade nmlx
+brew update && brew upgrade wardex
 
 # 백그라운드 서비스로 실행 (크래시 시 자동 재시작)
-nmlx start
+wardex start
 
 # 선택사항: MCP (Model Context Protocol) 지원, 설치 후 재시작해야 적용
-/opt/homebrew/opt/nmlx/libexec/bin/pip install mcp
-nmlx restart
+/opt/homebrew/opt/wardex/libexec/bin/pip install mcp
+wardex restart
 ```
 
 ### 소스에서 설치
 
 ```bash
-git clone https://github.com/nviai/nmlx.git
-cd nmlx
+git clone https://github.com/nviai/wardex.git
+cd wardex
 make install                # 웹 UI와 네이티브 커스텀 커널까지 editable 설치
 # 전체 Xcode가 없다면 make install-no-kernels 로 커널 없이 설치
-make mcp                    # 선택: MCP 지원 추가, `nmlx serve` 재시작 후 적용
+make mcp                    # 선택: MCP 지원 추가, `wardex serve` 재시작 후 적용
 ```
 
 macOS 15.0+ (Sequoia), Python 3.11–3.13, Apple Silicon (M1/M2/M3/M4/M5)이 필요합니다.
@@ -95,54 +95,54 @@ macOS 15.0+ (Sequoia), Python 3.11–3.13, Apple Silicon (M1/M2/M3/M4/M5)이 필
 > 필요합니다. 어떤 설치든 확인하려면:
 >
 > ```bash
-> python -c "from nmlx.custom_kernels import native_kernel_status; print(native_kernel_status())"
+> python -c "from wardex.custom_kernels import native_kernel_status; print(native_kernel_status())"
 > ```
 
 ## 빠른 시작
 
 ### macOS 앱
 
-Applications 폴더에서 nMLX를 실행하세요. 환영 화면에서 세 단계만 따라하면 됩니다 — 모델 디렉토리 설정, 서버 시작, 첫 모델 다운로드. 끝입니다. OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, DeepSeek Harness에 연결하려면 [통합](#통합)을 참조하세요.
+Applications 폴더에서 Wardex를 실행하세요. 환영 화면에서 세 단계만 따라하면 됩니다 — 모델 디렉토리 설정, 서버 시작, 첫 모델 다운로드. 끝입니다. OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, DeepSeek Harness에 연결하려면 [통합](#통합)을 참조하세요.
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.36.32.png" alt="nMLX 환영 화면" width="360">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.34.30.png" alt="nMLX 메뉴 바" width="240">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.36.32.png" alt="Wardex 환영 화면" width="360">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.34.30.png" alt="Wardex 메뉴 바" width="240">
 </p>
 
 ### CLI
 
 ```bash
 # 관리형 백그라운드 서버 (macOS 앱 또는 Homebrew 설치)
-nmlx start
-nmlx stop
-nmlx restart
+wardex start
+wardex stop
+wardex restart
 
 # 현재 터미널에 붙는 foreground 서버
-nmlx serve --model-dir ~/models
+wardex serve --model-dir ~/models
 ```
 
 서버가 하위 디렉토리에서 LLM, VLM, 임베딩 모델, 리랭커를 자동으로 탐색합니다. OpenAI 호환 클라이언트에서 `http://localhost:8000/v1`로 연결할 수 있습니다. 내장 채팅 UI도 `http://localhost:8000/admin/chat`에서 사용 가능합니다.
 
 ### Homebrew 서비스
 
-Homebrew로 설치한 경우 nMLX를 관리형 백그라운드 서비스로 실행할 수 있습니다:
+Homebrew로 설치한 경우 Wardex를 관리형 백그라운드 서비스로 실행할 수 있습니다:
 
 ```bash
-nmlx start                    # brew services를 통해 시작
-nmlx stop                     # 중지
-nmlx restart                  # 재시작
+wardex start                    # brew services를 통해 시작
+wardex stop                     # 중지
+wardex restart                  # 재시작
 
-brew services start nmlx    # 시작 (크래시 시 자동 재시작)
-brew services stop nmlx     # 중지
-brew services restart nmlx  # 재시작
-brew services info nmlx     # 상태 확인
+brew services start wardex    # 시작 (크래시 시 자동 재시작)
+brew services stop wardex     # 중지
+brew services restart wardex  # 재시작
+brew services info wardex     # 상태 확인
 ```
 
-서비스는 기본 설정으로 `nmlx serve`를 실행합니다 (`~/.nmlx/models`, 포트 8000). `nmlx start`, `nmlx stop`, `nmlx restart`는 공통 lifecycle 명령이며, Homebrew 설치에서는 `brew services`로 위임됩니다. 커스터마이즈하려면 환경 변수(`NMLX_MODEL_DIR`, `NMLX_PORT` 등)를 설정하거나, `nmlx serve --model-dir /your/path`를 한 번 실행하여 `~/.nmlx/settings.json`에 설정을 저장하세요.
+서비스는 기본 설정으로 `wardex serve`를 실행합니다 (`~/.wardex/models`, 포트 8000). `wardex start`, `wardex stop`, `wardex restart`는 공통 lifecycle 명령이며, Homebrew 설치에서는 `brew services`로 위임됩니다. 커스터마이즈하려면 환경 변수(`WARDEX_MODEL_DIR`, `WARDEX_PORT` 등)를 설정하거나, `wardex serve --model-dir /your/path`를 한 번 실행하여 `~/.wardex/settings.json`에 설정을 저장하세요.
 
 로그는 두 곳에 기록됩니다:
-- **서비스 로그**: `$(brew --prefix)/var/log/nmlx.log` (stdout/stderr)
-- **서버 로그**: `~/.nmlx/logs/server.log` (구조화된 애플리케이션 로그)
+- **서비스 로그**: `$(brew --prefix)/var/log/wardex.log` (stdout/stderr)
+- **서버 로그**: `~/.wardex/logs/server.log` (구조화된 애플리케이션 로그)
 
 ## 기능
 
@@ -153,7 +153,7 @@ Apple Silicon에서 텍스트 LLM, 비전-언어 모델(VLM), OCR 모델, 임베
 `/admin`에서 실시간 모니터링, 모델 관리, 채팅, 벤치마크, 모델별 설정을 위한 웹 UI를 제공합니다. 한국어, 영어, 일본어, 중국어, 프랑스어, 러시아어, 스페인어, 브라질 포르투갈어를 지원합니다. 모든 CDN 의존성이 번들되어 완전한 오프라인 운영이 가능합니다.
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.45.34.png" alt="nMLX 관리자 대시보드" width="720">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.45.34.png" alt="Wardex 관리자 대시보드" width="720">
 </p>
 
 ### 실험적 멀티 Mac 추론
@@ -180,7 +180,7 @@ vLLM에서 영감을 받은 블록 기반 KV 캐시 관리로, 프리픽스 공�
 - **Cold 캐시 (SSD)**: Hot 캐시가 가득 차면 블록이 safetensors 형식으로 SSD에 저장됩니다. 다음 요청에서 같은 프리픽스가 있으면 처음부터 다시 계산할 필요 없이 디스크에서 바로 복원됩니다 — 서버를 재시작해도 유지됩니다.
 
 <p align="center">
-  <img src="docs/images/nmlx_hot_cold_cache.png" alt="nMLX Hot & Cold 캐시" width="720">
+  <img src="docs/images/wardex_hot_cold_cache.png" alt="Wardex Hot & Cold 캐시" width="720">
 </p>
 
 ### 연속 배칭
@@ -189,7 +189,7 @@ mlx-lm의 BatchGenerator를 통해 동시 요청을 처리합니다. 최대 동�
 
 ### Agent Hooks: Claude Code와 Codex를 위한 안전망
 
-nMLX는 Claude Code와 Codex의 훅에 응답할 수 있습니다. 위험할 수 있는 명령(`git clean -fdx`, force push, `reset --hard`) 전에 확인을 요청하고, 위험한 명령(`curl … | sh`, `rm -rf ~`)은 거부하며, API 키나 개인 키를 파일에 쓰는 편집을 차단합니다. 실제 Claude Code로 176회 실행한 결과, 훅을 켜면 작업 완료율이 올라갔습니다(Opus 5.5는 91% → 100%, Sonnet 5.5는 82% → 95%). 심어 둔 AWS 키는 훅 없이 8회 중 8회 디스크에 기록되었고, 훅을 켜면 한 번도 기록되지 않았습니다. 긴 빌드·테스트 로그도 줄여 주지만 절감 효과는 작습니다(실행당 약 2–5%). 기본값은 꺼짐이며, 앱의 **Agent Hooks**에서 켤 수 있습니다. 자세한 내용은 [docs/agent-hooks.md](docs/agent-hooks.md)를 참고하세요.
+Wardex는 Claude Code와 Codex의 훅에 응답할 수 있습니다. 위험할 수 있는 명령(`git clean -fdx`, force push, `reset --hard`) 전에 확인을 요청하고, 위험한 명령(`curl … | sh`, `rm -rf ~`)은 거부하며, API 키나 개인 키를 파일에 쓰는 편집을 차단합니다. 실제 Claude Code로 176회 실행한 결과, 훅을 켜면 작업 완료율이 올라갔습니다(Opus 5.5는 91% → 100%, Sonnet 5.5는 82% → 95%). 심어 둔 AWS 키는 훅 없이 8회 중 8회 디스크에 기록되었고, 훅을 켜면 한 번도 기록되지 않았습니다. 긴 빌드·테스트 로그도 줄여 주지만 절감 효과는 작습니다(실행당 약 2–5%). 기본값은 꺼짐이며, 앱의 **Agent Hooks**에서 켤 수 있습니다. 자세한 내용은 [docs/agent-hooks.md](docs/agent-hooks.md)를 참고하세요.
 
 ### Claude Code 최적화
 
@@ -214,7 +214,7 @@ Claude Code에서 작은 컨텍스트 모델을 실행할 수 있도록 토큰 �
 - **프로파일**: 모델별 설정을 이름이 지정된 번들로 저장하고 관리자 패널에서 전환합니다. 프로파일은 선택적으로 자체 모델로 노출할 수 있습니다: 그러면 `/v1/models`에 `<모델>:<프로파일>`(예: `qwen3-8b:thinking`)도 표시되며, 베이스 모델과 동일한 엔진에서 프로파일 설정을 요청마다 덮어써 동작합니다 — 추가 메모리나 재로드가 없습니다. 베이스 모델에 별칭이 있으면 노출되는 ID는 `<별칭>:<프로파일>` 형식으로 표시되고, 디렉토리 이름 형식도 베이스 모델과 마찬가지로 계속 작동합니다.
 
 <p align="center">
-  <img src="docs/images/nmlx_ChatTemplateKwargs.png" alt="nMLX 채팅 템플릿 파라미터" width="480">
+  <img src="docs/images/wardex_ChatTemplateKwargs.png" alt="Wardex 채팅 템플릿 파라미터" width="480">
 </p>
 
 ### 내장 채팅
@@ -222,7 +222,7 @@ Claude Code에서 작은 컨텍스트 모델을 실행할 수 있도록 토큰 �
 관리자 패널에서 로드된 모델과 직접 채팅할 수 있습니다. 대화 기록, 모델 전환, 다크 모드, 추론 모델 출력, 그리고 VLM/OCR 모델용 이미지 업로드를 지원합니다.
 
 <p align="center">
-  <img src="docs/images/ScreenShot_2026-03-14_104350_610.png" alt="nMLX 채팅" width="720">
+  <img src="docs/images/ScreenShot_2026-03-14_104350_610.png" alt="Wardex 채팅" width="720">
 </p>
 
 
@@ -231,7 +231,7 @@ Claude Code에서 작은 컨텍스트 모델을 실행할 수 있도록 토큰 �
 관리자 대시보드에서 HuggingFace 모델을 MLX, GGUF 또는 전체 형식으로 직접 검색하고 다운로드합니다. 모델 카드를 확인한 뒤 받을 파일을 고를 수 있으며, MLX 체크포인트는 필요한 파일을 항상 받고 GGUF는 vision projector를 함께 받습니다.
 
 <p align="center">
-  <img src="docs/images/downloader_nmlx.png" alt="nMLX 모델 다운로드" width="720">
+  <img src="docs/images/downloader_wardex.png" alt="Wardex 모델 다운로드" width="720">
 </p>
 
 ### 통합
@@ -239,7 +239,7 @@ Claude Code에서 작은 컨텍스트 모델을 실행할 수 있도록 토큰 �
 관리자 대시보드에서 OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, Pi, DeepSeek Harness를 원클릭으로 설정합니다. 설정 파일을 수동으로 편집할 필요가 없습니다.
 
 <p align="center">
-  <img src="docs/images/nmlx_integrations.png" alt="nMLX 통합" width="720">
+  <img src="docs/images/wardex_integrations.png" alt="Wardex 통합" width="720">
 </p>
 
 ### 성능 벤치마크
@@ -247,7 +247,7 @@ Claude Code에서 작은 컨텍스트 모델을 실행할 수 있도록 토큰 �
 관리자 패널에서 원클릭 벤치마크를 실행합니다. 프리필(PP) 및 토큰 생성(TG) 초당 토큰 수를 측정하며, 실제 성능 수치를 위한 부분 프리픽스 캐시 히트 테스트도 포함합니다.
 
 <p align="center">
-  <img src="docs/images/benchmark_nmlx.png" alt="nMLX 벤치마크 도구" width="720">
+  <img src="docs/images/benchmark_wardex.png" alt="Wardex 벤치마크 도구" width="720">
 </p>
 
 ### macOS 메뉴 바 앱
@@ -255,7 +255,7 @@ Claude Code에서 작은 컨텍스트 모델을 실행할 수 있도록 토큰 �
 네이티브 Swift / SwiftUI 메뉴 바 앱 (Electron이 아닙니다!). 터미널 없이 서버를 시작, 중지, 모니터링합니다. 서빙 통계 (재시작해도 유지됨), 크래시 시 자동 재시작, 빌트인 자동 업데이트를 포함합니다.
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.51.54.png" alt="nMLX 메뉴 바 통계" width="400">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.51.54.png" alt="Wardex 메뉴 바 통계" width="400">
 </p>
 
 ### API 호환성
@@ -320,43 +320,43 @@ mlx-lm에서 사용 가능한 모든 함수 호출 형식, JSON 스키마 검증
 
 ```bash
 # 관리형 백그라운드 서버 (macOS 앱 또는 Homebrew 설치)
-nmlx start
-nmlx stop
-nmlx restart
+wardex start
+wardex stop
+wardex restart
 
 # 기본 설정으로 시작 (메모리 가드 티어 = balanced, 관리자 UI에서 관리)
-nmlx serve --model-dir ~/models
+wardex serve --model-dir ~/models
 
 # 시작 시 메모리 가드 티어 선택
-nmlx serve --model-dir ~/models --memory-guard safe
+wardex serve --model-dir ~/models --memory-guard safe
 
 # 메모리 가드 상한을 GB 단위로 직접 지정
-nmlx serve --model-dir ~/models --memory-guard-gb 48
+wardex serve --model-dir ~/models --memory-guard-gb 48
 
 # KV 블록용 SSD 캐시 활성화
-nmlx serve --model-dir ~/models --paged-ssd-cache-dir ~/.nmlx/cache
+wardex serve --model-dir ~/models --paged-ssd-cache-dir ~/.wardex/cache
 
 # 메모리 내 Hot 캐시 크기 설정
-nmlx serve --model-dir ~/models --hot-cache-max-size 20%
+wardex serve --model-dir ~/models --hot-cache-max-size 20%
 
 # 최대 동시 요청 수 조정 (기본값: 8)
-nmlx serve --model-dir ~/models --max-concurrent-requests 16
+wardex serve --model-dir ~/models --max-concurrent-requests 16
 
 # MCP 도구 사용
-nmlx serve --model-dir ~/models --mcp-config mcp.json
+wardex serve --model-dir ~/models --mcp-config mcp.json
 
 # HuggingFace 미러 엔드포인트 (접속이 제한된 지역용)
-nmlx serve --model-dir ~/models --hf-endpoint https://hf-mirror.com
+wardex serve --model-dir ~/models --hf-endpoint https://hf-mirror.com
 
 # API 키 인증
-nmlx serve --model-dir ~/models --api-key your-secret-key
+wardex serve --model-dir ~/models --api-key your-secret-key
 # Localhost 전용: 관리자 패널 전체 설정에서 검증 건너뛰기
 
 # 웹 UI 없이 추론·관리자 API만 실행 (설정에 저장되지 않음)
-nmlx serve --model-dir ~/models --headless
+wardex serve --model-dir ~/models --headless
 ```
 
-모든 설정은 `/admin`의 웹 관리자 패널에서도 설정할 수 있습니다. 설정은 `~/.nmlx/settings.json`에 저장되며, CLI 플래그가 우선합니다.
+모든 설정은 `/admin`의 웹 관리자 패널에서도 설정할 수 있습니다. 설정은 `~/.wardex/settings.json`에 저장되며, CLI 플래그가 우선합니다.
 
 <details>
 <summary>아키텍처</summary>
@@ -396,39 +396,39 @@ FastAPI Server (OpenAI / Anthropic API)
 | `make dev` | `make install`과 같고 개발 도구 포함 (`make dev-no-kernels`는 커널 제외) |
 | `make kernels` | 기존 네이티브 커스텀 커널 빌드를 지우고 다시 컴파일한 뒤 모두 로드되는지 확인 |
 | `make web` | 웹 UI CSS를 다시 빌드하고 번역 파일을 정규화 |
-| `make app` | 네이티브 커스텀 커널을 새로 컴파일해 포함한 `nMLX.app` 스테이징 |
+| `make app` | 네이티브 커스텀 커널을 새로 컴파일해 포함한 `Wardex.app` 스테이징 |
 
 네이티브 커스텀 커널 빌드에는 Metal 툴체인이 포함된 전체 Xcode가 필요합니다(`xcodebuild -downloadComponent MetalToolchain`).
 
 ### CLI 서버
 
 ```bash
-git clone https://github.com/nviai/nmlx.git
-cd nmlx
+git clone https://github.com/nviai/wardex.git
+cd wardex
 make dev
 pytest -m "not slow"
 ```
 
 ### 웹 UI
 
-웹 관리자 UI는 `apps/nmlx-web/`에 있고 같은 패키지에 포함되어 `make dev`로 함께 설치됩니다. 템플릿, JavaScript, 번역을 수정한 뒤에는 `make web`으로 CSS를 다시 빌드하고 번역 파일을 정규화하세요.
+웹 관리자 UI는 `apps/wardex-web/`에 있고 같은 패키지에 포함되어 `make dev`로 함께 설치됩니다. 템플릿, JavaScript, 번역을 수정한 뒤에는 `make web`으로 CSS를 다시 빌드하고 번역 파일을 정규화하세요.
 
 ### macOS 앱
 
-네이티브 SwiftUI 앱은 `apps/nmlx-mac/`에 있습니다. Xcode 26.5+, Python 3.11+가 필요합니다. venvstacks는 dev 의존성으로 선언되어 있어 `make dev` (또는 `uv sync --dev`)로 핀된 버전이 설치됩니다. 호스트 전역 도구 러너를 선호하면 `uvx venvstacks` 또는 `pipx run venvstacks` 로도 동작합니다.
+네이티브 SwiftUI 앱은 `apps/wardex-mac/`에 있습니다. Xcode 26.5+, Python 3.11+가 필요합니다. venvstacks는 dev 의존성으로 선언되어 있어 `make dev` (또는 `uv sync --dev`)로 핀된 버전이 설치됩니다. 호스트 전역 도구 러너를 선호하면 `uvx venvstacks` 또는 `pipx run venvstacks` 로도 동작합니다.
 
 ```bash
-# 실행 가능한 nMLX.app 스테이징 (xcodebuild + venvstacks Python 레이어 + 네이티브 커널 + ad-hoc 서명)
+# 실행 가능한 Wardex.app 스테이징 (xcodebuild + venvstacks Python 레이어 + 네이티브 커널 + ad-hoc 서명)
 make app
 
-# 결과는 apps/nmlx-mac/build/Stage/nMLX.app
-open apps/nmlx-mac/build/Stage/nMLX.app
+# 결과는 apps/wardex-mac/build/Stage/Wardex.app
+open apps/wardex-mac/build/Stage/Wardex.app
 
 # venvstacks 강제 재빌드 (그 외에는 fingerprint 로 캐시됨)
-apps/nmlx-mac/Scripts/build.sh release --rebuild-donor
+apps/wardex-mac/Scripts/build.sh release --rebuild-donor
 ```
 
-첫 cold 빌드는 10–20분 소요됩니다 (venvstacks Python 레이어 어셈블리). 이후 빌드는 `packaging/_export/` 캐시를 재사용해 약 4분에 끝납니다. 레이어 구성은 [packaging/README.md](packaging/README.md), Swift 소스는 [apps/nmlx-mac/](apps/nmlx-mac/) 를 참조하세요.
+첫 cold 빌드는 10–20분 소요됩니다 (venvstacks Python 레이어 어셈블리). 이후 빌드는 `packaging/_export/` 캐시를 재사용해 약 4분에 끝납니다. 레이어 구성은 [packaging/README.md](packaging/README.md), Swift 소스는 [apps/wardex-mac/](apps/wardex-mac/) 를 참조하세요.
 
 ## 기여하기
 
@@ -446,7 +446,7 @@ apps/nmlx-mac/Scripts/build.sh release --rebuild-donor
 
 - [MLX](https://github.com/ml-explore/mlx)와 [mlx-lm](https://github.com/ml-explore/mlx-lm) by Apple
 - [mlx-vlm](https://github.com/Neywa-Labs/mlx-vlm) - Apple Silicon에서의 비전-언어 모델 추론
-- [vllm-mlx](https://github.com/waybarrios/vllm-mlx) - nMLX는 vllm-mlx v0.1.0에서 시작하여 멀티 모델 서빙, 계층형 KV 캐시, 페이지드 캐시를 완전 지원하는 VLM, 관리자 패널, macOS 메뉴 바 앱으로 크게 발전했습니다
+- [vllm-mlx](https://github.com/waybarrios/vllm-mlx) - Wardex는 vllm-mlx v0.1.0에서 시작하여 멀티 모델 서빙, 계층형 KV 캐시, 페이지드 캐시를 완전 지원하는 VLM, 관리자 패널, macOS 메뉴 바 앱으로 크게 발전했습니다
 - [venvstacks](https://venvstacks.lmstudio.ai) - macOS 앱 번들을 위한 포터블 Python 환경 레이어링
 - [mlx-embeddings](https://github.com/Blaizzy/mlx-embeddings) - Apple Silicon을 위한 임베딩 모델 지원
 - [dflash-mlx](https://github.com/bstnxbt/dflash-mlx) - Apple Silicon에서의 블록 디퓨전 speculative decoding

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for nmlx/mcp/config.py — config file discovery, JSON/YAML
+"""Tests for wardex/mcp/config.py — config file discovery, JSON/YAML
 loading, schema validation, and the example-config helper.
 
 MCPConfig / MCPServerConfig / MCPTransport themselves are covered in
@@ -12,20 +12,20 @@ import json
 
 import pytest
 
-from nmlx.mcp import config as mcp_config
-from nmlx.mcp.config import (
+from wardex.mcp import config as mcp_config
+from wardex.mcp.config import (
     CONFIG_ENV_VAR,
     create_example_config,
     load_mcp_config,
     validate_config,
 )
-from nmlx.mcp.types import MCPConfig, MCPServerConfig, MCPTransport
+from wardex.mcp.types import MCPConfig, MCPServerConfig, MCPTransport
 
 
 @pytest.fixture
 def isolated_env(monkeypatch, tmp_path):
     """Run each test in a clean directory with no env var and an empty
-    search-path list. Prevents real ~/.config/nmlx/mcp.json or a stray
+    search-path list. Prevents real ~/.config/wardex/mcp.json or a stray
     ./mcp.json from leaking into the test."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv(CONFIG_ENV_VAR, raising=False)
@@ -151,7 +151,7 @@ class TestValidateConfigServerLoading:
 
     def test_claude_desktop_mcpServers_format_accepted(self):  # noqa: N802
         """Upstream chose to accept Claude Desktop's ``mcpServers`` key
-        as an alias for nMLX's ``servers``. Drop this and Claude users
+        as an alias for Wardex's ``servers``. Drop this and Claude users
         lose drop-in compatibility."""
         cfg = validate_config(
             {"mcpServers": {"claude-srv": {"transport": "stdio", "command": "npx"}}}
@@ -273,11 +273,11 @@ class TestEnvVarPath:
     def test_env_var_missing_file_falls_through(
         self, isolated_env, monkeypatch, caplog
     ):
-        """If NMLX_MCP_CONFIG points at a nonexistent file, the loader
+        """If WARDEX_MCP_CONFIG points at a nonexistent file, the loader
         logs a warning but continues to the search-path fallback rather
         than aborting — broken env vars must not kill the server."""
         monkeypatch.setenv(CONFIG_ENV_VAR, str(isolated_env / "missing.json"))
-        with caplog.at_level("WARNING", logger="nmlx.mcp.config"):
+        with caplog.at_level("WARNING", logger="wardex.mcp.config"):
             cfg = load_mcp_config()
         assert isinstance(cfg, MCPConfig)
         assert cfg.servers == {}
@@ -379,7 +379,7 @@ class TestCreateExampleConfig:
         assert isinstance(data, dict)
 
     def test_example_round_trips_through_validate(self):
-        """The example written to disk by ``nmlx mcp init`` (or similar)
+        """The example written to disk by ``wardex mcp init`` (or similar)
         must be a valid config — otherwise the bootstrap UX is broken."""
         example = create_example_config()
         data = json.loads(example)

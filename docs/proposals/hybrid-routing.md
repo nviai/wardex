@@ -6,7 +6,7 @@ Trạng thái: **P1–P4 đã triển khai. P5: spike Codex đã xong, Codex Aut
 
 - Tài liệu cấu hình chính thức của Codex có: `requires_openai_auth` ("provider dùng xác thực OpenAI"), `chatgpt_base_url` (chỉ dùng cho luồng đăng nhập), `openai_base_url` (ghi đè URL của provider `openai` có sẵn) và các khóa `gateway_oauth.*` dành cho gateway có **đăng nhập riêng**.
 - **Không** có chỗ nào nói token đăng nhập ChatGPT được gửi tới `base_url` tùy chỉnh. Claude Code thì khác: docs LLM gateway mô tả rõ cơ chế này.
-- Kết luận: Codex Auto **không làm** cho tới khi có tài liệu chính thức, hoặc có một lần thử với Codex thật (cần tài khoản ChatGPT của bạn và sự đồng ý của bạn). Codex hiện có Local (model local) và Codex (đi thẳng), qua lệnh `nmlx codex --route local|codex`.
+- Kết luận: Codex Auto **không làm** cho tới khi có tài liệu chính thức, hoặc có một lần thử với Codex thật (cần tài khoản ChatGPT của bạn và sự đồng ý của bạn). Codex hiện có Local (model local) và Codex (đi thẳng), qua lệnh `wardex codex --route local|codex`.
 - Nguồn: learn.chatgpt.com/docs/config-file/config-reference (tháng 11/2026).
 
 ### Cập nhật P5 (2026-11-27): Codex Auto đã triển khai, chưa thử với Codex thật
@@ -16,9 +16,9 @@ Trạng thái: **P1–P4 đã triển khai. P5: spike Codex đã xong, Codex Aut
   - Có `requires_openai_auth = true` thì Codex gửi chính phiên đăng nhập ChatGPT: `Authorization: Bearer …` và `chatgpt-account-id` (`model-provider/src/auth.rs`, `bearer_auth_provider.rs`).
   - Provider tùy chỉnh chỉ dùng HTTP SSE tới `<base_url>/responses`, không dùng WebSocket.
 - Kết luận spike cũ ("không có cơ chế chuyển tiếp") vì thế **không còn đúng**. Codex Auto đã làm theo cùng cách với Claude:
-  - `nmlx codex --route auto [--local-model …]` thêm provider `nmlx_gateway` bằng `-c`, không sửa `~/.codex/config.toml`.
+  - `wardex codex --route auto [--local-model …]` thêm provider `wardex_gateway` bằng `-c`, không sửa `~/.codex/config.toml`.
   - Gateway `/gateway/codex/*` chuyển tiếp nguyên header và stream lên `https://chatgpt.com/backend-api/codex`.
-  - Đọc quota từ header `x-codex-primary-*`, `x-codex-secondary-*`, `x-codex-credits-*`, hiện trong `nmlx status` và `GET /admin/api/gateway`.
+  - Đọc quota từ header `x-codex-primary-*`, `x-codex-secondary-*`, `x-codex-credits-*`, hiện trong `wardex status` và `GET /admin/api/gateway`.
   - Khi hết quota (429 `usage_limit_reached`, hoặc vượt ngưỡng chuyển sớm), gửi lại cùng request sang `/v1/responses` local:
     - Bỏ reasoning mã hóa.
     - Đổi tool `custom` (như `apply_patch`) thành function, rồi đổi lời gọi trả về thành `custom_tool_call`, vì Codex chỉ chạy `apply_patch` ở dạng đó.
@@ -49,7 +49,7 @@ Phạm vi đợt này vì thế còn: B, C, E, F (không có API key) và spike 
 | B. Gateway Claude: Local / Claude / Auto | **Lớn** | **Cao** nếu bạn hay chạm giới hạn 5 giờ hoặc tuần | Làm, đây là phần chính |
 | C. Auto-route khi hết quota | Vừa (nằm trong B) | Cao | Làm theo **model** và **sang local**; xem mục 2.3 về xoay vòng nhiều tài khoản |
 | D. Codex: Local / Codex / Auto | Lớn, **nhiều rủi ro kỹ thuật** | Trung bình | Làm sau B, cần thử nghiệm trước |
-| E. CLI `nmlx claude` / `nmlx codex` kiểu nouter | Vừa | Cao (dùng hằng ngày) | Làm, mở rộng `nmlx launch` sẵn có |
+| E. CLI `wardex claude` / `wardex codex` kiểu nouter | Vừa | Cao (dùng hằng ngày) | Làm, mở rộng `wardex launch` sẵn có |
 | F. UI trong app | Vừa | Cao | Làm cùng B và E |
 
 Ước lượng tổng: khoảng **3.000–4.500 dòng code mới cộng test**, chia 5 phase (mục 6). Phần lớn công sức nằm ở B (proxy streaming và logic chuyển tuyến) và D (Codex). Nếu chỉ làm A + B + C + E + F, bỏ D, thì còn khoảng 60–65% khối lượng.
@@ -58,11 +58,11 @@ Phạm vi đợt này vì thế còn: B, C, E, F (không có API key) và spike 
 
 ## 1. Hiện trạng
 
-- nMLX đã có `nmlx launch claude` với hai chế độ:
-  - **cloud**: Claude Code nói chuyện trực tiếp với Anthropic, nMLX không tham gia.
-  - **local**: `ANTHROPIC_BASE_URL` trỏ vào nMLX, mọi request chạy bằng model local.
+- Wardex đã có `wardex launch claude` với hai chế độ:
+  - **cloud**: Claude Code nói chuyện trực tiếp với Anthropic, Wardex không tham gia.
+  - **local**: `ANTHROPIC_BASE_URL` trỏ vào Wardex, mọi request chạy bằng model local.
   - **Chưa có** chế độ lai giữa hai cái.
-- nMLX đã phục vụ `/v1/messages` (Anthropic API) và `/v1/responses` (OpenAI) bằng model local.
+- Wardex đã phục vụ `/v1/messages` (Anthropic API) và `/v1/responses` (OpenAI) bằng model local.
 - `nouter`: gateway Python 3.14 + PostgreSQL, port từ teamclaude (MIT).
   - Gom nhiều tài khoản và xoay vòng theo quota (đọc các header `anthropic-ratelimit-unified-5h/7d-*`).
   - Tính usage theo project.
@@ -71,26 +71,26 @@ Phạm vi đợt này vì thế còn: B, C, E, F (không có API key) và spike 
 
 ### Ràng buộc kỹ thuật đã kiểm tra trong docs chính thức
 
-1. **Đăng nhập: nMLX không cần lưu token.** Docs Claude Code (LLM gateway) viết: khi chỉ đặt `ANTHROPIC_BASE_URL` mà không có credential của gateway, *phiên đăng nhập claude.ai đã lưu vẫn là credential đang dùng*, và giới hạn usage cùng cách tính tiền của gói vẫn áp dụng. Gateway phải chuyển tiếp nguyên `Authorization` và capability OAuth trong `anthropic-beta`. Như vậy:
+1. **Đăng nhập: Wardex không cần lưu token.** Docs Claude Code (LLM gateway) viết: khi chỉ đặt `ANTHROPIC_BASE_URL` mà không có credential của gateway, *phiên đăng nhập claude.ai đã lưu vẫn là credential đang dùng*, và giới hạn usage cùng cách tính tiền của gói vẫn áp dụng. Gateway phải chuyển tiếp nguyên `Authorization` và capability OAuth trong `anthropic-beta`. Như vậy:
    - Người dùng đăng nhập bằng chính Claude Code (`claude /login`).
-   - nMLX chỉ chuyển tiếp header, không đọc, lưu hay đổi token.
+   - Wardex chỉ chuyển tiếp header, không đọc, lưu hay đổi token.
    - Đây đúng là chế độ `own-login` của nouter, và là cách được Anthropic hỗ trợ chính thức.
-2. **Fallback gốc của Claude Code không xử lý chuyện hết quota.** `fallbackModel` / `--fallback-model` chỉ chuyển model khi model bị quá tải hoặc không khả dụng. Lỗi rate-limit và billing *không bao giờ* kích hoạt việc chuyển. Vì vậy auto-route khi hết quota phải do gateway của nMLX tự làm.
+2. **Fallback gốc của Claude Code không xử lý chuyện hết quota.** `fallbackModel` / `--fallback-model` chỉ chuyển model khi model bị quá tải hoặc không khả dụng. Lỗi rate-limit và billing *không bao giờ* kích hoạt việc chuyển. Vì vậy auto-route khi hết quota phải do gateway của Wardex tự làm.
 3. **Fallback gốc không chuyển sang model có context nhỏ hơn khi đang compaction.** Model local thường có context nhỏ hơn nhiều so với 1M của Claude (xem rủi ro R2).
 
 ---
 
-## 2. Thiết kế chính: gateway lai trong nMLX
+## 2. Thiết kế chính: gateway lai trong Wardex
 
 ### 2.1 Ba chế độ cho Claude Code
 
 | Chế độ | Request đi đâu | Ghi chú |
 |---|---|---|
 | **Local** | Mọi request → model local | Giữ nguyên như hiện tại |
-| **Claude** | Mọi request → Anthropic, qua nMLX | nMLX chỉ chuyển tiếp nhưng ghi lại quota và usage. Có thể bật "đi thẳng, không qua nMLX" như chế độ cloud hiện tại |
+| **Claude** | Mọi request → Anthropic, qua Wardex | Wardex chỉ chuyển tiếp nhưng ghi lại quota và usage. Có thể bật "đi thẳng, không qua Wardex" như chế độ cloud hiện tại |
 | **Auto** | Mặc định → Anthropic. Khi hết quota → chuỗi fallback | Có thể chọn thêm "đưa tier Haiku và subagent đơn giản sang local" để tiết kiệm quota |
 
-Gateway là một route mới trong chính server nMLX, không phải service riêng:
+Gateway là một route mới trong chính server Wardex, không phải service riêng:
 - `POST /v1/messages` và `/v1/messages/count_tokens` đi qua bộ định tuyến. Nếu được chọn chạy cloud thì chuyển tiếp lên `api.anthropic.com`, giữ nguyên stream SSE. Nếu chạy local thì gọi vào handler hiện có.
 - Request nào đi tuyến nào được quyết định theo: chế độ, tên model trong request, và trạng thái quota hiện tại.
 
@@ -113,9 +113,9 @@ Chuỗi fallback do người dùng cấu hình. Ví dụ: `opus → sonnet → l
 
 nouter "auto route" bằng cách **xoay giữa nhiều tài khoản thuê bao** để vượt giới hạn của từng tài khoản.
 
-**Tôi đề nghị không đưa tính năng này vào nMLX dưới dạng xoay vòng tài khoản thuê bao cá nhân (Claude Pro/Max, ChatGPT Plus/Pro).** Ba lý do:
+**Tôi đề nghị không đưa tính năng này vào Wardex dưới dạng xoay vòng tài khoản thuê bao cá nhân (Claude Pro/Max, ChatGPT Plus/Pro).** Ba lý do:
 - Gom nhiều tài khoản thuê bao để vượt giới hạn usage nhiều khả năng vi phạm điều khoản dịch vụ của Anthropic và OpenAI. Chính README của nouter cũng ghi người dùng phải tự chịu trách nhiệm tuân thủ điều khoản. Rủi ro là tài khoản bị khóa.
-- Muốn xoay vòng như vậy, nMLX bắt buộc phải lưu token OAuth của nhiều tài khoản. Cách đó ngược với thiết kế ở mục 1.1, nơi nMLX không bao giờ giữ token.
+- Muốn xoay vòng như vậy, Wardex bắt buộc phải lưu token OAuth của nhiều tài khoản. Cách đó ngược với thiết kế ở mục 1.1, nơi Wardex không bao giờ giữ token.
 - Phần này chiếm phần lớn độ phức tạp của nouter (`account_manager.py` hơn 3.200 dòng).
 
 **Phương án thay thế, vẫn giữ được "auto route khi hết quota":**
@@ -129,7 +129,7 @@ Nếu bạn vẫn muốn xoay vòng nhiều tài khoản thuê bao như nouter, 
 
 - Codex dùng Responses API, gửi tới backend ChatGPT bằng phiên đăng nhập ChatGPT. Cấu hình provider của Codex cho phép đặt `base_url`, nhưng cơ chế **chuyển tiếp nguyên phiên đăng nhập ChatGPT qua một gateway** chưa có tài liệu rõ ràng. Chính nouter cũng chưa làm xong phần này.
 - Kế hoạch: **thử nghiệm trước (spike), làm sau.**
-  - Chế độ Local cho Codex đã có sẵn (`nmlx launch codex`).
+  - Chế độ Local cho Codex đã có sẵn (`wardex launch codex`).
   - Chế độ Codex: chạy thẳng lên cloud.
   - Chế độ Auto chỉ làm nếu spike chứng minh được việc chuyển tiếp chạy ổn định. Nếu không, Codex chỉ có Local và Codex, không có Auto.
 
@@ -137,7 +137,7 @@ Nếu bạn vẫn muốn xoay vòng nhiều tài khoản thuê bao như nouter, 
 
 ## 3. Đăng nhập tài khoản
 
-- **Không làm màn hình nhập mật khẩu hay OAuth riêng trong nMLX.** Đăng nhập vẫn do chính CLI của từng agent đảm nhận.
+- **Không làm màn hình nhập mật khẩu hay OAuth riêng trong Wardex.** Đăng nhập vẫn do chính CLI của từng agent đảm nhận.
 - Trong app (màn Integrations): mỗi agent có trạng thái đăng nhập (đã/chưa) và nút **Log in**. Nút này mở Terminal chạy `claude /login` hoặc `codex login`.
 - Kiểm tra trạng thái đăng nhập:
   - Claude: dùng `claude auth status` nếu phiên bản có lệnh đó; nếu không thì chỉ kiểm tra file credential có tồn tại.
@@ -149,18 +149,18 @@ Nếu bạn vẫn muốn xoay vòng nhiều tài khoản thuê bao như nouter, 
 
 ## 4. CLI kiểu nouter
 
-Mở rộng `nmlx launch` sẵn có, thêm alias ngắn:
+Mở rộng `wardex launch` sẵn có, thêm alias ngắn:
 
 | Lệnh | Tác dụng |
 |---|---|
-| `nmlx claude [--route local\|claude\|auto] [--model …] [--fallback a,b,local:x] [-- args]` | Chạy Claude Code qua nMLX. Truyền cấu hình bằng `claude --settings <file tạm>` cộng biến môi trường, nên **không ghi gì vào cấu hình global** (giống `nouter claude`) |
-| `nmlx codex [--route local\|codex\|auto] [-- args]` | Tương tự cho Codex, dùng override `-c` sẵn có |
-| `nmlx use gateway\|direct` | Cho lệnh `claude` gõ trơn cũng đi qua nMLX, rồi trả lại **chính xác** như trước. Chỉ đụng tới các key được quản lý; giá trị cũ được lưu trong `~/.nmlx/managed.json` (giống `nouter use`) |
-| `nmlx env [--route …]` | In ra các dòng `export` để dùng với `eval "$(nmlx env)"` |
-| `nmlx status` | Chế độ đang dùng, quota 5h/7d, tuyến đang chạy, trạng thái đăng nhập của từng agent |
-| `nmlx doctor [--fix]` | Kiểm tra server, đường dẫn CLI, đăng nhập, cấu hình hook, xung đột biến môi trường |
+| `wardex claude [--route local\|claude\|auto] [--model …] [--fallback a,b,local:x] [-- args]` | Chạy Claude Code qua Wardex. Truyền cấu hình bằng `claude --settings <file tạm>` cộng biến môi trường, nên **không ghi gì vào cấu hình global** (giống `nouter claude`) |
+| `wardex codex [--route local\|codex\|auto] [-- args]` | Tương tự cho Codex, dùng override `-c` sẵn có |
+| `wardex use gateway\|direct` | Cho lệnh `claude` gõ trơn cũng đi qua Wardex, rồi trả lại **chính xác** như trước. Chỉ đụng tới các key được quản lý; giá trị cũ được lưu trong `~/.wardex/managed.json` (giống `nouter use`) |
+| `wardex env [--route …]` | In ra các dòng `export` để dùng với `eval "$(wardex env)"` |
+| `wardex status` | Chế độ đang dùng, quota 5h/7d, tuyến đang chạy, trạng thái đăng nhập của từng agent |
+| `wardex doctor [--fix]` | Kiểm tra server, đường dẫn CLI, đăng nhập, cấu hình hook, xung đột biến môi trường |
 
-Code chủ yếu viết mới, chỉ tham khảo cách làm của `nouter_cli/claude.py` (MIT, ghi credit trong NOTICE). Không copy được nguyên văn vì nouter dùng Python 3.14, còn nMLX bundle Python 3.11.
+Code chủ yếu viết mới, chỉ tham khảo cách làm của `nouter_cli/claude.py` (MIT, ghi credit trong NOTICE). Không copy được nguyên văn vì nouter dùng Python 3.14, còn Wardex bundle Python 3.11.
 
 ---
 
@@ -173,7 +173,7 @@ Code chủ yếu viết mới, chỉ tham khảo cách làm của `nouter_cli/cl
   - Tùy chọn "Haiku và subagent chạy local".
   - Trạng thái đăng nhập và nút Log in.
   - Thanh quota 5h/7d.
-  - Lệnh `nmlx claude` để copy.
+  - Lệnh `wardex claude` để copy.
 - **Integrations → Codex:** như trên, phần Auto ẩn cho tới khi spike thành công.
 - **Status / menu bar:** biểu tượng tuyến đang chạy (cloud / local / đã fallback) và thời điểm quota được reset.
 - **Agent Hooks → Effect:** thêm các dòng "số lần chuyển tuyến" và "số request đã chạy local thay cho cloud".
@@ -202,7 +202,7 @@ Code chủ yếu viết mới, chỉ tham khảo cách làm của `nouter_cli/cl
 |---|---|---|
 | **P1** | Gateway Claude: chế độ Claude (chuyển tiếp) + Local, đọc quota, test bằng mock upstream | Stream SSE đi qua không đổi byte nào; header `Authorization` và `anthropic-beta` được chuyển nguyên |
 | **P2** | Auto: chuỗi fallback, chuyển tuyến chủ động và phản ứng, chuyển đổi request sang local, tự quay lại cloud | Test với 429 giả lập; thử với một phiên Claude Code thật (cần bạn đồng ý dùng tài khoản) |
-| **P3** | CLI: `nmlx claude`, `nmlx use`, `nmlx env`, `nmlx status`, `nmlx doctor` | Test CLI; kiểm tra `use direct` trả lại cấu hình đúng từng byte |
+| **P3** | CLI: `wardex claude`, `wardex use`, `wardex env`, `wardex status`, `wardex doctor` | Test CLI; kiểm tra `use direct` trả lại cấu hình đúng từng byte |
 | **P4** | UI trong app + logo | Build app; chụp màn hình (cần quyền Screen Recording) |
 | **P5** | Spike Codex, sau đó làm Auto cho Codex nếu spike thành công | Báo cáo kết quả spike trước khi làm tiếp. **Đã làm Auto (2026-11-27), có test với mock upstream; chưa thử với Codex thật** |
 
@@ -231,7 +231,7 @@ Code chủ yếu viết mới, chỉ tham khảo cách làm của `nouter_cli/cl
 - **Q4.** Fallback sang API key (tính tiền theo token): có cần không?
   - **Đã chốt (2026-11-27): có, và đã triển khai.** Tùy chọn, mặc định tắt. Thứ tự trong Auto: model được yêu cầu → chuỗi fallback (cùng gói thuê bao) → model được yêu cầu trên API key → model local.
   - Gateway bỏ header `Authorization` (phiên đăng nhập), gửi `x-api-key`, và bỏ các cờ `oauth-*` trong `anthropic-beta`.
-  - Key lưu trong `settings.json` của nMLX (quyền 0600, giống `auth.api_key`), hoặc biến môi trường `NMLX_ANTHROPIC_API_KEY`. Không ghi log, không trả về qua API; chỉ hiện "đã có key" và 4 ký tự cuối.
-  - Mỗi lần chuyển sang API key được ghi thành sự kiện định tuyến; số request và token tính tiền trên key được đếm riêng (`nmlx status`, `GET /admin/api/gateway`, app).
+  - Key lưu trong `settings.json` của Wardex (quyền 0600, giống `auth.api_key`), hoặc biến môi trường `WARDEX_ANTHROPIC_API_KEY`. Không ghi log, không trả về qua API; chỉ hiện "đã có key" và 4 ký tự cuối.
+  - Mỗi lần chuyển sang API key được ghi thành sự kiện định tuyến; số request và token tính tiền trên key được đếm riêng (`wardex status`, `GET /admin/api/gateway`, app).
   - Có giới hạn token theo ngày (tùy chọn); vượt giới hạn thì chuyển sang local.
   - Chưa làm: giới hạn theo USD, lưu key trong Keychain của macOS (mục 2.3 ban đầu đề xuất Keychain).

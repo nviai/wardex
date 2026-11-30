@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-"""DFlash/DSpark target allow-list in nmlx.utils.model_loading."""
+"""DFlash/DSpark target allow-list in wardex.utils.model_loading."""
 
 import pytest
 
-from nmlx.utils.model_loading import dflash_batched_supported, dflash_compatibility
+from wardex.utils.model_loading import dflash_batched_supported, dflash_compatibility
 
 
 @pytest.mark.parametrize(

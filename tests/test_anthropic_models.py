@@ -10,7 +10,7 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from nmlx.api.anthropic_models import (
+from wardex.api.anthropic_models import (
     AnthropicErrorDetail,
     AnthropicErrorResponse,
     AnthropicMessage,

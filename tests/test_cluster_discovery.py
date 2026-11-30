@@ -14,7 +14,7 @@ import struct
 import time
 from types import SimpleNamespace
 
-from nmlx.cluster.discovery import (
+from wardex.cluster.discovery import (
     _TX_FAIL_RESET_ROUNDS,
     MULTICAST_GROUP,
     MULTICAST_PORT,
@@ -35,8 +35,8 @@ from nmlx.cluster.discovery import (
     encode_wassup,
     interface_link,
 )
-from nmlx.cluster.identity import NodeIdentity
-from nmlx.cluster.registry import DeviceRegistry
+from wardex.cluster.identity import NodeIdentity
+from wardex.cluster.registry import DeviceRegistry
 
 
 class FakeHTTPStream:
@@ -121,7 +121,7 @@ def _service(
     config: DiscoveryConfig | None = None,
 ):
     clock = clock or FakeClock()
-    cfg = config or DiscoveryConfig(cluster_name="nmlx", http_port=8000)
+    cfg = config or DiscoveryConfig(cluster_name="wardex", http_port=8000)
     service = DiscoveryService(
         _identity(node_id),
         (
@@ -147,8 +147,8 @@ def _service(
 
 
 def test_hello_codec_roundtrip():
-    payload = encode_hello(0xDEADBEEF, cluster_hash_u64("nmlx"))
-    assert decode_hello(payload) == (0xDEADBEEF, cluster_hash_u64("nmlx"))
+    payload = encode_hello(0xDEADBEEF, cluster_hash_u64("wardex"))
+    assert decode_hello(payload) == (0xDEADBEEF, cluster_hash_u64("wardex"))
 
 
 def test_hello_codec_rejects_garbage():
@@ -177,7 +177,7 @@ def test_wassup_codec_roundtrip():
 
 def test_wassup_codec_rejects_garbage():
     assert decode_wassup(b"") is None
-    assert decode_wassup(b"NMLXW{not json") is None
+    assert decode_wassup(b"WardexW{not json") is None
     assert decode_wassup(b"NMLXW" + json.dumps({"nonce": -1}).encode()) is None
     assert (
         decode_wassup(
@@ -190,9 +190,9 @@ def test_wassup_codec_rejects_garbage():
 def test_cluster_hash_is_blake2s_prefix():
     import hashlib
 
-    expected = int.from_bytes(hashlib.blake2s(b"nmlx").digest()[:8], "big")
-    assert cluster_hash_u64("nmlx") == expected
-    assert cluster_hash_u64("nmlx") != cluster_hash_u64("other")
+    expected = int.from_bytes(hashlib.blake2s(b"wardex").digest()[:8], "big")
+    assert cluster_hash_u64("wardex") == expected
+    assert cluster_hash_u64("wardex") != cluster_hash_u64("other")
 
 
 # -- HELLO handling -----------------------------------------------------------
@@ -305,7 +305,7 @@ def test_higher_node_id_probes_immediately_lower_defers():
 
     def prober(ip, port, timeout):
         calls.append((ip, port))
-        return {"node_id": "aaaa-node", "version": "0.6.1", "cluster_name": "nmlx"}
+        return {"node_id": "aaaa-node", "version": "0.6.1", "cluster_name": "wardex"}
 
     # We are zzzz-node: higher than aaaa-node → we initiate contact.
     service, _ = _service("zzzz-node", prober=prober)
@@ -349,7 +349,7 @@ def test_successful_probe_fills_peer_details_and_link():
         prober=lambda ip, port, timeout: {
             "node_id": "bbbb-node",
             "version": "0.6.1",
-            "cluster_name": "nmlx",
+            "cluster_name": "wardex",
         },
     )
     service.add_manual("10.0.0.5", 8000)
@@ -368,7 +368,7 @@ def test_probe_node_id_mismatch_drops_address():
         prober=lambda ip, port, timeout: {
             "node_id": "impostor",
             "version": "0.6.1",
-            "cluster_name": "nmlx",
+            "cluster_name": "wardex",
         },
     )
     _announce_nonce(service)
@@ -394,7 +394,7 @@ def test_failed_probe_keeps_candidate_unverified_for_retry():
 
 
 def test_http_probe_falls_back_to_system_python_carrier(monkeypatch):
-    from nmlx.cluster import discovery
+    from wardex.cluster import discovery
 
     monkeypatch.setattr(
         discovery.urllib.request,
@@ -406,7 +406,7 @@ def test_http_probe_falls_back_to_system_python_carrier(monkeypatch):
     expected = {
         "node_id": "peer-node",
         "version": "0.6.4.dev1",
-        "cluster_name": "nmlx",
+        "cluster_name": "wardex",
     }
     calls = []
     monkeypatch.setattr(
@@ -420,7 +420,7 @@ def test_http_probe_falls_back_to_system_python_carrier(monkeypatch):
 
 
 def test_tailscale_probe_failure_does_not_spawn_direct_subnet_proxy(monkeypatch):
-    from nmlx.cluster import discovery
+    from wardex.cluster import discovery
 
     monkeypatch.setattr(
         discovery.urllib.request,
@@ -439,13 +439,13 @@ def test_tailscale_probe_failure_does_not_spawn_direct_subnet_proxy(monkeypatch)
 
 
 def test_system_python_carrier_parses_bounded_node_probe(monkeypatch):
-    from nmlx.cluster import system_socket_proxy
+    from wardex.cluster import system_socket_proxy
 
     body = json.dumps(
         {
             "node_id": "peer-node",
             "version": "0.6.4.dev1",
-            "cluster_name": "nmlx",
+            "cluster_name": "wardex",
         }
     ).encode()
     response = (
@@ -494,7 +494,7 @@ def test_paired_manual_address_and_port_rehydrate_after_reboot(tmp_path):
                 "node_id": "bbbb-node",
                 "friendly_name": "studio-b",
                 "version": "0.6.1",
-                "cluster_name": "nmlx",
+                "cluster_name": "wardex",
             }
         ),
     )
@@ -527,7 +527,7 @@ def test_legacy_paired_address_rehydrates_on_the_configured_default_port(tmp_pat
     service, _ = _service(
         "aaaa-node",
         registry=DeviceRegistry(registry.path),
-        config=DiscoveryConfig(cluster_name="nmlx", http_port=8765),
+        config=DiscoveryConfig(cluster_name="wardex", http_port=8765),
     )
 
     assert ("10.0.0.8", 8765) in service._candidates
@@ -560,7 +560,7 @@ def test_verified_candidate_uses_heartbeat_cadence():
             or {
                 "node_id": "peer-node",
                 "version": "0.6.4.dev1",
-                "cluster_name": "nmlx",
+                "cluster_name": "wardex",
             }
         ),
     )
@@ -661,7 +661,7 @@ def test_discovered_peer_merges_into_registry_unpaired(tmp_path):
         prober=lambda *a: {
             "node_id": "bbbb-node",
             "version": "0.6.1",
-            "cluster_name": "nmlx",
+            "cluster_name": "wardex",
         },
     )
     _verified_peer(service)
@@ -727,9 +727,9 @@ def test_macos_tailscale_app_binary_is_a_cli_fallback(tmp_path, monkeypatch):
     executable = tmp_path / "Tailscale"
     executable.write_text("#!/bin/sh\n")
     executable.chmod(0o755)
-    monkeypatch.setattr("nmlx.cluster.discovery.shutil.which", lambda _name: None)
-    monkeypatch.setattr("nmlx.cluster.discovery.sys.platform", "darwin")
-    monkeypatch.setattr("nmlx.cluster.discovery._MACOS_TAILSCALE_CLI", str(executable))
+    monkeypatch.setattr("wardex.cluster.discovery.shutil.which", lambda _name: None)
+    monkeypatch.setattr("wardex.cluster.discovery.sys.platform", "darwin")
+    monkeypatch.setattr("wardex.cluster.discovery._MACOS_TAILSCALE_CLI", str(executable))
 
     assert _tailscale_executable() == str(executable)
 
@@ -765,22 +765,22 @@ def test_interface_link_names_the_local_port_of_a_direct_route(monkeypatch):
             stdout=ports if argv[0].endswith("networksetup") else routes[argv[-1]]
         )
 
-    monkeypatch.setattr("nmlx.cluster.discovery.subprocess.run", run)
-    monkeypatch.setattr("nmlx.cluster.discovery.sys.platform", "darwin")
-    monkeypatch.setattr("nmlx.cluster.discovery._link_cache", {})
-    monkeypatch.setattr("nmlx.cluster.discovery._port_cache", [0.0, None])
+    monkeypatch.setattr("wardex.cluster.discovery.subprocess.run", run)
+    monkeypatch.setattr("wardex.cluster.discovery.sys.platform", "darwin")
+    monkeypatch.setattr("wardex.cluster.discovery._link_cache", {})
+    monkeypatch.setattr("wardex.cluster.discovery._port_cache", [0.0, None])
     assert [interface_link(ip) for ip in routes] == ["tb", "wifi", "ethernet", None]
 
 
 def test_a_mac_shows_its_fastest_verified_link_not_the_last_probed(monkeypatch):
     links = {"10.0.1.5": "tb", "10.0.0.5": "wifi"}
-    monkeypatch.setattr("nmlx.cluster.discovery.interface_link", links.get)
+    monkeypatch.setattr("wardex.cluster.discovery.interface_link", links.get)
     service, _ = _service(
         "aaaa-node",
         prober=lambda ip, port, timeout: {
             "node_id": "bbbb-node",
             "version": "0.6.1",
-            "cluster_name": "nmlx",
+            "cluster_name": "wardex",
         },
     )
     for ip in links:
@@ -813,7 +813,7 @@ def test_mdns_service_creates_peer_from_txt():
             b"id": b"bbbb-node",
             b"name": b"studio-b",
             b"ver": b"0.6.1",
-            b"cl": b"nmlx",
+            b"cl": b"wardex",
             b"caps": json.dumps(
                 {"chip": "M3 Ultra", "ram_gb": 96, "loopback_only": True}
             ).encode(),
@@ -848,7 +848,7 @@ def test_mdns_foreign_cluster_and_self_are_ignored():
 
     class SelfInfo:
         port = 8000
-        properties = {b"id": b"aaaa-node", b"cl": b"nmlx"}
+        properties = {b"id": b"aaaa-node", b"cl": b"wardex"}
 
         def parsed_addresses(self):
             return ["10.0.0.9"]
@@ -892,9 +892,9 @@ en13: flags=8863<UP,BROADCAST,RUNNING,MULTICAST> mtu 1500
 utun0: flags=8051<UP,POINTOPOINT,RUNNING,MULTICAST> mtu 1380
     inet6 fe80::4%utun0 prefixlen 64
 """
-    monkeypatch.setattr("nmlx.cluster.discovery.sys.platform", "darwin")
+    monkeypatch.setattr("wardex.cluster.discovery.sys.platform", "darwin")
     monkeypatch.setattr(
-        "nmlx.cluster.discovery.subprocess.run",
+        "wardex.cluster.discovery.subprocess.run",
         lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout=output),
     )
     assert _default_interface_lister() == ["en0", "utun0"]
@@ -967,7 +967,7 @@ def test_peer_record_to_dict_shape():
         node_id="n1",
         friendly_name="studio",
         version="0.6.1",
-        cluster_name="nmlx",
+        cluster_name="wardex",
         caps=PeerCaps(
             chip="M3 Ultra",
             ram_gb=96.0,
@@ -1000,7 +1000,7 @@ def test_mark_paired_updates_live_discovery_record():
 
 
 def test_announced_caps_uses_configured_service():
-    from nmlx.cluster.discovery import announced_caps, configure_discovery_service
+    from wardex.cluster.discovery import announced_caps, configure_discovery_service
 
     caps = PeerCaps(
         chip="M3 Max",
@@ -1058,12 +1058,12 @@ def test_mdns_announce_publishes_spec_txt_record():
     service._start_mdns()
 
     info = service._zc_instance.registered[0]
-    assert info.type == "_nmlx._tcp.local."
-    assert info.name.startswith("studio-a._nmlx._tcp.local.")
+    assert info.type == "_wardex._tcp.local."
+    assert info.name.startswith("studio-a._wardex._tcp.local.")
     assert info.port == 8000
     assert info.properties["id"] == "aaaa-node"
     assert info.properties["name"] == "studio-a"
-    assert info.properties["cl"] == "nmlx"
+    assert info.properties["cl"] == "wardex"
     assert info.properties["ver"]
     caps = json.loads(info.properties["caps"])
     assert set(caps) == {
@@ -1177,7 +1177,7 @@ def test_send_failures_are_rate_limited(caplog):
     service, clock = _service(socket_factory=lambda: sock)
     service._joined = {"en0": 10}
 
-    with caplog.at_level(5, logger="nmlx.cluster.discovery"):
+    with caplog.at_level(5, logger="wardex.cluster.discovery"):
         service._send_hello(sock)
         clock.advance(5)
         service._send_hello(sock)  # inside the 60s window: silent
@@ -1192,7 +1192,7 @@ def test_send_failures_are_rate_limited(caplog):
         )
 
     caplog.clear()
-    with caplog.at_level(logging.DEBUG, logger="nmlx.cluster.discovery"):
+    with caplog.at_level(logging.DEBUG, logger="wardex.cluster.discovery"):
         clock.advance(61)
         service._send_hello(sock)
         assert not any("HELLO send on if" in r.getMessage() for r in caplog.records)
@@ -1303,7 +1303,7 @@ def test_blocked_suspicion_flag_lifecycle():
 
 
 def test_rdma_fabric_caps_detects_jaccl_when_enabled_with_devices():
-    from nmlx.cluster import discovery
+    from wardex.cluster import discovery
 
     calls = []
 
@@ -1332,7 +1332,7 @@ def test_rdma_fabric_caps_detects_jaccl_when_enabled_with_devices():
 
 
 def test_rdma_fabric_caps_stays_false_when_disabled_or_no_devices():
-    from nmlx.cluster import discovery
+    from wardex.cluster import discovery
 
     def disabled(args, **kwargs):
         class Result:
@@ -1453,8 +1453,8 @@ def test_bonjour_publisher_advertises_api_identity_and_stops():
         (
             "/usr/bin/dns-sd",
             "-R",
-            "nMLX on peer-studio",
-            "_nmlx._tcp.",
+            "Wardex on peer-studio",
+            "_wardex._tcp.",
             "local.",
             "8000",
             "hostname=peer-studio",

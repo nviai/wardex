@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for nmlx.utils.hardware module."""
+"""Tests for wardex.utils.hardware module."""
 
 import platform
 import sys
@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from nmlx.utils.hardware import (
+from wardex.utils.hardware import (
     DEFAULT_MEMORY_BYTES,
     HardwareInfo,
     format_bytes,
@@ -110,7 +110,7 @@ class TestGetTotalMemoryBytes:
         with patch("subprocess.run") as mock_run:
             mock_run.side_effect = Exception("sysctl failed")
             # Mock HAS_MLX to False so MLX fallback is skipped
-            with patch("nmlx.utils.hardware.HAS_MLX", False):
+            with patch("wardex.utils.hardware.HAS_MLX", False):
                 result = get_total_memory_bytes()
                 assert result == DEFAULT_MEMORY_BYTES
 
@@ -121,7 +121,7 @@ class TestGetTotalMemoryGb:
     def test_get_total_memory_gb_conversion(self):
         """Test that get_total_memory_gb correctly converts bytes to GB."""
         with patch(
-            "nmlx.utils.hardware.get_total_memory_bytes", return_value=16 * 1024**3
+            "wardex.utils.hardware.get_total_memory_bytes", return_value=16 * 1024**3
         ):
             result = get_total_memory_gb()
             assert result == 16.0
@@ -129,7 +129,7 @@ class TestGetTotalMemoryGb:
     def test_get_total_memory_gb_fractional(self):
         """Test get_total_memory_gb with fractional values."""
         with patch(
-            "nmlx.utils.hardware.get_total_memory_bytes",
+            "wardex.utils.hardware.get_total_memory_bytes",
             return_value=int(18.5 * 1024**3),
         ):
             result = get_total_memory_gb()
@@ -140,8 +140,8 @@ class TestGetMaxWorkingSetBytes:
     """Test cases for get_max_working_set_bytes function."""
 
     def test_uses_mlx_max_working_set_when_available(self):
-        with patch("nmlx.utils.hardware.HAS_MLX", True), patch(
-            "nmlx.utils.hardware.mx"
+        with patch("wardex.utils.hardware.HAS_MLX", True), patch(
+            "wardex.utils.hardware.mx"
         ) as mock_mx:
             mock_mx.metal.is_available.return_value = True
             mock_mx.device_info.return_value = {
@@ -151,8 +151,8 @@ class TestGetMaxWorkingSetBytes:
             assert get_max_working_set_bytes() == 36 * 1024**3
 
     def test_falls_back_to_total_memory_without_psutil(self):
-        with patch("nmlx.utils.hardware.HAS_MLX", False), patch(
-            "nmlx.utils.hardware.get_total_memory_bytes",
+        with patch("wardex.utils.hardware.HAS_MLX", False), patch(
+            "wardex.utils.hardware.get_total_memory_bytes",
             return_value=64 * 1024**3,
         ):
             assert get_max_working_set_bytes() == 48 * 1024**3
@@ -184,12 +184,12 @@ class TestIsMlxAvailable:
 
     def test_is_mlx_available_not_apple_silicon(self):
         """Test is_mlx_available returns False on non-Apple Silicon."""
-        with patch("nmlx.utils.hardware.is_apple_silicon", return_value=False):
+        with patch("wardex.utils.hardware.is_apple_silicon", return_value=False):
             assert is_mlx_available() is False
 
     def test_is_mlx_available_import_error(self):
         """Test is_mlx_available handles import errors."""
-        with patch("nmlx.utils.hardware.is_apple_silicon", return_value=True):
+        with patch("wardex.utils.hardware.is_apple_silicon", return_value=True):
             with patch.dict("sys.modules", {"mlx.core": None}):
                 # Force import to fail
                 import builtins

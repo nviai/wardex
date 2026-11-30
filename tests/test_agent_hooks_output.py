@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from nmlx.agent_hooks import AgentHooksSettings
-from nmlx.agent_hooks.dispatcher import Dispatcher
-from nmlx.agent_hooks.rules import estimate_tokens
-from nmlx.agent_hooks.rules_output import (
+from wardex.agent_hooks import AgentHooksSettings
+from wardex.agent_hooks.dispatcher import Dispatcher
+from wardex.agent_hooks.rules import estimate_tokens
+from wardex.agent_hooks.rules_output import (
     is_test_command,
     summarize_tests,
     trim_tool_output,
@@ -137,7 +137,7 @@ class TestSummarizeTests:
         shaped = summarize_tests(response, "pytest", T3)
         lines = shaped.output["stdout"].splitlines()
         assert lines[0] == "Tests: 9026 passed, 0 failed, 94 skipped"
-        assert len(lines) == 2 and lines[1].startswith("[nMLX hooks:")
+        assert len(lines) == 2 and lines[1].startswith("[Wardex hooks:")
         assert shaped.tokens_after <= shaped.tokens_before * 0.3
 
     def test_exit_code_from_first_line(self):
@@ -271,7 +271,7 @@ class TestTrimToolOutput:
         assert shaped.tokens_after <= shaped.tokens_before * 0.5
         out = shaped.output
         assert isinstance(out, list) and out[0]["type"] == "text"
-        assert out[-1]["text"].startswith("[nMLX hooks: trimmed from ~")
+        assert out[-1]["text"].startswith("[Wardex hooks: trimmed from ~")
         items = json.loads(out[0]["text"])
         assert len(items) == 30
         first = items[0]
@@ -314,7 +314,7 @@ class TestTrimToolOutput:
         shaped = trim_tool_output(
             "mcp__postgres__query", json.dumps(rows, indent=2), T5
         )
-        row = json.loads(shaped.output.split("\n[nMLX")[0])[5]
+        row = json.loads(shaped.output.split("\n[Wardex")[0])[5]
         assert row["customer"] == "c5" and row["amount_cents"] == 1005
         assert "avatar_url" not in row and "notes" not in row
         assert row["meta"]["raw"].endswith("…")
@@ -331,7 +331,7 @@ class TestTrimToolOutput:
             for i in range(40)
         ]}}}  # fmt: skip
         shaped = trim_tool_output("mcp__linear__list_issues", json.dumps(linear), T5)
-        node = json.loads(shaped.output.split("\n[nMLX")[0])["data"]["issues"]["nodes"][
+        node = json.loads(shaped.output.split("\n[Wardex")[0])["data"]["issues"]["nodes"][
             0
         ]
         assert node == {
@@ -398,7 +398,7 @@ class TestTrimToolOutput:
     def test_custom_profile(self):
         config = {**T5, "profiles": {"list_issues": {"keep": ["number", "title"]}}}
         shaped = trim_tool_output("mcp__github__list_issues", _gh_list(), config)
-        items = json.loads(shaped.output.split("\n[nMLX")[0])
+        items = json.loads(shaped.output.split("\n[Wardex")[0])
         assert items[0] == {
             "number": 1,
             "title": "Streaming drops final chunk in case 1",

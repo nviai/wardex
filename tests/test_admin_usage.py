@@ -8,10 +8,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from nmlx.admin.auth import require_admin
-from nmlx.admin.routes import router
-from nmlx.server_metrics import ServerMetrics
-from nmlx.usage_history import UsageHistory
+from wardex.admin.auth import require_admin
+from wardex.admin.routes import router
+from wardex.server_metrics import ServerMetrics
+from wardex.usage_history import UsageHistory
 
 
 @pytest.fixture
@@ -24,7 +24,7 @@ def client(tmp_path):
     app.include_router(router)
     app.dependency_overrides[require_admin] = lambda: True
     with (
-        patch("nmlx.server_metrics.get_server_metrics", return_value=metrics),
+        patch("wardex.server_metrics.get_server_metrics", return_value=metrics),
         TestClient(app) as client,
     ):
         yield client, metrics
@@ -53,8 +53,8 @@ def test_usage_requires_admin(client):
     client, _ = client
     client.app.dependency_overrides.clear()
     with (
-        patch("nmlx.admin.auth.verify_session", return_value=False),
-        patch("nmlx.admin.auth._get_global_settings", return_value=None),
+        patch("wardex.admin.auth.verify_session", return_value=False),
+        patch("wardex.admin.auth._get_global_settings", return_value=None),
     ):
         assert client.get("/admin/api/usage").status_code == 401
 
@@ -78,9 +78,9 @@ async def test_completed_stream_records_once_and_analytics_failure_preserves_res
     import json
     from types import SimpleNamespace
 
-    from nmlx import server
-    from nmlx.api.openai_models import CompletionRequest
-    from nmlx.engine.base import GenerationOutput
+    from wardex import server
+    from wardex.api.openai_models import CompletionRequest
+    from wardex.engine.base import GenerationOutput
 
     async def generate(**kwargs):
         yield GenerationOutput(
@@ -161,8 +161,8 @@ def test_usage_endpoint_reports_disabled_state(client):
 
 
 def test_global_settings_toggle_applies_at_runtime(client, tmp_path, monkeypatch):
-    from nmlx.admin import routes as admin_routes
-    from nmlx.settings import GlobalSettings
+    from wardex.admin import routes as admin_routes
+    from wardex.settings import GlobalSettings
 
     client, metrics = client
     base_path = tmp_path / "settings"

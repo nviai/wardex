@@ -8,10 +8,10 @@ from unittest.mock import MagicMock, patch
 import mlx.core as mx
 import pytest
 
-from nmlx.decode_activity import get_decode_activity
-from nmlx.prefill_progress import get_prefill_tracker
-from nmlx.request import Request, SamplingParams
-from nmlx.scheduler import (
+from wardex.decode_activity import get_decode_activity
+from wardex.prefill_progress import get_prefill_tracker
+from wardex.request import Request, SamplingParams
+from wardex.scheduler import (
     Scheduler,
     SchedulerConfig,
     _PrefillAbortedError,
@@ -24,7 +24,7 @@ from nmlx.scheduler import (
 def isolated_activity():
     get_decode_activity().clear()
     get_prefill_tracker().clear()
-    with patch("nmlx.scheduler._sync_and_clear_cache"):
+    with patch("wardex.scheduler._sync_and_clear_cache"):
         yield
     get_decode_activity().clear()
     get_prefill_tracker().clear()
@@ -33,13 +33,13 @@ def isolated_activity():
 @pytest.fixture
 def clock(monkeypatch):
     current = SimpleNamespace(now=100.0)
-    monkeypatch.setattr("nmlx.scheduler.time.perf_counter", lambda: current.now)
+    monkeypatch.setattr("wardex.scheduler.time.perf_counter", lambda: current.now)
     return current
 
 
 def make_scheduler(**settings) -> Scheduler:
     model = MagicMock()
-    del model._nmlx_prefill
+    del model._wardex_prefill
     model.layers = []
     tokenizer = MagicMock()
     tokenizer.eos_token_id = 2
@@ -286,8 +286,8 @@ def test_short_external_prefills_share_admission_debt(clock, ane_prefill):
         def ane_forward(tokens, *, cache):
             forward(tokens)
 
-        scheduler.model._nmlx_prefill = ane_forward
-    with patch("nmlx.scheduler.make_prompt_cache", return_value=[]):
+        scheduler.model._wardex_prefill = ane_forward
+    with patch("wardex.scheduler.make_prompt_cache", return_value=[]):
         scheduled, rejected = scheduler._schedule_waiting()
         assert scheduled == [requests[0]]
         assert rejected == []
@@ -334,7 +334,7 @@ def test_waiting_and_inflight_prefills_both_progress_under_decode_load(
     scheduler.batch_generator.next_generated.side_effect = decode
     with (
         patch.object(scheduler, "_step_prefill_chunk", side_effect=advance),
-        patch("nmlx.scheduler.make_prompt_cache", return_value=[]),
+        patch("wardex.scheduler.make_prompt_cache", return_value=[]),
     ):
         for _ in range(24):
             scheduler.step()
@@ -395,7 +395,7 @@ def test_cross_engine_admission_chunk_reports_work_without_advancing_twice(clock
 
     with (
         patch.object(scheduler, "_step_prefill_chunk", side_effect=advance),
-        patch("nmlx.scheduler.make_prompt_cache", return_value=[]),
+        patch("wardex.scheduler.make_prompt_cache", return_value=[]),
     ):
         scheduler.step()
         clock.now = get_decode_activity().hold_until()
@@ -422,7 +422,7 @@ def test_cancel_after_admission_turn_preserves_inflight_prefill(clock):
 
     with (
         patch.object(scheduler, "_step_prefill_chunk", side_effect=advance),
-        patch("nmlx.scheduler.make_prompt_cache", return_value=[]),
+        patch("wardex.scheduler.make_prompt_cache", return_value=[]),
     ):
         scheduler.step()
         scheduler._repay_decode_debt(scheduler._decode_time_owed_s)
@@ -458,7 +458,7 @@ def test_uncontended_short_request_is_admitted_before_inflight_chunk(clock, toke
     scheduler.model.side_effect = lambda tokens, **kwargs: events.append("waiting")
     with (
         patch.object(scheduler, "_step_prefill_chunk", side_effect=advance),
-        patch("nmlx.scheduler.make_prompt_cache", return_value=[]),
+        patch("wardex.scheduler.make_prompt_cache", return_value=[]),
     ):
         scheduler.step()
 
@@ -520,7 +520,7 @@ def fake_chunk_forwards(forwards, clock):
     with (
         patch.object(Scheduler, "_plan_prefill_chunk", plan),
         patch.object(Scheduler, "_run_prefill_chunks", run),
-        patch("nmlx.scheduler.make_prompt_cache", return_value=[]),
+        patch("wardex.scheduler.make_prompt_cache", return_value=[]),
     ):
         yield
 

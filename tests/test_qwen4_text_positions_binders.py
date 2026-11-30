@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import mlx.core as mx
 
-import nmlx.scheduler as scheduler
-from nmlx.patches.mlx_lm_mtp import batch_generator
+import wardex.scheduler as scheduler
+from wardex.patches.mlx_lm_mtp import batch_generator
 
 
 class _Adapter:
@@ -82,7 +82,7 @@ def test_mtp_singleton_binder_passes_the_uid():
 
 def test_mtp_proxy_exposes_uid_aware_seams_for_class_level_lookup():
     """The binders look the seams up on the class, so the MTP proxy must define them, not just delegate."""
-    from nmlx.speculative.vlm_mtp import _VLMAdapterMTPProxy
+    from wardex.speculative.vlm_mtp import _VLMAdapterMTPProxy
 
     adapter = _Adapter()
     proxy = _VLMAdapterMTPProxy(adapter, language_model=object())
@@ -97,7 +97,7 @@ def test_mtp_proxy_exposes_uid_aware_seams_for_class_level_lookup():
 
 
 def test_mtp_proxy_without_adapter_seams_falls_back_to_generic_binder():
-    from nmlx.speculative.vlm_mtp import _VLMAdapterMTPProxy
+    from wardex.speculative.vlm_mtp import _VLMAdapterMTPProxy
 
     legacy = _LegacyAdapter()
     proxy = _VLMAdapterMTPProxy(legacy, language_model=object())

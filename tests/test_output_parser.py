@@ -12,9 +12,9 @@ import pytest
 from mlx_lm.tokenizer_utils import TokenizerWrapper
 from mlx_lm.tool_parsers import json_tools, qwen3_coder
 
-from nmlx.adapter.gemma4 import Gemma4OutputParserSession
-from nmlx.adapter.harmony import load_harmony_gpt_oss_encoding
-from nmlx.adapter.output_parser import detect_output_parser
+from wardex.adapter.gemma4 import Gemma4OutputParserSession
+from wardex.adapter.harmony import load_harmony_gpt_oss_encoding
+from wardex.adapter.output_parser import detect_output_parser
 
 
 class FakeDetokenizer:
@@ -73,8 +73,8 @@ class CohereTokenizer:
 
 
 def test_k2_reasoning_modes_and_tool_envelopes():
-    from nmlx.api.tool_calling import parse_tool_calls
-    from nmlx.patches.k2_horizon.tool_parser import parse_tool_call
+    from wardex.api.tool_calling import parse_tool_calls
+    from wardex.patches.k2_horizon.tool_parser import parse_tool_call
 
     markers = [
         f"{prefix}ifm|{name}>"
@@ -135,7 +135,7 @@ class DeepSeekV4Tokenizer(CohereTokenizer):
     tool_call_end = "</｜DSML｜tool_calls>"
 
     def tool_parser(self, text: str, tools=None):
-        from nmlx.patches.deepseek_v4.tool_parser_v4 import parse_tool_call
+        from wardex.patches.deepseek_v4.tool_parser_v4 import parse_tool_call
 
         return parse_tool_call(text, tools)
 
@@ -508,7 +508,7 @@ class TestCohere2MoeOutputParserSession:
         monkeypatch.setitem(__import__("sys").modules, "cohere_melody", module)
 
         tokenizer = CohereTokenizer({"TC": "TC"})
-        from nmlx.adapter.output_parser import Cohere2MoeOutputParserSession
+        from wardex.adapter.output_parser import Cohere2MoeOutputParserSession
 
         session = Cohere2MoeOutputParserSession.__new__(Cohere2MoeOutputParserSession)
         session._tokenizer = tokenizer
@@ -955,7 +955,7 @@ class TestOutputParserFactory:
     def test_session_receives_model_path_when_provided(self, monkeypatch):
         """Since #2178 the scheduler's model_name is a display id, so the
         filesystem path must reach parser sessions via model_path."""
-        import nmlx.adapter.output_parser as output_parser_module
+        import wardex.adapter.output_parser as output_parser_module
 
         seen = {}
 
@@ -982,7 +982,7 @@ class TestOutputParserFactory:
     def test_session_falls_back_to_model_name_without_model_path(self, monkeypatch):
         """dflash/vlm engines pass their filesystem path as model_name and no
         model_path, so the session fallback must keep using model_name."""
-        import nmlx.adapter.output_parser as output_parser_module
+        import wardex.adapter.output_parser as output_parser_module
 
         seen = {}
 
@@ -1054,7 +1054,7 @@ class TestOutputParserFactory:
 
     def test_harmony_non_streaming_preserves_reasoning(self):
         """Non-streaming output_text retains analysis-channel reasoning."""
-        from nmlx.api.thinking import extract_thinking
+        from wardex.api.thinking import extract_thinking
 
         encoding = load_harmony_gpt_oss_encoding()
         tokenizer = HarmonyTokenizer(encoding)

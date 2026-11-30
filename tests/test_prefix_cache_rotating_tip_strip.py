@@ -37,12 +37,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from nmlx.cache._rotating_subclass import PrefillReadyRotatingKVCache
-from nmlx.cache.paged_cache import BlockTable, PagedCacheManager
-from nmlx.cache.paged_ssd_cache import PagedSSDCacheManager, SharedHotCacheBudget
-from nmlx.cache.pooling_delta import POOLING_CACHE_DELTA_CLASS
-from nmlx.cache.prefix_cache import BlockAwarePrefixCache
-from nmlx.cache.type_registry import CacheTypeRegistry
+from wardex.cache._rotating_subclass import PrefillReadyRotatingKVCache
+from wardex.cache.paged_cache import BlockTable, PagedCacheManager
+from wardex.cache.paged_ssd_cache import PagedSSDCacheManager, SharedHotCacheBudget
+from wardex.cache.pooling_delta import POOLING_CACHE_DELTA_CLASS
+from wardex.cache.prefix_cache import BlockAwarePrefixCache
+from wardex.cache.type_registry import CacheTypeRegistry
 
 try:
     import mlx.core as mx
@@ -328,7 +328,7 @@ def test_stripped_block_keeps_sliceable_layers(tmp_path):
 
 def test_stripped_block_preserves_v4_cachelist_signature(tmp_path):
     """Re-saving a stripped V4 tip must preserve CacheList composition."""
-    from nmlx.cache.paged_ssd_cache import _signature_cachelist_subtypes
+    from wardex.cache.paged_ssd_cache import _signature_cachelist_subtypes
 
     cache, ssd = _make_cache(tmp_path)
     block_hash = b"\x24" * 32

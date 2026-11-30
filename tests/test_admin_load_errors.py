@@ -11,9 +11,9 @@ import asyncio
 import pytest
 from fastapi import HTTPException
 
-import nmlx.admin.routes as admin_routes
-import nmlx.server  # noqa: F401 — ensure server module is imported first
-from nmlx.exceptions import (
+import wardex.admin.routes as admin_routes
+import wardex.server  # noqa: F401 — ensure server module is imported first
+from wardex.exceptions import (
     EnginePoolError,
     InsufficientMemoryError,
     ModelBusyError,

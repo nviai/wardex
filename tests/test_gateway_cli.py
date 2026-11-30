@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""nmlx claude / use / env: nothing global changes unless asked, exact restore."""
+"""wardex claude / use / env: nothing global changes unless asked, exact restore."""
 
 import json
 import os
@@ -8,24 +8,24 @@ from types import SimpleNamespace
 
 import pytest
 
-from nmlx.gateway import cli
+from wardex.gateway import cli
 
 
 @pytest.fixture
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path / ".nmlx-base"))
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path / ".wardex-base"))
     return tmp_path
 
 
 def test_merge_custom_headers_replaces_only_ours():
     merged = cli.merge_custom_headers(
-        "X-Team: a\nX-NMLX-Key: old\nX-NMLX-Route: claude",
-        {"X-NMLX-Key": "new", "X-NMLX-Route": "auto"},
+        "X-Team: a\nX-Wardex-Key: old\nX-Wardex-Route: claude",
+        {"X-Wardex-Key": "new", "X-Wardex-Route": "auto"},
     )
-    assert merged == "X-Team: a\nX-NMLX-Key: new\nX-NMLX-Route: auto"
-    assert "X-NMLX-Key" not in cli.merge_custom_headers("", {"X-NMLX-Key": ""})
+    assert merged == "X-Team: a\nX-Wardex-Key: new\nX-Wardex-Route: auto"
+    assert "X-Wardex-Key" not in cli.merge_custom_headers("", {"X-Wardex-Key": ""})
 
 
 def test_env_output_survives_eval(home, capsys):
@@ -33,7 +33,7 @@ def test_env_output_survives_eval(home, capsys):
     script = capsys.readouterr().out + '\nprintf "%s" "$ANTHROPIC_CUSTOM_HEADERS"'
     out = subprocess.run(["bash", "-c", script], capture_output=True, text=True).stdout
     # No API key in this base path: the only header line is the route.
-    assert out == "X-NMLX-Route: auto"
+    assert out == "X-Wardex-Route: auto"
 
 
 def test_use_gateway_then_direct_restores_bytes(home):
@@ -56,7 +56,7 @@ def test_use_gateway_then_direct_restores_bytes(home):
 
     assert cli.use_command(SimpleNamespace(target="direct", route=None)) == 0
     assert path.read_text() == before
-    assert not (json.loads((home / ".nmlx" / "managed.json").read_text()))
+    assert not (json.loads((home / ".wardex" / "managed.json").read_text()))
 
 
 def test_use_direct_keeps_user_edits(home, capsys):
@@ -92,9 +92,9 @@ def test_claude_command_execs_with_layer_and_own_login(home, monkeypatch):
     assert "ANTHROPIC_API_KEY" not in env
     assert env["ANTHROPIC_BASE_URL"].endswith("/gateway/claude")
     headers = env["ANTHROPIC_CUSTOM_HEADERS"].splitlines()
-    assert "X-NMLX-Route: auto" in headers and "X-NMLX-Local-Model: qwen" in headers
-    assert "X-NMLX-Fallback: claude-sonnet-5-5" in headers
-    layer = home / ".nmlx" / "claude-settings.json"
+    assert "X-Wardex-Route: auto" in headers and "X-Wardex-Local-Model: qwen" in headers
+    assert "X-Wardex-Fallback: claude-sonnet-5-5" in headers
+    layer = home / ".wardex" / "claude-settings.json"
     assert captured["argv"] == ["/bin/claude", "--settings", str(layer), "-p", "hi"]
     assert oct(layer.stat().st_mode)[-3:] == "600"
     assert not (home / ".claude").exists()  # nothing global written
@@ -109,12 +109,12 @@ def test_codex_auto_needs_the_server(home, monkeypatch, capsys):
 
 def test_api_key_fallback_flag_is_a_switch_not_a_key(home, capsys):
     env = cli.gateway_env("http://h", None, route="auto", api_key_fallback="on")
-    assert "X-NMLX-API-Key-Fallback: on" in env["ANTHROPIC_CUSTOM_HEADERS"]
-    assert "X-NMLX-API-Key-Fallback" not in cli.gateway_env("http://h", None)[
+    assert "X-Wardex-API-Key-Fallback: on" in env["ANTHROPIC_CUSTOM_HEADERS"]
+    assert "X-Wardex-API-Key-Fallback" not in cli.gateway_env("http://h", None)[
         "ANTHROPIC_CUSTOM_HEADERS"
     ]
     cli.env_command(SimpleNamespace(route="auto", api_key_fallback="off"))
-    assert "X-NMLX-API-Key-Fallback: off" in capsys.readouterr().out
+    assert "X-Wardex-API-Key-Fallback: off" in capsys.readouterr().out
 
 
 def test_status_shows_api_key_usage_without_the_key(home, monkeypatch, capsys):

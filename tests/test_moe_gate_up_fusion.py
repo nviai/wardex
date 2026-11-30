@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Post-load gate/up fusion for nMLX's own SwitchGLU variants.
+"""Post-load gate/up fusion for Wardex's own SwitchGLU variants.
 
-(nmlx/patches/moe_gate_up_fusion.py)
+(wardex/patches/moe_gate_up_fusion.py)
 
 MiMo V2 (GLM DSA SwitchGLU) and GLM-5.3 (DeepSeek V4 SwitchGLU) run the
 routed gate and up projections as one gather_qmm over the concatenated
@@ -15,9 +15,9 @@ import mlx.core as mx
 import mlx.nn as nn
 import pytest
 
-from nmlx.patches import moe_gate_up_fusion as fusion
-from nmlx.patches.deepseek_v4 import switch_layers as v4
-from nmlx.patches.glm_moe_dsa import switch_layers as dsa
+from wardex.patches import moe_gate_up_fusion as fusion
+from wardex.patches.deepseek_v4 import switch_layers as v4
+from wardex.patches.glm_moe_dsa import switch_layers as dsa
 
 E, D, INTER, TOP_K = 16, 128, 64, 8
 
@@ -165,12 +165,12 @@ def test_only_mimo_and_glm5_next_families():
 def _mimo_moe(T):
     import importlib
 
-    from nmlx.patches.mimo_v2 import apply_mimo_v2_patch
+    from wardex.patches.mimo_v2 import apply_mimo_v2_patch
 
     apply_mimo_v2_patch()
     mimo = importlib.import_module("mlx_lm.models.mimo_v2")
     if mimo._FusedSwitchGLU is None:
-        pytest.skip("nMLX GLM MoE kernels unavailable")
+        pytest.skip("Wardex GLM MoE kernels unavailable")
     cfg = mimo.ModelArgs.from_dict(
         {
             "model_type": "mimo_v2",
@@ -235,7 +235,7 @@ def test_mimo_moe_block_fused_matches_unfused(T):
 
 
 def _glm5_language():
-    from nmlx.patches import mlx_vlm_glm5_next_compat as compat
+    from wardex.patches import mlx_vlm_glm5_next_compat as compat
 
     compat.apply_mlx_vlm_glm5_next_compat_patch()
     import importlib

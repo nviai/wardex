@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """scripts/agent_hooks_e2e: the benchmark installs the same hooks as
-``nmlx hooks install`` (http + sh/curl shim) and still logs every call."""
+``wardex hooks install`` (http + sh/curl shim) and still logs every call."""
 
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from nmlx.agent_hooks import install
-from nmlx.agent_hooks.config import HOOK_TOKEN_HEADER, load_hook_token
+from wardex.agent_hooks import install
+from wardex.agent_hooks.config import HOOK_TOKEN_HEADER, load_hook_token
 
 E2E = Path(__file__).resolve().parents[1] / "scripts" / "agent_hooks_e2e"
 sys.path.insert(0, str(E2E))
@@ -65,7 +65,7 @@ def server():
 @pytest.fixture
 def runtime(tmp_path, server, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    monkeypatch.delenv("NMLX_HOOKS_DISABLE", raising=False)
+    monkeypatch.delenv("WARDEX_HOOKS_DISABLE", raising=False)
     base = tmp_path / "base"
     base.mkdir()
     return bench_hooks.BenchRuntime(
@@ -99,7 +99,7 @@ def test_settings_are_the_installed_hooks_routed_through_loggers(runtime):
             assert h["url"].startswith(proxy + "/v1/hooks/claude/")
             assert h["headers"][HOOK_TOKEN_HEADER] == token
             assert h["headers"][bench_hooks.LOG_HEADER] == "${BENCH_HOOK_LOG}"
-            assert set(h["allowedEnvVars"]) == {"NMLX_HOOKS_DISABLE", "BENCH_HOOK_LOG"}
+            assert set(h["allowedEnvVars"]) == {"WARDEX_HOOKS_DISABLE", "BENCH_HOOK_LOG"}
         else:
             assert h["command"] == sys.executable
             assert h["args"][0].endswith("hook_logger.py")
@@ -120,7 +120,7 @@ def test_settings_are_the_installed_hooks_routed_through_loggers(runtime):
 
 def test_no_python_command_hooks_left():
     source = (E2E / "run.py").read_text()
-    assert '"-m", "nmlx.cli"' not in source
+    assert '"-m", "wardex.cli"' not in source
     assert 'build_hooks("claude", prefix)' not in source
 
 
@@ -145,7 +145,7 @@ def test_both_transports_are_logged(runtime, tmp_path):
         # ${VAR} filled in from its environment).
         post = hooks["PostToolUse"][0]["hooks"][0]
         headers = {k: v.replace("${BENCH_HOOK_LOG}", str(log)).replace(
-            "${NMLX_HOOKS_DISABLE}", "") for k, v in post["headers"].items()}  # fmt: skip
+            "${WARDEX_HOOKS_DISABLE}", "") for k, v in post["headers"].items()}  # fmt: skip
         body = {"hook_event_name": "PostToolUse", "tool_name": "Bash",
                 "tool_input": {"command": "./build.sh"},
                 "tool_response": {"stdout": "x" * 5000, "stderr": ""}}  # fmt: skip

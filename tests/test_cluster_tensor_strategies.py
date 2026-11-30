@@ -16,7 +16,7 @@ import mlx.core as mx
 import pytest
 from mlx_lm.models.switch_layers import SwitchLinear
 
-from nmlx.cluster.tensor_strategies import (
+from wardex.cluster.tensor_strategies import (
     _shard_switch_mlp_uneven,
     _uneven_group_ranges,
 )

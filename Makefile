@@ -31,20 +31,20 @@ dev-no-kernels:
 # Needs full Xcode for the Metal compiler.
 kernels: clean-kernels
 	$(PYTHON) -m pip install --quiet $(KERNEL_BUILD_DEPS)
-	NMLX_WITH_CUSTOM_KERNEL=1 $(PYTHON) setup.py build_ext --inplace --force
-	$(PYTHON) -c "from nmlx.custom_kernels import native_kernel_status; \
+	WARDEX_WITH_CUSTOM_KERNEL=1 $(PYTHON) setup.py build_ext --inplace --force
+	$(PYTHON) -c "from wardex.custom_kernels import native_kernel_status; \
 	failed = {k: v['import_error'] for k, v in native_kernel_status().items() if not v['available']}; \
 	print(failed or 'All native custom kernels are available.'); raise SystemExit(1 if failed else 0)"
 
 # Delete compiled custom kernels and their CMake build trees.
 clean-kernels:
-	rm -f nmlx/custom_kernels/*/*.so nmlx/custom_kernels/*/*.dylib nmlx/custom_kernels/*/*.metallib
-	rm -rf build/temp.*/nmlx.custom_kernels.* build/lib*/nmlx/custom_kernels
+	rm -f wardex/custom_kernels/*/*.so wardex/custom_kernels/*/*.dylib wardex/custom_kernels/*/*.metallib
+	rm -rf build/temp.*/wardex.custom_kernels.* build/lib*/wardex/custom_kernels
 
 # Rebuild the web UI CSS and normalize its translation files.
 web:
-	cd apps/nmlx-web && $(PYTHON) build_css.py && $(PYTHON) normalize_i18n.py
+	cd apps/wardex-web && $(PYTHON) build_css.py && $(PYTHON) normalize_i18n.py
 
 # Build a runnable macOS app bundle with freshly compiled native custom kernels.
 app:
-	apps/nmlx-mac/Scripts/build.sh release --with-custom-kernel
+	apps/wardex-mac/Scripts/build.sh release --with-custom-kernel

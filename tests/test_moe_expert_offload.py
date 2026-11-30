@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for MoE expert offloading (nmlx/patches/moe_expert_offload.py).
+"""Tests for MoE expert offloading (wardex/patches/moe_expert_offload.py).
 
 Assertion policy (measured against the pinned mlx-lm, see module docstring):
 decode and unsorted/chunked prefill are BIT-EXACT at any residency; the
@@ -31,9 +31,9 @@ except ImportError:
 pytestmark = pytest.mark.skipif(not HAS_MLX, reason="MLX not available")
 
 if HAS_MLX:
-    from nmlx.custom_kernels.moe_staging import Staging
-    from nmlx.patches import moe_expert_offload as offload_module
-    from nmlx.patches.moe_expert_offload import (
+    from wardex.custom_kernels.moe_staging import Staging
+    from wardex.patches import moe_expert_offload as offload_module
+    from wardex.patches.moe_expert_offload import (
         CheckpointExpertStore,
         OffloadSwitchGLU,
         _expert_route_chunks,
@@ -176,7 +176,7 @@ class TestApplyAndForward:
         wrapped layer and leave its arrays evaluated."""
         import threading
 
-        from nmlx.patches.moe_expert_offload import materialize_offload_state
+        from wardex.patches.moe_expert_offload import materialize_offload_state
 
         holder = {}
 
@@ -322,7 +322,7 @@ class TestApplyAndForward:
     def test_padded_prefill_on_concurrent_streams(self, tmp_path, monkeypatch):
         from concurrent.futures import ThreadPoolExecutor
 
-        from nmlx.patches import moe_expert_offload as offload
+        from wardex.patches import moe_expert_offload as offload
 
         glu = _make_glu(seed=42)
         _save_checkpoint(tmp_path, _glu_tensors(glu, "layers.0.experts.switch_glu"))
@@ -407,7 +407,7 @@ class TestApplyAndForward:
         assert wrapped.post_expert_norm is glu.post_expert_norm
 
     def test_skips_nvfp4_global_scale(self, tmp_path):
-        from nmlx.patches.moe_expert_offload import (
+        from wardex.patches.moe_expert_offload import (
             estimate_offload_admission_bytes,
         )
 
@@ -573,7 +573,7 @@ class TestApplyAndForward:
         """Offload-aware admission: expert bytes scale by the resident
         fraction; non-expert bytes are untouched; failures fall back to the
         plain size."""
-        from nmlx.patches.moe_expert_offload import (
+        from wardex.patches.moe_expert_offload import (
             estimate_offload_admission_bytes,
         )
 
@@ -600,7 +600,7 @@ class TestApplyAndForward:
         """Layouts the wrapper rejects must discount nothing: the estimate
         may never promise savings that wrap zero layers (reported on the
         carry PR: a w1/w2/w3 checkpoint estimated at 44% of full size)."""
-        from nmlx.patches.moe_expert_offload import (
+        from wardex.patches.moe_expert_offload import (
             estimate_offload_admission_bytes,
         )
 
@@ -621,7 +621,7 @@ class TestApplyAndForward:
         verifies every expert's tensors, so a container with any incomplete
         expert wraps zero layers and must discount nothing (reported: 1
         complete + 31 gate-only experts estimated at 97% of full size)."""
-        from nmlx.patches.moe_expert_offload import (
+        from wardex.patches.moe_expert_offload import (
             estimate_offload_admission_bytes,
         )
 
@@ -645,7 +645,7 @@ class TestApplyAndForward:
     def test_admission_estimate_per_expert_complete_discounts(self, tmp_path):
         """Control: a fully-complete per-expert container discounts with the
         capacity floor (16 experts at 0.25 -> capacity 8 -> 50% resident)."""
-        from nmlx.patches.moe_expert_offload import (
+        from wardex.patches.moe_expert_offload import (
             estimate_offload_admission_bytes,
         )
 
@@ -667,7 +667,7 @@ class TestApplyAndForward:
 
     def test_admission_estimate_unquantized_discounts_nothing(self, tmp_path):
         """No scales -> the wrapper skips the layer -> no discount."""
-        from nmlx.patches.moe_expert_offload import (
+        from wardex.patches.moe_expert_offload import (
             estimate_offload_admission_bytes,
         )
 
@@ -1117,7 +1117,7 @@ class TestParallelFetch:
     ):
         """The next chunk's reads start before this chunk's eval; each expert is
         read once."""
-        import nmlx.patches.moe_expert_offload as meo
+        import wardex.patches.moe_expert_offload as meo
 
         glu = _make_glu(seed=18)
         _save_checkpoint(tmp_path, _glu_tensors(glu, "layers.0.experts.switch_glu"))
@@ -1163,7 +1163,7 @@ class TestParallelFetch:
         the reads are pending; they do not change the order of the three."""
         import time
 
-        import nmlx.patches.moe_expert_offload as meo
+        import wardex.patches.moe_expert_offload as meo
 
         glu = _make_glu(seed=12)
         _save_checkpoint(tmp_path, _glu_tensors(glu, "layers.0.experts.switch_glu"))
@@ -1213,7 +1213,7 @@ class TestParallelFetch:
         """Reads that land within the grace (page cache, fast storage) leave
         the step as it is with the overlap off: no gather before the write,
         no keepalive, no early dispatch, and the same bytes."""
-        import nmlx.patches.moe_expert_offload as meo
+        import wardex.patches.moe_expert_offload as meo
 
         monkeypatch.setattr(meo, "_OVERLAP_GRACE_S", 5.0)  # every read is fast
         glu = _make_glu(seed=15)
@@ -1249,7 +1249,7 @@ class TestParallelFetch:
         model, and with the overlap off nothing is submitted."""
         import time
 
-        import nmlx.patches.moe_expert_offload as meo
+        import wardex.patches.moe_expert_offload as meo
 
         glu = _make_glu(seed=14)
         _save_checkpoint(tmp_path, _glu_tensors(glu, "layers.0.experts.switch_glu"))
@@ -1298,7 +1298,7 @@ class TestParallelFetch:
         reader the overlap stays off."""
         import time
 
-        import nmlx.patches.moe_expert_offload as meo
+        import wardex.patches.moe_expert_offload as meo
 
         glu = _make_glu(seed=13)
         _save_checkpoint(tmp_path, _glu_tensors(glu, "layers.0.experts.switch_glu"))
@@ -1408,7 +1408,7 @@ class TestRealGeometry:
         model's single gather."""
         import time
 
-        import nmlx.patches.moe_expert_offload as meo
+        import wardex.patches.moe_expert_offload as meo
 
         read = meo.CheckpointExpertStore.read
 
@@ -1458,7 +1458,7 @@ def test_qwen38_flash_next_routing_and_eviction(tmp_path, length, batch):
     import json
     from types import SimpleNamespace
 
-    from nmlx.patches.mlx_vlm_qwen4_exp_compat import (
+    from wardex.patches.mlx_vlm_qwen4_exp_compat import (
         apply_mlx_vlm_qwen4_exp_compat_patch,
     )
 

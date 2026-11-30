@@ -24,7 +24,7 @@ logits remain on GPU.
 - Apple silicon with the private `AppleNeuralEngine.framework` runtime present.
 - The dual path is intended for M3 Ultra, where the two dies expose physical
   ANE instances 1 and 2.
-- The nMLX native custom kernels must be built (`NMLX_WITH_CUSTOM_KERNEL=1`).
+- The Wardex native custom kernels must be built (`WARDEX_WITH_CUSTOM_KERNEL=1`).
 - Dense Qwen3.5/3.6/3.8 affine q4/q5/q6/q8 gate/up linears with group size 64
   or 128. The optimized fused q4 path remains unchanged; compatible quantized
   weights are retained for every GPU suffix. The down projection may use
@@ -105,7 +105,7 @@ address window at program-create. That window is about 4 GiB per ANE
 instance, so the dual 53%/50% Qwen3.8-27B layout at roughly 3.75 GiB per
 bank fits one bank per die on M3 Ultra but cannot host both banks on a
 single-die chip such as M3 Max, where the load fails with 0x20004. When a
-bank fails to load, nMLX first retries with two near-half banks per
+bank fails to load, Wardex first retries with two near-half banks per
 instance and then with progressively smaller split banks before falling
 back to per-layer programs. The per-bank cap counts the source weights
 handed to the bank compiler (about four times the compiled INT8 program

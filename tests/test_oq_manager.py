@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from nmlx.admin.oq_manager import OQManager, QuantStatus, QuantTask
+from wardex.admin.oq_manager import OQManager, QuantStatus, QuantTask
 
 
 @pytest.fixture
@@ -333,9 +333,9 @@ class TestOQManagerAssistantCombine:
             Path(output_path).mkdir(parents=True)
 
         combine_calls = []
-        monkeypatch.setattr("nmlx.oq.quantize_oq_streaming", _fake_quantize)
+        monkeypatch.setattr("wardex.oq.quantize_oq_streaming", _fake_quantize)
         monkeypatch.setattr(
-            "nmlx.oq.combine_mtp_into_output",
+            "wardex.oq.combine_mtp_into_output",
             lambda out, asst: combine_calls.append((out, asst)),
         )
 
@@ -368,9 +368,9 @@ class TestOQManagerAssistantCombine:
             Path(output_path).mkdir(parents=True)
 
         legacy_calls = []
-        monkeypatch.setattr("nmlx.oq.quantize_oq_streaming", _fake_quantize)
+        monkeypatch.setattr("wardex.oq.quantize_oq_streaming", _fake_quantize)
         monkeypatch.setattr(
-            "nmlx.oq.combine_gemma4_assistant_mtp",
+            "wardex.oq.combine_gemma4_assistant_mtp",
             lambda out, asst: legacy_calls.append((out, asst)),
         )
 
@@ -522,9 +522,9 @@ class TestOQManagerMtpDonorCombine:
             Path(output_path).mkdir(parents=True)
 
         combine_calls = []
-        monkeypatch.setattr("nmlx.oq.quantize_oq_streaming", _fake_quantize)
+        monkeypatch.setattr("wardex.oq.quantize_oq_streaming", _fake_quantize)
         monkeypatch.setattr(
-            "nmlx.oq.combine_mtp_into_output",
+            "wardex.oq.combine_mtp_into_output",
             lambda out, donor_path: combine_calls.append((out, donor_path)),
         )
 
@@ -825,7 +825,7 @@ async def test_v41_source_metadata_and_converted_filter(tmp_path, layer_key):
                 "quantization_config": {"quant_method": "fp8", "expert_dtype": "fp4"},
             },
         ),
-        ("converted", {**base, "nmlx_deepseek_v41": {"version": 1}}),
+        ("converted", {**base, "wardex_deepseek_v41": {"version": 1}}),
     ):
         folder = root / name
         folder.mkdir()
@@ -880,7 +880,7 @@ async def test_v41_preserve_ngram_table_names_output_and_reaches_export(
         calls.append(kwargs)
         Path(output_path).mkdir(parents=True)
 
-    monkeypatch.setattr("nmlx.oq.quantize_oq_streaming", _fake_quantize)
+    monkeypatch.setattr("wardex.oq.quantize_oq_streaming", _fake_quantize)
     manager = OQManager(model_dirs=[str(tmp_path)])
     task = await manager.start_quantization(
         str(source), 4, enhanced=True, preserve_ngram_table=True

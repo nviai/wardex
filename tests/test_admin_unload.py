@@ -9,11 +9,11 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from nmlx import server
-from nmlx.admin import routes as admin_routes
-from nmlx.engine_core import _raise_request_output_error
-from nmlx.exceptions import RequestAbortedError
-from nmlx.request import RequestOutput
+from wardex import server
+from wardex.admin import routes as admin_routes
+from wardex.engine_core import _raise_request_output_error
+from wardex.exceptions import RequestAbortedError
+from wardex.request import RequestOutput
 
 UNLOAD_ABORT_MESSAGE = "Request aborted because model 'model-a' is being unloaded"
 

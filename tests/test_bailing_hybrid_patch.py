@@ -14,9 +14,9 @@ from mlx_lm.generate import BatchGenerator
 from mlx_lm.models.switch_layers import QuantizedSwitchLinear
 from mlx_lm.utils import load_model
 
-from nmlx.oq import quantize_oq_streaming
-from nmlx.patches.mlx_lm_mtp import batch_generator, set_mtp_active, set_mtp_depth
-from nmlx.utils.model_loading import maybe_apply_pre_load_patches
+from wardex.oq import quantize_oq_streaming
+from wardex.patches.mlx_lm_mtp import batch_generator, set_mtp_active, set_mtp_depth
+from wardex.utils.model_loading import maybe_apply_pre_load_patches
 
 
 def _minimal_config(**overrides):
@@ -54,7 +54,7 @@ def _minimal_config(**overrides):
 
 
 def _load_patch_module():
-    from nmlx.patches.bailing_hybrid import apply_bailing_hybrid_patch
+    from wardex.patches.bailing_hybrid import apply_bailing_hybrid_patch
 
     apply_bailing_hybrid_patch()
     return importlib.import_module("mlx_lm.models.bailing_hybrid")
@@ -72,7 +72,7 @@ def test_apply_registers_bailing_hybrid_module():
 
 
 def test_apply_is_idempotent():
-    from nmlx.patches.bailing_hybrid import (
+    from wardex.patches.bailing_hybrid import (
         apply_bailing_hybrid_patch,
         is_applied,
     )
@@ -89,7 +89,7 @@ def test_apply_replaces_upstream_ling26_module(monkeypatch):
     """Upstream mlx-lm's bailing_hybrid is Ling 2.6, not the vendored Ling 3.0."""
     import mlx_lm.models as models_pkg
 
-    from nmlx.patches import bailing_hybrid
+    from wardex.patches import bailing_hybrid
 
     upstream = SimpleNamespace(
         __file__="/site-packages/mlx_lm/models/bailing_hybrid.py"
@@ -108,7 +108,7 @@ def test_apply_replaces_upstream_ling26_module(monkeypatch):
 
 def test_cluster_planner_judges_the_vendored_module():
     """Upstream's Ling 2.6 module declares pipelining; Ling 3.0 does not."""
-    from nmlx.cluster import planner
+    from wardex.cluster import planner
 
     _load_patch_module()
 
@@ -116,7 +116,7 @@ def test_cluster_planner_judges_the_vendored_module():
 
 
 def test_apply_propagates_clamp_install_failure(monkeypatch):
-    from nmlx.patches import bailing_hybrid
+    from wardex.patches import bailing_hybrid
 
     upstream = SimpleNamespace()
     models_pkg = SimpleNamespace()
@@ -351,8 +351,8 @@ def test_external_prefill_upgrades_legacy_one_slot_cache():
     bailing_hybrid = _load_patch_module()
     from mlx_lm.models.cache import ArraysCache
 
-    from nmlx.request import Request, SamplingParams
-    from nmlx.scheduler import Scheduler
+    from wardex.request import Request, SamplingParams
+    from wardex.scheduler import Scheduler
 
     model = bailing_hybrid.Model(
         bailing_hybrid.ModelArgs.from_dict(_minimal_config())
@@ -397,7 +397,7 @@ def test_scheduler_rejects_legacy_zero_slot_cache():
     bailing_hybrid = _load_patch_module()
     from mlx_lm.models.cache import ArraysCache
 
-    from nmlx.scheduler import Scheduler
+    from wardex.scheduler import Scheduler
 
     model = bailing_hybrid.Model(
         bailing_hybrid.ModelArgs.from_dict(_minimal_config())
@@ -654,7 +654,7 @@ def test_sanitize_decodes_e8m0_fp8_block_scales():
 
 
 def test_bailing_fp8_config_normalizes_to_affine_runtime_quantization():
-    from nmlx.utils.model_loading import normalize_bailing_hybrid_fp8_quant
+    from wardex.utils.model_loading import normalize_bailing_hybrid_fp8_quant
 
     config = _minimal_config(
         quantization_config={
@@ -668,7 +668,7 @@ def test_bailing_fp8_config_normalizes_to_affine_runtime_quantization():
 
 
 def test_bailing_mixed_fp4_config_adds_routed_expert_overrides():
-    from nmlx.utils.model_loading import normalize_bailing_hybrid_fp8_quant
+    from wardex.utils.model_loading import normalize_bailing_hybrid_fp8_quant
 
     config = _minimal_config(
         num_hidden_layers=3,
@@ -718,7 +718,7 @@ def test_fp8_checkpoint_loads_strictly_as_quantized_model(tmp_path):
 
     from mlx_lm.utils import load_model
 
-    from nmlx.utils.model_loading import maybe_apply_pre_load_patches
+    from wardex.utils.model_loading import maybe_apply_pre_load_patches
 
     maybe_apply_pre_load_patches(str(tmp_path))
     loaded, loaded_config = load_model(tmp_path, strict=True)
@@ -770,7 +770,7 @@ def test_mixed_fp4_checkpoint_loads_strictly(tmp_path):
 
     from mlx_lm.utils import load_model
 
-    from nmlx.utils.model_loading import maybe_apply_pre_load_patches
+    from wardex.utils.model_loading import maybe_apply_pre_load_patches
 
     maybe_apply_pre_load_patches(str(tmp_path))
     loaded, loaded_config = load_model(tmp_path, strict=True)
@@ -792,7 +792,7 @@ def test_mixed_fp4_checkpoint_loads_strictly(tmp_path):
 
 def test_oq_discovers_ling_embeddings_and_hybrid_layer_masks():
     bailing_hybrid = _load_patch_module()
-    from nmlx.oq import (
+    from wardex.oq import (
         _find_model_layers,
         _layer_masks_for_model,
         _uses_quantized_source_sensitivity,
@@ -816,12 +816,12 @@ def test_oq_discovers_ling_embeddings_and_hybrid_layer_masks():
 def test_pre_load_dispatch_calls_bailing_hybrid_patch(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(
-        "nmlx.patches.bailing_hybrid.apply_bailing_hybrid_patch",
+        "wardex.patches.bailing_hybrid.apply_bailing_hybrid_patch",
         lambda: calls.append(True) or True,
     )
     (tmp_path / "config.json").write_text(json.dumps(_minimal_config()))
 
-    from nmlx.utils.model_loading import maybe_apply_pre_load_patches
+    from wardex.utils.model_loading import maybe_apply_pre_load_patches
 
     maybe_apply_pre_load_patches(str(tmp_path))
 
@@ -829,7 +829,7 @@ def test_pre_load_dispatch_calls_bailing_hybrid_patch(tmp_path, monkeypatch):
 
 
 def test_bailing_hybrid_is_discovered_as_llm(tmp_path):
-    from nmlx.model_discovery import detect_model_type
+    from wardex.model_discovery import detect_model_type
 
     (tmp_path / "config.json").write_text(json.dumps(_minimal_config()))
 
@@ -920,7 +920,7 @@ def test_mtp_head_loads_from_nextn_layer(mtp_active):
     }
     stripped.load_weights(list(stripped.sanitize(weights).items()), strict=True)
     assert not hasattr(stripped, "mtp")
-    assert stripped._nmlx_mtp_decode_enabled is False
+    assert stripped._wardex_mtp_decode_enabled is False
 
 
 def test_lightning_mtp_generation_matches_greedy_decoding(mtp_active, monkeypatch):

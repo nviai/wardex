@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from nmlx.cluster.strategy_benchmarks import (
+from wardex.cluster.strategy_benchmarks import (
     StrategyBenchmark,
     StrategyBenchmarkStore,
     context_bucket,

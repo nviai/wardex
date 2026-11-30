@@ -1,6 +1,6 @@
 """Tests for shared DeepSeek V4 native-indexer dispatch state."""
 
-from nmlx.patches.deepseek_v4 import indexer_dispatch
+from wardex.patches.deepseek_v4 import indexer_dispatch
 
 
 def _shape_eligible(**overrides):

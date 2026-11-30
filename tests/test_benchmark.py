@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from nmlx.admin.benchmark import (
+from wardex.admin.benchmark import (
     BENCHMARK_CONTEXT_PROFILES,
     BenchmarkContextProfile,
     BenchmarkRequest,
@@ -134,7 +134,7 @@ class TestBenchmarkRequest:
         assert req.warmup_mode is BenchmarkWarmupMode.ANE_2048
 
     def test_ane_aligned_prompt_adds_one_to_single_trials(self):
-        from nmlx.admin.benchmark import _single_prompt_lengths
+        from wardex.admin.benchmark import _single_prompt_lengths
 
         req = BenchmarkRequest(
             model_id="test-model",
@@ -145,7 +145,7 @@ class TestBenchmarkRequest:
         assert _single_prompt_lengths(req) == [4097, 8193]
 
     def test_standard_prompt_lengths_remain_unchanged(self):
-        from nmlx.admin.benchmark import _single_prompt_lengths
+        from wardex.admin.benchmark import _single_prompt_lengths
 
         req = BenchmarkRequest(
             model_id="test-model",
@@ -253,7 +253,7 @@ class TestPromptRealism:
     def test_manifest_records_representative_250k_token_headroom(self):
         manifest_path = (
             Path(__file__).parents[1]
-            / "nmlx"
+            / "wardex"
             / "admin"
             / "bench_corpora"
             / "manifest.json"
@@ -299,7 +299,7 @@ class TestPromptRealism:
         assert all("Call me Ishmael." in text for text in encoded_texts)
 
     def test_external_prompt_is_not_repetitive(self):
-        from nmlx.admin.benchmark import _generate_external_prompt
+        from wardex.admin.benchmark import _generate_external_prompt
 
         prompt = _generate_external_prompt(1024, BenchmarkContextProfile.NOVEL_EN)
         assert "Call me Ishmael." in prompt[:100]
@@ -318,7 +318,7 @@ class TestPromptRealism:
             return list(range(len(text)))
 
         tokenizer.encode = encode
-        with patch("nmlx.admin.benchmark._load_bench_corpus", return_value="abcdef"):
+        with patch("wardex.admin.benchmark._load_bench_corpus", return_value="abcdef"):
             ids = _generate_prompt(tokenizer, 100)
 
         assert len(ids) == 100
@@ -555,7 +555,7 @@ class TestRunSingleTest:
                     generated_until=1.2,
                 )
 
-        with patch("nmlx.admin.benchmark.time.perf_counter", side_effect=[0.0, 1.3]):
+        with patch("wardex.admin.benchmark.time.perf_counter", side_effect=[0.0, 1.3]):
             metrics = await _run_single_test(
                 AggregatedEngine(),
                 prompt=[0] * 1024,
@@ -583,7 +583,7 @@ class TestRunSingleTest:
                     generated_at=0.2,
                 )
 
-        with patch("nmlx.admin.benchmark.time.perf_counter", side_effect=[0.0, 1.2]):
+        with patch("wardex.admin.benchmark.time.perf_counter", side_effect=[0.0, 1.2]):
             metrics = await _run_single_test(
                 AggregatedEngine(),
                 prompt=[0] * 1024,
@@ -617,7 +617,7 @@ class TestRunSingleTest:
                     finish_reason="stop",
                 )
 
-        with patch("nmlx.admin.benchmark.time.perf_counter", side_effect=[0.0, 1.05]):
+        with patch("wardex.admin.benchmark.time.perf_counter", side_effect=[0.0, 1.05]):
             metrics = await _run_single_test(
                 EarlyStopEngine(),
                 prompt=[0] * 1024,
@@ -728,7 +728,7 @@ class TestBenchmarkRunLifecycle:
         cleanup_old_runs(max_runs=5)
 
         # Should have at most ~5 completed + any running ones
-        from nmlx.admin.benchmark import _benchmark_runs
+        from wardex.admin.benchmark import _benchmark_runs
 
         completed = [r for r in _benchmark_runs.values() if r.status == "completed"]
         assert len(completed) <= 5
@@ -799,7 +799,7 @@ class TestBenchmarkEngineSelection:
             ),
         )
         pool = _FakeBenchEnginePool(settings)
-        with patch("nmlx.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
+        with patch("wardex.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
             await run_benchmark(run, pool)
         return run, pool
 
@@ -895,7 +895,7 @@ class TestBenchmarkEngineSelection:
                 model_id="m", prompt_lengths=[1024], generation_length=1
             ),
         )
-        with patch("nmlx.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
+        with patch("wardex.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
             await run_benchmark(run, pool)
 
         assert run.status == "completed"
@@ -916,7 +916,7 @@ class TestBenchmarkEngineSelection:
         )
         pool = _FakeBenchEnginePool(engine=_FakeBenchEngine())
 
-        with patch("nmlx.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
+        with patch("wardex.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
             await run_benchmark(run, pool)
 
         assert run.status == "completed"
@@ -956,7 +956,7 @@ class TestBenchmarkEngineSelection:
         )
         pool = _FakeBenchEnginePool(engine=engine)
 
-        with patch("nmlx.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
+        with patch("wardex.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
             await run_benchmark(run, pool)
 
         assert run.status == "completed"
@@ -996,7 +996,7 @@ class TestBenchmarkEngineSelection:
             ),
         )
 
-        with patch("nmlx.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
+        with patch("wardex.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
             await run_benchmark(run, _FakeBenchEnginePool(engine=engine))
 
         assert run.status == "completed"
@@ -1104,8 +1104,8 @@ class TestDeriveFeatureFlags:
 
 
 def test_speed_badges_follow_what_the_model_runs_with(monkeypatch):
-    from nmlx.admin import benchmark as bench
-    from nmlx.model_settings import ModelSettings
+    from wardex.admin import benchmark as bench
+    from wardex.model_settings import ModelSettings
 
     monkeypatch.setattr(bench.quant_fast, "oq_a8_available", lambda: False)
 
@@ -1140,7 +1140,7 @@ def test_prefill_helper_details_only_while_it_helps():
         "held": 28,
         "link": "thunderbolt",
     }
-    from nmlx.prefill_helper.manager import PrefillHelperManager
+    from wardex.prefill_helper.manager import PrefillHelperManager
 
     manager = MagicMock(spec=PrefillHelperManager, fixed_layers=None, a8_min_tokens=128)
     manager.status.side_effect = lambda: status
@@ -1164,7 +1164,7 @@ class TestFilterUploadedSettings:
     """Allowlist projection — a denylist would ship every future field."""
 
     def _settings(self, **overrides):
-        from nmlx.model_settings import ModelSettings
+        from wardex.model_settings import ModelSettings
 
         return ModelSettings(**overrides)
 
@@ -1223,7 +1223,7 @@ class TestFilterUploadedSettings:
         assert out["dflash_block_size"] == 8
 
     def test_full_snapshot_stays_under_the_size_cap(self):
-        from nmlx.admin import benchmark as bench
+        from wardex.admin import benchmark as bench
 
         out = _filter_uploaded_settings(
             self._settings(
@@ -1354,7 +1354,7 @@ class TestFilterUploadedSettings:
         settings = self._settings(
             mtp_enabled=True, turboquant_kv_enabled=True, turboquant_kv_scheme=scheme
         )
-        with patch("nmlx.admin.benchmark._MAX_UPLOADED_SETTINGS_BYTES", 10):
+        with patch("wardex.admin.benchmark._MAX_UPLOADED_SETTINGS_BYTES", 10):
             out = _filter_uploaded_settings(settings)
         assert out == {
             "dflash_enabled": False,
@@ -1380,7 +1380,7 @@ class TestSSEEventFormat:
     @pytest.mark.asyncio
     async def test_send_event(self):
         """Test that events are properly queued."""
-        from nmlx.admin.benchmark import _send_event
+        from wardex.admin.benchmark import _send_event
 
         run = BenchmarkRun(
             bench_id="test",
@@ -1411,7 +1411,7 @@ class TestSSEEventFormat:
 
     @pytest.mark.asyncio
     async def test_result_event_format(self):
-        from nmlx.admin.benchmark import _send_event
+        from wardex.admin.benchmark import _send_event
 
         run = BenchmarkRun(
             bench_id="test",
@@ -1497,7 +1497,7 @@ class TestDetectQuantization:
 
 
 class TestUploadModelName:
-    """The published name is what nMLX shows and its copy button copies.
+    """The published name is what Wardex shows and its copy button copies.
 
     Quantization and MLX suffixes used to be stripped, which erased the one
     detail distinguishing two builds of the same model on the leaderboard.
@@ -1564,11 +1564,11 @@ class TestUploadModelName:
         assert _upload_model_repo("Qwen3-30B-A3B") is None
 
 
-class TestUploadToNmlxAi:
+class TestUploadToWardexAi:
     @pytest.mark.asyncio
     async def test_upload_success(self):
         """Test successful upload sends correct SSE events."""
-        from nmlx.admin.benchmark import _upload_to_omlx_ai
+        from wardex.admin.benchmark import _upload_to_omlx_ai
 
         run = BenchmarkRun(
             bench_id="test-bench",
@@ -1627,7 +1627,7 @@ class TestUploadToNmlxAi:
     @pytest.mark.asyncio
     async def test_upload_duplicate(self):
         """Test 409 duplicate response is handled as success."""
-        from nmlx.admin.benchmark import _upload_to_omlx_ai
+        from wardex.admin.benchmark import _upload_to_omlx_ai
 
         run = BenchmarkRun(
             bench_id="test-bench",
@@ -1679,7 +1679,7 @@ class TestUploadToNmlxAi:
     @pytest.mark.asyncio
     async def test_upload_skips_unmeasurable_generation_results(self):
         """Rows without a measured decode rate are not uploaded."""
-        from nmlx.admin.benchmark import _upload_to_omlx_ai
+        from wardex.admin.benchmark import _upload_to_omlx_ai
 
         run = BenchmarkRun(
             bench_id="test-bench",
@@ -1740,7 +1740,7 @@ class TestUploadToNmlxAi:
     @pytest.mark.asyncio
     async def test_upload_proceeds_when_acceleration_is_active(self):
         """Accelerated runs upload too, carrying their flags."""
-        from nmlx.admin.benchmark import _upload_to_omlx_ai
+        from wardex.admin.benchmark import _upload_to_omlx_ai
 
         run = BenchmarkRun(
             bench_id="test-bench",
@@ -1804,7 +1804,7 @@ class TestUploadToNmlxAi:
     @pytest.mark.asyncio
     async def test_payload_carries_new_fields_when_unaccelerated(self):
         """A plain run still sends the new keys, with empty/None values."""
-        from nmlx.admin.benchmark import _upload_to_omlx_ai
+        from wardex.admin.benchmark import _upload_to_omlx_ai
 
         run = BenchmarkRun(
             bench_id="test-bench",
@@ -1881,7 +1881,7 @@ class TestSanitizeUploadError:
         return resp
 
     def test_cloudflare_challenge_via_header(self):
-        from nmlx.admin.benchmark import _sanitize_upload_error
+        from wardex.admin.benchmark import _sanitize_upload_error
 
         resp = self._resp(
             status=403,
@@ -1899,7 +1899,7 @@ class TestSanitizeUploadError:
     def test_cloudflare_challenge_via_body_sniff(self):
         """Header missing but body still contains the interstitial — covers
         edge transports / proxies that strip cf-mitigated."""
-        from nmlx.admin.benchmark import _sanitize_upload_error
+        from wardex.admin.benchmark import _sanitize_upload_error
 
         resp = self._resp(status=403, headers={}, text=_CF_INTERSTITIAL)
         msg = _sanitize_upload_error(resp)
@@ -1907,7 +1907,7 @@ class TestSanitizeUploadError:
         assert "<!DOCTYPE" not in msg
 
     def test_json_error_field_extracted(self):
-        from nmlx.admin.benchmark import _sanitize_upload_error
+        from wardex.admin.benchmark import _sanitize_upload_error
 
         resp = self._resp(
             status=400,
@@ -1918,7 +1918,7 @@ class TestSanitizeUploadError:
         assert _sanitize_upload_error(resp) == "Invalid model_name"
 
     def test_json_detail_field_extracted(self):
-        from nmlx.admin.benchmark import _sanitize_upload_error
+        from wardex.admin.benchmark import _sanitize_upload_error
 
         resp = self._resp(
             status=422,
@@ -1930,7 +1930,7 @@ class TestSanitizeUploadError:
 
     def test_html_body_without_cf_signals_collapses_to_hint(self):
         """Non-CF HTML body (e.g. nginx 502 page) should not be dumped raw."""
-        from nmlx.admin.benchmark import _sanitize_upload_error
+        from wardex.admin.benchmark import _sanitize_upload_error
 
         resp = self._resp(
             status=502,
@@ -1941,13 +1941,13 @@ class TestSanitizeUploadError:
         assert "502" in msg
 
     def test_plain_text_short_body_passes_through(self):
-        from nmlx.admin.benchmark import _sanitize_upload_error
+        from wardex.admin.benchmark import _sanitize_upload_error
 
         resp = self._resp(status=500, text="upstream connection refused")
         assert _sanitize_upload_error(resp) == "upstream connection refused"
 
     def test_empty_body_falls_back_to_status(self):
-        from nmlx.admin.benchmark import _sanitize_upload_error
+        from wardex.admin.benchmark import _sanitize_upload_error
 
         resp = self._resp(status=503, text="")
         assert _sanitize_upload_error(resp) == "HTTP 503"
@@ -1959,7 +1959,7 @@ class TestSanitizeUploadError:
 
 
 def _external_config():
-    from nmlx.admin.external_api import ExternalEndpointConfig
+    from wardex.admin.external_api import ExternalEndpointConfig
 
     return ExternalEndpointConfig(
         base_url="http://localhost:8001/v1",
@@ -1969,7 +1969,7 @@ def _external_config():
 
 
 def _stream_stats(prompt=1000, completion=128, cached=0):
-    from nmlx.admin.external_api import StreamStats
+    from wardex.admin.external_api import StreamStats
 
     return StreamStats(
         prompt_tokens=prompt,
@@ -2008,7 +2008,7 @@ class TestExternalBenchmarkRequest:
 
 class TestGenerateExternalPrompt:
     def test_scales_with_target(self):
-        from nmlx.admin.benchmark import _generate_external_prompt
+        from wardex.admin.benchmark import _generate_external_prompt
 
         short = _generate_external_prompt(1024)
         long = _generate_external_prompt(4096)
@@ -2017,7 +2017,7 @@ class TestGenerateExternalPrompt:
         assert len(long) > len(short) * 3
 
     def test_unique_prefix(self):
-        from nmlx.admin.benchmark import _generate_external_prompt
+        from wardex.admin.benchmark import _generate_external_prompt
 
         a = _generate_external_prompt(1024)
         b = _generate_external_prompt(1024)
@@ -2048,7 +2048,7 @@ class TestRunExternalBenchmark:
         pool = MagicMock()
         client = self._mock_client()
 
-        with patch("nmlx.admin.benchmark.ExternalAPIClient", return_value=client):
+        with patch("wardex.admin.benchmark.ExternalAPIClient", return_value=client):
             await run_benchmark(run, pool)
 
         assert run.status == "completed"
@@ -2060,7 +2060,7 @@ class TestRunExternalBenchmark:
         run = self._make_run(prompt_lengths=[1024], batch_sizes=[2])
         client = self._mock_client()
 
-        with patch("nmlx.admin.benchmark.ExternalAPIClient", return_value=client):
+        with patch("wardex.admin.benchmark.ExternalAPIClient", return_value=client):
             await run_benchmark(run, MagicMock())
 
         event_types = [e["type"] for e in run.events]
@@ -2083,7 +2083,7 @@ class TestRunExternalBenchmark:
         run = self._make_run(prompt_lengths=[4096])
         client = self._mock_client(_stream_stats(prompt=3900, completion=128))
 
-        with patch("nmlx.admin.benchmark.ExternalAPIClient", return_value=client):
+        with patch("wardex.admin.benchmark.ExternalAPIClient", return_value=client):
             await run_benchmark(run, MagicMock())
 
         result = run.results[0]
@@ -2101,7 +2101,7 @@ class TestRunExternalBenchmark:
         run = self._make_run(prompt_lengths=[1024], batch_sizes=[2])
         client = self._mock_client(_stream_stats(prompt=1000, completion=100))
 
-        with patch("nmlx.admin.benchmark.ExternalAPIClient", return_value=client):
+        with patch("wardex.admin.benchmark.ExternalAPIClient", return_value=client):
             await run_benchmark(run, MagicMock())
 
         batch = [r for r in run.results if r["test_type"] == "batch"][0]
@@ -2120,7 +2120,7 @@ class TestRunExternalBenchmark:
         Content was still observed, so TTFT and the prefill rate derived from
         it remain real measurements and must keep their values.
         """
-        from nmlx.admin.external_api import StreamStats
+        from wardex.admin.external_api import StreamStats
 
         collapsed_stats = StreamStats(
             prompt_tokens=1000,
@@ -2136,7 +2136,7 @@ class TestRunExternalBenchmark:
         run = self._make_run(prompt_lengths=[1024])
         client = self._mock_client(collapsed_stats)
 
-        with patch("nmlx.admin.benchmark.ExternalAPIClient", return_value=client):
+        with patch("wardex.admin.benchmark.ExternalAPIClient", return_value=client):
             await run_benchmark(run, MagicMock())
 
         result = run.results[0]
@@ -2149,7 +2149,7 @@ class TestRunExternalBenchmark:
         """When no content or reasoning delta was ever seen, the fallback
         timestamps make TTFT and pp TPS describe the whole response, so both
         have to report unmeasured alongside the decode metrics."""
-        from nmlx.admin.external_api import StreamStats
+        from wardex.admin.external_api import StreamStats
 
         unobserved_stats = StreamStats(
             prompt_tokens=1000,
@@ -2166,7 +2166,7 @@ class TestRunExternalBenchmark:
         run = self._make_run(prompt_lengths=[1024])
         client = self._mock_client(unobserved_stats)
 
-        with patch("nmlx.admin.benchmark.ExternalAPIClient", return_value=client):
+        with patch("wardex.admin.benchmark.ExternalAPIClient", return_value=client):
             await run_benchmark(run, MagicMock())
 
         result = run.results[0]
@@ -2187,8 +2187,8 @@ class TestRunExternalBenchmark:
         a sign check on it cannot detect the collapse and the batch reports
         millions of tok/s. Measurability has to come from the stats.
         """
-        from nmlx.admin.benchmark import _run_external_batch_test
-        from nmlx.admin.external_api import StreamStats
+        from wardex.admin.benchmark import _run_external_batch_test
+        from wardex.admin.external_api import StreamStats
 
         async def collapsed_stream(**kwargs):
             await asyncio.sleep(0.01)
@@ -2223,8 +2223,8 @@ class TestRunExternalBenchmark:
     async def test_batch_single_chunk_dump_keeps_ttft_but_drops_tg(self):
         """Content arrived, but all of it in one chunk: the decode span is
         unmeasurable while TTFT and pp TPS are real measurements."""
-        from nmlx.admin.benchmark import _run_external_batch_test
-        from nmlx.admin.external_api import StreamStats
+        from wardex.admin.benchmark import _run_external_batch_test
+        from wardex.admin.external_api import StreamStats
 
         async def single_chunk_stream(**kwargs):
             await asyncio.sleep(0.01)
@@ -2258,8 +2258,8 @@ class TestRunExternalBenchmark:
     async def test_batch_measurable_window_computes_tg_tps(self):
         """A real, observed decode span still computes a normal tg_tps, with
         no regression from the None guard."""
-        from nmlx.admin.benchmark import _run_external_batch_test
-        from nmlx.admin.external_api import StreamStats
+        from wardex.admin.benchmark import _run_external_batch_test
+        from wardex.admin.external_api import StreamStats
 
         measured = StreamStats(
             prompt_tokens=1000,
@@ -2280,7 +2280,7 @@ class TestRunExternalBenchmark:
         # back to the last value instead.
         clock = iter([0.0, 1.6])  # wall_start, wall_end
         with patch(
-            "nmlx.admin.benchmark.time.perf_counter",
+            "wardex.admin.benchmark.time.perf_counter",
             side_effect=lambda: next(clock, 1.6),
         ):
             result = await _run_external_batch_test(
@@ -2295,7 +2295,7 @@ class TestRunExternalBenchmark:
         assert result["pp_tps"] == pytest.approx(2000 / 0.5, abs=0.1)
 
     async def test_missing_usage_fails_run(self):
-        from nmlx.admin.external_api import ExternalEndpointError
+        from wardex.admin.external_api import ExternalEndpointError
 
         run = self._make_run()
         client = MagicMock()
@@ -2306,7 +2306,7 @@ class TestRunExternalBenchmark:
         )
         client.aclose = AsyncMock()
 
-        with patch("nmlx.admin.benchmark.ExternalAPIClient", return_value=client):
+        with patch("wardex.admin.benchmark.ExternalAPIClient", return_value=client):
             await run_benchmark(run, MagicMock())
 
         assert run.status == "error"
@@ -2326,7 +2326,7 @@ class TestRunExternalBenchmark:
         client.stream_chat_completion = AsyncMock(side_effect=hang)
         client.aclose = AsyncMock()
 
-        with patch("nmlx.admin.benchmark.ExternalAPIClient", return_value=client):
+        with patch("wardex.admin.benchmark.ExternalAPIClient", return_value=client):
             task = asyncio.create_task(run_benchmark(run, MagicMock()))
             await started.wait()
             task.cancel()
@@ -2529,7 +2529,7 @@ class TestBatchWiderThanConcurrencyCap:
                 batch_size=batch_size,
             )
 
-        with patch("nmlx.admin.benchmark.time.perf_counter", core.perf_counter):
+        with patch("wardex.admin.benchmark.time.perf_counter", core.perf_counter):
             two = await run(2)
             eight = await run(8)
 
@@ -2541,7 +2541,7 @@ class TestBatchWiderThanConcurrencyCap:
         assert eight["tg_tps"] == pytest.approx(two["tg_tps"], rel=0.01)
 
     def test_tokens_after_counts_only_later_tokens(self):
-        from nmlx.admin.benchmark import _tokens_after
+        from wardex.admin.benchmark import _tokens_after
 
         timeline = [(1.0, 1), (2.0, 2), (3.0, 3), (4.0, 4)]
         assert _tokens_after(timeline, 0.5) == 4
@@ -2554,8 +2554,8 @@ class TestBatchWiderThanConcurrencyCap:
         """A remote server that queued one stream behind the other: the
         first stream finished before the second started, so it decoded
         nothing inside the generation window."""
-        from nmlx.admin.benchmark import _run_external_batch_test
-        from nmlx.admin.external_api import StreamStats
+        from wardex.admin.benchmark import _run_external_batch_test
+        from wardex.admin.external_api import StreamStats
 
         first = StreamStats(
             prompt_tokens=1000,
@@ -2584,7 +2584,7 @@ class TestBatchWiderThanConcurrencyCap:
 
         clock = iter([0.0, 3.0])  # wall_start, wall_end
         with patch(
-            "nmlx.admin.benchmark.time.perf_counter",
+            "wardex.admin.benchmark.time.perf_counter",
             side_effect=lambda: next(clock, 3.0),
         ):
             result = await _run_external_batch_test(
@@ -2637,7 +2637,7 @@ class TestBenchmarkConcurrencyLift:
         pool = _CapPool(cap=2, engine=_CapEngine(cap=2))
         run = _batch_run([2, 4, 8])
 
-        with patch("nmlx.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
+        with patch("wardex.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
             await run_benchmark(run, pool)
 
         assert run.status == "completed"
@@ -2650,7 +2650,7 @@ class TestBenchmarkConcurrencyLift:
         pool = _CapPool(cap=16, engine=_CapEngine(cap=16))
         run = _batch_run([2, 8])
 
-        with patch("nmlx.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
+        with patch("wardex.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
             await run_benchmark(run, pool)
 
         assert run.status == "completed"
@@ -2669,7 +2669,7 @@ class TestBenchmarkConcurrencyLift:
 
         pool.apply_max_concurrent_requests = user_changes_cap
 
-        with patch("nmlx.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
+        with patch("wardex.admin.benchmark._upload_to_omlx_ai", AsyncMock()):
             await run_benchmark(run, pool)
 
         assert pool.applied == [8]
@@ -2681,9 +2681,9 @@ class TestBenchmarkConcurrencyLift:
         run = _batch_run([8])
 
         with (
-            patch("nmlx.admin.benchmark._upload_to_omlx_ai", AsyncMock()),
+            patch("wardex.admin.benchmark._upload_to_omlx_ai", AsyncMock()),
             patch(
-                "nmlx.admin.benchmark._run_batch_test",
+                "wardex.admin.benchmark._run_batch_test",
                 AsyncMock(side_effect=RuntimeError("boom")),
             ),
         ):

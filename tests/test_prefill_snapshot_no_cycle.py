@@ -22,7 +22,7 @@ from types import SimpleNamespace
 
 import mlx.core as mx
 
-from nmlx.scheduler import Scheduler
+from wardex.scheduler import Scheduler
 
 
 class _Cache:

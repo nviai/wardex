@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-from nmlx.model_profiles import InvalidProfileNameError
-from nmlx.model_settings import ModelSettings, ModelSettingsManager
+from wardex.model_profiles import InvalidProfileNameError
+from wardex.model_settings import ModelSettings, ModelSettingsManager
 
 
 @pytest.fixture
@@ -512,7 +512,7 @@ class TestProfileFieldFiltering:
 class TestTemplatesCRUD:
     def test_list_templates_empty_by_default(self, mgr):
         # Shipped builtins were retired in favor of the client-side preset
-        # bundle (`nmlx_web/static/nmlx_preset.json`); the server's
+        # bundle (`wardex_web/static/wardex_preset.json`); the server's
         # /api/profile-templates surface now exposes user templates only.
         assert mgr.list_templates() == []
 
@@ -575,7 +575,7 @@ class TestTemplatesCRUD:
 class TestTemplatesPersistence:
     """The on-disk template file holds only user-created entries. Built-in
     seed templates were retired in favor of the client-side preset bundle
-    (`nmlx_web/static/nmlx_preset.json`); /api/profile-templates is now a
+    (`wardex_web/static/wardex_preset.json`); /api/profile-templates is now a
     pure user-store surface."""
 
     def test_no_file_created_when_empty(self, tmp_path):
@@ -766,13 +766,13 @@ class TestExposedProfileRequestSettings:
         _save_exposed_profile(mgr)
 
         settings = mgr.get_settings_for_request(
-            "nmlx/qwen-base:thinking",
+            "wardex/qwen-base:thinking",
             resolved_model_id="qwen-base",
         )
 
         assert settings.temperature == 0.6
         assert (
-            mgr.get_exposed_profile_source_model_id("nmlx/qwen-base:thinking")
+            mgr.get_exposed_profile_source_model_id("wardex/qwen-base:thinking")
             == "qwen-base"
         )
 

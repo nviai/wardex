@@ -13,11 +13,11 @@ try:
 except ImportError:
     HAS_MLX = False
 
-from nmlx.adapter.output_parser import OutputParserFactory
-from nmlx.api.thinking import ThinkingBudgetProcessor
-from nmlx.model_settings import ModelSettings
-from nmlx.request import Request, SamplingParams
-from nmlx.scheduler import Scheduler
+from wardex.adapter.output_parser import OutputParserFactory
+from wardex.api.thinking import ThinkingBudgetProcessor
+from wardex.model_settings import ModelSettings
+from wardex.request import Request, SamplingParams
+from wardex.scheduler import Scheduler
 
 
 # ---------------------------------------------------------------------------
@@ -510,7 +510,7 @@ class TestResolveThinkingBudget:
     """Test the _resolve_thinking_budget helper function."""
 
     def _import_resolve(self):
-        from nmlx.server import _resolve_thinking_budget
+        from wardex.server import _resolve_thinking_budget
         return _resolve_thinking_budget
 
     def test_request_override_takes_priority(self):
@@ -540,20 +540,20 @@ class TestCompletionsThinkingBudget:
     """The /v1/completions surface carries thinking_budget like chat."""
 
     def test_completion_request_accepts_thinking_budget(self):
-        from nmlx.api.openai_models import CompletionRequest
+        from wardex.api.openai_models import CompletionRequest
 
         req = CompletionRequest(model="m", prompt="<think>\n", thinking_budget=300)
         assert req.thinking_budget == 300
 
     def test_completion_request_thinking_budget_defaults_to_none(self):
-        from nmlx.api.openai_models import CompletionRequest
+        from wardex.api.openai_models import CompletionRequest
 
         req = CompletionRequest(model="m", prompt="p")
         assert req.thinking_budget is None
 
     def test_resolve_thinking_budget_reads_completion_request(self):
-        from nmlx.api.openai_models import CompletionRequest
-        from nmlx.server import _resolve_thinking_budget
+        from wardex.api.openai_models import CompletionRequest
+        from wardex.server import _resolve_thinking_budget
 
         req = CompletionRequest(model="m", prompt="p", thinking_budget=128)
         assert _resolve_thinking_budget(req, None) == 128
@@ -574,7 +574,7 @@ class TestCompletionsThinkingBudget:
         from pathlib import Path
 
         source = (
-            Path(__file__).resolve().parents[1] / "nmlx" / "server.py"
+            Path(__file__).resolve().parents[1] / "wardex" / "server.py"
         ).read_text()
 
         def _is_resolve_call(value) -> bool:
@@ -667,7 +667,7 @@ class TestCompletionsThinkingBudget:
         import pytest
         from pydantic import ValidationError
 
-        from nmlx.api.openai_models import CompletionRequest
+        from wardex.api.openai_models import CompletionRequest
 
         with pytest.raises(ValidationError):
             CompletionRequest(model="m", prompt="p", thinking_budget=-1)
@@ -676,7 +676,7 @@ class TestCompletionsThinkingBudget:
         import pytest
         from pydantic import ValidationError
 
-        from nmlx.api.openai_models import ChatCompletionRequest
+        from wardex.api.openai_models import ChatCompletionRequest
 
         with pytest.raises(ValidationError):
             ChatCompletionRequest(
@@ -687,7 +687,7 @@ class TestCompletionsThinkingBudget:
 
     def test_zero_thinking_budget_is_accepted(self):
         """Zero is meaningful (thinking off), keep it valid."""
-        from nmlx.api.openai_models import CompletionRequest
+        from wardex.api.openai_models import CompletionRequest
 
         req = CompletionRequest(model="m", prompt="p", thinking_budget=0)
         assert req.thinking_budget == 0
@@ -700,7 +700,7 @@ class TestCompletionsStreamThinkPrefixParity:
     stream — the non-streaming path never returns it."""
 
     def test_synthetic_prefix_is_stripped(self):
-        from nmlx.server import _strip_synthetic_think_prefix
+        from wardex.server import _strip_synthetic_think_prefix
 
         assert (
             _strip_synthetic_think_prefix("<think>\n</think>\n\nHi", "<think>")
@@ -708,21 +708,21 @@ class TestCompletionsStreamThinkPrefixParity:
         )
 
     def test_chunk_without_prefix_is_untouched(self):
-        from nmlx.server import _strip_synthetic_think_prefix
+        from wardex.server import _strip_synthetic_think_prefix
 
         assert _strip_synthetic_think_prefix("Hello", "<think>") == "Hello"
 
     def test_bare_tag_without_newline_is_untouched(self):
         """Only the exact synthetic shape (tag + newline) is synthetic;
         anything else is model output and must pass through."""
-        from nmlx.server import _strip_synthetic_think_prefix
+        from wardex.server import _strip_synthetic_think_prefix
 
         assert _strip_synthetic_think_prefix("<think>data", "<think>") == "<think>data"
 
     def test_prompt_detection_uses_tokenizer_over_text_suffix(self):
         """A textual ``<think>`` suffix is not enough: completions should only
         strip when the engine would actually add the synthetic opener."""
-        from nmlx.api.thinking import prompt_opens_thinking
+        from wardex.api.thinking import prompt_opens_thinking
 
         class Tokenizer:
             think_start = "<think>"
@@ -740,7 +740,7 @@ class TestCompletionsStreamThinkPrefixParity:
         """Mirror Scheduler._detect_needs_think_prefix: a prompt can need the
         synthetic opener when the think-start token is in the final token tail,
         even if the raw text does not literally end with the tag string."""
-        from nmlx.api.thinking import prompt_opens_thinking
+        from wardex.api.thinking import prompt_opens_thinking
 
         class Tokenizer:
             think_start = "<think>"
@@ -758,7 +758,7 @@ class TestCompletionsStreamThinkPrefixParity:
         """The streaming presentation guard should use the same prompt ids as
         context validation instead of re-encoding with different tokenizer
         options."""
-        from nmlx.api.thinking import prompt_opens_thinking
+        from wardex.api.thinking import prompt_opens_thinking
 
         class Tokenizer:
             think_start = "<think>"
@@ -775,7 +775,7 @@ class TestCompletionsStreamThinkPrefixParity:
         assert (opens, tag) == (True, "<think>")
 
     def test_prompt_detection_rejects_disabled_thinking_pattern(self):
-        from nmlx.api.thinking import prompt_opens_thinking
+        from wardex.api.thinking import prompt_opens_thinking
 
         class Tokenizer:
             think_start = "<think>"
@@ -793,7 +793,7 @@ class TestCompletionsStreamThinkPrefixParity:
         """Mirror the scheduler's encode(think_end) fallback: when the close
         marker is multi-token, seeing its first token after <think> still means
         the prompt disabled thinking."""
-        from nmlx.api.thinking import prompt_opens_thinking
+        from wardex.api.thinking import prompt_opens_thinking
 
         class Tokenizer:
             think_start = "<think>"
@@ -816,7 +816,7 @@ class TestCompletionsStreamThinkPrefixParity:
     def test_prompt_detection_rejects_text_suffix_when_think_id_is_unavailable(self):
         """If a tokenizer is present but cannot resolve the think-start id,
         mirror the scheduler and do not assume a synthetic opener exists."""
-        from nmlx.api.thinking import prompt_opens_thinking
+        from wardex.api.thinking import prompt_opens_thinking
 
         class Tokenizer:
             think_start = "<think>"
@@ -833,7 +833,7 @@ class TestCompletionsStreamThinkPrefixParity:
         assert (opens, tag) == (False, "<think>")
 
     def test_prompt_detection_keeps_text_fallback_without_tokenizer(self):
-        from nmlx.api.thinking import prompt_opens_thinking
+        from wardex.api.thinking import prompt_opens_thinking
 
         assert prompt_opens_thinking(None, "literal <think>\n") == (True, "<think>")
 
@@ -844,7 +844,7 @@ class TestCompletionsStreamThinkPrefixParity:
         from pathlib import Path
 
         source = (
-            Path(__file__).resolve().parents[1] / "nmlx" / "server.py"
+            Path(__file__).resolve().parents[1] / "wardex" / "server.py"
         ).read_text()
         for node in ast.walk(ast.parse(source)):
             if (
@@ -894,7 +894,7 @@ class TestCompletionsStreamThinkPrefixParity:
         from pathlib import Path
 
         source = (
-            Path(__file__).resolve().parents[1] / "nmlx" / "server.py"
+            Path(__file__).resolve().parents[1] / "wardex" / "server.py"
         ).read_text()
         for node in ast.walk(ast.parse(source)):
             if (

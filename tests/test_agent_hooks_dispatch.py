@@ -4,10 +4,10 @@ tracking, chaining of S5 + T1, safety ask/deny shapes and LLM gating."""
 
 from __future__ import annotations
 
-from nmlx.agent_hooks import dispatcher as dispatcher_mod
-from nmlx.agent_hooks import llm, rules_safety
-from nmlx.agent_hooks.config import AgentHooksSettings
-from nmlx.agent_hooks.dispatcher import Dispatcher
+from wardex.agent_hooks import dispatcher as dispatcher_mod
+from wardex.agent_hooks import llm, rules_safety
+from wardex.agent_hooks.config import AgentHooksSettings
+from wardex.agent_hooks.dispatcher import Dispatcher
 
 
 def _settings(**extra):
@@ -171,7 +171,7 @@ def test_llm_features_need_llm_enabled(tmp_path, monkeypatch):
 
 
 def test_redact_masks_command_credentials():
-    from nmlx.agent_hooks.rules_safety import redact
+    from wardex.agent_hooks.rules_safety import redact
 
     token = "ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8"
     out = redact(f'curl -H "Authorization: Bearer {token}" https://x')

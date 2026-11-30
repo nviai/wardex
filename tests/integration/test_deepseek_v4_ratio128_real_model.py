@@ -2,17 +2,17 @@
 """Opt-in real-checkpoint coverage for DeepSeek V4 ratio-128 attention.
 
 These tests never download models. They load explicitly selected local
-checkpoints through nMLX's public text-model loader and execute a 257-token
+checkpoints through Wardex's public text-model loader and execute a 257-token
 prefill plus a 17-token cached continuation so every ratio-128 layer exercises
 pooled KV masks at both zero and nonzero offsets.
 
 Run each checkpoint in its own process to keep the memory boundary explicit:
 
-    NMLX_DEEPSEEK_V4_HIGH_BIT_MODEL_PATH=/path/to/DeepSeek-V4-Flash-0731 \
+    WARDEX_DEEPSEEK_V4_HIGH_BIT_MODEL_PATH=/path/to/DeepSeek-V4-Flash-0731 \
         uv run pytest tests/integration/test_deepseek_v4_ratio128_real_model.py \
         -m slow -k high-bit -s -q
 
-    NMLX_DEEPSEEK_V4_SUB4_MODEL_PATH=/path/to/DeepSeek-V4-Flash-0731-oQ2.5e \
+    WARDEX_DEEPSEEK_V4_SUB4_MODEL_PATH=/path/to/DeepSeek-V4-Flash-0731-oQ2.5e \
         uv run pytest tests/integration/test_deepseek_v4_ratio128_real_model.py \
         -m slow -k sub-four-bit -s -q
 """
@@ -81,8 +81,8 @@ def _configured_checkpoint(environment_variable: str, *, expect_sub4: bool) -> P
 @pytest.mark.parametrize(
     ("environment_variable", "expect_native"),
     (
-        ("NMLX_DEEPSEEK_V4_HIGH_BIT_MODEL_PATH", True),
-        ("NMLX_DEEPSEEK_V4_SUB4_MODEL_PATH", False),
+        ("WARDEX_DEEPSEEK_V4_HIGH_BIT_MODEL_PATH", True),
+        ("WARDEX_DEEPSEEK_V4_SUB4_MODEL_PATH", False),
     ),
     ids=("high-bit-native", "sub-four-bit-reference"),
 )
@@ -91,8 +91,8 @@ def test_real_checkpoint_prefill_selects_ratio128_attention_policy(
 ):
     import mlx.core as mx
 
-    from nmlx.custom_kernels.attention import fast
-    from nmlx.utils.model_loading import load_text_model
+    from wardex.custom_kernels.attention import fast
+    from wardex.utils.model_loading import load_text_model
 
     model_path = _configured_checkpoint(
         environment_variable,

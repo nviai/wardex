@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from nmlx.cluster.planner import (
+from wardex.cluster.planner import (
     ModelLayout,
     NodeBudget,
     PlanningError,

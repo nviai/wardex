@@ -17,9 +17,9 @@ codex main, 2026-11-22):
 
 from __future__ import annotations
 
-from nmlx.agent_hooks import install
-from nmlx.agent_hooks.config import AgentHooksSettings
-from nmlx.agent_hooks.dispatcher import Dispatcher
+from wardex.agent_hooks import install
+from wardex.agent_hooks.config import AgentHooksSettings
+from wardex.agent_hooks.dispatcher import Dispatcher
 
 # Built at runtime so the repo-wide secret scan test stays clean.
 AKID = "AKIA" + "2E0A8F3B244C9986"
@@ -226,6 +226,6 @@ def test_codex_post_tool_use_string_response_is_measured_not_replaced(tmp_path):
 
 
 def test_codex_install_matches_apply_patch():
-    hooks = install.build_hooks("codex", ["/bin/nmlx"])
+    hooks = install.build_hooks("codex", ["/bin/wardex"])
     matcher = hooks["PreToolUse"][0]["matcher"]
     assert "Bash" in matcher.split("|") and "apply_patch" in matcher.split("|")

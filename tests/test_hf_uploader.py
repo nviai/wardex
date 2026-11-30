@@ -13,8 +13,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import mlx.core as mx
 import pytest
 
-from nmlx._version import __version__
-from nmlx.admin.hf_uploader import (
+from wardex._version import __version__
+from wardex.admin.hf_uploader import (
     HFUploader,
     UploadStatus,
     UploadTask,
@@ -158,9 +158,9 @@ class TestGenerateModelCard:
         assert "- mtp" in card
         assert (
             f"> **Updated {date.today().isoformat()}:** Re-quantized with "
-            f"nMLX v{__version__}. Please re-download if you have an earlier copy."
+            f"Wardex v{__version__}. Please re-download if you have an earlier copy."
         ) in card
-        assert f"(nMLX v{__version__}) mixed-precision quantization." in card
+        assert f"(Wardex v{__version__}) mixed-precision quantization." in card
         rows = {line.split(" | ")[0]: line for line in card.splitlines()}
         # 4096 weights in 2048 packed bytes plus a BF16 scale and bias per row.
         assert rows["| Affine 4-bit, group 64"].endswith("| 4.50 |")
@@ -257,7 +257,7 @@ class TestGenerateModelCard:
         )
         config = {
             "model_type": "deepseek_v41",
-            "nmlx_deepseek_v41": {
+            "wardex_deepseek_v41": {
                 "quantized_modules": {},
                 "engram_tables": {
                     engram: {

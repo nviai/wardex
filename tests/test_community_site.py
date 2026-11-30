@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
-"""nMLX keeps the upstream omlx.ai community site off unless opted in."""
+"""Wardex keeps the upstream omlx.ai community site off unless opted in."""
 
 import asyncio
 
 import pytest
 from fastapi import HTTPException
 
-from nmlx.admin import routes
-from nmlx.admin.community import ENV_VAR, community_site_enabled
+from wardex.admin import routes
+from wardex.admin.community import ENV_VAR, community_site_enabled
 
 
 @pytest.mark.parametrize("value", ["", "0", "false", "no"])

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Reset feature modes to the recommended defaults (`nmlx hooks reset-modes`,
+"""Reset feature modes to the recommended defaults (`wardex hooks reset-modes`,
 POST /admin/api/agent-hooks/reset-modes, the app's "Reset to recommended")."""
 
 import json
@@ -10,9 +10,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from nmlx.agent_hooks import AgentHooksService
-from nmlx.agent_hooks.cli import hooks_command, local_status
-from nmlx.agent_hooks.config import (
+from wardex.agent_hooks import AgentHooksService
+from wardex.agent_hooks.cli import hooks_command, local_status
+from wardex.agent_hooks.config import (
     FEATURE_DEFAULTS,
     AgentHooksSettings,
     load_hooks_settings,
@@ -20,7 +20,7 @@ from nmlx.agent_hooks.config import (
     reset_hooks_modes,
     set_hooks_paused,
 )
-from nmlx.api import hooks_routes
+from wardex.api import hooks_routes
 
 # What an agent_hooks.json written before fda069c6 looks like: every feature
 # stored with the defaults of that time, plus user choices around them.
@@ -36,7 +36,7 @@ OLD_FILE = {
         "rule_check": {"mode": "on"},
     },
     "projects": [{"path": "/repo", "features": {"read_guard": {"mode": "on"}}}],
-    "trusted_project_files": [{"path": "/repo/.nmlx/hooks.toml", "sha256": "ab"}],
+    "trusted_project_files": [{"path": "/repo/.wardex/hooks.toml", "sha256": "ab"}],
     "llm": {"enabled": True, "model": "qwen"},
     "store_samples": True,
     "holdout_percent": 10,
@@ -103,10 +103,10 @@ def test_reset_without_file_creates_nothing(tmp_path):
 
 @pytest.fixture
 def cli_env(tmp_path, monkeypatch):
-    # Never touch the real ~/.nmlx or ~/.claude.
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path))
+    # Never touch the real ~/.wardex or ~/.claude.
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path))
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.delenv("NMLX_HOOKS_DISABLE", raising=False)
+    monkeypatch.delenv("WARDEX_HOOKS_DISABLE", raising=False)
     (tmp_path / "agent_hooks.json").write_text(json.dumps(OLD_FILE))
     return tmp_path
 
@@ -116,7 +116,7 @@ def test_cli_reset_modes(cli_env, capsys):
     assert status["modes_off_recommended"]["output_compress"]["recommended"] == "on"
     assert hooks_command(SimpleNamespace(hooks_action="status", json=False)) == 0
     out = capsys.readouterr().out
-    assert "Modes not at recommended" in out and "nmlx hooks reset-modes" in out
+    assert "Modes not at recommended" in out and "wardex hooks reset-modes" in out
 
     args = SimpleNamespace(hooks_action="reset-modes", dry_run=True)
     assert hooks_command(args) == 0
@@ -142,10 +142,10 @@ def test_cli_reset_modes(cli_env, capsys):
 
 
 def test_cli_parser_knows_reset_modes(tmp_path, monkeypatch):
-    from nmlx import cli as nmlx_cli
-    from nmlx.agent_hooks import cli as hooks_cli
+    from wardex import cli as wardex_cli
+    from wardex.agent_hooks import cli as hooks_cli
 
-    monkeypatch.setenv("NMLX_BASE_PATH", str(tmp_path))
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path))
     seen = []
     monkeypatch.setattr(
         hooks_cli,
@@ -156,9 +156,9 @@ def test_cli_parser_knows_reset_modes(tmp_path, monkeypatch):
         (["reset-modes"], ("reset-modes", False)),
         (["reset-modes", "--dry-run"], ("reset-modes", True)),
     ):
-        monkeypatch.setattr(sys, "argv", ["nmlx", "hooks", *argv])
+        monkeypatch.setattr(sys, "argv", ["wardex", "hooks", *argv])
         with pytest.raises(SystemExit) as exc:
-            nmlx_cli.main()
+            wardex_cli.main()
         assert exc.value.code == 0
         assert seen[-1] == expected
 

@@ -2,12 +2,12 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/icon-rounded-dark.svg" width="140">
     <source media="(prefers-color-scheme: light)" srcset="docs/images/icon-rounded-light.svg" width="140">
-    <img alt="nMLX" src="docs/images/icon-rounded-light.svg" width="140">
+    <img alt="Wardex" src="docs/images/icon-rounded-light.svg" width="140">
   </picture>
 </p>
 
-<h1 align="center">nMLX</h1>
-<p align="center"><b>Inferenza LLM, ottimizzata per il tuo Mac</b><br>Batching continuo e cache KV a livelli, gestiti direttamente dalla barra dei menu.</p>
+<h1 align="center">Wardex</h1>
+<p align="center"><b>Un gateway locale e sicuro per Claude Code e Codex sul tuo Mac</b><br>Hook di sicurezza che bloccano fughe di segreti e comandi distruttivi, instradamento tra cloud e modelli locali e inferenza sul dispositivo, su GPU e Neural Engine. In precedenza nMLX.</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="License">
@@ -39,45 +39,45 @@
 ---
 
 <p align="center">
-  <img src="docs/images/nmlx_dashboard.png" alt="Dashboard di amministrazione di nMLX" width="800">
+  <img src="docs/images/wardex_dashboard.png" alt="Dashboard di amministrazione di Wardex" width="800">
 </p>
 
 > *Ogni server LLM che ho provato mi costringeva a scegliere tra comodità e controllo. Volevo fissare in memoria i modelli di tutti i giorni, far subentrare su richiesta quelli più pesanti, impostare limiti di contesto - e gestire tutto dalla barra dei menu.*
 >
-> *nMLX rende persistente la cache KV su un livello hot in memoria e un livello cold su SSD: anche quando il contesto cambia a metà conversazione, tutto il contesto precedente resta in cache ed è riutilizzabile da una richiesta all'altra, il che rende gli LLM locali adatti al vero lavoro di programmazione con strumenti come Claude Code. Per questo l'ho creato.*
+> *Wardex rende persistente la cache KV su un livello hot in memoria e un livello cold su SSD: anche quando il contesto cambia a metà conversazione, tutto il contesto precedente resta in cache ed è riutilizzabile da una richiesta all'altra, il che rende gli LLM locali adatti al vero lavoro di programmazione con strumenti come Claude Code. Per questo l'ho creato.*
 
 ## Installazione
 
 ### App macOS
 
-Scarica il file `.dmg` da [Releases](https://github.com/nviai/nmlx/releases), trascina l'app in Applicazioni e il gioco è fatto. L'app integra l'aggiornamento automatico, quindi per le versioni successive basta un clic. L'app macOS installa anche `~/.nmlx/bin/nmlx`, un leggero shim della CLI che permette ai comandi da terminale e a Comandi Rapidi di Apple di controllare il server gestito dall'app.
+Scarica il file `.dmg` da [Releases](https://github.com/nviai/wardex/releases), trascina l'app in Applicazioni e il gioco è fatto. L'app integra l'aggiornamento automatico, quindi per le versioni successive basta un clic. L'app macOS installa anche `~/.wardex/bin/wardex`, un leggero shim della CLI che permette ai comandi da terminale e a Comandi Rapidi di Apple di controllare il server gestito dall'app.
 
 ### Homebrew
 
 ```bash
-brew tap nviai/nmlx https://github.com/nviai/nmlx
-brew install nviai/nmlx/nmlx --with-custom-kernel   # Con i kernel personalizzati nativi (richiede Xcode completo)
-# Senza Xcode completo? brew install nviai/nmlx/nmlx installa senza i kernel
+brew tap nviai/wardex https://github.com/nviai/wardex
+brew install nviai/wardex/wardex --with-custom-kernel   # Con i kernel personalizzati nativi (richiede Xcode completo)
+# Senza Xcode completo? brew install nviai/wardex/wardex installa senza i kernel
 
 # Aggiorna all'ultima versione
-brew update && brew upgrade nmlx
+brew update && brew upgrade wardex
 
 # Esegui come servizio in background (si riavvia automaticamente in caso di crash)
-nmlx start
+wardex start
 
 # Facoltativo: supporto MCP (Model Context Protocol), poi riavvia per caricarlo
-/opt/homebrew/opt/nmlx/libexec/bin/pip install mcp
-nmlx restart
+/opt/homebrew/opt/wardex/libexec/bin/pip install mcp
+wardex restart
 ```
 
 ### Dai sorgenti
 
 ```bash
-git clone https://github.com/nviai/nmlx.git
-cd nmlx
+git clone https://github.com/nviai/wardex.git
+cd wardex
 make install                # Installazione in modalità editable con l'interfaccia web e i kernel personalizzati nativi
 # Senza Xcode completo? make install-no-kernels installa senza i kernel
-make mcp                    # Facoltativo: supporto MCP, riavvia `nmlx serve` per caricarlo
+make mcp                    # Facoltativo: supporto MCP, riavvia `wardex serve` per caricarlo
 ```
 
 Richiede macOS 15.0+ (Sequoia), Python 3.11–3.13 e Apple Silicon (M1/M2/M3/M4/M5).
@@ -96,54 +96,54 @@ Richiede macOS 15.0+ (Sequoia), Python 3.11–3.13 e Apple Silicon (M1/M2/M3/M4/
 > Xcode completo. Per verificare qualsiasi installazione:
 >
 > ```bash
-> python -c "from nmlx.custom_kernels import native_kernel_status; print(native_kernel_status())"
+> python -c "from wardex.custom_kernels import native_kernel_status; print(native_kernel_status())"
 > ```
 
 ## Avvio rapido
 
 ### App macOS
 
-Avvia nMLX dalla cartella Applicazioni. La schermata di benvenuto ti guida in tre passaggi: directory dei modelli, avvio del server e download del primo modello. Tutto qui. Per collegare OpenClaw, OpenCode, Codex, Hermes Agent, Copilot o DeepSeek Harness, vedi [Integrazioni](#integrazioni).
+Avvia Wardex dalla cartella Applicazioni. La schermata di benvenuto ti guida in tre passaggi: directory dei modelli, avvio del server e download del primo modello. Tutto qui. Per collegare OpenClaw, OpenCode, Codex, Hermes Agent, Copilot o DeepSeek Harness, vedi [Integrazioni](#integrazioni).
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.36.32.png" alt="Schermata di benvenuto di nMLX" width="360">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.34.30.png" alt="nMLX nella barra dei menu" width="240">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.36.32.png" alt="Schermata di benvenuto di Wardex" width="360">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.34.30.png" alt="Wardex nella barra dei menu" width="240">
 </p>
 
 ### CLI
 
 ```bash
 # Server gestito in background (app macOS o installazione Homebrew)
-nmlx start
-nmlx stop
-nmlx restart
+wardex start
+wardex stop
+wardex restart
 
 # Server in primo piano, collegato a questo terminale
-nmlx serve --model-dir ~/models
+wardex serve --model-dir ~/models
 ```
 
 Il server rileva automaticamente LLM, VLM, modelli di embedding e reranker nelle sottodirectory. Qualsiasi client compatibile con OpenAI può connettersi a `http://localhost:8000/v1`. È disponibile anche un'interfaccia di chat integrata all'indirizzo `http://localhost:8000/admin/chat`.
 
 ### Servizio Homebrew
 
-Se hai installato nMLX con Homebrew, puoi eseguirlo come servizio gestito in background:
+Se hai installato Wardex con Homebrew, puoi eseguirlo come servizio gestito in background:
 
 ```bash
-nmlx start                    # Avvia tramite brew services
-nmlx stop                     # Arresta
-nmlx restart                  # Riavvia
+wardex start                    # Avvia tramite brew services
+wardex stop                     # Arresta
+wardex restart                  # Riavvia
 
-brew services start nmlx    # Avvia (si riavvia automaticamente in caso di crash)
-brew services stop nmlx     # Arresta
-brew services restart nmlx  # Riavvia
-brew services info nmlx     # Controlla lo stato
+brew services start wardex    # Avvia (si riavvia automaticamente in caso di crash)
+brew services stop wardex     # Arresta
+brew services restart wardex  # Riavvia
+brew services info wardex     # Controlla lo stato
 ```
 
-Il servizio esegue `nmlx serve` con valori predefiniti che non richiedono alcuna configurazione (`~/.nmlx/models`, porta 8000). `nmlx start`, `nmlx stop` e `nmlx restart` sono i comandi portabili per il ciclo di vita del server; nelle installazioni Homebrew vengono delegati a `brew services`. Per personalizzare la configurazione, imposta le variabili d'ambiente (`NMLX_MODEL_DIR`, `NMLX_PORT` ecc.) oppure esegui una volta `nmlx serve --model-dir /your/path` per salvare le impostazioni in `~/.nmlx/settings.json`.
+Il servizio esegue `wardex serve` con valori predefiniti che non richiedono alcuna configurazione (`~/.wardex/models`, porta 8000). `wardex start`, `wardex stop` e `wardex restart` sono i comandi portabili per il ciclo di vita del server; nelle installazioni Homebrew vengono delegati a `brew services`. Per personalizzare la configurazione, imposta le variabili d'ambiente (`WARDEX_MODEL_DIR`, `WARDEX_PORT` ecc.) oppure esegui una volta `wardex serve --model-dir /your/path` per salvare le impostazioni in `~/.wardex/settings.json`.
 
 I log vengono scritti in due posizioni:
-- **Log del servizio**: `$(brew --prefix)/var/log/nmlx.log` (stdout/stderr)
-- **Log del server**: `~/.nmlx/logs/server.log` (log applicativo strutturato)
+- **Log del servizio**: `$(brew --prefix)/var/log/wardex.log` (stdout/stderr)
+- **Log del server**: `~/.wardex/logs/server.log` (log applicativo strutturato)
 
 ## Funzionalità
 
@@ -154,7 +154,7 @@ Supporta LLM testuali, modelli visione-linguaggio (VLM), modelli OCR, embedding 
 Interfaccia web all'indirizzo `/admin` per monitoraggio in tempo reale, gestione dei modelli, chat, benchmark e impostazioni per modello. Supporta inglese, coreano, giapponese, cinese, francese, russo, spagnolo e portoghese brasiliano. Tutte le dipendenze CDN sono incluse nel pacchetto, così tutto funziona anche completamente offline.
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.45.34.png" alt="Dashboard di amministrazione di nMLX" width="720">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.45.34.png" alt="Dashboard di amministrazione di Wardex" width="720">
 </p>
 
 ### Inferenza sperimentale su più Mac
@@ -178,7 +178,7 @@ Un Mac abbinato può anche accelerare il prefill senza suddividere il modello: i
 livelli dei prompt lunghi sull'altro Mac, mentre il modello, la sua cache e la
 decodifica restano su questo (DeepSeek V4.1, GLM-5.3, Qwen3.8 Flash-Next,
 Qwen3.8 27B e MiniMax M3). L'helper può essere anche una macchina Linux con
-GPU NVIDIA che esegue [nmlx-cuda-helper](apps/nmlx-cuda-helper/README.md).
+GPU NVIDIA che esegue [wardex-cuda-helper](apps/wardex-cuda-helper/README.md).
 
 ### Modelli visione-linguaggio
 
@@ -194,7 +194,7 @@ Gestione della cache KV a blocchi ispirata a vLLM, con condivisione dei prefissi
 La compressione KV facoltativa [Affine4](docs/affine4.md) e [Affine8](docs/affine8.md) aggiunge formati di cache con segno a 4 e 8 bit, con attention di decodifica Metal TensorOps e un fallback portabile. Selezionali in **Impostazioni modello → Risparmio di memoria → Compressione della cache KV**.
 
 <p align="center">
-  <img src="docs/images/nmlx_hot_cold_cache.png" alt="Cache hot e cold di nMLX" width="720">
+  <img src="docs/images/wardex_hot_cold_cache.png" alt="Cache hot e cold di Wardex" width="720">
 </p>
 
 ### Batching continuo
@@ -203,11 +203,11 @@ Gestisce le richieste simultanee tramite il BatchGenerator di mlx-lm. Il numero 
 
 ### Agent Hooks: una rete di sicurezza per Claude Code e Codex
 
-nMLX può rispondere agli hook di Claude Code e Codex. Chiede conferma prima dei comandi rischiosi (`git clean -fdx`, force push, `reset --hard`), rifiuta quelli pericolosi (`curl … | sh`, `rm -rf ~`) e blocca le modifiche che scriverebbero una chiave API o una chiave privata in un file. In 176 esecuzioni reali di Claude Code, con gli hook attivi i task vengono completati più spesso: Opus 5.5 passa dal 91% al 100%, Sonnet 5.5 dall'82% al 95%. La chiave AWS di prova è stata scritta su disco in 8 esecuzioni su 8 senza hook e in nessuna con gli hook. Anche i log lunghi di build e test vengono accorciati, ma il risparmio è piccolo (circa il 2–5% per esecuzione). Disattivato di default; si attiva nell'app in **Agent Hooks**. Vedi [docs/agent-hooks.md](docs/agent-hooks.md).
+Wardex può rispondere agli hook di Claude Code e Codex. Chiede conferma prima dei comandi rischiosi (`git clean -fdx`, force push, `reset --hard`), rifiuta quelli pericolosi (`curl … | sh`, `rm -rf ~`) e blocca le modifiche che scriverebbero una chiave API o una chiave privata in un file. In 176 esecuzioni reali di Claude Code, con gli hook attivi i task vengono completati più spesso: Opus 5.5 passa dal 91% al 100%, Sonnet 5.5 dall'82% al 95%. La chiave AWS di prova è stata scritta su disco in 8 esecuzioni su 8 senza hook e in nessuna con gli hook. Anche i log lunghi di build e test vengono accorciati, ma il risparmio è piccolo (circa il 2–5% per esecuzione). Disattivato di default; si attiva nell'app in **Agent Hooks**. Vedi [docs/agent-hooks.md](docs/agent-hooks.md).
 
 ### Ottimizzazione per Claude Code
 
-Permette di usare con Claude Code modelli con un contesto più ridotto: nMLX comunica la finestra di contesto reale del modello, così la compattazione automatica scatta al momento giusto senza dover riscalare i conteggi dei token, mentre il keep-alive SSE evita i timeout di lettura durante i prefill lunghi.
+Permette di usare con Claude Code modelli con un contesto più ridotto: Wardex comunica la finestra di contesto reale del modello, così la compattazione automatica scatta al momento giusto senza dover riscalare i conteggi dei token, mentre il keep-alive SSE evita i timeout di lettura durante i prefill lunghi.
 
 ### Servizio multi-modello
 
@@ -229,17 +229,17 @@ Configura parametri di campionamento, kwargs del chat template, TTL, alias del m
 - **Profili**: salva con un nome gruppi di impostazioni per modello e passa dall'uno all'altro dal pannello di amministrazione. Un profilo può anche essere esposto come modello a sé: in tal caso `/v1/models` elenca anche `<model>:<profile>` (es. `qwen3-8b:thinking`), servito dallo stesso motore del modello base con le impostazioni del profilo applicate a ogni richiesta — senza memoria aggiuntiva e senza ricaricare il modello. Se il modello base ha un alias, l'ID esposto viene pubblicato come `<alias>:<profile>`; la forma con il nome della directory continua a funzionare, proprio come per il modello base.
 
 <p align="center">
-  <img src="docs/images/nmlx_ChatTemplateKwargs.png" alt="Kwargs del chat template in nMLX" width="480">
+  <img src="docs/images/wardex_ChatTemplateKwargs.png" alt="Kwargs del chat template in Wardex" width="480">
 </p>
 
 ### Chat integrata
 
 Chatta con qualsiasi modello caricato direttamente dal pannello di amministrazione. Supporta cronologia delle conversazioni, cambio di modello, tema scuro, output dei modelli con ragionamento e caricamento di immagini per i modelli VLM/OCR.
 
-Gli allegati supportano documenti PDF, DOCX, PPTX, TXT e MD. Gli allegati vengono accettati in base all'estensione del file. Se il client indica un tipo MIME che nMLX non riconosce, come `application/octet-stream`, il tipo MIME per il convertitore viene dedotto dall'estensione.
+Gli allegati supportano documenti PDF, DOCX, PPTX, TXT e MD. Gli allegati vengono accettati in base all'estensione del file. Se il client indica un tipo MIME che Wardex non riconosce, come `application/octet-stream`, il tipo MIME per il convertitore viene dedotto dall'estensione.
 
 <p align="center">
-  <img src="docs/images/ScreenShot_2026-03-14_104350_610.png" alt="Chat di nMLX" width="720">
+  <img src="docs/images/ScreenShot_2026-03-14_104350_610.png" alt="Chat di Wardex" width="720">
 </p>
 
 
@@ -248,7 +248,7 @@ Gli allegati supportano documenti PDF, DOCX, PPTX, TXT e MD. Gli allegati vengon
 Cerca e scarica modelli da HuggingFace direttamente dalla dashboard di amministrazione, in formato MLX, GGUF o in tutti i formati. Sfoglia le schede dei modelli, poi scegli i file da scaricare: un checkpoint MLX mantiene i file che gli servono e un GGUF porta con sé il suo proiettore visivo.
 
 <p align="center">
-  <img src="docs/images/downloader_nmlx.png" alt="Download dei modelli in nMLX" width="720">
+  <img src="docs/images/downloader_wardex.png" alt="Download dei modelli in Wardex" width="720">
 </p>
 
 ### Integrazioni
@@ -256,21 +256,21 @@ Cerca e scarica modelli da HuggingFace direttamente dalla dashboard di amministr
 Configura OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, Pi, Mistral Vibe e DeepSeek Harness con un solo clic, direttamente dalla dashboard di amministrazione. Non serve modificare a mano alcun file di configurazione.
 
 <p align="center">
-  <img src="docs/images/nmlx_integrations.png" alt="Integrazioni di nMLX" width="720">
+  <img src="docs/images/wardex_integrations.png" alt="Integrazioni di Wardex" width="720">
 </p>
 
-`nmlx launch codex` e `nmlx launch codex_app` forniscono a Codex un catalogo di tutti i modelli di chat del server, così puoi cambiare modello con `/model` o con il selettore dei modelli dell'app. Il modello iniziale è scelto da `--model`, dal modello Codex salvato o dal modello predefinito del server. Serve Codex 0.148 o successivo; riavvialo dopo aver aggiunto o rimosso modelli.
+`wardex launch codex` e `wardex launch codex_app` forniscono a Codex un catalogo di tutti i modelli di chat del server, così puoi cambiare modello con `/model` o con il selettore dei modelli dell'app. Il modello iniziale è scelto da `--model`, dal modello Codex salvato o dal modello predefinito del server. Serve Codex 0.148 o successivo; riavvialo dopo aver aggiunto o rimosso modelli.
 
-`nmlx launch copilot` fornisce a Copilot CLI un catalogo di tutti i modelli di chat del server, così puoi cambiare modello con `/model`. Il modello iniziale è scelto da `--model`, dal modello Copilot salvato o dal modello predefinito del server. Il catalogo viene scritto nel file `providers.json` di Copilot accanto agli altri provider, e il file resta con permessi `0600` perché contiene la chiave API del server. Serve Copilot CLI 1.0.83 o successivo; riavvialo dopo aver aggiunto o rimosso modelli.
+`wardex launch copilot` fornisce a Copilot CLI un catalogo di tutti i modelli di chat del server, così puoi cambiare modello con `/model`. Il modello iniziale è scelto da `--model`, dal modello Copilot salvato o dal modello predefinito del server. Il catalogo viene scritto nel file `providers.json` di Copilot accanto agli altri provider, e il file resta con permessi `0600` perché contiene la chiave API del server. Serve Copilot CLI 1.0.83 o successivo; riavvialo dopo aver aggiunto o rimosso modelli.
 
-Installa [Mistral Vibe](https://github.com/mistralai/mistral-vibe) 2.26.0 o successivo con `uv tool install mistral-vibe`, poi esegui `nmlx launch vibe` per scegliere un modello locale, oppure `nmlx launch vibe --model <model-id>`. Provider, modello, riferimento alla chiave API e finestra di contesto di Vibe vengono configurati per quel processo tramite le variabili d'ambiente `VIBE_*`, che ne sovrascrivono la configurazione. Il file `config.toml` esistente, `VIBE_HOME`, i permessi dei tool e la configurazione cloud restano invariati. Gli argomenti per Vibe vanno passati dopo `--`, ad esempio `nmlx launch vibe --model <model-id> -- --resume`.
+Installa [Mistral Vibe](https://github.com/mistralai/mistral-vibe) 2.26.0 o successivo con `uv tool install mistral-vibe`, poi esegui `wardex launch vibe` per scegliere un modello locale, oppure `wardex launch vibe --model <model-id>`. Provider, modello, riferimento alla chiave API e finestra di contesto di Vibe vengono configurati per quel processo tramite le variabili d'ambiente `VIBE_*`, che ne sovrascrivono la configurazione. Il file `config.toml` esistente, `VIBE_HOME`, i permessi dei tool e la configurazione cloud restano invariati. Gli argomenti per Vibe vanno passati dopo `--`, ad esempio `wardex launch vibe --model <model-id> -- --resume`.
 
 ### Benchmark delle prestazioni
 
 Benchmark con un clic dal pannello di amministrazione. Misura i token al secondo in prefill (PP) e in generazione del testo (TG), con test di riuso parziale della cache dei prefissi per ottenere numeri realistici.
 
 <p align="center">
-  <img src="docs/images/benchmark_nmlx.png" alt="Strumento di benchmark di nMLX" width="720">
+  <img src="docs/images/benchmark_wardex.png" alt="Strumento di benchmark di Wardex" width="720">
 </p>
 
 ### App per la barra dei menu di macOS
@@ -278,7 +278,7 @@ Benchmark con un clic dal pannello di amministrazione. Misura i token al secondo
 App nativa per la barra dei menu in Swift / SwiftUI (non Electron). Avvia, arresta e monitora il server senza aprire un terminale. Include una [cronologia di utilizzo locale](docs/usage-analytics.md) con totali per modello e una heatmap oraria, statistiche di servizio persistenti (sopravvivono ai riavvii), riavvio automatico in caso di crash e aggiornamento automatico integrato.
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.51.54.png" alt="Statistiche di nMLX nella barra dei menu" width="400">
+  <img src="docs/images/Screenshot 2026-02-10 at 00.51.54.png" alt="Statistiche di Wardex nella barra dei menu" width="400">
 </p>
 
 ### Compatibilità API
@@ -310,7 +310,7 @@ Supporta tutti i formati di function calling disponibili in mlx-lm, la validazio
 | GLM (4.7, 5) | XML `<arg_key>/<arg_value>` |
 | MiniMax | `<minimax:tool_call>` con namespace |
 | Mistral | `[TOOL_CALLS]` |
-| IFM K2 Horizon | XML o JSON all'interno di `<ifm\|tool_calls>`. Richiede `nmlx[grammar]` |
+| IFM K2 Horizon | XML o JSON all'interno di `<ifm\|tool_calls>`. Richiede `wardex[grammar]` |
 | Kimi K2 | `<\|tool_calls_section_begin\|>` |
 | Longcat | `<longcat_tool_call>` |
 
@@ -346,50 +346,50 @@ Il tipo di ogni modello viene rilevato automaticamente. Puoi anche scaricare i m
 
 ```bash
 # Server gestito in background (app macOS o installazione Homebrew)
-nmlx start
-nmlx stop
-nmlx restart
+wardex start
+wardex stop
+wardex restart
 
 # Avvia con le impostazioni predefinite (livello di protezione della memoria = balanced, gestibile dall'interfaccia di amministrazione)
-nmlx serve --model-dir ~/models
+wardex serve --model-dir ~/models
 
 # Scegli un livello di protezione della memoria all'avvio
-nmlx serve --model-dir ~/models --memory-guard safe
+wardex serve --model-dir ~/models --memory-guard safe
 
 # Imposta un tetto personalizzato in GB per la protezione della memoria
-nmlx serve --model-dir ~/models --memory-guard-gb 48
+wardex serve --model-dir ~/models --memory-guard-gb 48
 
 # Attiva la cache SSD per i blocchi KV
-nmlx serve --model-dir ~/models --paged-ssd-cache-dir ~/.nmlx/cache
+wardex serve --model-dir ~/models --paged-ssd-cache-dir ~/.wardex/cache
 
 # Imposta la dimensione della cache hot in memoria
-nmlx serve --model-dir ~/models --hot-cache-max-size 20%
+wardex serve --model-dir ~/models --hot-cache-max-size 20%
 
 # Regola il numero massimo di richieste simultanee (predefinito: 8)
-nmlx serve --model-dir ~/models --max-concurrent-requests 16
+wardex serve --model-dir ~/models --max-concurrent-requests 16
 
 # Con i tool MCP
-nmlx serve --model-dir ~/models --mcp-config mcp.json
+wardex serve --model-dir ~/models --mcp-config mcp.json
 
 # Endpoint mirror di HuggingFace (per le regioni con accesso limitato)
-nmlx serve --model-dir ~/models --hf-endpoint https://hf-mirror.com
+wardex serve --model-dir ~/models --hf-endpoint https://hf-mirror.com
 
 # Autenticazione con chiave API
-nmlx serve --model-dir ~/models --api-key your-secret-key
+wardex serve --model-dir ~/models --api-key your-secret-key
 # Solo localhost: la verifica si può saltare dalle impostazioni globali del pannello di amministrazione
 
 # L'accesso dalla rete richiede l'autenticazione
-NMLX_API_KEY=your-secret-key nmlx serve --model-dir ~/models --host 0.0.0.0
+WARDEX_API_KEY=your-secret-key wardex serve --model-dir ~/models --host 0.0.0.0
 
 # Solo API di inferenza e di amministrazione, senza l'interfaccia web (non viene salvato nelle impostazioni)
-nmlx serve --model-dir ~/models --headless
+wardex serve --model-dir ~/models --headless
 ```
 
 Il limite predefinito della cache SSD, `auto`, usa il 50% della somma tra lo spazio libero su disco e i file della cache SSD già esistenti, sidecar GDN compresi. Il budget viene ricalcolato durante l'uso e non si riduce per il solo fatto che la cache cresce o che il server viene riavviato. Può invece cambiare se varia lo spazio occupato da altri dati sul disco. Per un limite fisso, imposta `--paged-ssd-cache-max-size 20GB`.
 
 
-La maggior parte delle impostazioni si può configurare anche dal pannello di amministrazione web all'indirizzo `/admin`. Le impostazioni vengono salvate in `~/.nmlx/settings.json` e i flag della CLI hanno la precedenza.
-Imposta la chiave API principale prima di cambiare l'host del server in un indirizzo LAN o in `0.0.0.0`, oppure salva le due impostazioni insieme. Senza una chiave API principale, nMLX si rifiuta di avviarsi su qualsiasi indirizzo che non sia di loopback. "Disattiva tutta l'autenticazione" (`skip_api_key_verification`) disattiva sia l'autenticazione dell'inferenza sia quella di amministrazione, quindi resta limitata ai bind sul solo loopback.
+La maggior parte delle impostazioni si può configurare anche dal pannello di amministrazione web all'indirizzo `/admin`. Le impostazioni vengono salvate in `~/.wardex/settings.json` e i flag della CLI hanno la precedenza.
+Imposta la chiave API principale prima di cambiare l'host del server in un indirizzo LAN o in `0.0.0.0`, oppure salva le due impostazioni insieme. Senza una chiave API principale, Wardex si rifiuta di avviarsi su qualsiasi indirizzo che non sia di loopback. "Disattiva tutta l'autenticazione" (`skip_api_key_verification`) disattiva sia l'autenticazione dell'inferenza sia quella di amministrazione, quindi resta limitata ai bind sul solo loopback.
 
 Per l'inferenza senza chiave su un bind di rete, attiva "Consenti l'inferenza senza chiave API" nelle impostazioni dell'interfaccia web di amministrazione o nella schermata Sicurezza dell'app macOS. L'opzione imposta `auth.allow_unauthenticated_inference`, è `false` per impostazione predefinita e si applica senza riavvio. In questo modo chiunque riesca a raggiungere il server può usare l'inferenza (comprese le Responses memorizzate e l'audio), i tool MCP e la ricerca web. Gli endpoint di gestione continuano a richiedere la chiave API principale o un accesso da amministratore.
 
@@ -431,39 +431,39 @@ Server FastAPI (API OpenAI / Anthropic)
 | `make dev` | Come `make install`, con in più gli strumenti di sviluppo (`make dev-no-kernels` salta i kernel) |
 | `make kernels` | Elimina i kernel personalizzati nativi già compilati, li ricompila sul posto e verifica che ciascuno venga caricato |
 | `make web` | Rigenera il CSS dell'interfaccia web e normalizza i file di traduzione |
-| `make app` | Prepara un `nMLX.app` eseguibile con kernel personalizzati nativi appena compilati |
+| `make app` | Prepara un `Wardex.app` eseguibile con kernel personalizzati nativi appena compilati |
 
 I kernel personalizzati nativi richiedono Xcode completo con la toolchain Metal (`xcodebuild -downloadComponent MetalToolchain`).
 
 ### Server CLI
 
 ```bash
-git clone https://github.com/nviai/nmlx.git
-cd nmlx
+git clone https://github.com/nviai/wardex.git
+cd wardex
 make dev
 pytest
 ```
 
 ### Interfaccia web
 
-L'interfaccia web di amministrazione si trova in `apps/nmlx-web/` e fa parte dello stesso pacchetto, quindi `make dev` installa anche quella. Dopo aver modificato template, JavaScript o traduzioni, esegui `make web` per rigenerare il CSS e normalizzare i file di traduzione.
+L'interfaccia web di amministrazione si trova in `apps/wardex-web/` e fa parte dello stesso pacchetto, quindi `make dev` installa anche quella. Dopo aver modificato template, JavaScript o traduzioni, esegui `make web` per rigenerare il CSS e normalizzare i file di traduzione.
 
 ### App macOS
 
-L'app nativa in SwiftUI si trova in `apps/nmlx-mac/`. Richiede Xcode 26.5+ e Python 3.11+. venvstacks è dichiarato come dipendenza di sviluppo, quindi `make dev` (o `uv sync --dev`) installa la versione fissata. Se preferisci un tool runner globale sull'host, lo script di build può ripiegare anche su `uvx venvstacks` o `pipx run venvstacks`.
+L'app nativa in SwiftUI si trova in `apps/wardex-mac/`. Richiede Xcode 26.5+ e Python 3.11+. venvstacks è dichiarato come dipendenza di sviluppo, quindi `make dev` (o `uv sync --dev`) installa la versione fissata. Se preferisci un tool runner globale sull'host, lo script di build può ripiegare anche su `uvx venvstacks` o `pipx run venvstacks`.
 
 ```bash
-# Prepara un nMLX.app eseguibile (xcodebuild + layer Python di venvstacks + kernel nativi + firma ad hoc)
+# Prepara un Wardex.app eseguibile (xcodebuild + layer Python di venvstacks + kernel nativi + firma ad hoc)
 make app
 
-# Il risultato si trova in apps/nmlx-mac/build/Stage/nMLX.app
-open apps/nmlx-mac/build/Stage/nMLX.app
+# Il risultato si trova in apps/wardex-mac/build/Stage/Wardex.app
+open apps/wardex-mac/build/Stage/Wardex.app
 
 # Forza una ricompilazione completa di venvstacks (altrimenti viene messa in cache in base al fingerprint)
-apps/nmlx-mac/Scripts/build.sh release --rebuild-donor
+apps/wardex-mac/Scripts/build.sh release --rebuild-donor
 ```
 
-La prima build a freddo richiede 10–20 minuti (assemblaggio dei layer Python di venvstacks). Le build successive riutilizzano `packaging/_export/` già in cache e terminano in circa 4 minuti. Vedi [packaging/README.md](packaging/README.md) per la configurazione dei layer e [apps/nmlx-mac/](apps/nmlx-mac/) per i sorgenti Swift.
+La prima build a freddo richiede 10–20 minuti (assemblaggio dei layer Python di venvstacks). Le build successive riutilizzano `packaging/_export/` già in cache e terminano in circa 4 minuti. Vedi [packaging/README.md](packaging/README.md) per la configurazione dei layer e [apps/wardex-mac/](apps/wardex-mac/) per i sorgenti Swift.
 
 ## Contribuire
 
@@ -481,7 +481,7 @@ I contributi sono benvenuti! Per i dettagli, vedi la [guida per i contributori](
 
 - [MLX](https://github.com/ml-explore/mlx) e [mlx-lm](https://github.com/ml-explore/mlx-lm) di Apple
 - [mlx-vlm](https://github.com/Neywa-Labs/mlx-vlm) - Inferenza di modelli visione-linguaggio su Apple Silicon
-- [vllm-mlx](https://github.com/waybarrios/vllm-mlx) - nMLX è nato da vllm-mlx v0.1.0 e si è evoluto in modo significativo con il servizio multi-modello, la cache KV a livelli, i VLM con supporto completo della cache paginata, un pannello di amministrazione e un'app per la barra dei menu di macOS
+- [vllm-mlx](https://github.com/waybarrios/vllm-mlx) - Wardex è nato da vllm-mlx v0.1.0 e si è evoluto in modo significativo con il servizio multi-modello, la cache KV a livelli, i VLM con supporto completo della cache paginata, un pannello di amministrazione e un'app per la barra dei menu di macOS
 - [venvstacks](https://venvstacks.lmstudio.ai) - Ambienti Python portabili a layer per il bundle dell'app macOS
 - [mlx-embeddings](https://github.com/Blaizzy/mlx-embeddings) - Supporto dei modelli di embedding su Apple Silicon
 - [dflash-mlx](https://github.com/bstnxbt/dflash-mlx) - Decodifica speculativa a diffusione a blocchi su Apple Silicon

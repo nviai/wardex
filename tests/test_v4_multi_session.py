@@ -6,7 +6,7 @@ prompt in session 1 and the same prompt arrived in session 2 (no
 shared in-memory state, no continuation — just identical text), the
 second session's first token came out garbage and the rest collapsed
 into repetition. Disabling prefix cache made session 2 work; reloading
-the model also worked. The cause was that nmlx core stored only the
+the model also worked. The cause was that wardex core stored only the
 first two elements of every cache layer's state tuple, silently
 dropping `PoolingCache.state[2]` (the `pooled` compressed-attention
 buffer) on every save and reconstructing it as `None` on every load.
@@ -31,7 +31,7 @@ pytestmark = pytest.mark.slow
 @pytest.fixture(scope="module")
 def applied_patch():
     """Apply the deepseek_v4 patch so PoolingCache is importable."""
-    from nmlx.patches.deepseek_v4 import apply_deepseek_v4_patch
+    from wardex.patches.deepseek_v4 import apply_deepseek_v4_patch
 
     apply_deepseek_v4_patch()
     return True
@@ -49,14 +49,14 @@ def _wait_for_file(path, timeout: float = 5.0) -> bool:
 def test_pooling_cache_round_trip_through_paged_ssd(applied_patch, tmp_path):
     """Full save → wait-for-disk → load round-trip via PagedSSDCacheManager.
 
-    Mirrors what nmlx scheduler does on prefill block boundary: take
+    Mirrors what wardex scheduler does on prefill block boundary: take
     a layer state via the handler interface, hand it as an
     ``__nstate__`` marker to ``save_block``, then reconstruct on hit.
     """
     import mlx.core as mx
 
-    from nmlx.cache.paged_ssd_cache import PagedSSDCacheManager
-    from nmlx.patches.deepseek_v4.cache_handlers import PoolingCacheHandler
+    from wardex.cache.paged_ssd_cache import PagedSSDCacheManager
+    from wardex.patches.deepseek_v4.cache_handlers import PoolingCacheHandler
 
     manager = PagedSSDCacheManager(
         cache_dir=tmp_path / "v4_e2e", max_size_bytes=100 * 1024**2
@@ -130,8 +130,8 @@ def test_two_session_simulation_pooled_preserved(applied_patch, tmp_path):
     """
     import mlx.core as mx
 
-    from nmlx.cache.paged_ssd_cache import PagedSSDCacheManager
-    from nmlx.patches.deepseek_v4.cache_handlers import PoolingCacheHandler
+    from wardex.cache.paged_ssd_cache import PagedSSDCacheManager
+    from wardex.patches.deepseek_v4.cache_handlers import PoolingCacheHandler
 
     manager = PagedSSDCacheManager(
         cache_dir=tmp_path / "two_session", max_size_bytes=100 * 1024**2

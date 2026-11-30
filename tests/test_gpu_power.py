@@ -6,8 +6,8 @@ import os
 
 import pytest
 
-from nmlx.utils import gpu_power
-from nmlx.utils.gpu_power import GpuPowerLimiter
+from wardex.utils import gpu_power
+from wardex.utils.gpu_power import GpuPowerLimiter
 
 
 class FakeCap:

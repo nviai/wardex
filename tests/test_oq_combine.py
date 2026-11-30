@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for the MTP combine steps in nmlx.oq (gemma4 assistant merge and
+"""Tests for the MTP combine steps in wardex.oq (gemma4 assistant merge and
 the native Qwen3.5/3.6 donor head graft).
 
 Uses tiny synthetic checkpoints on disk — no model loading, no GPU work
@@ -13,7 +13,7 @@ import json
 import mlx.core as mx
 import pytest
 
-from nmlx.oq import (
+from wardex.oq import (
     GEMMA4_ASSISTANT_MTP_PREFIX,
     GEMMA4_ASSISTANT_MTP_SHARD,
     MTPLX_RUNTIME_FILE,

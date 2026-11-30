@@ -12,14 +12,14 @@ from unittest.mock import MagicMock, patch, PropertyMock
 
 import pytest
 
-from nmlx.cache.factory import CacheConfig, CacheFactory
-from nmlx.cache.recovery import CacheRecoveryManager
-from nmlx.cache.hybrid_cache import (
+from wardex.cache.factory import CacheConfig, CacheFactory
+from wardex.cache.recovery import CacheRecoveryManager
+from wardex.cache.hybrid_cache import (
     LayerCacheConfig,
     ModelCacheConfig,
     create_default_kvcache_config,
 )
-from nmlx.cache.type_handlers import CacheType
+from wardex.cache.type_handlers import CacheType
 
 
 class TestCacheConfig:

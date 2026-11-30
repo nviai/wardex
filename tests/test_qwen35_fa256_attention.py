@@ -11,7 +11,7 @@ from unittest.mock import MagicMock
 import mlx.core as mx
 import pytest
 
-import nmlx.patches.qwen35_fa256_attention as patch
+import wardex.patches.qwen35_fa256_attention as patch
 
 _needs_metal = pytest.mark.skipif(not mx.metal.is_available(), reason="requires Metal")
 # The real gate, kept before the fixture below replaces it on the module.
@@ -61,8 +61,8 @@ def _install_fake_vlm_base(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _fresh_fa256_patch(monkeypatch):
-    import nmlx.patches.qwen35_fa256_attention as patch
-    from nmlx import memory_monitor
+    import wardex.patches.qwen35_fa256_attention as patch
+    from wardex import memory_monitor
 
     monkeypatch.setattr(patch, "_PATCHED", False, raising=False)
     memory_monitor._SDPA_TILED_PREFILL_HEAD_DIMS.pop(256, None)
@@ -82,7 +82,7 @@ def _fresh_fa256_patch(monkeypatch):
 
 
 def test_route_gate_is_qwen_fa256_only():
-    import nmlx.patches.qwen35_fa256_attention as patch
+    import wardex.patches.qwen35_fa256_attention as patch
 
     q, k, _ = _qkv(128, 2048)
     assert patch._should_route(q, k, None, "causal", None, min_kv_len=2048)
@@ -118,7 +118,7 @@ def test_route_gate_is_qwen_fa256_only():
 
 
 def test_vlm_patch_routes_and_passes_through(monkeypatch):
-    import nmlx.patches.qwen35_fa256_attention as patch
+    import wardex.patches.qwen35_fa256_attention as patch
 
     base, language = _install_fake_vlm_base(monkeypatch)
     calls = []
@@ -154,7 +154,7 @@ def test_vlm_patch_routes_and_passes_through(monkeypatch):
         )
     ]
 
-    from nmlx import memory_monitor
+    from wardex import memory_monitor
 
     routes = memory_monitor._SDPA_TILED_PREFILL_HEAD_DIMS[256]
     assert any(route.min_query_len == 16 and route.min_kv_len == 16 for route in routes)
@@ -167,7 +167,7 @@ def test_vlm_patch_routes_and_passes_through(monkeypatch):
 
 
 def test_kernel_failure_keeps_registered_bounded_route(monkeypatch):
-    import nmlx.patches.qwen35_fa256_attention as patch
+    import wardex.patches.qwen35_fa256_attention as patch
 
     base, _ = _install_fake_vlm_base(monkeypatch)
     monkeypatch.setattr(
@@ -190,7 +190,7 @@ def test_kernel_failure_keeps_registered_bounded_route(monkeypatch):
 
 
 def test_dispatch_budget_uses_auto_calibration(monkeypatch):
-    import nmlx.patches.qwen35_fa256_attention as patch
+    import wardex.patches.qwen35_fa256_attention as patch
 
     base, _ = _install_fake_vlm_base(monkeypatch)
     calls = []
@@ -218,7 +218,7 @@ def test_dispatch_budget_zeroed_on_old_extension(monkeypatch):
     # An extension built before the chunked-dispatch fix rejects the kwarg;
     # the patch must fall back to the single-dispatch behavior instead of
     # failing every routed call into the stock path (issue #2225).
-    import nmlx.patches.qwen35_fa256_attention as patch
+    import wardex.patches.qwen35_fa256_attention as patch
 
     base, _ = _install_fake_vlm_base(monkeypatch)
     calls = []
@@ -244,7 +244,7 @@ def test_dispatch_budget_zeroed_on_old_extension(monkeypatch):
 def test_apply_skips_on_nax_gpu(monkeypatch):
     # MLX 0.32.2 has a native NAX split-D fused path for head-dim-256 causal
     # prefill, so the patch must not replace it with the pre-NAX kernel.
-    import nmlx.patches.qwen35_fa256_attention as patch
+    import wardex.patches.qwen35_fa256_attention as patch
 
     monkeypatch.setattr(patch, "is_nax_available", lambda: True)
     assert patch.apply_qwen35_fa256_attention_patch() is False
@@ -252,7 +252,7 @@ def test_apply_skips_on_nax_gpu(monkeypatch):
 
 @pytest.mark.skipif(not mx.metal.is_available(), reason="Metal is required")
 def test_native_fa256_matches_mlx_reference_small():
-    from nmlx.custom_kernels.attention import fast
+    from wardex.custom_kernels.attention import fast
 
     if not fast.has_symbol("fa256_attention"):
         pytest.skip("native fa256_attention is unavailable")
@@ -274,8 +274,8 @@ def test_native_fa256_matches_mlx_reference_small():
 
 @pytest.mark.skipif(not mx.metal.is_available(), reason="Metal is required")
 def test_auto_dispatch_budget_calibrates_within_clamp():
-    import nmlx.patches.qwen35_fa256_attention as patch
-    from nmlx.custom_kernels.attention import fast
+    import wardex.patches.qwen35_fa256_attention as patch
+    from wardex.custom_kernels.attention import fast
 
     if not fast.has_symbol("fa256_attention"):
         pytest.skip("native fa256_attention is unavailable")
@@ -299,7 +299,7 @@ def test_native_fa256_chunked_matches_single_dispatch(q_len, kv_len):
     # The dispatch budget splits the key axis into separately dispatched
     # chunks combined by logsumexp weights (issue #2225); the result must
     # match the single-dispatch kernel up to combine rounding.
-    from nmlx.custom_kernels.attention import fast
+    from wardex.custom_kernels.attention import fast
 
     if not fast.has_symbol("fa256_attention"):
         pytest.skip("native fa256_attention is unavailable")
@@ -372,7 +372,7 @@ def test_query_rows_respect_work_budget_and_floor():
 
 
 def test_route_follows_the_gpu_generation(monkeypatch):
-    from nmlx.utils import hardware
+    from wardex.utils import hardware
 
     gate = _m1_gate.__wrapped__
     monkeypatch.setattr(hardware, "get_apple_gpu_generation", lambda: 13)

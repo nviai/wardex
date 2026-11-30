@@ -5,9 +5,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from nmlx.cluster.deployment import ClusterDeployment, ClusterHost
-from nmlx.cluster.planner import PipelineAssignment
-from nmlx.engine_pool import EngineEntry, EnginePool
+from wardex.cluster.deployment import ClusterDeployment, ClusterHost
+from wardex.cluster.planner import PipelineAssignment
+from wardex.engine_pool import EngineEntry, EnginePool
 
 
 def _deployment(model_path: str) -> ClusterDeployment:
@@ -234,7 +234,7 @@ async def test_distributed_unload_uses_process_teardown_as_memory_barrier(
     pool._entries["nemotron"] = entry
     pool._current_model_memory = 90
     monkeypatch.setattr(
-        "nmlx.engine_pool.mx.get_active_memory",
+        "wardex.engine_pool.mx.get_active_memory",
         MagicMock(side_effect=AssertionError("main MLX gauge is unrelated")),
     )
 
@@ -329,7 +329,7 @@ async def test_failed_engine_with_an_unreachable_peer_keeps_the_fast_503(tmp_pat
 
 
 async def test_distributed_engine_reports_unreachable_peer_with_a_cached_probe():
-    from nmlx.engine.distributed import DistributedBatchedEngine
+    from wardex.engine.distributed import DistributedBatchedEngine
 
     engine = DistributedBatchedEngine(_deployment("org/model"))
     answers = [False, True]
@@ -342,7 +342,7 @@ async def test_distributed_engine_reports_unreachable_peer_with_a_cached_probe()
             SimpleNamespace(reachable=up or rank == 0) for rank in hosts_by_rank
         )
 
-    with patch("nmlx.engine.distributed.check_peers", fake_check_peers):
+    with patch("wardex.engine.distributed.check_peers", fake_check_peers):
         assert await engine.peers_reachable() is False
         # Cached: a burst of requests costs one probe, not one each.
         assert await engine.peers_reachable() is False

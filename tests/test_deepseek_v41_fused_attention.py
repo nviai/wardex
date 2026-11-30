@@ -6,8 +6,8 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from nmlx.patches.deepseek_v41 import fused_attention, packed_attention
-from nmlx.patches.deepseek_v41.quantization import pack_activation
+from wardex.patches.deepseek_v41 import fused_attention, packed_attention
+from wardex.patches.deepseek_v41.quantization import pack_activation
 
 pytestmark = pytest.mark.skipif(
     mx.default_device() != mx.gpu, reason="fused attention kernels are Metal-only"

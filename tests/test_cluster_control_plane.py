@@ -13,9 +13,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from nmlx.cluster import control_plane as control_module
-from nmlx.cluster import system_socket_proxy as proxy_module
-from nmlx.cluster.control_plane import RankControlPlane
+from wardex.cluster import control_plane as control_module
+from wardex.cluster import system_socket_proxy as proxy_module
+from wardex.cluster.control_plane import RankControlPlane
 
 
 def _free_port() -> int:

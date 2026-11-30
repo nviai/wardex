@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """
-Integration tests for nMLX server endpoints.
+Integration tests for Wardex server endpoints.
 
 Tests the FastAPI endpoints using TestClient with mocked EnginePool and Engine
 to verify request/response formats without loading actual models.
@@ -18,13 +18,13 @@ import pytest
 from fastapi.testclient import TestClient
 from mlx_embeddings.tokenizer_utils import TokenizerWrapper
 
-from nmlx.api.responses_utils import ResponseStore
-from nmlx.engine.base import BaseEngine
-from nmlx.engine.decision import DecisionEngine
-from nmlx.engine.embedding import EmbeddingEngine
-from nmlx.engine.reranker import RerankerEngine
-from nmlx.mcp.types import MCPToolResult
-from nmlx.models.decision import DecisionContextLengthError, DecisionRequestError
+from wardex.api.responses_utils import ResponseStore
+from wardex.engine.base import BaseEngine
+from wardex.engine.decision import DecisionEngine
+from wardex.engine.embedding import EmbeddingEngine
+from wardex.engine.reranker import RerankerEngine
+from wardex.mcp.types import MCPToolResult
+from wardex.models.decision import DecisionContextLengthError, DecisionRequestError
 
 
 @dataclass
@@ -432,7 +432,7 @@ def mock_engine_pool(
 @pytest.fixture
 def client(mock_engine_pool):
     """Create a test client with mocked server state."""
-    from nmlx.server import app, _server_state
+    from wardex.server import app, _server_state
 
     # Store original state
     original_pool = _server_state.engine_pool
@@ -694,7 +694,7 @@ class TestResponsesEndpoint:
         }
 
     def test_response_stream_summary_log_names_model(self, client, caplog):
-        with caplog.at_level("INFO", logger="nmlx.server"):
+        with caplog.at_level("INFO", logger="wardex.server"):
             response = client.post(
                 "/v1/responses",
                 json={"model": "test-model", "input": "Hello", "stream": True},
@@ -710,7 +710,7 @@ class TestResponsesEndpoint:
         assert "model=test-model" in summaries[-1]
 
     def test_response_endpoint_recovers_tool_call_from_thinking(self, tmp_path):
-        from nmlx.server import app, _server_state
+        from wardex.server import app, _server_state
 
         state_dir = tmp_path / "response-state"
         engine = RecordingResponsesEngine(
@@ -783,7 +783,7 @@ class TestResponsesEndpoint:
             _server_state.responses_store = original_store
 
     def test_previous_response_id_persists_across_store_restart(self, tmp_path):
-        from nmlx.server import app, _server_state
+        from wardex.server import app, _server_state
 
         state_dir = tmp_path / "response-state"
         engine = RecordingResponsesEngine(
@@ -854,7 +854,7 @@ class TestResponsesEndpoint:
             _server_state.responses_store = original_store
 
     def test_missing_previous_response_id_returns_404(self, tmp_path):
-        from nmlx.server import app, _server_state
+        from wardex.server import app, _server_state
 
         engine = RecordingResponsesEngine(outputs=[MockGenerationOutput(text="Done.")])
         pool = MockEnginePool(llm_engine=engine)
@@ -885,7 +885,7 @@ class TestResponsesEndpoint:
             _server_state.responses_store = original_store
 
     def test_harmony_history_drops_reasoning_content(self, tmp_path):
-        from nmlx.server import app, _server_state
+        from wardex.server import app, _server_state
 
         engine = RecordingResponsesEngine(outputs=[MockGenerationOutput(text="Done.")])
         pool = MockEnginePool(llm_engine=engine)
@@ -959,7 +959,7 @@ class TestModelsStatusEndpoint:
 
     def test_models_status_includes_model_alias(self, client):
         """Model aliases should be available to clients that join status metadata."""
-        from nmlx.server import _server_state
+        from wardex.server import _server_state
 
         class Settings:
             model_alias = "gpt-4o"
@@ -1075,9 +1075,9 @@ class TestCompletionEndpoint:
         ]
         if isinstance(prompt, list):
             assert ids == [None, None]
-            assert "x-nmlx-request-id" not in response.headers
+            assert "x-wardex-request-id" not in response.headers
         else:
-            assert ids == [response.headers["x-nmlx-request-id"]]
+            assert ids == [response.headers["x-wardex-request-id"]]
 
     def test_completion_includes_cached_tokens_on_cache_hit(
         self, client, mock_llm_engine
@@ -1163,8 +1163,8 @@ class TestCompletionEndpoint:
         """A model-level thinking budget (admin settings) applies to
         /v1/completions even when the request omits the parameter, matching
         /v1/chat/completions."""
-        from nmlx.model_settings import ModelSettings
-        from nmlx.server import _server_state
+        from wardex.model_settings import ModelSettings
+        from wardex.server import _server_state
 
         class StubSettingsManager:
             def get_settings(self, model_id):
@@ -1217,7 +1217,7 @@ class TestChatCompletionEndpoint:
         With several models loaded, interleaved summaries are otherwise
         unattributable.
         """
-        with caplog.at_level("INFO", logger="nmlx.server"):
+        with caplog.at_level("INFO", logger="wardex.server"):
             response = client.post(
                 "/v1/chat/completions",
                 json={
@@ -1240,9 +1240,9 @@ class TestChatCompletionEndpoint:
         mock_engine_pool,
         monkeypatch,
     ):
-        from nmlx.exceptions import ModelNotFoundError
-        from nmlx.server import _server_state
-        from nmlx.settings import GlobalSettings
+        from wardex.exceptions import ModelNotFoundError
+        from wardex.server import _server_state
+        from wardex.settings import GlobalSettings
 
         settings = GlobalSettings()
         settings.model.model_fallback = True
@@ -1261,7 +1261,7 @@ class TestChatCompletionEndpoint:
 
         monkeypatch.setattr(mock_engine_pool, "get_engine", get_engine)
 
-        with caplog.at_level("INFO", logger="nmlx.server"):
+        with caplog.at_level("INFO", logger="wardex.server"):
             response = client.post(
                 "/v1/chat/completions",
                 json={
@@ -1472,7 +1472,7 @@ class TestChatCompletionEndpoint:
         expect_tools,
     ):
         """tool_choice='none' should suppress request and globally configured tools."""
-        from nmlx.server import _server_state
+        from wardex.server import _server_state
 
         class RecordingMCPManager:
             def __init__(self):
@@ -1618,7 +1618,7 @@ class TestAnthropicMessagesEndpoint:
         assert data["role"] == "assistant"
 
     def test_anthropic_stream_summary_log_names_model(self, client, caplog):
-        with caplog.at_level("INFO", logger="nmlx.server"):
+        with caplog.at_level("INFO", logger="wardex.server"):
             response = client.post(
                 "/v1/messages",
                 json={
@@ -1730,8 +1730,8 @@ class TestAnthropicMessagesEndpoint:
         self, client, mock_llm_engine, mock_engine_pool, tmp_path
     ):
         """A model:profile id resolves and overlays profile settings on /v1/messages."""
-        from nmlx.model_settings import ModelSettings, ModelSettingsManager
-        from nmlx.server import _server_state
+        from wardex.model_settings import ModelSettings, ModelSettingsManager
+        from wardex.server import _server_state
 
         manager = ModelSettingsManager(tmp_path)
         manager.set_settings("test-model", ModelSettings(temperature=0.1))
@@ -2232,7 +2232,7 @@ class TestDecisionsEndpoint:
     ):
         self._letter_chat(mock_llm_engine)
         monkeypatch.setattr(
-            "nmlx.server.get_max_context_window", lambda model_id=None: 6
+            "wardex.server.get_max_context_window", lambda model_id=None: 6
         )
         response = client.post(
             "/v1/decisions",
@@ -2667,7 +2667,7 @@ class TestMCPEndpoints:
 
     def test_mcp_execute_accepts_tool_alias(self, client):
         """Test MCP execute accepts tool as an alias for tool_name."""
-        from nmlx.server import _server_state
+        from wardex.server import _server_state
 
         original_mcp_manager = _server_state.mcp_manager
         manager = AsyncMock()
@@ -2703,7 +2703,7 @@ class TestMCPEndpoints:
 
     def test_mcp_execute_tool_name_field(self, client):
         """Test MCP execute happy path with tool_name field."""
-        from nmlx.server import _server_state
+        from wardex.server import _server_state
 
         original_mcp_manager = _server_state.mcp_manager
         manager = AsyncMock()
@@ -2730,7 +2730,7 @@ class TestMCPEndpoints:
 
     def test_mcp_execute_tool_name_wins_over_tool(self, client):
         """Test tool_name takes precedence when both fields are present."""
-        from nmlx.server import _server_state
+        from wardex.server import _server_state
 
         original_mcp_manager = _server_state.mcp_manager
         manager = AsyncMock()
@@ -2848,8 +2848,8 @@ class TestMCPExposeToolsToggle:
 
     def _install(self, expose_tools, manager):
         """Install manager + toggle into server state; returns restore fn."""
-        from nmlx.server import _server_state
-        from nmlx.settings import GlobalSettings, MCPSettings
+        from wardex.server import _server_state
+        from wardex.settings import GlobalSettings, MCPSettings
 
         original_manager = _server_state.mcp_manager
         original_settings = _server_state.global_settings
@@ -3253,7 +3253,7 @@ def test_structured_output_preserves_unicode(
     if stream and api == "chat/completions":
         # An unsupported tool parser buffers content until JSON cleanup finishes.
         monkeypatch.setattr(
-            "nmlx.server.ToolCallStreamFilter",
+            "wardex.server.ToolCallStreamFilter",
             lambda *args, **kwargs: SimpleNamespace(active=False),
         )
         body["tools"] = [
@@ -3389,7 +3389,7 @@ def test_nonstream_thinking_length_channels(
 ):
     if prompt_opened:
         monkeypatch.setattr(
-            "nmlx.server.prompt_opens_thinking", lambda *args, **kwargs: (True, "")
+            "wardex.server.prompt_opens_thinking", lambda *args, **kwargs: (True, "")
         )
     mock_llm_engine.chat = AsyncMock(
         return_value=MockGenerationOutput(
@@ -3567,7 +3567,7 @@ def test_responses_preserve_thinking_model_follows_rendered_prompt(
     thinking block; the scheduler decides from the rendered prompt tail, and
     both Responses paths must follow the same detector.
     """
-    from nmlx.engine_pool import EngineEntry
+    from wardex.engine_pool import EngineEntry
 
     mock_engine_pool._entries["test-model"] = EngineEntry(
         model_id="test-model",
@@ -3627,7 +3627,7 @@ def test_responses_preserve_thinking_model_follows_rendered_prompt(
 
 
 class TestCacheStoreHeader:
-    """X-nMLX-Cache-Store: off forwards skip_cache_store to the engine."""
+    """X-Wardex-Cache-Store: off forwards skip_cache_store to the engine."""
 
     @staticmethod
     def _record(mock_llm_engine):
@@ -3663,18 +3663,18 @@ class TestCacheStoreHeader:
     def test_off_skips_cache_store(self, value):
         from starlette.datastructures import Headers
 
-        from nmlx.server import _cache_store_kwargs
+        from wardex.server import _cache_store_kwargs
 
-        request = SimpleNamespace(headers=Headers({"x-nmlx-cache-store": value}))
+        request = SimpleNamespace(headers=Headers({"x-wardex-cache-store": value}))
         assert _cache_store_kwargs(request) == {"skip_cache_store": True}
 
     @pytest.mark.parametrize(
-        "headers", [{}, {"x-nmlx-cache-store": "on"}, {"x-nmlx-cache-store": "false"}]
+        "headers", [{}, {"x-wardex-cache-store": "on"}, {"x-wardex-cache-store": "false"}]
     )
     def test_other_values_keep_default(self, headers):
         from starlette.datastructures import Headers
 
-        from nmlx.server import _cache_store_kwargs
+        from wardex.server import _cache_store_kwargs
 
         request = SimpleNamespace(headers=Headers(headers))
         assert _cache_store_kwargs(request) == {}
@@ -3717,7 +3717,7 @@ class TestCacheStoreHeader:
     def test_header_reaches_engine(self, client, mock_llm_engine, path, body):
         recorded = self._record(mock_llm_engine)
 
-        response = client.post(path, json=body, headers={"X-nMLX-Cache-Store": "off"})
+        response = client.post(path, json=body, headers={"X-Wardex-Cache-Store": "off"})
         assert response.status_code == 200
         assert recorded and recorded[-1].get("skip_cache_store") is True
 

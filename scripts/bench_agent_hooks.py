@@ -9,7 +9,7 @@ Runs real commands (git, pytest, compileall) in the repo, then reports:
 * T2 output_compress: tokens before/after with the default config, and the
   share of signal lines (errors, failures, summaries) kept.
 * T4 read_guard: which tracked files a full Read would be denied or limited.
-* Latency: in-process dispatch, HTTP round trip and the ``nmlx hook`` shim.
+* Latency: in-process dispatch, HTTP round trip and the ``wardex hook`` shim.
 
 Tokens are estimated as UTF-8 bytes / 4. Usage:
 
@@ -29,9 +29,9 @@ import time
 import urllib.request
 from pathlib import Path
 
-from nmlx.agent_hooks import rules
-from nmlx.agent_hooks.config import FEATURE_DEFAULTS, AgentHooksSettings
-from nmlx.agent_hooks.dispatcher import Dispatcher
+from wardex.agent_hooks import rules
+from wardex.agent_hooks.config import FEATURE_DEFAULTS, AgentHooksSettings
+from wardex.agent_hooks.dispatcher import Dispatcher
 
 REPO = Path(__file__).resolve().parents[1]
 FAIL_TEST = """import pytest
@@ -124,9 +124,9 @@ def bench_compress(fail_file: str) -> list[dict]:
         "pytest -v tests/test_settings.py tests/test_usage_history.py tests/test_cli.py",
         f"pytest -v {fail_file} tests/test_settings.py",
         f"pytest {fail_file}",
-        "python -m compileall -f nmlx",
+        "python -m compileall -f wardex",
         "git log --stat -n 100",
-        "ls -laR nmlx",
+        "ls -laR wardex",
     ]
     out = []
     for cmd in cases:
@@ -218,7 +218,7 @@ def _payloads(big_output: str) -> dict[str, tuple[str, dict]]:
             "tool_response": {"stdout": big_output, "stderr": "", "interrupted": False, "isImage": False}}),
         "PreToolUse Read (guard)": ("PreToolUse", {
             "hook_event_name": "PreToolUse", "tool_name": "Read",
-            "tool_input": {"file_path": str(REPO / "nmlx/server.py")}}),
+            "tool_input": {"file_path": str(REPO / "wardex/server.py")}}),
     }  # fmt: skip
 
 
@@ -261,12 +261,12 @@ def bench_latency(big_output: str, url: str | None, raw_dir: Path) -> dict:
         for _ in range(30):
             t = time.perf_counter()
             subprocess.run(
-                [sys.executable, "-m", "nmlx.cli", "hook", "pre-tool-use", "--agent", "codex",
+                [sys.executable, "-m", "wardex.cli", "hook", "pre-tool-use", "--agent", "codex",
                  "--url", url, "--api-key", ""],
                 input=payload, capture_output=True, text=True, check=True,
             )  # fmt: skip
             shim.append((time.perf_counter() - t) * 1000)
-        result["nmlx hook shim (process + HTTP)"] = {
+        result["wardex hook shim (process + HTTP)"] = {
             "p50_ms": pct(shim, 0.5),
             "p95_ms": pct(shim, 0.95),
         }
@@ -275,7 +275,7 @@ def bench_latency(big_output: str, url: str | None, raw_dir: Path) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--url", help="Running nMLX server for HTTP/shim latency")
+    parser.add_argument("--url", help="Running Wardex server for HTTP/shim latency")
     parser.add_argument("--out", help="Write raw results as JSON")
     args = parser.parse_args()
 

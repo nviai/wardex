@@ -5,7 +5,7 @@ The release workflow must update only the formula's top-level source URL and
 checksum. Resource blocks have independent checksums that must survive version
 bumps (issues #2151 and #2173).
 
-macOS 27 betas broke `brew install nmlx` in several ways (issue #2110):
+macOS 27 betas broke `brew install wardex` in several ways (issue #2110):
 
 - dyld now requires the LC_SYMTAB string pool in Mach-O libraries to be
   8-byte aligned, so prebuilt Rust wheels (e.g. tokenizers) fail dlopen.
@@ -15,7 +15,7 @@ macOS 27 betas broke `brew install nmlx` in several ways (issue #2110):
 - CMake's default Python discovery can pick a newer unlinked system
   Python instead of the formula's venv when building custom kernels.
 - The custom-kernel verification ran from the build directory, where the
-  raw nmlx/ source tree shadows the installed package.
+  raw wardex/ source tree shadows the installed package.
 - Later pip steps (mlx-audio, python-multipart) ran without --no-binary,
   so a prebuilt wheel could clobber a source-built package, and pip's
   wheel cache could resurrect a dylib built before the strip guards.
@@ -28,7 +28,7 @@ from pathlib import Path
 
 import pytest
 
-FORMULA_PATH = Path(__file__).resolve().parents[1] / "Formula" / "nmlx.rb"
+FORMULA_PATH = Path(__file__).resolve().parents[1] / "Formula" / "wardex.rb"
 WORKFLOW_PATH = (
     Path(__file__).resolve().parents[1] / ".github" / "workflows" / "update-formula.yml"
 )
@@ -105,7 +105,7 @@ class TestSharedPipFlags:
         assert "system(*pip_install, install_spec)" in formula
 
     def test_audio_extra_is_the_only_mlx_audio_source(self, formula):
-        """spaCy for the model check comes only from nmlx's [audio] extra, and a
+        """spaCy for the model check comes only from wardex's [audio] extra, and a
         separate mlx-audio resource pins a second revision that drifts (#4942).
         [cluster] comes along for zeroconf, which finds NVIDIA prefill helpers."""
         assert '"audio,cluster,grammar" : "audio,cluster"' in formula
@@ -122,23 +122,23 @@ class TestSharedPipFlags:
 class TestCustomKernelBuild:
     def test_formula_covers_every_native_kernel_package(self, formula):
         """The formula on main also builds the current release tarball, so it
-        reads the package list from the installed nMLX instead of a copy."""
+        reads the package list from the installed Wardex instead of a copy."""
         assert "CUSTOM_KERNELS" not in formula
         assert 'glob("*/csrc")' in formula
-        assert "from nmlx.custom_kernels import native_kernel_status" in formula
+        assert "from wardex.custom_kernels import native_kernel_status" in formula
 
     def test_cmake_pinned_to_venv_python(self, formula):
         """CMake must not discover a stray system Python for kernel builds."""
         assert "-DPython_EXECUTABLE=#{libexec}/bin/python" in formula
 
     def test_kernel_verification_not_shadowed_by_buildpath(self, formula):
-        """Import check must run outside buildpath's raw nmlx/ source tree."""
+        """Import check must run outside buildpath's raw wardex/ source tree."""
         assert "Dir.chdir(libexec)" in formula
 
     def test_metal_toolchain_checked_before_kernel_build(self, formula):
         block = formula.index('if build.with?("custom-kernel")')
         guard = formula.index('quiet_system("/usr/bin/xcrun", "metal", "--version")', block)
-        assert guard < formula.index('ENV["NMLX_WITH_CUSTOM_KERNEL"]', block)
+        assert guard < formula.index('ENV["WARDEX_WITH_CUSTOM_KERNEL"]', block)
 
     def test_metal_guard_executes_the_compiler(self, formula):
         """`xcrun -f metal` succeeds whenever the shim exists, which it does even

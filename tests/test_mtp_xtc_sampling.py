@@ -7,10 +7,10 @@ import mlx.core as mx
 import pytest
 from mlx_lm.models.llama import Model, ModelArgs
 
-from nmlx.patches.mlx_lm_mtp import batch_generator as mtp
-from nmlx.request import SamplingParams
-from nmlx.scheduler import Scheduler
-from nmlx.utils.sampling import make_sampler
+from wardex.patches.mlx_lm_mtp import batch_generator as mtp
+from wardex.request import SamplingParams
+from wardex.scheduler import Scheduler
+from wardex.utils.sampling import make_sampler
 
 
 @pytest.fixture
@@ -31,7 +31,7 @@ def scheduler_probe(monkeypatch):
     # This small model has no trained MTP head.
     model.mtp = object()
     model.mtp_forward = lambda *args, **kwargs: None
-    model._nmlx_mtp_decode_enabled = True
+    model._wardex_mtp_decode_enabled = True
     scheduler = Scheduler.__new__(Scheduler)
     scheduler.model = model
     scheduler.config = SimpleNamespace(completion_batch_size=8, prefill_step_size=32)

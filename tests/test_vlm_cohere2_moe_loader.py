@@ -9,12 +9,12 @@ import pytest
 
 pytest.importorskip("mlx.core")
 
-from nmlx.engine import vlm as vlm_module
-from nmlx.engine.vlm import (
+from wardex.engine import vlm as vlm_module
+from wardex.engine.vlm import (
     VLMBatchedEngine,
     _load_text_model_with_tokenizer_fallback,
 )
-from nmlx.exceptions import InvalidRequestError
+from wardex.exceptions import InvalidRequestError
 
 
 class _FakeTokenizer:

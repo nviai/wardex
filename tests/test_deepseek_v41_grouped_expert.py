@@ -4,11 +4,11 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from nmlx.custom_kernels.quant_matmul import fast
-from nmlx.patches.deepseek_v41.activation import quantize_swiglu_activation
-from nmlx.patches.deepseek_v41.config import ModelConfig
-from nmlx.patches.deepseek_v41.language import Expert
-from nmlx.patches.deepseek_v41.quantization import QuantizedProjection
+from wardex.custom_kernels.quant_matmul import fast
+from wardex.patches.deepseek_v41.activation import quantize_swiglu_activation
+from wardex.patches.deepseek_v41.config import ModelConfig
+from wardex.patches.deepseek_v41.language import Expert
+from wardex.patches.deepseek_v41.quantization import QuantizedProjection
 
 pytestmark = pytest.mark.skipif(
     not fast.has_symbol("grouped_expert"),

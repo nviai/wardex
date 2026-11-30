@@ -5,7 +5,7 @@ import stat
 
 import pytest
 
-from nmlx.cluster.identity import (
+from wardex.cluster.identity import (
     NodeIdentity,
     configure_node_identity,
     get_node_identity,

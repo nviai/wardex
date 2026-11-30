@@ -63,13 +63,13 @@ def _minimal_laguna_config(**overrides):
 
 def test_apply_registers_laguna_module():
     """``apply_laguna_patch()`` makes ``mlx_lm.models.laguna`` importable."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
     assert "mlx_lm.models.laguna" in sys.modules
     mod = importlib.import_module("mlx_lm.models.laguna")
-    assert mod.__package__ == "nmlx.patches.laguna"
+    assert mod.__package__ == "wardex.patches.laguna"
 
     import mlx_lm.models as models_pkg
 
@@ -78,7 +78,7 @@ def test_apply_registers_laguna_module():
 
 def test_apply_is_idempotent():
     """Calling ``apply_laguna_patch()`` twice is a no-op after the first."""
-    from nmlx.patches.laguna import apply_laguna_patch, is_applied
+    from wardex.patches.laguna import apply_laguna_patch, is_applied
 
     first = apply_laguna_patch()
     second = apply_laguna_patch()
@@ -90,7 +90,7 @@ def test_apply_is_idempotent():
 
 def test_get_classes_resolves_laguna():
     """After patching, ``_get_classes()`` resolves a Laguna config."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -104,7 +104,7 @@ def test_get_classes_resolves_laguna():
 
 def test_laguna_model_instantiates_with_flat_args():
     """``Model`` holds ``args``, ``model_type``, and ``model`` (native)."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -123,7 +123,7 @@ def test_laguna_uses_bounded_cache_for_sliding_attention():
     """Mixed attention uses full KV only where the model can attend globally."""
     from mlx_lm.models.cache import KVCache, RotatingKVCache
 
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -200,7 +200,7 @@ def test_laguna_s21_shaped_model_forward():
     from mlx_lm.models.cache import KVCache, RotatingKVCache
     from mlx_lm.models.rope_utils import YarnRoPE
 
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -244,7 +244,7 @@ def test_laguna_s21_shaped_model_forward():
 
 def test_mlp_layer_types_overrides_legacy_cadence():
     """An explicit mlp_layer_types list wins over mlp_only_layers cadence."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -269,7 +269,7 @@ def test_mlp_layer_types_overrides_legacy_cadence():
 
 def test_gating_types_normalized_per_layer():
     """gating_types entries are normalized and applied per layer."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -293,7 +293,7 @@ def test_gating_types_normalized_per_layer():
 
 def test_per_layer_list_length_mismatch_raises():
     """Per-layer lists that disagree with num_hidden_layers are rejected."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -307,7 +307,7 @@ def test_per_layer_list_length_mismatch_raises():
 
 def test_laguna_sanitize_remaps_gate_and_stacks_experts():
     """``Model.sanitize`` remaps ``mlp.gate.weight`` and stacks expert proj weights."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -370,7 +370,7 @@ def test_sanitize_remaps_quant_router_sidecars():
     ``gate.scales`` and ``gate.biases`` orphaned, triggering
     ``ValueError: Received N parameters not in model``.
     """
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -426,7 +426,7 @@ def test_sanitize_remaps_bare_score_correction_bias():
     router correction bias at ``mlp.e_score_correction_bias`` (without the
     ``experts.`` prefix the legacy sanitizer branch checked for).
     """
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -464,7 +464,7 @@ def test_sanitize_remaps_bare_score_correction_bias():
 
 def test_sanitize_remaps_experts_prefixed_score_correction_bias():
     """Legacy ``experts.e_score_correction_bias`` still maps correctly."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -502,7 +502,7 @@ def test_sanitize_remaps_experts_prefixed_score_correction_bias():
 
 def test_sanitize_dequantizes_fp8_block_weights():
     """FP8 e4m3 weight + f32 block scales convert to 8-bit affine triples."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -555,7 +555,7 @@ def test_sanitize_dequantizes_fp8_block_weights():
 
 def test_sanitize_stacks_and_dequantizes_fp8_experts():
     """Per-expert FP8 tensors stack first, then convert as one batched tensor."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -606,7 +606,7 @@ def test_sanitize_stacks_and_dequantizes_fp8_experts():
 
 def test_sanitize_unpacks_int4_stacked_experts():
     """Pack-quantized int4 expert tensors unpack after stacking."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -648,7 +648,7 @@ def test_sanitize_strips_language_model_prefix():
     mlx-vlm route, so every key is nested under language_model. including
     already-sanitized names like gate.proj and stacked switch_mlp triples.
     """
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -695,7 +695,7 @@ def test_sanitize_strips_language_model_prefix():
 def test_sanitize_repacks_compressed_nvfp4_experts():
     """nvfp4-pack tensors reinterpret bit-exactly into mlx nvfp4 layout with
     the per-tensor global scale folded into the e4m3 group scales."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
 
@@ -745,7 +745,7 @@ def test_sanitize_repacks_compressed_nvfp4_experts():
 
 def test_normalize_laguna_compressed_quant_formats():
     """Each compressed-tensors format maps to its mlx quantization target."""
-    from nmlx.utils.model_loading import normalize_laguna_compressed_quant
+    from wardex.utils.model_loading import normalize_laguna_compressed_quant
 
     def cfg(fmt, weights):
         return {
@@ -782,7 +782,7 @@ def test_normalize_laguna_compressed_quant_formats():
 
 def test_pre_load_dispatch_applies_laguna_patch(tmp_path):
     """``maybe_apply_pre_load_patches`` dispatches for ``model_type: laguna``."""
-    from nmlx.patches import laguna
+    from wardex.patches import laguna
 
     laguna._APPLIED = False
     sys.modules.pop("mlx_lm.models.laguna", None)
@@ -793,7 +793,7 @@ def test_pre_load_dispatch_applies_laguna_patch(tmp_path):
 
     (tmp_path / "config.json").write_text(json.dumps({"model_type": "laguna"}))
 
-    from nmlx.utils.model_loading import maybe_apply_pre_load_patches
+    from wardex.utils.model_loading import maybe_apply_pre_load_patches
 
     maybe_apply_pre_load_patches(str(tmp_path))
 
@@ -805,8 +805,8 @@ def test_pre_load_dispatch_skips_laguna_patch_for_other_model_types(
     tmp_path, monkeypatch
 ):
     """A non-Laguna config must leave the compatibility patch untouched."""
-    from nmlx.patches import laguna
-    from nmlx.utils.model_loading import maybe_apply_pre_load_patches
+    from wardex.patches import laguna
+    from wardex.utils.model_loading import maybe_apply_pre_load_patches
 
     patch_invocations: list[None] = []
     monkeypatch.setattr(
@@ -823,7 +823,7 @@ def test_pre_load_dispatch_skips_laguna_patch_for_other_model_types(
 
 def _laguna_tool_parser():
     """Return the parser registered by the Laguna compatibility patch."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
     return importlib.import_module("mlx_lm.tool_parsers.laguna")
@@ -900,7 +900,7 @@ def test_laguna_attention_resolves_sdpa_through_module():
     covers mlx_lm/mlx_vlm model modules, so an import-time binding here would
     never see TurboQuant at all.
     """
-    from nmlx.patches.laguna import laguna_model
+    from wardex.patches.laguna import laguna_model
 
     assert not hasattr(laguna_model, "scaled_dot_product_attention")
     code = laguna_model.Attention.__call__.__code__
@@ -913,7 +913,7 @@ def test_laguna_attention_resolves_sdpa_through_module():
 
 def _registered_laguna_module():
     """The exec'd model module the loader registers (patch must precede it)."""
-    from nmlx.patches.laguna import apply_laguna_patch
+    from wardex.patches.laguna import apply_laguna_patch
 
     apply_laguna_patch()
     import mlx_lm.models.laguna as lm
@@ -992,7 +992,7 @@ def test_normalize_then_combine_equals_folded():
     to the Swift's folded lagunaCompiledNormalizedExpertCombine.
 
     The submission folds top-k renormalization into the expert combine
-    (deferred). nMLX keeps the normalize in the router (8adb56be) and the
+    (deferred). Wardex keeps the normalize in the router (8adb56be) and the
     combine separate (9a37e4dc); this pins that the two compositions are
     bit-identical, so the folded variant adds nothing and is not re-ported.
     """
@@ -1001,7 +1001,7 @@ def test_normalize_then_combine_equals_folded():
     weights = mx.random.uniform(shape=(1, 1, 2), dtype=mx.float32)
     shared = mx.random.normal((1, 1, 64), dtype=mx.float32)
 
-    # nMLX path: normalize in the router, then the compiled combine.
+    # Wardex path: normalize in the router, then the compiled combine.
     normalized = weights / mx.sum(weights, axis=-1, keepdims=True)
     typed = normalized.astype(outputs.dtype)
     routed = mx.sum(outputs * typed[..., None], axis=-2)

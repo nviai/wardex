@@ -56,7 +56,7 @@ jobs:
           --durations=50 --junitxml=test-results.xml
 
       - name: Run web UI script tests
-        working-directory: apps/nmlx-web/tests
+        working-directory: apps/wardex-web/tests
         run: node --test
 
       # The server must import and start without the apps.
@@ -65,7 +65,7 @@ jobs:
           rm -rf apps
           python -m pytest tests/ --collect-only -q > /dev/null
           mkdir -p "$RUNNER_TEMP/models"
-          NMLX_BASE_PATH="$RUNNER_TEMP/nmlx" nmlx serve \
+          WARDEX_BASE_PATH="$RUNNER_TEMP/wardex" wardex serve \
             --model-dir "$RUNNER_TEMP/models" --port 18765 --api-key ci-smoke-key \
             > "$RUNNER_TEMP/serve.log" 2>&1 &
           server_pid=$!
@@ -78,7 +78,7 @@ jobs:
           test "$(code -H 'Authorization: Bearer ci-smoke-key' http://127.0.0.1:18765/v1/models)" = 200
           test "$(code http://127.0.0.1:18765/admin)" = 404
           test "$(code -H 'Accept: text/html' http://127.0.0.1:18765/admin/api/global-settings)" = 401
-          grep -q "nmlx_web is not installed" "$RUNNER_TEMP/serve.log"
+          grep -q "wardex_web is not installed" "$RUNNER_TEMP/serve.log"
           kill "$server_pid"
 
       - name: Upload test results
@@ -100,8 +100,8 @@ jobs:
         # The percentage-label assertions expect US formatting.
         run: >-
           xcodebuild
-          -project apps/nmlx-mac/nMLX.xcodeproj
-          -scheme nMLX
+          -project apps/wardex-mac/Wardex.xcodeproj
+          -scheme Wardex
           -configuration Debug
           -destination 'platform=macOS,arch=arm64'
           -testLanguage en

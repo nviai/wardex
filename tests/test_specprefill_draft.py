@@ -14,9 +14,9 @@ from unittest.mock import patch
 import mlx.core as mx
 import pytest
 
-import nmlx.specprefill.draft as draft_workflow
-from nmlx.request import Request, SamplingParams
-from nmlx.specprefill.policy import plan_specprefill_scoring
+import wardex.specprefill.draft as draft_workflow
+from wardex.request import Request, SamplingParams
+from wardex.specprefill.policy import plan_specprefill_scoring
 
 
 class _Logger:
@@ -171,10 +171,10 @@ def _run(
     with (
         patch.object(draft_workflow, "get_prefill_tracker", return_value=tracker),
         patch(
-            "nmlx.patches.specprefill.score_tokens",
+            "wardex.patches.specprefill.score_tokens",
             side_effect=score_tokens or default_score_tokens,
         ),
-        patch("nmlx.patches.specprefill.select_chunks", side_effect=select_chunks),
+        patch("wardex.patches.specprefill.select_chunks", side_effect=select_chunks),
         patch.object(draft_workflow.mx, "stream", side_effect=use_stream),
     ):
         draft_workflow.run_specprefill_draft_scoring(
@@ -330,7 +330,7 @@ class _RecurrentLayer:
     ],
 )
 def test_boundary_matches_prefill_progress(cached, n, step, block, expected):
-    from nmlx.patches.specprefill import _prefill_draft
+    from wardex.patches.specprefill import _prefill_draft
 
     cache = SimpleNamespace(offset=cached, state=mx.zeros((1,)))
     reported = []
@@ -356,7 +356,7 @@ def test_boundary_matches_prefill_progress(cached, n, step, block, expected):
 
 
 def test_sliceable_cache_types_track_the_scheduler():
-    from nmlx.scheduler import _KNOWN_SLICEABLE_CACHE_TYPES
+    from wardex.scheduler import _KNOWN_SLICEABLE_CACHE_TYPES
 
     assert draft_workflow._SLICEABLE_CACHE_TYPES == _KNOWN_SLICEABLE_CACHE_TYPES
 
@@ -395,9 +395,9 @@ def test_restored_cache_is_released_before_the_clear():
     # Mock call recording would retain cache arguments through the clear.
     with (
         patch.object(draft_workflow, "get_prefill_tracker", new=lambda: tracker),
-        patch("nmlx.patches.specprefill.score_tokens", new=score_tokens),
+        patch("wardex.patches.specprefill.score_tokens", new=score_tokens),
         patch(
-            "nmlx.patches.specprefill.select_chunks",
+            "wardex.patches.specprefill.select_chunks",
             new=lambda importance, keep_pct: mx.arange(3),
         ),
         patch.object(draft_workflow.mx, "stream", new=lambda s: nullcontext()),
@@ -465,10 +465,10 @@ class TestDraftCacheReuse:
     def _prefix_cache(self, model, cache_dir):
         from mlx_lm.models.cache import make_prompt_cache
 
-        from nmlx.cache.hybrid_cache import ModelCacheConfig
-        from nmlx.cache.paged_cache import PagedCacheManager
-        from nmlx.cache.paged_ssd_cache import PagedSSDCacheManager
-        from nmlx.cache.prefix_cache import BlockAwarePrefixCache
+        from wardex.cache.hybrid_cache import ModelCacheConfig
+        from wardex.cache.paged_cache import PagedCacheManager
+        from wardex.cache.paged_ssd_cache import PagedSSDCacheManager
+        from wardex.cache.prefix_cache import BlockAwarePrefixCache
 
         types = ModelCacheConfig.from_cache_list(
             make_prompt_cache(model), model_name="tiny-draft"
@@ -492,7 +492,7 @@ class TestDraftCacheReuse:
         return prefix, ssd
 
     def _score(self, model, tokens, prefix_cache):
-        from nmlx.scheduler import Scheduler
+        from wardex.scheduler import Scheduler
 
         request = Request(
             request_id=f"r-{id(prefix_cache)}",
@@ -515,7 +515,7 @@ class TestDraftCacheReuse:
         )
         assert plan is not None and plan.n_to_score == len(tokens)
 
-        import nmlx.patches.specprefill as sp
+        import wardex.patches.specprefill as sp
 
         real_score_tokens = sp.score_tokens
         seen: dict[str, Any] = {}
@@ -557,7 +557,7 @@ class TestDraftCacheReuse:
     def _prompt_state(model, tokens, step):
         from mlx_lm.models.cache import make_prompt_cache
 
-        from nmlx.patches.specprefill import _prefill_draft
+        from wardex.patches.specprefill import _prefill_draft
 
         cache = make_prompt_cache(model)
         _prefill_draft(model, tokens, cache, step_size=step)
@@ -612,7 +612,7 @@ class TestDraftCacheReuse:
 
     @pytest.mark.parametrize("cached", [64, 80])
     def test_scoring_rejects_cache_at_or_past_prompt_end(self, cached):
-        from nmlx.patches.specprefill import score_tokens
+        from wardex.patches.specprefill import score_tokens
 
         model = self._model()
         tokens = list(range(80))

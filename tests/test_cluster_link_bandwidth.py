@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from nmlx.cluster.link_bandwidth import (
+from wardex.cluster.link_bandwidth import (
     GB,
     LinkBandwidth,
     bandwidth_between,

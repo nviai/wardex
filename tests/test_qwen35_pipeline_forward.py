@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from nmlx.cluster import planner
+from wardex.cluster import planner
 
 # -- 1. planner: vision guard -------------------------------------------------------
 

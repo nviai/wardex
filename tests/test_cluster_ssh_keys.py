@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from nmlx.cluster import ssh_keys
+from wardex.cluster import ssh_keys
 
 
 def test_key_rotation_generates_a_complete_pair_before_replacing(monkeypatch, tmp_path):
-    key_path = tmp_path / "nmlx_cluster"
+    key_path = tmp_path / "wardex_cluster"
     public_key_path = Path(str(key_path) + ".pub")
     key_path.write_text("old private key")
     public_key_path.write_text("ssh-ed25519 AAAA old")
@@ -36,7 +36,7 @@ def test_key_rotation_generates_a_complete_pair_before_replacing(monkeypatch, tm
 
 
 def test_failed_key_rotation_keeps_the_live_pair(monkeypatch, tmp_path):
-    key_path = tmp_path / "nmlx_cluster"
+    key_path = tmp_path / "wardex_cluster"
     public_key_path = Path(str(key_path) + ".pub")
     key_path.write_text("old private key")
     public_key_path.write_text("ssh-ed25519 AAAA old")
@@ -61,11 +61,11 @@ def test_failed_key_rotation_keeps_the_live_pair(monkeypatch, tmp_path):
 
     assert key_path.read_text() == "old private key"
     assert public_key_path.read_text() == "ssh-ed25519 AAAA old"
-    assert list(tmp_path.glob(".nmlx_cluster-*")) == []
+    assert list(tmp_path.glob(".wardex_cluster-*")) == []
 
 
 def test_failed_private_key_replace_restores_the_live_public_key(monkeypatch, tmp_path):
-    key_path = tmp_path / "nmlx_cluster"
+    key_path = tmp_path / "wardex_cluster"
     public_key_path = Path(str(key_path) + ".pub")
     key_path.write_text("old private key")
     public_key_path.write_text("ssh-ed25519 AAAA old")
@@ -98,4 +98,4 @@ def test_failed_private_key_replace_restores_the_live_public_key(monkeypatch, tm
 
     assert key_path.read_text() == "old private key"
     assert public_key_path.read_text() == "ssh-ed25519 AAAA old"
-    assert list(tmp_path.glob(".nmlx_cluster-*")) == []
+    assert list(tmp_path.glob(".wardex_cluster-*")) == []

@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from nmlx.api.openai_models import (
+from wardex.api.openai_models import (
     ChatCompletionChunk,
     ChatCompletionRequest,
     CompletionRequest,
@@ -13,7 +13,7 @@ from nmlx.api.openai_models import (
     StreamOptions,
     Usage,
 )
-from nmlx.server import _usage_timing_fields
+from wardex.server import _usage_timing_fields
 
 
 class TestStreamOptions:

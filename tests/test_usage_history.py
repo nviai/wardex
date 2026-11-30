@@ -12,8 +12,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from nmlx.server_metrics import ServerMetrics
-from nmlx.usage_history import UsageHistory, _bounds, _hour
+from wardex.server_metrics import ServerMetrics
+from wardex.usage_history import UsageHistory, _bounds, _hour
 
 
 @pytest.fixture
@@ -128,7 +128,7 @@ def test_concurrent_records_and_flushes(history):
 
 
 def test_background_writer(tmp_path, monkeypatch):
-    monkeypatch.setattr("nmlx.usage_history.FLUSH_SECONDS", 0.02)
+    monkeypatch.setattr("wardex.usage_history.FLUSH_SECONDS", 0.02)
     history = UsageHistory(tmp_path / "usage.sqlite3")
     try:
         record(history)
@@ -222,7 +222,7 @@ def test_failed_transaction_retried_once(history):
 
 
 def test_pending_buffer_bounded(history, monkeypatch):
-    monkeypatch.setattr("nmlx.usage_history._MAX_PENDING_BUCKETS", 2)
+    monkeypatch.setattr("wardex.usage_history._MAX_PENDING_BUCKETS", 2)
     for i in range(10):
         record(history, f"model-{i}")
     assert len(history._pending) == 2
@@ -348,7 +348,7 @@ def test_locked_sqlite_does_not_hold_recording_lock(history):
 
 
 def test_server_metrics_initializes_and_closes_history(tmp_path):
-    from nmlx.server_metrics import get_server_metrics, reset_server_metrics
+    from wardex.server_metrics import get_server_metrics, reset_server_metrics
 
     path = tmp_path / "stats.json"
     try:
@@ -405,7 +405,7 @@ def test_disabled_startup_leaves_storage_untouched(tmp_path, storage):
     elif storage == "corrupt":
         path.write_bytes(b"not a sqlite database")
     before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
-    with patch("nmlx.usage_history.sqlite3.connect") as connect:
+    with patch("wardex.usage_history.sqlite3.connect") as connect:
         history = UsageHistory(path, enabled=False)
         try:
             record(history)

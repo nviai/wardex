@@ -19,7 +19,7 @@ import mlx.core as mx
 import mlx.nn as nn
 import pytest
 
-from nmlx.patches import mlx_vlm_qwen4_exp_compat as compat
+from wardex.patches import mlx_vlm_qwen4_exp_compat as compat
 
 pytestmark = pytest.mark.skipif(not mx.metal.is_available(), reason="requires Metal")
 
@@ -27,9 +27,9 @@ compat.apply_mlx_vlm_qwen4_exp_compat_patch()
 language = importlib.import_module("mlx_vlm.models.qwen4_exp.language")
 qwen4_exp = importlib.import_module("mlx_vlm.models.qwen4_exp")
 
-from nmlx.patches import qwen35_verify_qmm  # noqa: E402
-from nmlx.patches.mlx_vlm_mtp import qwen35_verify_linear  # noqa: E402
-from nmlx.patches.qwen35_verify_sdpa_split import (  # noqa: E402
+from wardex.patches import qwen35_verify_qmm  # noqa: E402
+from wardex.patches.mlx_vlm_mtp import qwen35_verify_linear  # noqa: E402
+from wardex.patches.qwen35_verify_sdpa_split import (  # noqa: E402
     apply_qwen35_verify_sdpa_split_patch,
 )
 

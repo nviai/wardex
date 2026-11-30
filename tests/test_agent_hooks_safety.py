@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from nmlx.agent_hooks import AgentHooksSettings
-from nmlx.agent_hooks.dispatcher import Dispatcher
-from nmlx.agent_hooks.rules_safety import (
+from wardex.agent_hooks import AgentHooksSettings
+from wardex.agent_hooks.dispatcher import Dispatcher
+from wardex.agent_hooks.rules_safety import (
     check_generated,
     classify_bash,
     dry_run_rewrite,
@@ -242,8 +242,8 @@ class TestSecretScanBenchmark:
 
     def test_repo_source_has_no_hits(self):
         """Real source as negatives: agent_hooks itself plus a repo sample."""
-        files = sorted(glob.glob(str(REPO / "nmlx" / "agent_hooks" / "*.py")))
-        for pattern in ("nmlx/**/*.py", "tests/test_*.py", "docs/**/*.md", "*.md"):
+        files = sorted(glob.glob(str(REPO / "wardex" / "agent_hooks" / "*.py")))
+        for pattern in ("wardex/**/*.py", "tests/test_*.py", "docs/**/*.md", "*.md"):
             files += sorted(glob.glob(str(REPO / pattern), recursive=True))[:400]
         files = sorted(set(files))
         assert len(files) > 50
@@ -347,7 +347,7 @@ class TestSecretScanTools:
         assert scan_secrets("Read", {"file_path": "a"}, {}) is None
 
     def test_large_file_is_fast(self):
-        text = (REPO / "nmlx" / "agent_hooks" / "dispatcher.py").read_text() * 20
+        text = (REPO / "wardex" / "agent_hooks" / "dispatcher.py").read_text() * 20
         start = time.perf_counter()
         assert _write("big.py", text) is None
         assert time.perf_counter() - start < 0.5
@@ -462,7 +462,7 @@ class TestGeneratedGuard:
         )
 
     def test_this_repo_source_is_not_generated(self):
-        for name in glob.glob(str(REPO / "nmlx" / "agent_hooks" / "*.py")):
+        for name in glob.glob(str(REPO / "wardex" / "agent_hooks" / "*.py")):
             assert self._edit(name, cwd=str(REPO)) is None, name
         assert self._edit(__file__) is None
 
@@ -593,7 +593,7 @@ class TestDispatcher:
         )
         assert _decision(result) == "deny"
         reason = result.response["hookSpecificOutput"]["permissionDecisionReason"]
-        assert reason.startswith("nMLX hooks: ")
+        assert reason.startswith("Wardex hooks: ")
         assert [r.decision for r in result.records if r.feature == "bash_risk"] == [
             "deny"
         ]

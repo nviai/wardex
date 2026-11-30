@@ -10,8 +10,8 @@ from types import SimpleNamespace
 import mlx.core as mx
 import pytest
 
-from nmlx.patches import mlx_vlm_qwen4_exp_compat as compat
-from nmlx.scheduler import Scheduler
+from wardex.patches import mlx_vlm_qwen4_exp_compat as compat
+from wardex.scheduler import Scheduler
 
 compat.apply_mlx_vlm_qwen4_exp_compat_patch()
 language = importlib.import_module("mlx_vlm.models.qwen4_exp.language")

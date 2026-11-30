@@ -15,10 +15,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from nmlx.cluster import launch, memory_guard
-from nmlx.cluster.deployment import ClusterDeployment, ClusterHost
-from nmlx.cluster.inference_worker import _execution_settings, _tensor_shard_options
-from nmlx.cluster.launch import (
+from wardex.cluster import launch, memory_guard
+from wardex.cluster.deployment import ClusterDeployment, ClusterHost
+from wardex.cluster.inference_worker import _execution_settings, _tensor_shard_options
+from wardex.cluster.launch import (
     DistributedLaunchError,
     _available_launch_ports,
     _cluster_ssh_argv,
@@ -33,8 +33,8 @@ from nmlx.cluster.launch import (
     probe_remote_host,
     probe_remote_system_host,
 )
-from nmlx.cluster.models import CLUSTER_PROTOCOL_VERSION
-from nmlx.cluster.planner import PipelineAssignment
+from wardex.cluster.models import CLUSTER_PROTOCOL_VERSION
+from wardex.cluster.planner import PipelineAssignment
 
 
 def _deployment(model: str = "org/model") -> ClusterDeployment:
@@ -134,15 +134,15 @@ def test_launcher_argv_keeps_model_as_one_argument(tmp_path):
         hostfile=hostfile,
         api_port=32100,
         collective_port=32120,
-        python_executable="/opt/nmlx/bin/python",
-        cwd=Path("/opt/nmlx"),
+        python_executable="/opt/wardex/bin/python",
+        cwd=Path("/opt/wardex"),
         control_host="10.0.0.1",
         control_port=32140,
         control_token="e" * 64,
         load_timeout=2400.0,
     )
 
-    assert argv[0] == "/opt/nmlx/bin/python"
+    assert argv[0] == "/opt/wardex/bin/python"
     assert argv[argv.index("--model") + 1] == model
     assert argv[argv.index("--backend") + 1] == "ring"
     assert argv[argv.index("--starting-port") + 1] == "32120"
@@ -168,7 +168,7 @@ def test_launcher_rejects_overlapping_api_and_collective_ports(tmp_path):
             hostfile=(tmp_path / "hosts.json").resolve(),
             api_port=32100,
             collective_port=32100,
-            python_executable="/opt/nmlx/bin/python",
+            python_executable="/opt/wardex/bin/python",
         )
 
 
@@ -177,7 +177,7 @@ def test_launcher_requires_an_explicit_random_control_token(tmp_path):
         "hostfile": (tmp_path / "hosts.json").resolve(),
         "api_port": 32100,
         "collective_port": 32120,
-        "python_executable": "/opt/nmlx/bin/python",
+        "python_executable": "/opt/wardex/bin/python",
         "control_host": "10.0.0.1",
         "control_port": 32140,
     }
@@ -196,8 +196,8 @@ def test_launcher_selects_the_probed_python_path_for_each_rank(tmp_path):
     deployment = replace(
         deployment,
         hosts=(
-            replace(deployment.hosts[0], python_executable="/Applications/nMLX/python"),
-            replace(deployment.hosts[1], python_executable="/opt/nmlx/bin/python"),
+            replace(deployment.hosts[0], python_executable="/Applications/Wardex/python"),
+            replace(deployment.hosts[1], python_executable="/opt/wardex/bin/python"),
         ),
     )
 
@@ -206,18 +206,18 @@ def test_launcher_selects_the_probed_python_path_for_each_rank(tmp_path):
         hostfile=(tmp_path / "hosts.json").resolve(),
         api_port=32100,
         collective_port=32120,
-        python_executable="/Applications/nMLX/python",
+        python_executable="/Applications/Wardex/python",
     )
     worker = argv[argv.index("--") + 1 :]
 
     assert worker[:2] == ["/bin/sh", "-c"]
     assert "${MLX_RANK:-}" in worker[2]
-    assert "/Applications/nMLX/python" in worker[2]
-    assert "/opt/nmlx/bin/python" in worker[2]
+    assert "/Applications/Wardex/python" in worker[2]
+    assert "/opt/wardex/bin/python" in worker[2]
     assert worker[3:6] == [
-        "nmlx-rank-python",
+        "wardex-rank-python",
         "-m",
-        "nmlx.cluster.inference_worker",
+        "wardex.cluster.inference_worker",
     ]
 
 
@@ -590,7 +590,7 @@ def test_remote_preflight_uses_prompt_free_noninteractive_ssh(monkeypatch):
 
     result = preflight_remote_hosts(
         _deployment(),
-        python_executable="/opt/nmlx/bin/python",
+        python_executable="/opt/wardex/bin/python",
         runner=runner,
     )
 
@@ -608,12 +608,12 @@ def test_remote_preflight_uses_prompt_free_noninteractive_ssh(monkeypatch):
     # Target and command close the argv; asserting position of the target
     # relative to one option broke every time an option was added.
     assert argv[-2] == "user@studio.local"
-    # A source wrapper can import nMLX without having wheel/editable metadata.
+    # A source wrapper can import Wardex without having wheel/editable metadata.
     # Preflight must accept that supported deployment shape and read the
     # package's canonical source version instead.
-    assert "from nmlx._version import __version__" in argv[-1]
+    assert "from wardex._version import __version__" in argv[-1]
     assert "package_version(n)" in argv[-1]
-    assert "import nmlx.adapter.output_parser" in argv[-1]
+    assert "import wardex.adapter.output_parser" in argv[-1]
     assert kwargs["timeout"] == 8.0
     assert kwargs["check"] is False
 
@@ -624,16 +624,16 @@ def test_local_runtime_version_ignores_stale_installed_metadata(monkeypatch):
 
     def stale_metadata(name):
         metadata_lookups.append(name)
-        if name == "nmlx":
+        if name == "wardex":
             return "0.0.0-stale"
         return real_version(name)
 
     monkeypatch.setattr(launch.importlib.metadata, "version", stale_metadata)
 
-    from nmlx._version import __version__
+    from wardex._version import __version__
 
-    assert launch._local_runtime_versions()["nmlx"] == __version__
-    assert "nmlx" not in metadata_lookups
+    assert launch._local_runtime_versions()["wardex"] == __version__
+    assert "wardex" not in metadata_lookups
 
 
 def test_remote_memory_probe_is_fast_and_uses_prompt_free_ssh():
@@ -650,7 +650,7 @@ def test_remote_memory_probe_is_fast_and_uses_prompt_free_ssh():
 
     ceiling = launch.probe_remote_admission_ceiling(
         "user@studio.local",
-        python_executable="/opt/nmlx/bin/python",
+        python_executable="/opt/wardex/bin/python",
         runner=runner,
     )
 
@@ -723,7 +723,7 @@ def test_remote_preflight_rejects_runtime_drift():
     with pytest.raises(DistributedLaunchError, match="runtime mismatch.*mlx"):
         preflight_remote_hosts(
             _deployment(),
-            python_executable="/opt/nmlx/bin/python",
+            python_executable="/opt/wardex/bin/python",
             runner=runner,
         )
 
@@ -746,7 +746,7 @@ def test_remote_preflight_requires_same_model_path():
     with pytest.raises(DistributedLaunchError, match="model directory is missing"):
         preflight_remote_hosts(
             _deployment("/models/nemotron"),
-            python_executable="/opt/nmlx/bin/python",
+            python_executable="/opt/wardex/bin/python",
             runner=runner,
         )
 
@@ -784,7 +784,7 @@ def test_remote_preflight_requires_matching_model_identity(
     with pytest.raises(DistributedLaunchError, match="model identity differs"):
         preflight_remote_hosts(
             _deployment(str(model)),
-            python_executable="/opt/nmlx/bin/python",
+            python_executable="/opt/wardex/bin/python",
             runner=runner,
         )
 
@@ -823,7 +823,7 @@ def test_remote_preflight_rejects_an_incomplete_rank_stage(
     with pytest.raises(DistributedLaunchError, match="model stage is incomplete"):
         preflight_remote_hosts(
             _deployment(str(model)),
-            python_executable="/opt/nmlx/bin/python",
+            python_executable="/opt/wardex/bin/python",
             runner=runner,
         )
 
@@ -835,7 +835,7 @@ def test_peer_probe_is_prompt_free_and_reports_runtime_compatibility():
         "protocol_version": "1.0",
         "node": {"hostname": "studio", "recommended_working_set_bytes": 123},
         "runtime": {
-            "nmlx_version": versions["nmlx"],
+            "wardex_version": versions["wardex"],
             "mlx_version": versions["mlx"],
             "mlx_lm_version": versions["mlx-lm"],
             "python_version": platform.python_version(),
@@ -857,7 +857,7 @@ def test_peer_probe_is_prompt_free_and_reports_runtime_compatibility():
     result = probe_remote_host(
         "user@studio.local",
         route_to="192.168.5.1",
-        python_executable="/opt/nmlx/bin/python",
+        python_executable="/opt/wardex/bin/python",
         runner=runner,
     )
 
@@ -877,7 +877,7 @@ def test_peer_probe_rejects_protocol_drift():
         "protocol_version": "future",
         "node": {},
         "runtime": {
-            "nmlx_version": versions["nmlx"],
+            "wardex_version": versions["wardex"],
             "mlx_version": versions["mlx"],
             "mlx_lm_version": versions["mlx-lm"],
             "python_version": platform.python_version(),
@@ -896,7 +896,7 @@ def test_peer_probe_rejects_protocol_drift():
     with pytest.raises(DistributedLaunchError, match="protocol mismatch"):
         probe_remote_host(
             "studio.local",
-            python_executable="/opt/nmlx/bin/python",
+            python_executable="/opt/wardex/bin/python",
             runner=runner,
         )
 
@@ -907,11 +907,11 @@ def test_peer_probe_preserves_packaged_cluster_wrapper_path():
         "protocol_version": CLUSTER_PROTOCOL_VERSION,
         "node": {"hostname": "studio"},
         "runtime": {
-            "nmlx_version": versions["nmlx"],
+            "wardex_version": versions["wardex"],
             "mlx_version": versions["mlx"],
             "mlx_lm_version": versions["mlx-lm"],
             "python_version": platform.python_version(),
-            "python_executable": "/Applications/nMLX.app/Contents/Python/python3",
+            "python_executable": "/Applications/Wardex.app/Contents/Python/python3",
         },
         "transport": {},
     }
@@ -919,16 +919,16 @@ def test_peer_probe_preserves_packaged_cluster_wrapper_path():
     def runner(argv, **_kwargs):
         command = argv[-1]
         if (
-            command.startswith("~/.nmlx/bin/nmlx-cluster-python")
-            and "import os,nmlx" in command
+            command.startswith("~/.wardex/bin/wardex-cluster-python")
+            and "import os,wardex" in command
         ):
             return subprocess.CompletedProcess(
                 argv,
                 0,
-                "/Users/test/.nmlx/bin/nmlx-cluster-python\n",
+                "/Users/test/.wardex/bin/wardex-cluster-python\n",
                 "",
             )
-        if command.startswith("/Users/test/.nmlx/bin/nmlx-cluster-python"):
+        if command.startswith("/Users/test/.wardex/bin/wardex-cluster-python"):
             return subprocess.CompletedProcess(argv, 0, json.dumps(status), "")
         return subprocess.CompletedProcess(argv, 127, "", "not found")
 
@@ -940,7 +940,7 @@ def test_peer_probe_preserves_packaged_cluster_wrapper_path():
 
     assert result["runtime_compatible"] is True
     assert result["status"]["runtime"]["python_executable"] == (
-        "/Users/test/.nmlx/bin/nmlx-cluster-python"
+        "/Users/test/.wardex/bin/wardex-cluster-python"
     )
 
 
@@ -950,11 +950,11 @@ def test_remote_python_discovery_prefers_packaged_cluster_launcher():
     def runner(argv, **_kwargs):
         command = argv[-1]
         commands.append(command)
-        if command.startswith("~/.nmlx/bin/nmlx-cluster-python"):
+        if command.startswith("~/.wardex/bin/wardex-cluster-python"):
             return subprocess.CompletedProcess(
                 argv,
                 0,
-                "/Users/test/.nmlx/bin/nmlx-cluster-python\n",
+                "/Users/test/.wardex/bin/wardex-cluster-python\n",
                 "",
             )
         return subprocess.CompletedProcess(argv, 127, "", "not found")
@@ -965,7 +965,7 @@ def test_remote_python_discovery_prefers_packaged_cluster_launcher():
         runner=runner,
     )
 
-    assert discovered == "/Users/test/.nmlx/bin/nmlx-cluster-python"
+    assert discovered == "/Users/test/.wardex/bin/wardex-cluster-python"
     assert "os.path.expanduser" in commands[1]
 
 
@@ -975,11 +975,11 @@ def test_remote_python_discovery_falls_back_to_packaged_source_launcher():
     def runner(argv, **_kwargs):
         command = argv[-1]
         commands.append(command)
-        if command.startswith("~/.nmlx/bin/nmlx-source-python"):
+        if command.startswith("~/.wardex/bin/wardex-source-python"):
             return subprocess.CompletedProcess(
                 argv,
                 0,
-                "/Users/test/.nmlx/bin/nmlx-source-python\n",
+                "/Users/test/.wardex/bin/wardex-source-python\n",
                 "",
             )
         return subprocess.CompletedProcess(argv, 127, "", "not found")
@@ -990,9 +990,9 @@ def test_remote_python_discovery_falls_back_to_packaged_source_launcher():
         runner=runner,
     )
 
-    assert discovered == "/Users/test/.nmlx/bin/nmlx-source-python"
+    assert discovered == "/Users/test/.wardex/bin/wardex-source-python"
     assert any(
-        command.startswith("~/.nmlx/bin/nmlx-source-python") for command in commands
+        command.startswith("~/.wardex/bin/wardex-source-python") for command in commands
     )
 
 
@@ -1039,7 +1039,7 @@ def test_peer_probe_falls_back_to_preinstall_hardware_inventory(monkeypatch):
         "ssh_reachable": True,
         "status": {"node": {"hostname": "studio"}},
         "runtime_compatible": False,
-        "runtime_mismatches": ["nMLX worker runtime is not installed"],
+        "runtime_mismatches": ["Wardex worker runtime is not installed"],
     }
     monkeypatch.setattr(
         launch,
@@ -1056,9 +1056,9 @@ def test_peer_probe_falls_back_to_preinstall_hardware_inventory(monkeypatch):
 
     result = probe_remote_host(
         "studio",
-        python_executable="/Applications/nMLX/python",
+        python_executable="/Applications/Wardex/python",
         runner=lambda argv, **_kwargs: subprocess.CompletedProcess(
-            argv, 1, "", "No module named 'nmlx'"
+            argv, 1, "", "No module named 'wardex'"
         ),
     )
 
@@ -1072,15 +1072,15 @@ def test_peer_probe_keeps_legacy_packaged_worker_visible(monkeypatch):
         "ssh_reachable": True,
         "status": {
             "node": {"hostname": "studio"},
-            "warnings": ["nMLX worker runtime is not installed on this node."],
+            "warnings": ["Wardex worker runtime is not installed on this node."],
         },
         "runtime_compatible": False,
-        "runtime_mismatches": ["nMLX worker runtime is not installed"],
+        "runtime_mismatches": ["Wardex worker runtime is not installed"],
     }
     monkeypatch.setattr(
         launch,
         "discover_remote_python_executable",
-        lambda *_args, **_kwargs: "/Users/test/.nmlx/bin/nmlx-source-python",
+        lambda *_args, **_kwargs: "/Users/test/.wardex/bin/wardex-source-python",
     )
     monkeypatch.setattr(
         launch,
@@ -1095,17 +1095,17 @@ def test_peer_probe_keeps_legacy_packaged_worker_visible(monkeypatch):
             argv,
             2,
             "",
-            "nmlx: error: invalid choice: 'cluster'",
+            "wardex: error: invalid choice: 'cluster'",
         ),
     )
 
     assert result["ssh_reachable"] is True
     assert result["runtime_compatible"] is False
     assert result["runtime_mismatches"] == [
-        "installed nMLX worker does not support the cluster protocol"
+        "installed Wardex worker does not support the cluster protocol"
     ]
     assert result["status"]["warnings"] == [
-        "Update the installed nMLX worker to enable cluster execution."
+        "Update the installed Wardex worker to enable cluster execution."
     ]
 
 
@@ -1114,17 +1114,17 @@ def test_peer_probe_keeps_legacy_packaged_worker_visible(monkeypatch):
 # The coordinator runs inside the .app, so sys.executable is the bundled
 # interpreter.  That exact path exists on the peer too and is therefore tried
 # first, but without the launcher's PYTHONHOME/PYTHONPATH it cannot import
-# nmlx.  The peer was then declared "worker runtime is not installed" while the
+# wardex.  The peer was then declared "worker runtime is not installed" while the
 # app sat in /Applications.  These reproduce the reported host exactly.
 
 _BUNDLED_PYTHON = (
-    "/Applications/nMLX.app/Contents/Resources/Python/cpython-3.11/bin/python3.11"
+    "/Applications/Wardex.app/Contents/Resources/Python/cpython-3.11/bin/python3.11"
 )
-_PEER_SHIM = "/Users/test/.nmlx/bin/nmlx-cluster-python"
+_PEER_SHIM = "/Users/test/.wardex/bin/wardex-cluster-python"
 
 
 def _packaged_app_peer_runner(status: dict) -> tuple[list[str], object]:
-    """A peer where only the shipped cluster shim can import nMLX."""
+    """A peer where only the shipped cluster shim can import Wardex."""
 
     commands: list[str] = []
 
@@ -1133,9 +1133,9 @@ def _packaged_app_peer_runner(status: dict) -> tuple[list[str], object]:
         commands.append(command)
         if command.startswith(_BUNDLED_PYTHON):
             return subprocess.CompletedProcess(
-                argv, 1, "", "ModuleNotFoundError: No module named 'nmlx'"
+                argv, 1, "", "ModuleNotFoundError: No module named 'wardex'"
             )
-        if command.startswith("~/.nmlx/bin/nmlx-cluster-python"):
+        if command.startswith("~/.wardex/bin/wardex-cluster-python"):
             return subprocess.CompletedProcess(argv, 0, f"{_PEER_SHIM}\n", "")
         if command.startswith(_PEER_SHIM):
             return subprocess.CompletedProcess(argv, 0, json.dumps(status), "")
@@ -1150,7 +1150,7 @@ def test_packaged_app_peer_is_runtime_ready_without_a_hand_made_shim():
         "protocol_version": CLUSTER_PROTOCOL_VERSION,
         "node": {"hostname": "studio", "distributed_backends": ["ring", "jaccl"]},
         "runtime": {
-            "nmlx_version": versions["nmlx"],
+            "wardex_version": versions["wardex"],
             "mlx_version": versions["mlx"],
             "mlx_lm_version": versions["mlx-lm"],
             "python_version": platform.python_version(),
@@ -1227,7 +1227,7 @@ def test_admission_ceiling_probe_rediscovers_when_the_known_interpreter_broke():
 def test_admission_ceiling_probe_reports_the_original_failure_when_no_peer_python():
     def runner(argv, **_kwargs):
         return subprocess.CompletedProcess(
-            argv, 1, "", "ModuleNotFoundError: No module named 'nmlx'"
+            argv, 1, "", "ModuleNotFoundError: No module named 'wardex'"
         )
 
     with pytest.raises(DistributedLaunchError, match="memory ceiling probe failed"):
@@ -1250,7 +1250,7 @@ def _system_probe_runner(payload: dict, *, evidence: list[str]):
             body = json.loads(json.dumps(payload))
             body["node"]["worker_runtime_evidence"] = evidence
             return subprocess.CompletedProcess(argv, 0, json.dumps(body), "")
-        return subprocess.CompletedProcess(argv, 1, "", "No module named 'nmlx'")
+        return subprocess.CompletedProcess(argv, 1, "", "No module named 'wardex'")
 
     return runner
 
@@ -1272,24 +1272,24 @@ def test_preinstall_inventory_confirms_a_genuinely_absent_runtime():
     )
 
     assert result["runtime_compatible"] is False
-    assert result["runtime_mismatches"] == ["nMLX worker runtime is not installed"]
+    assert result["runtime_mismatches"] == ["Wardex worker runtime is not installed"]
     assert result["worker_runtime_evidence"] == []
 
 
-def test_preinstall_inventory_will_not_claim_missing_when_nmlx_is_installed():
+def test_preinstall_inventory_will_not_claim_missing_when_wardex_is_installed():
     result = probe_remote_system_host(
         "studio",
         preferred_python=_BUNDLED_PYTHON,
         runner=_system_probe_runner(
-            _SYSTEM_PROBE_PAYLOAD, evidence=["/Applications/nMLX.app"]
+            _SYSTEM_PROBE_PAYLOAD, evidence=["/Applications/Wardex.app"]
         ),
     )
 
     assert result["runtime_compatible"] is False
-    assert result["runtime_mismatches"] == ["nMLX worker runtime could not be verified"]
-    assert result["worker_runtime_evidence"] == ["/Applications/nMLX.app"]
+    assert result["runtime_mismatches"] == ["Wardex worker runtime could not be verified"]
+    assert result["worker_runtime_evidence"] == ["/Applications/Wardex.app"]
     assert result["status"]["warnings"] == [
-        "nMLX is installed on this node but its worker runtime could not be run."
+        "Wardex is installed on this node but its worker runtime could not be run."
     ]
 
 
@@ -1297,13 +1297,13 @@ def test_preinstall_probe_measures_installation_instead_of_hardcoding_it():
     """The script itself must look; the verdict is not a constant."""
 
     assert "worker_runtime_evidence" in launch._REMOTE_SYSTEM_PROBE
-    assert "/Applications/nMLX.app" in launch._REMOTE_SYSTEM_PROBE
-    assert ".nmlx/bin/nmlx" in launch._REMOTE_SYSTEM_PROBE
+    assert "/Applications/Wardex.app" in launch._REMOTE_SYSTEM_PROBE
+    assert ".wardex/bin/wardex" in launch._REMOTE_SYSTEM_PROBE
     assert "find_spec" in launch._REMOTE_SYSTEM_PROBE
 
 
 def test_preinstall_probe_reports_its_own_failures_on_stderr():
-    """A swallowed error here reads as 'nMLX is absent'. Say what broke.
+    """A swallowed error here reads as 'Wardex is absent'. Say what broke.
 
     stdout carries the JSON the caller parses, so diagnostics must go to
     stderr or they corrupt the payload.
@@ -1317,18 +1317,18 @@ def test_preinstall_probe_reports_its_own_failures_on_stderr():
     assert body.count("except ") == body.count("note(")
     assert "except (OSError, ValueError) as exc" in body
     assert "cannot test %s" in body
-    assert "cannot look up the nmlx package" in body
+    assert "cannot look up the wardex package" in body
     assert "sys.stderr.write" in script
 
 
 def test_preinstall_probe_keeps_stdout_clean_when_every_lookup_fails():
-    """Run the real script under an interpreter that cannot import nmlx."""
+    """Run the real script under an interpreter that cannot import wardex."""
 
     completed = subprocess.run(
         [sys.executable, "-c", launch._REMOTE_SYSTEM_PROBE],
         capture_output=True,
         text=True,
-        env={"PATH": "/usr/bin:/bin", "HOME": "/nonexistent-nmlx-home"},
+        env={"PATH": "/usr/bin:/bin", "HOME": "/nonexistent-wardex-home"},
     )
 
     assert completed.returncode == 0, completed.stderr
@@ -1402,7 +1402,7 @@ def _worker_argv(deployment: ClusterDeployment, tmp_path) -> list[str]:
         hostfile=(tmp_path / "hosts.json").resolve(),
         api_port=32100,
         collective_port=32120,
-        python_executable="/opt/nmlx/bin/python",
+        python_executable="/opt/wardex/bin/python",
     )
     return argv[argv.index("--") + 1 :]
 
@@ -1410,8 +1410,8 @@ def _worker_argv(deployment: ClusterDeployment, tmp_path) -> list[str]:
 def _parsed_plan(deployment: ClusterDeployment, tmp_path):
     """Decode the plan exactly as a rank does: parser first, then --plan."""
 
-    from nmlx.cluster.deployment import decode_worker_contract
-    from nmlx.cluster.inference_worker import build_parser
+    from wardex.cluster.deployment import decode_worker_contract
+    from wardex.cluster.inference_worker import build_parser
 
     worker_argv = _worker_argv(deployment, tmp_path)
     # argv[0..2] are the interpreter, -m and the module; argparse sees the rest.
@@ -1421,7 +1421,7 @@ def _parsed_plan(deployment: ClusterDeployment, tmp_path):
 
 
 def test_prompt_cache_ssd_reaches_the_rank_and_scopes_its_directory(tmp_path):
-    from nmlx.cluster.inference_worker import (
+    from wardex.cluster.inference_worker import (
         _drop_other_numerics_snapshots,
         _prompt_cache_ssd_dir,
     )
@@ -1460,7 +1460,7 @@ def test_prompt_cache_ssd_reaches_the_rank_and_scopes_its_directory(tmp_path):
 def test_prompt_cache_ssd_can_be_turned_off(tmp_path):
     from types import SimpleNamespace
 
-    from nmlx.cluster.inference_worker import _prompt_cache_ssd_dir
+    from wardex.cluster.inference_worker import _prompt_cache_ssd_dir
 
     off = SimpleNamespace(
         prompt_cache_ssd=False, state_dir=str(tmp_path), deployment_id="d"
@@ -1469,7 +1469,7 @@ def test_prompt_cache_ssd_can_be_turned_off(tmp_path):
 
 
 def test_lightning_mtp_reaches_the_rank_load_settings(tmp_path):
-    from nmlx.cluster.inference_worker import _mtp_load_settings
+    from wardex.cluster.inference_worker import _mtp_load_settings
 
     deployment = _deployment()
     args, _plan_hash, _assignments = _parsed_plan(deployment, tmp_path)
@@ -1549,8 +1549,8 @@ def test_the_launched_argv_resolves_a_different_budget_for_each_rank(tmp_path):
     working on, from nothing but the argv the launcher produced.
     """
 
-    from nmlx.cluster.memory_guard import admission_budget
-    from nmlx.cluster.node_role import HEADLESS, WORKSTATION, role_for
+    from wardex.cluster.memory_guard import admission_budget
+    from wardex.cluster.node_role import HEADLESS, WORKSTATION, role_for
 
     _args, _plan_hash, assignments = _parsed_plan(_mixed_role_deployment(), tmp_path)
 
@@ -1579,12 +1579,12 @@ def test_the_stage_that_took_the_macbook_down_is_refused_off_the_launched_argv(
     here supplies a role by hand; it comes out of the argv.
     """
 
-    from nmlx.cluster.memory_guard import (
+    from wardex.cluster.memory_guard import (
         admission_budget,
         check_rank_fits,
         load_peak_bytes,
     )
-    from nmlx.exceptions import InsufficientMemoryError
+    from wardex.exceptions import InsufficientMemoryError
 
     _args, _plan_hash, assignments = _parsed_plan(_mixed_role_deployment(), tmp_path)
     macbook = assignments[0]
@@ -1627,7 +1627,7 @@ def test_the_stage_that_took_the_macbook_down_is_refused_off_the_launched_argv(
 def test_a_plan_with_no_role_still_launches_and_reads_as_headless(tmp_path):
     """Older plans, and callers that never chose: unchanged behaviour."""
 
-    from nmlx.cluster.node_role import HEADLESS, role_for
+    from wardex.cluster.node_role import HEADLESS, role_for
 
     _args, _plan_hash, assignments = _parsed_plan(_deployment(), tmp_path)
 
@@ -1645,8 +1645,8 @@ def test_a_planned_workstation_reaches_the_rank_as_a_workstation(tmp_path):
     other stayed invisible.
     """
 
-    from nmlx.cluster.node_role import HEADLESS, WORKSTATION, role_for
-    from nmlx.cluster.planner import (
+    from wardex.cluster.node_role import HEADLESS, WORKSTATION, role_for
+    from wardex.cluster.planner import (
         ModelLayout,
         NodeBudget,
         plan_unequal_pipeline,
@@ -1721,13 +1721,13 @@ def test_supervisor_reaps_remote_ranks_via_ssh_sigterm(monkeypatch, tmp_path):
 
     monkeypatch.setattr(launch, "_run_cluster_ssh", fake_ssh)
 
-    marker_dir = tmp_path / ".nmlx" / "cluster" / "runtime"
+    marker_dir = tmp_path / ".wardex" / "cluster" / "runtime"
     marker_dir.mkdir(parents=True)
     marker_file = marker_dir / "cluster-test-rank-1.json"
 
     victim_code = (
         "import sys, time\n"
-        "sys.argv = ['nmlx.cluster.inference_worker', '--deployment-id', 'cluster-test']\n"
+        "sys.argv = ['wardex.cluster.inference_worker', '--deployment-id', 'cluster-test']\n"
         "time.sleep(30)\n"
     )
     victim = subprocess.Popen(
@@ -1790,14 +1790,14 @@ def test_supervisor_reaps_remote_ranks_escalates_to_sigkill(monkeypatch, tmp_pat
 
     monkeypatch.setattr(launch, "_run_cluster_ssh", fake_ssh)
 
-    marker_dir = tmp_path / ".nmlx" / "cluster" / "runtime"
+    marker_dir = tmp_path / ".wardex" / "cluster" / "runtime"
     marker_dir.mkdir(parents=True)
     marker_file = marker_dir / "cluster-test-rank-1.json"
 
     # Process that ignores SIGTERM
     victim_code = (
         "import sys, signal, time\n"
-        "sys.argv = ['nmlx.cluster.inference_worker', '--deployment-id', 'cluster-test']\n"
+        "sys.argv = ['wardex.cluster.inference_worker', '--deployment-id', 'cluster-test']\n"
         "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
         "time.sleep(30)\n"
     )
@@ -1858,7 +1858,7 @@ def test_supervisor_reap_rejects_pid_reuse_command_mismatch(monkeypatch, tmp_pat
 
     monkeypatch.setattr(launch, "_run_cluster_ssh", fake_ssh)
 
-    marker_dir = tmp_path / ".nmlx" / "cluster" / "runtime"
+    marker_dir = tmp_path / ".wardex" / "cluster" / "runtime"
     marker_dir.mkdir(parents=True)
     marker_file = marker_dir / "cluster-test-rank-1.json"
 
@@ -1914,13 +1914,13 @@ def test_supervisor_reap_rejects_mismatched_deployment_or_plan(monkeypatch, tmp_
 
     monkeypatch.setattr(launch, "_run_cluster_ssh", fake_ssh)
 
-    marker_dir = tmp_path / ".nmlx" / "cluster" / "runtime"
+    marker_dir = tmp_path / ".wardex" / "cluster" / "runtime"
     marker_dir.mkdir(parents=True)
     marker_file = marker_dir / "cluster-test-rank-1.json"
 
     victim_code = (
         "import sys, time\n"
-        "sys.argv = ['nmlx.cluster.inference_worker', '--deployment-id', 'cluster-test']\n"
+        "sys.argv = ['wardex.cluster.inference_worker', '--deployment-id', 'cluster-test']\n"
         "time.sleep(30)\n"
     )
     victim = subprocess.Popen(
@@ -2171,7 +2171,7 @@ def test_teardown_sweep_kills_leftover_local_rank_by_marker_pid(tmp_path, monkey
         424242,
         "S",
         1024,
-        "python -m nmlx.cluster.inference_worker --deployment-id cluster-test",
+        "python -m wardex.cluster.inference_worker --deployment-id cluster-test",
     )
     monkeypatch.setattr(
         launch,
@@ -2219,7 +2219,7 @@ def test_teardown_sweep_reports_an_unkillable_rank(tmp_path, monkeypatch):
         424242,
         "D",
         1024,
-        "python -m nmlx.cluster.inference_worker --deployment-id cluster-test",
+        "python -m wardex.cluster.inference_worker --deployment-id cluster-test",
     )
     monkeypatch.setattr(
         launch,
@@ -2332,7 +2332,7 @@ def test_reap_orphaned_launches_reaps_ranks_of_a_dead_coordinator(
         424243,
         "S",
         1024,
-        "python -m nmlx.cluster.inference_worker --deployment-id cluster-test",
+        "python -m wardex.cluster.inference_worker --deployment-id cluster-test",
     )
     monkeypatch.setattr(
         launch,

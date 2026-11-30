@@ -9,7 +9,7 @@ OpenAI and Anthropic API formats.
 import json
 import pytest
 
-from nmlx.api.adapters.sse_formatter import (
+from wardex.api.adapters.sse_formatter import (
     AnthropicSSEFormatter,
     OpenAISSEFormatter,
     SSEFormatter,

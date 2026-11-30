@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from nmlx.engine.vlm import VLMBatchedEngine
+from wardex.engine.vlm import VLMBatchedEngine
 
 
 @pytest.mark.asyncio

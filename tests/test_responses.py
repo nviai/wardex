@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from nmlx.api.responses_models import (
+from wardex.api.responses_models import (
     InputItem,
     ResponseObject,
     ResponsesRequest,
@@ -14,7 +14,7 @@ from nmlx.api.responses_models import (
     TextConfig,
     TextFormatConfig,
 )
-from nmlx.api.responses_utils import (
+from wardex.api.responses_utils import (
     ResponseStateCorruptError,
     ResponseStateNotFoundError,
     ResponseStore,
@@ -30,7 +30,7 @@ from nmlx.api.responses_utils import (
     normalize_response_output_to_messages,
     split_namespace_tool_name,
 )
-from nmlx.api.shared_models import IDPrefix, generate_id
+from wardex.api.shared_models import IDPrefix, generate_id
 
 # =============================================================================
 # ID Generation Tests

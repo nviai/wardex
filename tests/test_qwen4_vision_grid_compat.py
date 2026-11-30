@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import mlx.core as mx
 
-from nmlx.patches import mlx_vlm_qwen4_exp_compat as compat
+from wardex.patches import mlx_vlm_qwen4_exp_compat as compat
 
 
 class _CaptureBlock:

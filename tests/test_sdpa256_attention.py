@@ -12,8 +12,8 @@ import pytest
 @pytest.fixture
 def _sdpa256_reset():
     """Hand out the patch module with its process-wide route state reset."""
-    from nmlx import memory_monitor as mm
-    from nmlx.patches import sdpa256_attention as sdpa256
+    from wardex import memory_monitor as mm
+    from wardex.patches import sdpa256_attention as sdpa256
 
     saved_routes = dict(mm._SDPA_TILED_PREFILL_HEAD_DIMS)
     saved_logged = set(sdpa256._TILED_ROUTE_LOGGED)
@@ -48,7 +48,7 @@ def _max_abs(a, b):
 
 @pytest.mark.parametrize("seq_len", [256, 1024, 4096])
 def test_flash_sdpa256_square_causal_matches_reference(seq_len):
-    from nmlx.patches.sdpa256_attention import _flash_sdpa256
+    from wardex.patches.sdpa256_attention import _flash_sdpa256
 
     q, k, v = _qkv(seq_len, seq_len)
     out = _flash_sdpa256(q, k, v, SCALE_256, "causal")
@@ -61,7 +61,7 @@ def test_flash_sdpa256_square_causal_matches_reference(seq_len):
 def test_flash_sdpa256_chunked_prefill_offset_causal(q_len, k_len):
     """Chunked prefill: q_len queries over a longer cached context (k_len). MLX
     'causal' aligns queries to the END of the key axis — the kernel must match."""
-    from nmlx.patches.sdpa256_attention import _flash_sdpa256
+    from wardex.patches.sdpa256_attention import _flash_sdpa256
 
     q, _, _ = _qkv(q_len, q_len)
     _, k, v = _qkv(k_len, k_len)
@@ -76,7 +76,7 @@ def test_flash_sdpa256_memory_is_sub_quadratic():
     O(L^2) would grow ~16x; we require < 6x (O(L) is ~4x), a sharp signal."""
     if not hasattr(mx, "reset_peak_memory"):
         return  # peak-memory API unavailable on this MLX build; skip
-    from nmlx.patches.sdpa256_attention import _flash_sdpa256
+    from wardex.patches.sdpa256_attention import _flash_sdpa256
 
     peaks = []
     for seq_len in (4096, 16384):
@@ -91,7 +91,7 @@ def test_flash_sdpa256_memory_is_sub_quadratic():
 
 
 def test_metal_bounded_path_forces_the_fused_kernel(monkeypatch):
-    from nmlx.patches import sdpa256_attention as sdpa256
+    from wardex.patches import sdpa256_attention as sdpa256
 
     calls = []
 
@@ -119,7 +119,7 @@ def test_metal_bounded_path_forces_the_fused_kernel(monkeypatch):
 def test_bounded_path_preserves_array_masks_and_sinks(case):
     """Array masks and sinks take MLX's fused kernel on Metal, like causal and
     no-mask calls; all cases stay numerically pinned against the reference."""
-    from nmlx.patches.sdpa256_attention import _flash_sdpa256
+    from wardex.patches.sdpa256_attention import _flash_sdpa256
 
     q, k, v = _qkv(16, 32, n_q=4, n_kv=2)
     mask = None
@@ -144,7 +144,7 @@ def test_bounded_path_preserves_array_masks_and_sinks(case):
 def test_metal_array_masks_take_the_fused_kernel(mask_kind, monkeypatch):
     """MLX 0.32.3's fused kernel keeps array-mask calls O(L): on NAX the
     mask and sinks reach it in one call, never the array-tiled kernel."""
-    from nmlx.patches import sdpa256_attention as sdpa256
+    from wardex.patches import sdpa256_attention as sdpa256
 
     calls = []
 
@@ -178,7 +178,7 @@ def test_metal_array_masks_take_the_fused_kernel(mask_kind, monkeypatch):
 def test_pre_nax_array_mask_runs_in_dispatch_budget_chunks(dtype, monkeypatch):
     """Pre-NAX GPUs split array-mask (and FP32) calls into query chunks of one
     dispatch budget (issue #2225); each chunk takes its rows of the mask."""
-    from nmlx.patches import sdpa256_attention as sdpa256
+    from wardex.patches import sdpa256_attention as sdpa256
 
     calls = []
     real = mx.fast.scaled_dot_product_attention
@@ -211,7 +211,7 @@ def test_pre_nax_array_mask_runs_in_dispatch_budget_chunks(dtype, monkeypatch):
 def test_pre_nax_fp32_causal_chunks_end_keys_at_their_rows(q_len, k_len, monkeypatch):
     """FP32 causal chunks on pre-NAX GPUs see only the keys up to their own
     last row: the "causal" mask aligns each call's queries to its key end."""
-    from nmlx.patches import sdpa256_attention as sdpa256
+    from wardex.patches import sdpa256_attention as sdpa256
 
     monkeypatch.setattr(sdpa256.mx.metal, "is_available", lambda: True)
     monkeypatch.setattr(sdpa256, "is_nax_available", lambda: False)
@@ -226,7 +226,7 @@ def test_pre_nax_fp32_causal_chunks_end_keys_at_their_rows(q_len, k_len, monkeyp
 def test_mask_the_fused_kernel_rejects_takes_the_tiled_route(monkeypatch):
     """An FP32 additive mask on FP16 inputs does not promote to the output
     dtype; the fused kernel rejects it and the array-tiled route runs."""
-    from nmlx.patches import sdpa256_attention as sdpa256
+    from wardex.patches import sdpa256_attention as sdpa256
 
     calls = []
     tiled = sdpa256._array_tiled_sdpa256
@@ -257,7 +257,7 @@ def test_mask_the_fused_kernel_rejects_takes_the_tiled_route(monkeypatch):
 def test_metal_causal_and_none_keep_native_fused(mask, dtype, monkeypatch):
     """The router dtype fix must not push the proven causal/no-mask paths off
     the native fused kernel."""
-    from nmlx.patches import sdpa256_attention as sdpa256
+    from wardex.patches import sdpa256_attention as sdpa256
 
     calls = []
 
@@ -283,7 +283,7 @@ def test_metal_causal_and_none_keep_native_fused(mask, dtype, monkeypatch):
 @pytest.mark.parametrize("fp32_input", ["all", "keys", "values", "mixed_16"])
 @pytest.mark.parametrize("mask", ["causal", None])
 def test_fp32_bounded_prefill_matches_reference(fp32_input, mask):
-    from nmlx.patches.sdpa256_attention import _flash_sdpa256
+    from wardex.patches.sdpa256_attention import _flash_sdpa256
 
     q, k, v = _qkv(32, 8192, n_q=4, n_kv=2, dtype=mx.float32)
     if fp32_input != "all":
@@ -305,7 +305,7 @@ def test_fp32_bounded_prefill_matches_reference(fp32_input, mask):
 @pytest.mark.parametrize("mask_kind", ["boolean", "additive"])
 def test_portable_array_mask_matches_reference(mask_kind, monkeypatch):
     """CUDA's bounded fallback must preserve both MLX array-mask forms."""
-    from nmlx.patches import sdpa256_attention as sdpa256
+    from wardex.patches import sdpa256_attention as sdpa256
 
     monkeypatch.setattr(sdpa256.mx.metal, "is_available", lambda: False)
     monkeypatch.setattr(sdpa256, "_Q_TILE", 16)
@@ -325,7 +325,7 @@ def test_portable_array_mask_matches_reference(mask_kind, monkeypatch):
 
 def test_portable_sinks_and_value_dimension_match_reference(monkeypatch):
     """The portable path must cover sink models and non-square value heads."""
-    from nmlx.patches import sdpa256_attention as sdpa256
+    from wardex.patches import sdpa256_attention as sdpa256
 
     monkeypatch.setattr(sdpa256.mx.metal, "is_available", lambda: False)
     monkeypatch.setattr(sdpa256, "_Q_TILE", 16)
@@ -348,7 +348,7 @@ def test_portable_sinks_and_value_dimension_match_reference(monkeypatch):
 
 
 def test_should_route_gate():
-    from nmlx.patches import sdpa256_attention as sdpa256
+    from wardex.patches import sdpa256_attention as sdpa256
 
     q, k, _ = _qkv(2048, 16384)  # 256, prefill, long
     assert sdpa256._should_route(q, k, None, "causal", None) is True
@@ -390,7 +390,7 @@ def test_should_route_gate():
 def test_patch_routes_256_and_passes_through_others(monkeypatch):
     from mlx_lm.models import base as mlx_base
 
-    import nmlx.patches.sdpa256_attention as sdpa256
+    import wardex.patches.sdpa256_attention as sdpa256
 
     # Force a fresh install regardless of prior test state.
     monkeypatch.setattr(sdpa256, "_PATCHED", False, raising=False)
@@ -443,7 +443,7 @@ def test_patch_routes_256_and_passes_through_others(monkeypatch):
         assert calls["orig"] == before + 1
     finally:
         monkeypatch.setattr(mlx_base, "scaled_dot_product_attention", original)
-        from nmlx import memory_monitor as mm
+        from wardex import memory_monitor as mm
 
         mm._SDPA_TILED_PREFILL_HEAD_DIMS.pop(256, None)
 
@@ -453,7 +453,7 @@ def test_m1_m2_fp16_verify_rows_stay_under_vector_thread_limit(monkeypatch):
     above the 896 its FP16 head-dim-256 vector kernel allows on M1/M2 (#4609)."""
     from mlx_lm.models import base as mlx_base
 
-    import nmlx.patches.sdpa256_attention as sdpa256
+    import wardex.patches.sdpa256_attention as sdpa256
 
     monkeypatch.setattr(sdpa256, "_PATCHED", False, raising=False)
     monkeypatch.setattr(
@@ -505,7 +505,7 @@ def test_m1_m2_fp16_verify_rows_stay_under_vector_thread_limit(monkeypatch):
         assert rows == [5, 5]
     finally:
         monkeypatch.setattr(mlx_base, "scaled_dot_product_attention", original)
-        from nmlx import memory_monitor as mm
+        from wardex import memory_monitor as mm
 
         mm._SDPA_TILED_PREFILL_HEAD_DIMS.pop(256, None)
 
@@ -514,7 +514,7 @@ def test_m1_m2_fp16_verify_rows_stay_under_vector_thread_limit(monkeypatch):
 
 
 def test_estimator_switches_to_ol_when_registered():
-    from nmlx import memory_monitor as mm
+    from wardex import memory_monitor as mm
 
     monitor = mm.MemoryMonitor.__new__(mm.MemoryMonitor)
     monitor._head_dim = 256
@@ -544,7 +544,7 @@ def test_estimator_switches_to_ol_when_registered():
 
 def test_estimator_keeps_registered_route_thresholds_independent():
     """Two bounded kernels must not create coverage neither one provides."""
-    from nmlx import memory_monitor as mm
+    from wardex import memory_monitor as mm
 
     monitor = mm.MemoryMonitor.__new__(mm.MemoryMonitor)
     monitor._head_dim = 256
@@ -571,7 +571,7 @@ def test_estimator_keeps_registered_route_thresholds_independent():
 
 def test_unfused_call_bytes_shared_with_guard_estimator():
     """The guard must include the score matrix and FP32 output allocation."""
-    from nmlx import memory_monitor as mm
+    from wardex import memory_monitor as mm
 
     monitor = mm.MemoryMonitor.__new__(mm.MemoryMonitor)
     monitor._head_dim = 256
@@ -589,8 +589,8 @@ def test_unfused_call_bytes_shared_with_guard_estimator():
 
 
 def test_bounded_route_publishes_array_mask_support():
-    from nmlx import memory_monitor as mm
-    from nmlx.patches import sdpa256_attention as sdpa256
+    from wardex import memory_monitor as mm
+    from wardex.patches import sdpa256_attention as sdpa256
 
     mm._SDPA_TILED_PREFILL_HEAD_DIMS.pop(256, None)
     assert sdpa256._register_bounded_route(8192) is True
@@ -691,7 +691,7 @@ def test_vlm_submodule_rebind_covers_copied_reference(
         assert calls["vlm_orig"] == 1
     finally:
         _restore_lm_sdpa(lm_snap)
-        from nmlx import memory_monitor as mm
+        from wardex import memory_monitor as mm
 
         mm._SDPA_TILED_PREFILL_HEAD_DIMS.pop(256, None)
 
@@ -705,7 +705,7 @@ def test_production_install_order_covers_vlm_language(
     sweep misses qwen3_5.language and the VLM engine keeps the unfused path
     (the baseline defect this suite pins)."""
     sdpa256 = _sdpa256_reset
-    import nmlx.patches.qwen35_fa256_attention as fa256
+    import wardex.patches.qwen35_fa256_attention as fa256
 
     base, language, original, calls = _install_fake_vlm_tree(monkeypatch)
     monkeypatch.setattr(sdpa256, "_PATCHED", False, raising=False)
@@ -752,6 +752,6 @@ def test_production_install_order_covers_vlm_language(
         assert calls["vlm_orig"] == 1
     finally:
         _restore_lm_sdpa(lm_snap)
-        from nmlx import memory_monitor as mm
+        from wardex import memory_monitor as mm
 
         mm._SDPA_TILED_PREFILL_HEAD_DIMS.pop(256, None)

@@ -15,7 +15,7 @@ import mlx.core as mx
 import mlx.nn as nn
 import pytest
 
-from nmlx.speculative.vlm_mtp import (
+from wardex.speculative.vlm_mtp import (
     _MTPResetBindingProxy,
     _VLMAdapterMTPProxy,
 )

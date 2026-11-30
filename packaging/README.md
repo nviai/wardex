@@ -1,6 +1,6 @@
-# nMLX macOS app packaging
+# Wardex macOS app packaging
 
-This directory builds the venvstacks Python layers that the Swift app embeds. The `.app` itself is built by [`apps/nmlx-mac/Scripts/build.sh`](../apps/nmlx-mac/Scripts/build.sh), which takes the `_export/` tree from here.
+This directory builds the venvstacks Python layers that the Swift app embeds. The `.app` itself is built by [`apps/wardex-mac/Scripts/build.sh`](../apps/wardex-mac/Scripts/build.sh), which takes the `_export/` tree from here.
 
 ## Requirements
 
@@ -17,15 +17,15 @@ From the repo root:
 make app    # build.sh release --with-custom-kernel
 ```
 
-`make app` re-exports the venvstacks layers when their inputs changed, builds the Swift app, bundles all five custom kernels, and stages `apps/nmlx-mac/build/Stage/nMLX.app`.
+`make app` re-exports the venvstacks layers when their inputs changed, builds the Swift app, bundles all five custom kernels, and stages `apps/wardex-mac/build/Stage/Wardex.app`.
 
 Other `build.sh` modes:
 
 ```bash
-apps/nmlx-mac/Scripts/build.sh release --rebuild-donor     # force a venvstacks re-export
-apps/nmlx-mac/Scripts/build.sh release --no-rebuild-donor  # reuse _export/ even if stale
-apps/nmlx-mac/Scripts/build.sh swift                       # rebuild only the Swift app
-apps/nmlx-mac/Scripts/build.sh release --bare              # Swift shell without the Python embed
+apps/wardex-mac/Scripts/build.sh release --rebuild-donor     # force a venvstacks re-export
+apps/wardex-mac/Scripts/build.sh release --no-rebuild-donor  # reuse _export/ even if stale
+apps/wardex-mac/Scripts/build.sh swift                       # rebuild only the Swift app
+apps/wardex-mac/Scripts/build.sh release --bare              # Swift shell without the Python embed
 ```
 
 `make app` passes `--with-custom-kernel`. Add it yourself when you call `build.sh` directly and want the kernels in the bundle.
@@ -39,7 +39,7 @@ python packaging/build.py --print-fingerprint   # input fingerprint build.sh use
 
 ## What goes into the bundle
 
-`build.sh` copies the server package to `Contents/Resources/nmlx` and the web UI package to `Contents/Resources/nmlx_web`, and fails if the web UI templates are missing. Python and the dependencies come from the venvstacks export:
+`build.sh` copies the server package to `Contents/Resources/wardex` and the web UI package to `Contents/Resources/wardex_web`, and fails if the web UI templates are missing. Python and the dependencies come from the venvstacks export:
 
 | Layer | Contents |
 |-------|----------|
@@ -60,6 +60,6 @@ packaging/
 
 ## Installing a local build
 
-Drag `apps/nmlx-mac/build/Stage/nMLX.app` to `/Applications`, or `open` it in place. The app shows up in the menu bar. Finish the first-run wizard (storage and API key), then start the server.
+Drag `apps/wardex-mac/build/Stage/Wardex.app` to `/Applications`, or `open` it in place. The app shows up in the menu bar. Finish the first-run wizard (storage and API key), then start the server.
 
-The DMGs on the [Releases](https://github.com/nviai/nmlx/releases) page come from a maintainer pipeline outside this repo. This section is for developers building from source.
+The DMGs on the [Releases](https://github.com/nviai/wardex/releases) page come from a maintainer pipeline outside this repo. This section is for developers building from source.

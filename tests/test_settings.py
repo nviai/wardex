@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for nmlx.settings module."""
+"""Tests for wardex.settings module."""
 
 import json
 import os
@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from nmlx.settings import (
+from wardex.settings import (
     BURST_DECODE_MODES,
     DEFAULT_BURST_DECODE_MODE,
     AuthSettings,
@@ -224,26 +224,26 @@ class TestServerSettings:
 
 
 class TestBurstDecodeEnv:
-    """Tests for the Burst Decode mode -> NMLX_DECODE_BURST_* env mapping."""
+    """Tests for the Burst Decode mode -> WARDEX_DECODE_BURST_* env mapping."""
 
     def test_off_disables_bursting(self):
         """'off' caps max_steps at 1, which disables bursting in _step_burst."""
-        assert burst_decode_env("off")["NMLX_DECODE_BURST_MAX_STEPS"] == "1"
+        assert burst_decode_env("off")["WARDEX_DECODE_BURST_MAX_STEPS"] == "1"
 
     def test_levels_set_single_request_budget(self):
         """light / balanced / aggressive map to the documented budgets."""
-        assert burst_decode_env("light")["NMLX_DECODE_BURST_BUDGET_SINGLE_S"] == "0.05"
+        assert burst_decode_env("light")["WARDEX_DECODE_BURST_BUDGET_SINGLE_S"] == "0.05"
         assert (
-            burst_decode_env("balanced")["NMLX_DECODE_BURST_BUDGET_SINGLE_S"] == "0.1"
+            burst_decode_env("balanced")["WARDEX_DECODE_BURST_BUDGET_SINGLE_S"] == "0.1"
         )
         assert (
-            burst_decode_env("aggressive")["NMLX_DECODE_BURST_BUDGET_SINGLE_S"] == "0.2"
+            burst_decode_env("aggressive")["WARDEX_DECODE_BURST_BUDGET_SINGLE_S"] == "0.2"
         )
 
     def test_on_levels_keep_burst_enabled(self):
         """The on-levels keep max_steps above the disable threshold."""
         for mode in ("light", "balanced", "aggressive"):
-            assert int(burst_decode_env(mode)["NMLX_DECODE_BURST_MAX_STEPS"]) > 1
+            assert int(burst_decode_env(mode)["WARDEX_DECODE_BURST_MAX_STEPS"]) > 1
 
     def test_unknown_mode_falls_back_to_default(self):
         """An unknown mode never disables bursting; it uses the default."""
@@ -252,8 +252,8 @@ class TestBurstDecodeEnv:
     def test_keys_match_engine_config_env_vars(self):
         """The mapping only sets the env vars EngineConfig actually reads."""
         assert set(burst_decode_env("balanced")) == {
-            "NMLX_DECODE_BURST_MAX_STEPS",
-            "NMLX_DECODE_BURST_BUDGET_SINGLE_S",
+            "WARDEX_DECODE_BURST_MAX_STEPS",
+            "WARDEX_DECODE_BURST_BUDGET_SINGLE_S",
         }
 
 
@@ -269,20 +269,20 @@ class TestModelSettings:
     def test_get_model_dirs_default(self):
         """Test default model directories."""
         settings = ModelSettings()
-        base_path = Path("/tmp/nmlx")
-        assert settings.get_model_dirs(base_path) == [Path("/tmp/nmlx/models")]
-        assert settings.get_model_dir(base_path) == Path("/tmp/nmlx/models")
+        base_path = Path("/tmp/wardex")
+        assert settings.get_model_dirs(base_path) == [Path("/tmp/wardex/models")]
+        assert settings.get_model_dir(base_path) == Path("/tmp/wardex/models")
 
     def test_get_model_dirs_custom(self):
         """Test custom model directories."""
         settings = ModelSettings(model_dirs=["/custom/models"])
-        base_path = Path("/tmp/nmlx")
+        base_path = Path("/tmp/wardex")
         assert settings.get_model_dirs(base_path) == [Path("/custom/models")]
 
     def test_get_model_dirs_multiple(self):
         """Test multiple model directories."""
         settings = ModelSettings(model_dirs=["/path/a", "/path/b"])
-        base_path = Path("/tmp/nmlx")
+        base_path = Path("/tmp/wardex")
         result = settings.get_model_dirs(base_path)
         assert len(result) == 2
         assert result[0] == Path("/path/a")
@@ -293,14 +293,14 @@ class TestModelSettings:
     def test_get_model_dirs_with_tilde(self):
         """Test model directory with tilde expansion."""
         settings = ModelSettings(model_dirs=["~/models"])
-        base_path = Path("/tmp/nmlx")
+        base_path = Path("/tmp/wardex")
         result = settings.get_model_dirs(base_path)
         assert "~" not in str(result[0])  # Should be expanded
 
     def test_get_model_dirs_backward_compat(self):
         """Test backward compatibility: model_dir fallback when model_dirs is empty."""
         settings = ModelSettings(model_dir="/legacy/models")
-        base_path = Path("/tmp/nmlx")
+        base_path = Path("/tmp/wardex")
         assert settings.get_model_dirs(base_path) == [Path("/legacy/models")]
 
     def test_to_dict(self):
@@ -458,13 +458,13 @@ class TestCacheSettings:
     def test_get_ssd_cache_dir_default(self):
         """Test default SSD cache directory."""
         settings = CacheSettings(ssd_cache_dir=None)
-        base_path = Path("/tmp/nmlx")
-        assert settings.get_ssd_cache_dir(base_path) == Path("/tmp/nmlx/cache")
+        base_path = Path("/tmp/wardex")
+        assert settings.get_ssd_cache_dir(base_path) == Path("/tmp/wardex/cache")
 
     def test_get_ssd_cache_dir_custom(self):
         """Test custom SSD cache directory."""
         settings = CacheSettings(ssd_cache_dir="/custom/cache")
-        base_path = Path("/tmp/nmlx")
+        base_path = Path("/tmp/wardex")
         assert settings.get_ssd_cache_dir(base_path) == Path("/custom/cache")
 
     def test_get_ssd_cache_max_size_bytes_auto(self, tmp_path):
@@ -476,7 +476,7 @@ class TestCacheSettings:
         sidecars.mkdir(parents=True)
         (sidecars / "state.safetensors").write_bytes(b"x" * 40)
         (cache_dir / "unrelated").write_bytes(b"x" * 100)
-        with patch("nmlx.settings.shutil.disk_usage") as usage:
+        with patch("wardex.settings.shutil.disk_usage") as usage:
             usage.return_value.free = 200
             assert settings.get_ssd_cache_max_size_bytes(tmp_path) == 150
             config = GlobalSettings(base_path=tmp_path).to_scheduler_config()
@@ -486,7 +486,7 @@ class TestCacheSettings:
     def test_get_ssd_cache_max_size_bytes_explicit(self):
         """Test explicit SSD cache size."""
         settings = CacheSettings(ssd_cache_max_size="100GB")
-        base_path = Path("/tmp/nmlx")
+        base_path = Path("/tmp/wardex")
         assert settings.get_ssd_cache_max_size_bytes(base_path) == 100 * 1024**3
 
     def test_to_dict(self):
@@ -699,7 +699,7 @@ class TestAuthSettings:
 
     def test_to_dict_with_sub_keys(self):
         """Test conversion to dictionary with sub keys."""
-        from nmlx.settings import SubKeyEntry
+        from wardex.settings import SubKeyEntry
 
         settings = AuthSettings(
             api_key="my-key",
@@ -887,7 +887,7 @@ class TestUsageSettings:
         gs = GlobalSettings(base_path=tmp_path)
         gs.usage.usage_history = not expected
         gs.save()
-        monkeypatch.setenv("NMLX_USAGE_HISTORY", value)
+        monkeypatch.setenv("WARDEX_USAGE_HISTORY", value)
         assert GlobalSettings.load(base_path=tmp_path).usage.usage_history is expected
 
 
@@ -1014,19 +1014,19 @@ class TestLoggingSettings:
     def test_get_log_dir_default(self):
         """Test default log directory."""
         settings = LoggingSettings(log_dir=None)
-        base_path = Path("/tmp/nmlx")
-        assert settings.get_log_dir(base_path) == Path("/tmp/nmlx/logs")
+        base_path = Path("/tmp/wardex")
+        assert settings.get_log_dir(base_path) == Path("/tmp/wardex/logs")
 
     def test_get_log_dir_custom(self):
         """Test custom log directory."""
         settings = LoggingSettings(log_dir="/custom/logs")
-        base_path = Path("/tmp/nmlx")
+        base_path = Path("/tmp/wardex")
         assert settings.get_log_dir(base_path) == Path("/custom/logs")
 
     def test_get_log_dir_with_tilde(self):
         """Test log directory with tilde expansion."""
         settings = LoggingSettings(log_dir="~/logs")
-        base_path = Path("/tmp/nmlx")
+        base_path = Path("/tmp/wardex")
         result = settings.get_log_dir(base_path)
         assert "~" not in str(result)  # Should be expanded
 
@@ -1120,8 +1120,8 @@ class TestMemorySettings:
 
         from fastapi import HTTPException
 
-        from nmlx.admin import routes as admin_routes
-        from nmlx.server import _server_state
+        from wardex.admin import routes as admin_routes
+        from wardex.server import _server_state
 
         gs = GlobalSettings(base_path=tmp_path)
         enforcer = MagicMock()
@@ -1217,7 +1217,7 @@ class TestGlobalSettings:
         hf_cache.mkdir(parents=True)
         monkeypatch.setenv("HF_HUB_CACHE", str(hf_cache))
 
-        settings = GlobalSettings(base_path=tmp_path / "nmlx")
+        settings = GlobalSettings(base_path=tmp_path / "wardex")
         settings.model.model_dirs = [str(primary), str(additional)]
 
         assert settings.get_effective_model_dirs() == [
@@ -1236,7 +1236,7 @@ class TestGlobalSettings:
         hf_cache.mkdir(parents=True)
         monkeypatch.setenv("HF_HUB_CACHE", str(hf_cache))
 
-        settings = GlobalSettings(base_path=tmp_path / "nmlx")
+        settings = GlobalSettings(base_path=tmp_path / "wardex")
         settings.model.model_dirs = [str(primary)]
         settings.huggingface.hf_cache_enabled = False
 
@@ -1367,7 +1367,7 @@ class TestGlobalSettings:
         self, tmp_path, monkeypatch
     ):
         """A v0.6.0 settings file resets its persisted lossy default."""
-        monkeypatch.delenv("NMLX_GDN_SIDECAR_STATE_DTYPE", raising=False)
+        monkeypatch.delenv("WARDEX_GDN_SIDECAR_STATE_DTYPE", raising=False)
         settings_file = tmp_path / "settings.json"
         settings_file.write_text(
             json.dumps(
@@ -1487,7 +1487,7 @@ class TestGlobalSettings:
     def test_save_creates_directory(self):
         """Test save creates base directory if needed."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            base = Path(tmpdir) / "nested" / "nmlx"
+            base = Path(tmpdir) / "nested" / "wardex"
             settings = GlobalSettings(base_path=base)
             settings.save()
 
@@ -1497,7 +1497,7 @@ class TestGlobalSettings:
     def test_ensure_directories(self):
         """Test directory creation."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            base = Path(tmpdir) / "nmlx"
+            base = Path(tmpdir) / "wardex"
             settings = GlobalSettings(base_path=base)
             settings.ensure_directories()
 
@@ -1509,7 +1509,7 @@ class TestGlobalSettings:
     def test_ensure_directories_custom_paths(self):
         """Test directory creation with custom paths."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            base = Path(tmpdir) / "nmlx"
+            base = Path(tmpdir) / "wardex"
             custom_models = Path(tmpdir) / "custom_models"
             custom_cache = Path(tmpdir) / "custom_cache"
             custom_logs = Path(tmpdir) / "custom_logs"
@@ -1530,14 +1530,14 @@ class TestGlobalSettings:
         not_a_dir = tmp_path / "not-a-dir"
         not_a_dir.write_text("")
         configured = not_a_dir / "cache"
-        settings = GlobalSettings(base_path=tmp_path / "nmlx")
+        settings = GlobalSettings(base_path=tmp_path / "wardex")
         settings.cache.ssd_cache_dir = str(configured)
         settings.cache.ssd_cache_max_size = "180GB"
 
         settings.ensure_directories()
         settings.ensure_directories()  # e.g. save() keeps the SSD cache off
 
-        assert not (tmp_path / "nmlx" / "cache").exists()
+        assert not (tmp_path / "wardex" / "cache").exists()
         assert settings.cache.to_dict()["ssd_cache_dir"] == str(configured)
         assert settings.cache.is_ssd_cache_dir_unavailable()
         assert settings.to_scheduler_config().paged_ssd_cache_dir is None
@@ -1553,7 +1553,7 @@ class TestGlobalSettings:
         self, tmp_path, monkeypatch
     ):
         """Unavailable model dirs stay configured and are stored resolved."""
-        base = tmp_path / "nmlx"
+        base = tmp_path / "wardex"
         unavailable = Path("/Volumes/NonExistentDrive/Models")
         monkeypatch.chdir(tmp_path)
 
@@ -1569,7 +1569,7 @@ class TestGlobalSettings:
 
     def test_ensure_directories_keeps_unreadable_model_dir(self, tmp_path, monkeypatch):
         """Existing but unreadable model dirs stay configured."""
-        base = tmp_path / "nmlx"
+        base = tmp_path / "wardex"
         valid_models = tmp_path / "valid_models"
         unreadable = tmp_path / "unreadable_models"
         unreadable.mkdir()
@@ -1866,9 +1866,9 @@ class TestGlobalSettings:
             with patch.dict(
                 os.environ,
                 {
-                    "NMLX_HOST": "0.0.0.0",
-                    "NMLX_PORT": "9999",
-                    "NMLX_LOG_LEVEL": "debug",
+                    "WARDEX_HOST": "0.0.0.0",
+                    "WARDEX_PORT": "9999",
+                    "WARDEX_LOG_LEVEL": "debug",
                 },
                 clear=False,
             ):
@@ -1878,11 +1878,11 @@ class TestGlobalSettings:
                 assert settings.server.log_level == "debug"
 
     def test_env_override_max_audio_upload_size(self):
-        """NMLX_MAX_AUDIO_UPLOAD_SIZE overrides the default 100MB cap."""
+        """WARDEX_MAX_AUDIO_UPLOAD_SIZE overrides the default 100MB cap."""
         with tempfile.TemporaryDirectory() as tmpdir:
             with patch.dict(
                 os.environ,
-                {"NMLX_MAX_AUDIO_UPLOAD_SIZE": "250MB"},
+                {"WARDEX_MAX_AUDIO_UPLOAD_SIZE": "250MB"},
                 clear=False,
             ):
                 settings = GlobalSettings.load(base_path=tmpdir)
@@ -1902,13 +1902,13 @@ class TestGlobalSettings:
             assert settings.server.max_audio_upload_bytes() == 500 * 1024 * 1024
 
     def test_env_override_max_image_settings(self):
-        """NMLX_MAX_IMAGE_UPLOAD_SIZE and NMLX_MAX_IMAGE_SIDE_LENGTH override defaults."""
+        """WARDEX_MAX_IMAGE_UPLOAD_SIZE and WARDEX_MAX_IMAGE_SIDE_LENGTH override defaults."""
         with tempfile.TemporaryDirectory() as tmpdir:
             with patch.dict(
                 os.environ,
                 {
-                    "NMLX_MAX_IMAGE_UPLOAD_SIZE": "25MB",
-                    "NMLX_MAX_IMAGE_SIDE_LENGTH": "1024",
+                    "WARDEX_MAX_IMAGE_UPLOAD_SIZE": "25MB",
+                    "WARDEX_MAX_IMAGE_SIDE_LENGTH": "1024",
                 },
                 clear=False,
             ):
@@ -1939,7 +1939,7 @@ class TestGlobalSettings:
             with patch.dict(
                 os.environ,
                 {
-                    "NMLX_MODEL_DIR": "/env/models",
+                    "WARDEX_MODEL_DIR": "/env/models",
                 },
                 clear=False,
             ):
@@ -1951,7 +1951,7 @@ class TestGlobalSettings:
         with tempfile.TemporaryDirectory() as tmpdir:
             with patch.dict(
                 os.environ,
-                {"NMLX_MAX_CONCURRENT_REQUESTS": "512"},
+                {"WARDEX_MAX_CONCURRENT_REQUESTS": "512"},
                 clear=False,
             ):
                 settings = GlobalSettings.load(base_path=tmpdir)
@@ -1962,18 +1962,18 @@ class TestGlobalSettings:
         with tempfile.TemporaryDirectory() as tmpdir:
             with patch.dict(
                 os.environ,
-                {"NMLX_EMBEDDING_BATCH_SIZE": "24"},
+                {"WARDEX_EMBEDDING_BATCH_SIZE": "24"},
                 clear=False,
             ):
                 settings = GlobalSettings.load(base_path=tmpdir)
                 assert settings.scheduler.embedding_batch_size == 24
 
     def test_env_override_scheduler_legacy_fallback(self):
-        """Test legacy NMLX_MAX_NUM_SEQS env var is accepted as fallback."""
+        """Test legacy WARDEX_MAX_NUM_SEQS env var is accepted as fallback."""
         with tempfile.TemporaryDirectory() as tmpdir:
             with patch.dict(
                 os.environ,
-                {"NMLX_MAX_NUM_SEQS": "256"},
+                {"WARDEX_MAX_NUM_SEQS": "256"},
                 clear=False,
             ):
                 settings = GlobalSettings.load(base_path=tmpdir)
@@ -1985,11 +1985,11 @@ class TestGlobalSettings:
             with patch.dict(
                 os.environ,
                 {
-                    "NMLX_CACHE_ENABLED": "false",
-                    "NMLX_SSD_CACHE_DIR": "/env/cache",
-                    "NMLX_SSD_CACHE_MAX_SIZE": "200GB",
-                    "NMLX_GDN_SSD_SPLIT_ENABLED": "true",
-                    "NMLX_GDN_SSD_PENDING_MAX_SIZE": "1GB",
+                    "WARDEX_CACHE_ENABLED": "false",
+                    "WARDEX_SSD_CACHE_DIR": "/env/cache",
+                    "WARDEX_SSD_CACHE_MAX_SIZE": "200GB",
+                    "WARDEX_GDN_SSD_SPLIT_ENABLED": "true",
+                    "WARDEX_GDN_SSD_PENDING_MAX_SIZE": "1GB",
                 },
                 clear=False,
             ):
@@ -2005,29 +2005,29 @@ class TestGlobalSettings:
         with tempfile.TemporaryDirectory() as tmpdir:
             with patch.dict(
                 os.environ,
-                {"NMLX_INITIAL_CACHE_BLOCKS": "16384"},
+                {"WARDEX_INITIAL_CACHE_BLOCKS": "16384"},
                 clear=False,
             ):
                 settings = GlobalSettings.load(base_path=tmpdir)
                 assert settings.cache.initial_cache_blocks == 16384
 
     def test_env_override_cache_enabled_values(self):
-        """Test various values for NMLX_CACHE_ENABLED."""
+        """Test various values for WARDEX_CACHE_ENABLED."""
         with tempfile.TemporaryDirectory() as tmpdir:
             for value in ["true", "1", "yes"]:
-                with patch.dict(os.environ, {"NMLX_CACHE_ENABLED": value}, clear=False):
+                with patch.dict(os.environ, {"WARDEX_CACHE_ENABLED": value}, clear=False):
                     settings = GlobalSettings.load(base_path=tmpdir)
                     assert settings.cache.enabled is True
 
             for value in ["false", "0", "no"]:
-                with patch.dict(os.environ, {"NMLX_CACHE_ENABLED": value}, clear=False):
+                with patch.dict(os.environ, {"WARDEX_CACHE_ENABLED": value}, clear=False):
                     settings = GlobalSettings.load(base_path=tmpdir)
                     assert settings.cache.enabled is False
 
     def test_env_override_auth(self):
         """Test environment variable override for auth settings."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            with patch.dict(os.environ, {"NMLX_API_KEY": "env-key"}, clear=False):
+            with patch.dict(os.environ, {"WARDEX_API_KEY": "env-key"}, clear=False):
                 settings = GlobalSettings.load(base_path=tmpdir)
                 assert settings.auth.api_key == "env-key"
 
@@ -2035,7 +2035,7 @@ class TestGlobalSettings:
         """Test environment variable override for MCP settings."""
         with tempfile.TemporaryDirectory() as tmpdir:
             with patch.dict(
-                os.environ, {"NMLX_MCP_CONFIG": "/env/mcp.json"}, clear=False
+                os.environ, {"WARDEX_MCP_CONFIG": "/env/mcp.json"}, clear=False
             ):
                 settings = GlobalSettings.load(base_path=tmpdir)
                 assert settings.mcp.config_path == "/env/mcp.json"
@@ -2045,7 +2045,7 @@ class TestGlobalSettings:
         with tempfile.TemporaryDirectory() as tmpdir:
             with patch.dict(
                 os.environ,
-                {"NMLX_HF_ENDPOINT": "https://hf-mirror.com"},
+                {"WARDEX_HF_ENDPOINT": "https://hf-mirror.com"},
                 clear=False,
             ):
                 settings = GlobalSettings.load(base_path=tmpdir)
@@ -2057,10 +2057,10 @@ class TestGlobalSettings:
             with patch.dict(
                 os.environ,
                 {
-                    "NMLX_HTTP_PROXY": "http://proxy.company.com:8080",
-                    "NMLX_HTTPS_PROXY": "http://proxy.company.com:8443",
-                    "NMLX_NO_PROXY": "localhost,127.0.0.1",
-                    "NMLX_CA_BUNDLE": "/tmp/corp-ca.pem",
+                    "WARDEX_HTTP_PROXY": "http://proxy.company.com:8080",
+                    "WARDEX_HTTPS_PROXY": "http://proxy.company.com:8443",
+                    "WARDEX_NO_PROXY": "localhost,127.0.0.1",
+                    "WARDEX_CA_BUNDLE": "/tmp/corp-ca.pem",
                 },
                 clear=False,
             ):
@@ -2071,9 +2071,9 @@ class TestGlobalSettings:
                 assert settings.network.ca_bundle == "/tmp/corp-ca.pem"
 
     def test_env_override_invalid_port_logs_warning(self):
-        """Test invalid NMLX_PORT logs warning and keeps default."""
+        """Test invalid WARDEX_PORT logs warning and keeps default."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            with patch.dict(os.environ, {"NMLX_PORT": "not-a-number"}, clear=False):
+            with patch.dict(os.environ, {"WARDEX_PORT": "not-a-number"}, clear=False):
                 settings = GlobalSettings.load(base_path=tmpdir)
                 # Should keep default due to parse error
                 assert settings.server.port == 8000
@@ -2087,7 +2087,7 @@ class TestGlobalSettings:
                 json.dumps({"version": "1.0", "server": {"port": 9000}})
             )
 
-            with patch.dict(os.environ, {"NMLX_PORT": "8888"}, clear=False):
+            with patch.dict(os.environ, {"WARDEX_PORT": "8888"}, clear=False):
                 settings = GlobalSettings.load(base_path=tmpdir)
                 # Env should override file
                 assert settings.server.port == 8888
@@ -2181,7 +2181,7 @@ class TestGlobalSettings:
             args = Namespace(port=8765, api_key="cli-key")
             with patch.dict(
                 os.environ,
-                {"NMLX_API_KEY": "env-key", "NMLX_CACHE_ENABLED": "false"},
+                {"WARDEX_API_KEY": "env-key", "WARDEX_CACHE_ENABLED": "false"},
                 clear=False,
             ):
                 runtime = GlobalSettings.load(base_path=base_path, cli_args=args)
@@ -2256,7 +2256,7 @@ class TestGlobalSettings:
             )
 
             # Set env to port 8888
-            with patch.dict(os.environ, {"NMLX_PORT": "8888"}, clear=False):
+            with patch.dict(os.environ, {"WARDEX_PORT": "8888"}, clear=False):
                 # CLI sets port to 7777
                 args = Namespace(port=7777)
                 settings = GlobalSettings.load(base_path=tmpdir, cli_args=args)
@@ -2421,9 +2421,9 @@ class TestHelperFunctions:
             raise ValueError(name)
 
         with (
-            patch("nmlx.settings.os.sysconf", side_effect=fake_sysconf),
+            patch("wardex.settings.os.sysconf", side_effect=fake_sysconf),
             patch(
-                "nmlx.utils.psutil_compat.get_total_memory",
+                "wardex.utils.psutil_compat.get_total_memory",
                 side_effect=AssertionError("compat should not be called"),
             ),
         ):
@@ -2431,9 +2431,9 @@ class TestHelperFunctions:
 
     def test_get_system_memory_falls_back_to_compat_when_sysconf_fails(self):
         with (
-            patch("nmlx.settings.os.sysconf", side_effect=ValueError("unsupported")),
+            patch("wardex.settings.os.sysconf", side_effect=ValueError("unsupported")),
             patch(
-                "nmlx.utils.psutil_compat.get_total_memory",
+                "wardex.utils.psutil_compat.get_total_memory",
                 return_value=32 * 1024**3,
             ),
         ):
@@ -2471,19 +2471,19 @@ class TestResolveDefaultBasePath:
     """Tests for resolve_default_base_path()."""
 
     def test_falls_back_to_default_when_nothing_configured(self, monkeypatch):
-        monkeypatch.delenv("NMLX_BASE_PATH", raising=False)
+        monkeypatch.delenv("WARDEX_BASE_PATH", raising=False)
         monkeypatch.setattr(
-            "nmlx.settings.BASE_PATH_BOOTSTRAP_FILE",
-            Path("/nonexistent/nMLX/base-path"),
+            "wardex.settings.BASE_PATH_BOOTSTRAP_FILE",
+            Path("/nonexistent/Wardex/base-path"),
         )
-        assert resolve_default_base_path() == Path.home() / ".nmlx"
+        assert resolve_default_base_path() == Path.home() / ".wardex"
 
     def test_uses_bootstrap_file_when_present(self, monkeypatch, tmp_path):
-        monkeypatch.delenv("NMLX_BASE_PATH", raising=False)
-        custom_base = tmp_path / "external-ssd" / "nmlx-data"
+        monkeypatch.delenv("WARDEX_BASE_PATH", raising=False)
+        custom_base = tmp_path / "external-ssd" / "wardex-data"
         bootstrap_file = tmp_path / "base-path"
         bootstrap_file.write_text(f"{custom_base}\n", encoding="utf-8")
-        monkeypatch.setattr("nmlx.settings.BASE_PATH_BOOTSTRAP_FILE", bootstrap_file)
+        monkeypatch.setattr("wardex.settings.BASE_PATH_BOOTSTRAP_FILE", bootstrap_file)
 
         assert resolve_default_base_path() == custom_base.resolve()
 
@@ -2492,24 +2492,24 @@ class TestResolveDefaultBasePath:
         bootstrap_base = tmp_path / "bootstrap-base"
         bootstrap_file = tmp_path / "base-path"
         bootstrap_file.write_text(str(bootstrap_base), encoding="utf-8")
-        monkeypatch.setattr("nmlx.settings.BASE_PATH_BOOTSTRAP_FILE", bootstrap_file)
-        monkeypatch.setenv("NMLX_BASE_PATH", str(env_base))
+        monkeypatch.setattr("wardex.settings.BASE_PATH_BOOTSTRAP_FILE", bootstrap_file)
+        monkeypatch.setenv("WARDEX_BASE_PATH", str(env_base))
 
         assert resolve_default_base_path() == env_base.resolve()
 
     def test_empty_bootstrap_file_falls_back_to_default(self, monkeypatch, tmp_path):
-        monkeypatch.delenv("NMLX_BASE_PATH", raising=False)
+        monkeypatch.delenv("WARDEX_BASE_PATH", raising=False)
         bootstrap_file = tmp_path / "base-path"
         bootstrap_file.write_text("   \n", encoding="utf-8")
-        monkeypatch.setattr("nmlx.settings.BASE_PATH_BOOTSTRAP_FILE", bootstrap_file)
+        monkeypatch.setattr("wardex.settings.BASE_PATH_BOOTSTRAP_FILE", bootstrap_file)
 
-        assert resolve_default_base_path() == Path.home() / ".nmlx"
+        assert resolve_default_base_path() == Path.home() / ".wardex"
 
     def test_global_settings_load_uses_resolver_when_no_base_path_given(
         self, monkeypatch, tmp_path
     ):
         resolved = tmp_path / "resolved-base"
-        monkeypatch.setattr("nmlx.settings.resolve_default_base_path", lambda: resolved)
+        monkeypatch.setattr("wardex.settings.resolve_default_base_path", lambda: resolved)
 
         settings = GlobalSettings.load()
 
@@ -2991,7 +2991,7 @@ class TestClaudeCodeRouteIntegration:
         GlobalSettingsRequest.model_validate with explicit null must include
         the field in model_fields_set so the POST handler can clear it.
         """
-        from nmlx.admin.routes import GlobalSettingsRequest
+        from wardex.admin.routes import GlobalSettingsRequest
 
         r = GlobalSettingsRequest.model_validate({"claude_code_opus_model": None})
         assert "claude_code_opus_model" in r.model_fields_set
@@ -3002,7 +3002,7 @@ class TestClaudeCodeRouteIntegration:
         GlobalSettingsRequest() with no claude_code_opus_model must NOT include it
         in model_fields_set — POST handler must not apply it (leave server value alone).
         """
-        from nmlx.admin.routes import GlobalSettingsRequest
+        from wardex.admin.routes import GlobalSettingsRequest
 
         r = GlobalSettingsRequest()
         assert "claude_code_opus_model" not in r.model_fields_set
@@ -3012,7 +3012,7 @@ class TestClaudeCodeRouteIntegration:
         GlobalSettingsRequest with an explicit model ID must include the field
         in model_fields_set and carry the value.
         """
-        from nmlx.admin.routes import GlobalSettingsRequest
+        from wardex.admin.routes import GlobalSettingsRequest
 
         r = GlobalSettingsRequest(
             claude_code_opus_model="mlx-community/Qwen3-30B-A3B-4bit"
@@ -3029,8 +3029,8 @@ class TestClaudeCodeRouteIntegration:
     ):
         import asyncio
 
-        from nmlx.admin import routes as admin_routes
-        from nmlx.integrations import claude_desktop
+        from wardex.admin import routes as admin_routes
+        from wardex.integrations import claude_desktop
 
         gs = GlobalSettings(base_path=tmp_path)
         gs.claude_code.desktop_enabled = before
@@ -3038,7 +3038,7 @@ class TestClaudeCodeRouteIntegration:
         calls = []
         monkeypatch.setattr(
             claude_desktop,
-            "configure_nmlx_gateway",
+            "configure_wardex_gateway",
             lambda port, api_key: calls.append("configure") or True,
         )
         monkeypatch.setattr(
@@ -3059,8 +3059,8 @@ class TestClaudeCodeRouteIntegration:
     def test_desktop_restore_endpoint_clears_toggle(self, tmp_path, monkeypatch):
         import asyncio
 
-        from nmlx.admin import routes as admin_routes
-        from nmlx.integrations import claude_desktop
+        from wardex.admin import routes as admin_routes
+        from wardex.integrations import claude_desktop
 
         gs = GlobalSettings(base_path=tmp_path)
         gs.claude_code.desktop_enabled = True
@@ -3087,7 +3087,7 @@ class TestCORSMiddleware:
         """Test that CORS preflight requests get proper response headers."""
         from fastapi.testclient import TestClient
 
-        from nmlx.server import _server_state, app, init_server
+        from wardex.server import _server_state, app, init_server
 
         # Reset middleware stack so add_middleware works even if app was
         # already started by another test in the same process.
@@ -3121,14 +3121,14 @@ class TestUISettings:
     """UISettings carries the admin dashboard layout next to the language."""
 
     def test_defaults(self):
-        from nmlx.settings import UISettings
+        from wardex.settings import UISettings
 
         settings = UISettings()
         assert settings.language == "en"
         assert settings.dashboard_layout is None
 
     def test_to_dict_includes_layout(self):
-        from nmlx.settings import UISettings
+        from wardex.settings import UISettings
 
         layout = {"version": 1, "width": "wide", "blocks": []}
         result = UISettings(language="ko", dashboard_layout=layout).to_dict()
@@ -3139,14 +3139,14 @@ class TestUISettings:
         }
 
     def test_from_dict_legacy_without_layout(self):
-        from nmlx.settings import UISettings
+        from wardex.settings import UISettings
 
         settings = UISettings.from_dict({"language": "ko"})
         assert settings.language == "ko"
         assert settings.dashboard_layout is None
 
     def test_from_dict_ignores_non_dict_layout(self):
-        from nmlx.settings import UISettings
+        from wardex.settings import UISettings
 
         assert UISettings.from_dict({"dashboard_layout": "x"}).dashboard_layout is None
         assert UISettings.from_dict({"dashboard_layout": []}).dashboard_layout is None
@@ -3171,7 +3171,7 @@ class TestCustomThemeRoute:
     def _post(self, gs, monkeypatch, body):
         import asyncio
 
-        from nmlx.admin import routes as admin_routes
+        from wardex.admin import routes as admin_routes
 
         monkeypatch.setattr(admin_routes, "_get_global_settings", lambda: gs)
         request = admin_routes.GlobalSettingsRequest.model_validate(body)
@@ -3180,7 +3180,7 @@ class TestCustomThemeRoute:
         )
 
     def test_post_persists_and_null_restores(self, tmp_path, monkeypatch):
-        from nmlx.admin import routes as admin_routes
+        from wardex.admin import routes as admin_routes
 
         gs = GlobalSettings(base_path=tmp_path)
         theme = {"light": {"bg-primary": "#FDF6E3"}, "dark": {}}
@@ -3199,7 +3199,7 @@ class TestCustomThemeRoute:
     def test_rejects_malformed_colors(self, colors):
         from pydantic import ValidationError
 
-        from nmlx.admin.routes import CustomThemeRequest
+        from wardex.admin.routes import CustomThemeRequest
 
         with pytest.raises(ValidationError):
             CustomThemeRequest.model_validate({"light": colors})
@@ -3225,7 +3225,7 @@ class TestDashboardLayoutRoute:
     def test_get_exposes_layout(self, tmp_path, monkeypatch):
         import asyncio
 
-        from nmlx.admin import routes as admin_routes
+        from wardex.admin import routes as admin_routes
 
         gs = GlobalSettings(base_path=tmp_path)
         gs.ui.dashboard_layout = self._layout()
@@ -3237,7 +3237,7 @@ class TestDashboardLayoutRoute:
     def test_post_persists_layout(self, tmp_path, monkeypatch):
         import asyncio
 
-        from nmlx.admin import routes as admin_routes
+        from wardex.admin import routes as admin_routes
 
         gs = GlobalSettings(base_path=tmp_path)
         monkeypatch.setattr(admin_routes, "_get_global_settings", lambda: gs)
@@ -3258,7 +3258,7 @@ class TestDashboardLayoutRoute:
     def test_post_explicit_null_restores_default(self, tmp_path, monkeypatch):
         import asyncio
 
-        from nmlx.admin import routes as admin_routes
+        from wardex.admin import routes as admin_routes
 
         gs = GlobalSettings(base_path=tmp_path)
         gs.ui.dashboard_layout = self._layout()
@@ -3273,7 +3273,7 @@ class TestDashboardLayoutRoute:
     def test_post_without_layout_keeps_current(self, tmp_path, monkeypatch):
         import asyncio
 
-        from nmlx.admin import routes as admin_routes
+        from wardex.admin import routes as admin_routes
 
         gs = GlobalSettings(base_path=tmp_path)
         gs.ui.dashboard_layout = self._layout()
@@ -3287,7 +3287,7 @@ class TestDashboardLayoutRoute:
         assert gs.ui.dashboard_layout == self._layout()
 
     def test_unknown_and_duplicate_blocks_are_dropped(self):
-        from nmlx.admin.routes import DashboardLayoutRequest
+        from wardex.admin.routes import DashboardLayoutRequest
 
         layout = DashboardLayoutRequest.model_validate(
             self._layout(
@@ -3302,7 +3302,7 @@ class TestDashboardLayoutRoute:
         assert layout.blocks[0].w == 24
 
     def test_serving_stats_tiles_keep_order_and_drop_unknown(self):
-        from nmlx.admin.routes import DashboardLayoutRequest
+        from wardex.admin.routes import DashboardLayoutRequest
 
         layout = DashboardLayoutRequest.model_validate(
             self._layout(
@@ -3328,7 +3328,7 @@ class TestDashboardLayoutRoute:
     def test_more_than_four_serving_stats_tiles_is_rejected(self):
         import pydantic
 
-        from nmlx.admin.routes import DASHBOARD_SERVING_TILE_IDS, DashboardLayoutRequest
+        from wardex.admin.routes import DASHBOARD_SERVING_TILE_IDS, DashboardLayoutRequest
 
         with pytest.raises(pydantic.ValidationError):
             DashboardLayoutRequest.model_validate(
@@ -3347,7 +3347,7 @@ class TestDashboardLayoutRoute:
     def test_invalid_block_geometry_is_rejected(self, block):
         import pydantic
 
-        from nmlx.admin.routes import DashboardLayoutRequest
+        from wardex.admin.routes import DashboardLayoutRequest
 
         with pytest.raises(pydantic.ValidationError):
             DashboardLayoutRequest.model_validate(self._layout(blocks=[block]))
@@ -3355,7 +3355,7 @@ class TestDashboardLayoutRoute:
     def test_invalid_width_is_rejected(self):
         import pydantic
 
-        from nmlx.admin.routes import DashboardLayoutRequest
+        from wardex.admin.routes import DashboardLayoutRequest
 
         with pytest.raises(pydantic.ValidationError):
             DashboardLayoutRequest.model_validate(self._layout(width="huge"))
@@ -3374,7 +3374,7 @@ def test_inference_auth_default_preserves_saved_data(tmp_path, monkeypatch):
     path = tmp_path / "settings.json"
     data = {"auth": {"api_key": "saved-key"}, "custom": {"keep": True}}
     path.write_text(json.dumps(data))
-    monkeypatch.setenv("NMLX_API_KEY", "runtime-key")
+    monkeypatch.setenv("WARDEX_API_KEY", "runtime-key")
     settings = GlobalSettings.load(base_path=tmp_path)
     settings.ensure_inference_auth_setting()
     data["auth"]["allow_unauthenticated_inference"] = False

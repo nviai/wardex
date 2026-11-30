@@ -8,10 +8,10 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi import HTTPException
 
-import nmlx.admin.routes as admin_routes
-import nmlx.server  # noqa: F401 — triggers set_admin_getters
-from nmlx.cache.paged_cache import compute_block_hash
-from nmlx.model_settings import ModelSettings, merge_chat_template_kwargs
+import wardex.admin.routes as admin_routes
+import wardex.server  # noqa: F401 — triggers set_admin_getters
+from wardex.cache.paged_cache import compute_block_hash
+from wardex.model_settings import ModelSettings, merge_chat_template_kwargs
 
 # ---------------------------------------------------------------------------
 # Helpers

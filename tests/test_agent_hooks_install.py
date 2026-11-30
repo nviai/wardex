@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Install format: Claude Code http hooks, the nmlx-hook sh/curl shim, the
+"""Install format: Claude Code http hooks, the wardex-hook sh/curl shim, the
 hook token and the detection of our own handlers."""
 
 import json
@@ -16,9 +16,9 @@ import pytest
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from nmlx.agent_hooks import AgentHooksService, install
-from nmlx.agent_hooks.cli import agent_config
-from nmlx.agent_hooks.config import (
+from wardex.agent_hooks import AgentHooksService, install
+from wardex.agent_hooks.cli import agent_config
+from wardex.agent_hooks.config import (
     HOOK_TOKEN_HEADER,
     HOOKS_DISABLE_HEADER,
     AgentHooksSettings,
@@ -27,7 +27,7 @@ from nmlx.agent_hooks.config import (
     save_hooks_settings,
     set_hooks_paused,
 )
-from nmlx.api import hooks_routes
+from wardex.api import hooks_routes
 
 needs_shell = pytest.mark.skipif(
     not (shutil.which("sh") and install.find_curl()), reason="needs sh and curl"
@@ -39,8 +39,8 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     base = tmp_path / "base"
     base.mkdir()
-    monkeypatch.setenv("NMLX_BASE_PATH", str(base))
-    monkeypatch.delenv("NMLX_HOOKS_DISABLE", raising=False)
+    monkeypatch.setenv("WARDEX_BASE_PATH", str(base))
+    monkeypatch.delenv("WARDEX_HOOKS_DISABLE", raising=False)
     return tmp_path, base
 
 
@@ -69,7 +69,7 @@ def test_claude_open_policy_uses_http_except_bash_and_session_start(env):
     assert bash["hooks"] == [
         {
             "type": "command",
-            "command": str(base / "hooks" / "nmlx-hook"),
+            "command": str(base / "hooks" / "wardex-hook"),
             "args": ["hook", "pre-tool-use", "--agent", "claude"],
             "timeout": 10,
         }
@@ -82,9 +82,9 @@ def test_claude_open_policy_uses_http_except_bash_and_session_start(env):
             "timeout": 10,
             "headers": {
                 HOOK_TOKEN_HEADER: token,
-                HOOKS_DISABLE_HEADER: "${NMLX_HOOKS_DISABLE}",
+                HOOKS_DISABLE_HEADER: "${WARDEX_HOOKS_DISABLE}",
             },
-            "allowedEnvVars": ["NMLX_HOOKS_DISABLE"],
+            "allowedEnvVars": ["WARDEX_HOOKS_DISABLE"],
         }
     ]
     assert hooks["PostToolUse"][0]["hooks"][0]["type"] == "http"
@@ -93,10 +93,10 @@ def test_claude_open_policy_uses_http_except_bash_and_session_start(env):
     assert hooks["SessionStart"][0]["hooks"][0]["type"] == "command"
     # No http hook is ever fail-closed: Claude Code fails them open.
     assert all("onFailure" not in h for h in _handlers(hooks))
-    assert all(install.is_nmlx_handler(h) for h in _handlers(hooks))
-    shim = base / "hooks" / "nmlx-hook"
+    assert all(install.is_wardex_handler(h) for h in _handlers(hooks))
+    shim = base / "hooks" / "wardex-hook"
     assert stat.S_IMODE(shim.stat().st_mode) == 0o700
-    curlrc = (base / "hooks" / "nmlx-hook.curlrc").read_text()
+    curlrc = (base / "hooks" / "wardex-hook.curlrc").read_text()
     assert token in curlrc and token not in shim.read_text()
 
 
@@ -116,9 +116,9 @@ def test_codex_gets_shim_command_strings(env):
     assert hooks["PreToolUse"][0]["matcher"] == "Bash|apply_patch"
     for h in _handlers(hooks):
         assert h["type"] == "command"
-        assert h["command"].startswith(str(base / "hooks" / "nmlx-hook") + " hook ")
+        assert h["command"].startswith(str(base / "hooks" / "wardex-hook") + " hook ")
         assert h["command"].endswith("--agent codex")
-        assert install.is_nmlx_handler(h)
+        assert install.is_wardex_handler(h)
 
 
 def test_status_flags_stale_installs(env):
@@ -131,7 +131,7 @@ def test_status_flags_stale_installs(env):
     # Fail policy changed without reinstalling.
     assert install.status("claude", _runtime(base, policy="closed"))["stale"]
     # Shim script deleted.
-    (base / "hooks" / "nmlx-hook").unlink()
+    (base / "hooks" / "wardex-hook").unlink()
     assert install.status("claude", _runtime(base))["stale"]
     install.install("claude", _runtime(base))
     assert not install.status("claude", _runtime(base))["stale"]
@@ -141,13 +141,13 @@ def test_legacy_python_install_is_detected_and_replaced(env):
     home, base = env
     cfg = home / ".claude" / "settings.json"
     cfg.parent.mkdir()
-    legacy = install.build_hooks("claude", ["/Users/x/.nmlx/bin/nmlx"])
+    legacy = install.build_hooks("claude", ["/Users/x/.wardex/bin/wardex"])
     cfg.write_text(json.dumps({"hooks": legacy}))
     old = install.status("claude", _runtime(base))
     assert old["installed"] and old["stale"] and old["transport"] == "command"
     install.install("claude", _runtime(base))
     hooks = json.loads(cfg.read_text())["hooks"]
-    assert "/Users/x/.nmlx/bin/nmlx" not in json.dumps(hooks)
+    assert "/Users/x/.wardex/bin/wardex" not in json.dumps(hooks)
     assert len(hooks["PreToolUse"]) == 2
 
 
@@ -177,11 +177,11 @@ def test_without_curl_falls_back_to_python_shim(env, monkeypatch):
     home, base = env
     rt = _runtime(base)
     rt.curl = None
-    monkeypatch.setattr(install, "hook_command", lambda: ["/opt/nmlx"])
+    monkeypatch.setattr(install, "hook_command", lambda: ["/opt/wardex"])
     install.install("codex", rt)
     hooks = json.loads((home / ".codex/hooks.json").read_text())["hooks"]
-    assert all(h["command"].startswith("/opt/nmlx hook ") for h in _handlers(hooks))
-    assert not (base / "hooks" / "nmlx-hook").exists()
+    assert all(h["command"].startswith("/opt/wardex hook ") for h in _handlers(hooks))
+    assert not (base / "hooks" / "wardex-hook").exists()
 
 
 def test_agent_config_matches_install(env):
@@ -275,7 +275,7 @@ def test_disable_header_answers_no_opinion(tmp_path):
 
 
 def test_server_mounts_event_route_with_hook_auth():
-    from nmlx import server
+    from wardex import server
 
     paths = [p for p in server.app.openapi()["paths"] if p.startswith("/v1/hooks/")]
     assert paths.count("/v1/hooks/{agent}/{event}") == 1
@@ -322,11 +322,11 @@ def recorder():
 
 def _run_shim(base, agent="claude", event="pre-tool-use", payload=None, env=None):
     payload = payload or {"hook_event_name": "PreToolUse", "tool_name": "Bash"}
-    proc_env = {k: v for k, v in os.environ.items() if k != "NMLX_HOOKS_DISABLE"}
+    proc_env = {k: v for k, v in os.environ.items() if k != "WARDEX_HOOKS_DISABLE"}
     proc_env.update(env or {})
     started = time.perf_counter()
     proc = subprocess.run(
-        [str(base / "hooks" / "nmlx-hook"), "hook", event, "--agent", agent],
+        [str(base / "hooks" / "wardex-hook"), "hook", event, "--agent", agent],
         input=json.dumps(payload),
         capture_output=True,
         text=True,
@@ -406,7 +406,7 @@ def test_shim_pause_and_env_skip_the_network_even_fail_closed(env):
         assert proc.returncode == 0 and took < 2
         set_hooks_paused(base, False)
         for value in ("1", "true", "ON", " yes "):
-            proc, took = _run_shim(base, env={"NMLX_HOOKS_DISABLE": value})
+            proc, took = _run_shim(base, env={"WARDEX_HOOKS_DISABLE": value})
             assert proc.returncode == 0 and took < 2, value
     finally:
         hung.close()

@@ -4,7 +4,7 @@ import stat
 
 import pytest
 
-from nmlx.cluster.registry import (
+from wardex.cluster.registry import (
     DeviceRegistry,
     configure_device_registry,
     get_device_registry,

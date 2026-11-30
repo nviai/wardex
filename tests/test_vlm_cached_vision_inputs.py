@@ -7,9 +7,9 @@ import mlx.core as mx
 import pytest
 from PIL import Image
 
-from nmlx.cache.vision_feature_cache import VisionFeatureSSDCache
-from nmlx.engine.vlm import VLMBatchedEngine
-from nmlx.utils.image import compute_per_image_hashes
+from wardex.cache.vision_feature_cache import VisionFeatureSSDCache
+from wardex.engine.vlm import VLMBatchedEngine
+from wardex.utils.image import compute_per_image_hashes
 
 _MODEL = "fake-model"
 

@@ -10,9 +10,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi import HTTPException
 
-import nmlx.server  # noqa: F401 — ensure server module is imported first
-import nmlx.admin.auth as admin_auth
-import nmlx.admin.routes as admin_routes
+import wardex.server  # noqa: F401 — ensure server module is imported first
+import wardex.admin.auth as admin_auth
+import wardex.admin.routes as admin_routes
 
 
 _LOOPBACK_REQUEST = SimpleNamespace(client=SimpleNamespace(host="127.0.0.1"))
@@ -60,7 +60,7 @@ class TestAutoLogin:
             assert result.headers["location"] == "/admin/dashboard"
             # Check that session cookie is set
             cookie_header = result.headers.get("set-cookie", "")
-            assert "nmlx_admin_session" in cookie_header
+            assert "wardex_admin_session" in cookie_header
         finally:
             _restore_getter(original)
 
@@ -92,7 +92,7 @@ class TestAutoLogin:
             assert result.status_code == 302
             assert result.headers["location"] == "/admin"
             cookie_header = result.headers.get("set-cookie", "")
-            assert "nmlx_admin_session" not in cookie_header
+            assert "wardex_admin_session" not in cookie_header
         finally:
             _restore_getter(original)
 
@@ -241,11 +241,11 @@ class TestInitAuth:
             admin_auth._serializer = original_serializer
 
     def test_init_auth_env_var_takes_priority(self):
-        """NMLX_SECRET_KEY env var should take priority over provided key."""
+        """WARDEX_SECRET_KEY env var should take priority over provided key."""
         original_serializer = admin_auth._serializer
         original_secret = admin_auth.SECRET_KEY
         try:
-            with patch.dict("os.environ", {"NMLX_SECRET_KEY": "env-secret-key"}):
+            with patch.dict("os.environ", {"WARDEX_SECRET_KEY": "env-secret-key"}):
                 admin_auth.init_auth("settings-secret-key")
                 assert admin_auth.SECRET_KEY == "env-secret-key"
         finally:
@@ -253,15 +253,15 @@ class TestInitAuth:
             admin_auth.SECRET_KEY = original_secret
 
     def test_init_auth_uses_provided_key_when_no_env(self):
-        """Should use provided key when no NMLX_SECRET_KEY env var."""
+        """Should use provided key when no WARDEX_SECRET_KEY env var."""
         original_serializer = admin_auth._serializer
         original_secret = admin_auth.SECRET_KEY
         try:
             with patch.dict("os.environ", {}, clear=True):
-                # Remove NMLX_SECRET_KEY if it exists
+                # Remove WARDEX_SECRET_KEY if it exists
                 import os
 
-                os.environ.pop("NMLX_SECRET_KEY", None)
+                os.environ.pop("WARDEX_SECRET_KEY", None)
                 admin_auth.init_auth("my-persistent-key")
                 assert admin_auth.SECRET_KEY == "my-persistent-key"
         finally:
@@ -369,7 +369,7 @@ class TestCheckUpdate:
         admin_routes._update_cache = {}
         admin_routes._update_cache_time = {}
         admin_routes._UPDATE_PREFS_PATH = Path(
-            "/tmp/nmlx-test-missing-update-prefs.json"
+            "/tmp/wardex-test-missing-update-prefs.json"
         )
 
     @pytest.mark.asyncio
@@ -379,10 +379,10 @@ class TestCheckUpdate:
             200,
             [{
                 "tag_name": "v99.0.0.dev1",
-                "html_url": "https://github.com/nviai/nmlx/releases/tag/v99.0.0.dev1",
+                "html_url": "https://github.com/nviai/wardex/releases/tag/v99.0.0.dev1",
             }],
         )
-        with patch("nmlx.admin.routes.asyncio") as mock_asyncio:
+        with patch("wardex.admin.routes.asyncio") as mock_asyncio:
             mock_asyncio.to_thread = _make_async_return(fake_resp)
             result = await admin_routes.check_update(is_admin=True)
 
@@ -396,10 +396,10 @@ class TestCheckUpdate:
             200,
             [{
                 "tag_name": "v99.0.0",
-                "html_url": "https://github.com/nviai/nmlx/releases/tag/v99.0.0",
+                "html_url": "https://github.com/nviai/wardex/releases/tag/v99.0.0",
             }],
         )
-        with patch("nmlx.admin.routes.asyncio") as mock_asyncio:
+        with patch("wardex.admin.routes.asyncio") as mock_asyncio:
             mock_asyncio.to_thread = _make_async_return(fake_resp)
             result = await admin_routes.check_update(is_admin=True)
 
@@ -413,10 +413,10 @@ class TestCheckUpdate:
             200,
             [{
                 "tag_name": "v99.0.0rc1",
-                "html_url": "https://github.com/nviai/nmlx/releases/tag/v99.0.0rc1",
+                "html_url": "https://github.com/nviai/wardex/releases/tag/v99.0.0rc1",
             }],
         )
-        with patch("nmlx.admin.routes.asyncio") as mock_asyncio:
+        with patch("wardex.admin.routes.asyncio") as mock_asyncio:
             mock_asyncio.to_thread = _make_async_return(fake_resp)
             result = await admin_routes.check_update(is_admin=True)
 

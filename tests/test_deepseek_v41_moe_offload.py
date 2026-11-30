@@ -10,10 +10,10 @@ import numpy as np
 import pytest
 from test_deepseek_v41 import write_checkpoint
 
-from nmlx.engine.vlm import wire_moe_offload_slot_hooks
-from nmlx.patches.deepseek_v41.convert import convert
-from nmlx.patches.deepseek_v41.loading import load
-from nmlx.patches.deepseek_v41.moe_offload import OffloadedExpert
+from wardex.engine.vlm import wire_moe_offload_slot_hooks
+from wardex.patches.deepseek_v41.convert import convert
+from wardex.patches.deepseek_v41.loading import load
+from wardex.patches.deepseek_v41.moe_offload import OffloadedExpert
 
 
 @pytest.mark.parametrize("converted", [False, True])
@@ -81,10 +81,10 @@ def test_quantized_expert_eviction_preserves_arithmetic(
 ):
     from mlx.utils import tree_flatten
 
-    from nmlx.patches.deepseek_v41.config import ModelConfig
-    from nmlx.patches.deepseek_v41.language import Expert
-    from nmlx.patches.deepseek_v41.moe_offload import ExpertOffloadPlan
-    from nmlx.patches.deepseek_v41.quantization import QuantizedProjection
+    from wardex.patches.deepseek_v41.config import ModelConfig
+    from wardex.patches.deepseek_v41.language import Expert
+    from wardex.patches.deepseek_v41.moe_offload import ExpertOffloadPlan
+    from wardex.patches.deepseek_v41.quantization import QuantizedProjection
 
     mx.random.seed(412)
     config = ModelConfig(
@@ -112,7 +112,7 @@ def test_quantized_expert_eviction_preserves_arithmetic(
     tensors = {prefix + "." + k: v for k, v in tree_flatten(reference.parameters())}
     mx.save_safetensors(str(tmp_path / "model.safetensors"), tensors)
     mapping = {k: "model.safetensors" for k in tensors}
-    raw = {"nmlx_deepseek_v41": {"version": 1, "quantized_modules": specs}}
+    raw = {"wardex_deepseek_v41": {"version": 1, "quantized_modules": specs}}
     plan = ExpertOffloadPlan(tmp_path, raw, mapping, config, 0.25)
     disk = OffloadedExpert(Expert(config, True), plan, prefix)
     try:
@@ -140,14 +140,14 @@ def test_quantized_expert_eviction_preserves_arithmetic(
 
 @pytest.mark.parametrize("key", ["vlm_mtp_enabled", "dflash_enabled"])
 def test_speculative_offload_conflict(key):
-    from nmlx.model_settings import ModelSettings
+    from wardex.model_settings import ModelSettings
 
     with pytest.raises(ValueError, match="MoE expert offload cannot"):
         ModelSettings(moe_expert_offload_enabled=True, **{key: True})
 
 
 def test_lightning_mtp_offload_conflict_is_family_aware():
-    from nmlx.model_settings import validate_moe_expert_offload
+    from wardex.model_settings import validate_moe_expert_offload
 
     settings = {"moe_expert_offload_enabled": True, "mtp_enabled": True}
     validate_moe_expert_offload(settings, model_type="deepseek_v41")
@@ -168,7 +168,7 @@ def test_lightning_mtp_offload_conflict_is_family_aware():
 
 
 def test_mtp_offload_pairing_survives_settings_roundtrip():
-    from nmlx.model_settings import ModelSettings
+    from wardex.model_settings import ModelSettings
 
     settings = ModelSettings(moe_expert_offload_enabled=True, mtp_enabled=True)
     assert settings.moe_expert_offload_enabled and settings.mtp_enabled
@@ -209,7 +209,7 @@ def test_offload_api_rejects_invalid_fraction(fraction):
 
     from fastapi import HTTPException
 
-    from nmlx.admin.routes import _validate_model_settings
+    from wardex.admin.routes import _validate_model_settings
 
     with pytest.raises(HTTPException) as error:
         _validate_model_settings(
@@ -220,9 +220,9 @@ def test_offload_api_rejects_invalid_fraction(fraction):
 
 
 def test_loader_never_reads_nonresident_stacked_experts(tmp_path, monkeypatch):
-    from nmlx.patches.deepseek_v41 import loading
-    from nmlx.patches.deepseek_v41.moe_offload import ExpertOffloadPlan
-    from nmlx.patches.deepseek_v41.storage import TensorFile
+    from wardex.patches.deepseek_v41 import loading
+    from wardex.patches.deepseek_v41.moe_offload import ExpertOffloadPlan
+    from wardex.patches.deepseek_v41.storage import TensorFile
 
     source, _ = write_checkpoint(tmp_path, vision=False, n_routed_experts=8)
     target = tmp_path / "converted"
@@ -261,10 +261,10 @@ def test_loader_never_reads_nonresident_stacked_experts(tmp_path, monkeypatch):
 def test_original_quantized_expert_reads_repack_only_selected_experts(tmp_path, bits):
     from test_deepseek_v41 import raw_safetensors
 
-    from nmlx.patches.deepseek_v41.config import ModelConfig
-    from nmlx.patches.deepseek_v41.language import Expert
-    from nmlx.patches.deepseek_v41.moe_offload import ExpertOffloadPlan
-    from nmlx.patches.deepseek_v41.quantization import QuantizedProjection
+    from wardex.patches.deepseek_v41.config import ModelConfig
+    from wardex.patches.deepseek_v41.language import Expert
+    from wardex.patches.deepseek_v41.moe_offload import ExpertOffloadPlan
+    from wardex.patches.deepseek_v41.quantization import QuantizedProjection
 
     mx.random.seed(441)
     config = ModelConfig(
@@ -313,10 +313,10 @@ def test_original_affine_expert_reads_repack_only_selected_experts(tmp_path):
     """Affine source experts offload with the packed arithmetic intact."""
     from test_deepseek_v41 import raw_safetensors
 
-    from nmlx.patches.deepseek_v41.config import ModelConfig
-    from nmlx.patches.deepseek_v41.language import Expert
-    from nmlx.patches.deepseek_v41.moe_offload import ExpertOffloadPlan
-    from nmlx.patches.deepseek_v41.quantization import QuantizedProjection
+    from wardex.patches.deepseek_v41.config import ModelConfig
+    from wardex.patches.deepseek_v41.language import Expert
+    from wardex.patches.deepseek_v41.moe_offload import ExpertOffloadPlan
+    from wardex.patches.deepseek_v41.quantization import QuantizedProjection
 
     def bf16_bytes(array):
         # bfloat16 travels as its raw bits, the way safetensors stores it.
@@ -382,10 +382,10 @@ def test_original_affine_expert_reads_repack_only_selected_experts(tmp_path):
 def test_engram_and_expert_estimates_compose(tmp_path):
     from test_engine_pool import _make_pool
 
-    from nmlx.engine_pool import EngineEntry
-    from nmlx.model_settings import ModelSettings
-    from nmlx.patches.deepseek_v41.moe_offload import estimate_expert_savings
-    from nmlx.patches.deepseek_v41.residency import deepseek_v41_residency_estimate
+    from wardex.engine_pool import EngineEntry
+    from wardex.model_settings import ModelSettings
+    from wardex.patches.deepseek_v41.moe_offload import estimate_expert_savings
+    from wardex.patches.deepseek_v41.residency import deepseek_v41_residency_estimate
 
     source, _ = write_checkpoint(
         tmp_path,
@@ -431,10 +431,10 @@ def _synthetic_affine_experts(tmp_path, fraction, seed=412):
     """A one-layer stacked affine checkpoint with a resident reference Expert."""
     from mlx.utils import tree_flatten
 
-    from nmlx.patches.deepseek_v41.config import ModelConfig
-    from nmlx.patches.deepseek_v41.language import Expert
-    from nmlx.patches.deepseek_v41.moe_offload import ExpertOffloadPlan
-    from nmlx.patches.deepseek_v41.quantization import QuantizedProjection
+    from wardex.patches.deepseek_v41.config import ModelConfig
+    from wardex.patches.deepseek_v41.language import Expert
+    from wardex.patches.deepseek_v41.moe_offload import ExpertOffloadPlan
+    from wardex.patches.deepseek_v41.quantization import QuantizedProjection
 
     mx.random.seed(seed)
     config = ModelConfig(
@@ -461,7 +461,7 @@ def _synthetic_affine_experts(tmp_path, fraction, seed=412):
     tensors = {prefix + "." + k: v for k, v in tree_flatten(reference.parameters())}
     mx.save_safetensors(str(tmp_path / "model.safetensors"), tensors)
     mapping = {k: "model.safetensors" for k in tensors}
-    raw = {"nmlx_deepseek_v41": {"version": 1, "quantized_modules": specs}}
+    raw = {"wardex_deepseek_v41": {"version": 1, "quantized_modules": specs}}
     plan = ExpertOffloadPlan(tmp_path, raw, mapping, config, fraction)
     return reference, OffloadedExpert(Expert(config, True), plan, prefix), plan
 
@@ -624,7 +624,7 @@ def _eviction_reference(sequence, capacity, half_life):
 def test_parallel_reads_install_in_serial_eviction_order(
     tmp_path, monkeypatch, inflight, in_place, half_life
 ):
-    from nmlx.patches.deepseek_v41 import moe_offload
+    from wardex.patches.deepseek_v41 import moe_offload
 
     monkeypatch.setattr(moe_offload, "INFLIGHT_BYTES", inflight)
     monkeypatch.setattr(moe_offload, "EVICTION_HALF_LIFE", half_life)
@@ -730,7 +730,7 @@ def test_in_place_slot_bytes_match_the_checkpoint(tmp_path):
 
 
 def test_failed_read_leaves_the_cache_intact(tmp_path, monkeypatch):
-    from nmlx.patches.deepseek_v41.moe_offload import ExpertOffloadPlan
+    from wardex.patches.deepseek_v41.moe_offload import ExpertOffloadPlan
 
     _, disk, plan = _synthetic_affine_experts(tmp_path, 0.375)
     original = ExpertOffloadPlan.read
@@ -771,7 +771,7 @@ def test_failed_read_leaves_the_cache_intact(tmp_path, monkeypatch):
 
 
 def test_sorted_routes_chunk_on_expert_boundaries(tmp_path, monkeypatch):
-    from nmlx.patches.deepseek_v41.language import Expert
+    from wardex.patches.deepseek_v41.language import Expert
 
     reference, disk, plan = _synthetic_affine_experts(tmp_path, 0.25)
     calls = []
@@ -823,7 +823,7 @@ def test_sorted_routes_chunk_on_expert_boundaries(tmp_path, monkeypatch):
 
 def test_read_ahead_folds_into_the_inflight_window(tmp_path, monkeypatch):
     """Carried reads count against the same bound ``ensure_ids`` enforces."""
-    from nmlx.patches.deepseek_v41 import moe_offload
+    from wardex.patches.deepseek_v41 import moe_offload
 
     _, disk, plan = _synthetic_affine_experts(tmp_path, 0.25)
     window = 2
@@ -847,10 +847,10 @@ def test_read_ahead_folds_into_the_inflight_window(tmp_path, monkeypatch):
 def test_admission_and_fit_match_the_engine_pool(tmp_path, engram):
     from test_engine_pool import _make_pool
 
-    from nmlx.engine_pool import EngineEntry
-    from nmlx.model_discovery import estimate_model_size
-    from nmlx.model_settings import ModelSettings
-    from nmlx.patches.deepseek_v41.moe_offload import (
+    from wardex.engine_pool import EngineEntry
+    from wardex.model_discovery import estimate_model_size
+    from wardex.model_settings import ModelSettings
+    from wardex.patches.deepseek_v41.moe_offload import (
         admission_bytes,
         fit_resident_fraction,
     )
@@ -902,7 +902,7 @@ def test_admission_and_fit_match_the_engine_pool(tmp_path, engram):
 def test_consumed_read_buffers_are_released_within_window(
     tmp_path, monkeypatch, window_experts
 ):
-    from nmlx.patches.deepseek_v41 import moe_offload
+    from wardex.patches.deepseek_v41 import moe_offload
 
     _, disk, plan = _synthetic_affine_experts(tmp_path, 1.0)
     # The window bounds the copying path's host buffers; in-place reads have none.
@@ -962,7 +962,7 @@ def test_converted_draft_head_stays_resident_with_offload_and_mtp(
 ):
     from mlx.utils import tree_flatten
 
-    from nmlx.patches import mlx_lm_mtp
+    from wardex.patches import mlx_lm_mtp
 
     target = _mtp_checkpoint(tmp_path)
     monkeypatch.setattr(mlx_lm_mtp, "_MTP_ACTIVE", True)
@@ -970,7 +970,7 @@ def test_converted_draft_head_stays_resident_with_offload_and_mtp(
     try:
         assert model.config.preserve_mtp
         assert model.language_model.mtp, "The draft head must stay resident"
-        assert model.language_model._nmlx_dspark_decode_enabled
+        assert model.language_model._wardex_dspark_decode_enabled
         plan = model._moe_offload_plan
         assert plan.mtp_resident and plan.draft_bytes > 0
         assert isinstance(model.language_model.layers[0].ffn.experts, OffloadedExpert)
@@ -990,8 +990,8 @@ def test_converted_draft_head_stays_resident_with_offload_and_mtp(
 
 
 def test_offloaded_dspark_verify_matches_resident(tmp_path, monkeypatch):
-    from nmlx.patches import mlx_lm_mtp
-    from nmlx.patches.deepseek_v41 import dspark
+    from wardex.patches import mlx_lm_mtp
+    from wardex.patches.deepseek_v41 import dspark
 
     target = _mtp_checkpoint(tmp_path)
     monkeypatch.setattr(mlx_lm_mtp, "_MTP_ACTIVE", True)
@@ -1041,9 +1041,9 @@ def test_offloaded_dspark_verify_matches_resident(tmp_path, monkeypatch):
 
 
 def test_mtp_resident_savings_excludes_draft_bytes(tmp_path, monkeypatch):
-    from nmlx.patches import mlx_lm_mtp
-    from nmlx.patches.deepseek_v41.config import ModelConfig
-    from nmlx.patches.deepseek_v41.moe_offload import (
+    from wardex.patches import mlx_lm_mtp
+    from wardex.patches.deepseek_v41.config import ModelConfig
+    from wardex.patches.deepseek_v41.moe_offload import (
         ExpertOffloadPlan,
         estimate_expert_savings,
     )
@@ -1084,7 +1084,7 @@ def _stub_checkpoint(tmp_path, model_type):
 
 
 def test_load_time_gate_allows_v41_rejects_other_lightning_family(tmp_path):
-    from nmlx.utils.model_loading import (
+    from wardex.utils.model_loading import (
         _config_model_type,
         maybe_apply_pre_load_patches,
     )
@@ -1100,7 +1100,7 @@ def test_load_time_gate_allows_v41_rejects_other_lightning_family(tmp_path):
         vlm_mtp_enabled = False
         dflash_enabled = False
 
-    from nmlx.model_settings import validate_moe_expert_offload
+    from wardex.model_settings import validate_moe_expert_offload
 
     validate_moe_expert_offload(
         {
@@ -1119,11 +1119,11 @@ def test_admin_validate_offload_mtp_family_gate(tmp_path, monkeypatch):
 
     from fastapi import HTTPException
 
-    from nmlx.admin.routes import _validate_model_settings
+    from wardex.admin.routes import _validate_model_settings
 
     # Isolate the family gate from the checkpoint-layout inspection.
     monkeypatch.setattr(
-        "nmlx.patches.moe_offload_compat.moe_offload_compatibility",
+        "wardex.patches.moe_offload_compat.moe_offload_compatibility",
         lambda *_a, **_k: (True, ""),
     )
     settings = {"moe_expert_offload_enabled": True, "mtp_enabled": True}

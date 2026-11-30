@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The hooks the benchmark gives Claude Code: what ``nmlx hooks install``
+"""The hooks the benchmark gives Claude Code: what ``wardex hooks install``
 writes, made measurable.
 
 ``claude_settings`` takes the same ``install.build_hooks`` output a real
-install produces (http hooks with the hook token, plus the ``nmlx-hook``
+install produces (http hooks with the hook token, plus the ``wardex-hook``
 sh/curl shim for Bash PreToolUse and SessionStart) and changes only where
 calls go, so each one is logged:
 
 - command hooks run ``hook_logger.py <shim> hook <event> --agent claude``;
 - http hooks POST to ``LoggingProxy``, which forwards to the server and logs.
-  Claude Code fills the ``X-nMLX-Bench-Log`` header from ``$BENCH_HOOK_LOG``
+  Claude Code fills the ``X-Wardex-Bench-Log`` header from ``$BENCH_HOOK_LOG``
   (``allowedEnvVars``), so each run's calls land in its own log file.
 
 The shim and its curl config go to a bench directory, never to the server's
@@ -36,10 +36,10 @@ sys.path.insert(0, str(HERE))
 
 from hook_logger import append_log, log_entry  # noqa: E402
 
-from nmlx.agent_hooks import install  # noqa: E402
-from nmlx.agent_hooks.config import ensure_hook_token  # noqa: E402
+from wardex.agent_hooks import install  # noqa: E402
+from wardex.agent_hooks.config import ensure_hook_token  # noqa: E402
 
-LOG_HEADER = "X-nMLX-Bench-Log"
+LOG_HEADER = "X-Wardex-Bench-Log"
 LOG_ENV = "BENCH_HOOK_LOG"
 HOP_HEADERS = {"host", "content-length", "connection", LOG_HEADER.lower()}
 

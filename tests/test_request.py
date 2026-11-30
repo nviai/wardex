@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for nmlx.request module."""
+"""Tests for wardex.request module."""
 
 import time
 
 import pytest
 
-from nmlx.request import (
+from wardex.request import (
     RequestStatus,
     SamplingParams,
     Request,

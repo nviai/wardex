@@ -26,10 +26,10 @@ from mlx_vlm.models.lfm3_audio import ModelConfig as Lfm3AudioConfig
 from mlx_vlm.models.lfm3_audio.codec import CodecConfig, LiquidCodec
 from PIL import Image
 
-from nmlx.api.audio_routes import _realtime_api_key, realtime_router
-from nmlx.engine import lfm3_realtime
-from nmlx.engine.qwen3_omni_realtime import Qwen3OmniVoiceBackend
-from nmlx.engine.realtime_voice import (
+from wardex.api.audio_routes import _realtime_api_key, realtime_router
+from wardex.engine import lfm3_realtime
+from wardex.engine.qwen3_omni_realtime import Qwen3OmniVoiceBackend
+from wardex.engine.realtime_voice import (
     FunctionCall,
     RealtimeVoiceError,
     RealtimeVoiceSession,
@@ -39,7 +39,7 @@ from nmlx.engine.realtime_voice import (
     VoiceTurn,
     turn_messages,
 )
-from nmlx.engine.stt import (
+from wardex.engine.stt import (
     RealtimeTranscriptionSession,
     STTEngine,
     _SegmentedRealtimeBackend,
@@ -47,8 +47,8 @@ from nmlx.engine.stt import (
     _VoxtralRealtimeBackend,
     _WhisperRealtimeBackend,
 )
-from nmlx.engine.vlm import _VOICE_BACKENDS, VLMBatchedEngine
-from nmlx.model_discovery import REALTIME_VOICE_MODEL_TYPES, is_realtime_stt_model
+from wardex.engine.vlm import _VOICE_BACKENDS, VLMBatchedEngine
+from wardex.model_discovery import REALTIME_VOICE_MODEL_TYPES, is_realtime_stt_model
 
 
 class TestRealtimeSttClassification:
@@ -349,9 +349,9 @@ def _ws_client(engine):
     pool = MagicMock()
     pool.get_engine = AsyncMock(return_value=engine)
     return (
-        patch("nmlx.api.audio_routes._get_engine_pool", return_value=pool),
-        patch("nmlx.api.audio_routes._verify_ws_api_key", return_value=True),
-        patch("nmlx.api.audio_routes._resolve_model", side_effect=lambda m: m),
+        patch("wardex.api.audio_routes._get_engine_pool", return_value=pool),
+        patch("wardex.api.audio_routes._verify_ws_api_key", return_value=True),
+        patch("wardex.api.audio_routes._resolve_model", side_effect=lambda m: m),
         TestClient(app),
     )
 
@@ -392,7 +392,7 @@ class TestRealtimeWebSocket:
         p1, _, p3, client = _ws_client(engine)
         with (
             p1,
-            patch("nmlx.api.audio_routes._verify_ws_api_key", return_value=False),
+            patch("wardex.api.audio_routes._verify_ws_api_key", return_value=False),
             p3,
             client,
             client.websocket_connect(WS_PATH) as ws,
@@ -669,7 +669,7 @@ class TestWhisperWindowRotation:
 class TestSegmentedTranscribeStream:
     @pytest.mark.asyncio
     async def test_whisper_streams_per_segment_with_autodetect(self, monkeypatch):
-        import nmlx.engine.stt as stt_mod
+        import wardex.engine.stt as stt_mod
 
         decoded = []
 
@@ -755,7 +755,7 @@ class TestQwen3TokenIdStreaming:
 
     @pytest.mark.asyncio
     async def test_cjk_chars_never_split(self, monkeypatch):
-        import nmlx.engine.stt as stt_mod
+        import wardex.engine.stt as stt_mod
 
         monkeypatch.setattr(
             stt_mod,
@@ -779,7 +779,7 @@ class TestQwen3TokenIdStreaming:
 
     @pytest.mark.asyncio
     async def test_language_hint_normalized_and_forwarded(self, monkeypatch):
-        import nmlx.engine.stt as stt_mod
+        import wardex.engine.stt as stt_mod
 
         monkeypatch.setattr(
             stt_mod,
@@ -800,7 +800,7 @@ class TestQwen3TokenIdStreaming:
 class TestSegmentedTranscribeStreamLanguage:
     @pytest.mark.asyncio
     async def test_explicit_language_forwarded(self, monkeypatch):
-        import nmlx.engine.stt as stt_mod
+        import wardex.engine.stt as stt_mod
 
         seen = {}
 
@@ -891,9 +891,9 @@ def _voice_client(engine, key_ok=True):
     pool.release_engine = AsyncMock()
     pool.get_abort_requested_reason = MagicMock(return_value=None)
     patches = (
-        patch("nmlx.api.audio_routes._get_engine_pool", return_value=pool),
-        patch("nmlx.api.audio_routes._verify_ws_api_key", return_value=key_ok),
-        patch("nmlx.api.audio_routes._resolve_model", side_effect=lambda m: m),
+        patch("wardex.api.audio_routes._get_engine_pool", return_value=pool),
+        patch("wardex.api.audio_routes._verify_ws_api_key", return_value=key_ok),
+        patch("wardex.api.audio_routes._resolve_model", side_effect=lambda m: m),
     )
     return patches, pool, TestClient(app)
 
@@ -1194,9 +1194,9 @@ class TestRealtimeVoiceWebSocket:
         engine = _voice_engine(_StubVoiceBackend(), self.executor)
         (p1, p2, p3), pool, client = _voice_client(engine)
         limiter = MagicMock()
-        p4 = patch("nmlx.api.audio_routes._get_gpu_power_limiter", return_value=limiter)
+        p4 = patch("wardex.api.audio_routes._get_gpu_power_limiter", return_value=limiter)
         p5 = patch(
-            "nmlx.api.audio_routes._realtime_gpu_power_limit",
+            "wardex.api.audio_routes._realtime_gpu_power_limit",
             side_effect=lambda watts, model: watts,
         )
         with p1, p2, p3, p4, p5, client:

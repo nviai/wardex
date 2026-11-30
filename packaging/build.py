@@ -4,7 +4,7 @@ Build the venvstacks Python layers embedded inside the Swift macOS bundle.
 
 The PyObjC menubar `.app` and DMG pipeline this script used to drive
 retired with the Swift rewrite; the Swift bundle is now produced by
-`apps/nmlx-mac/Scripts/build.sh`, which invokes this script with
+`apps/wardex-mac/Scripts/build.sh`, which invokes this script with
 `--venvstacks-only` (or `--print-fingerprint`) to refresh the export.
 
 Usage:
@@ -25,12 +25,12 @@ BUILD_DIR = SCRIPT_DIR / "_build"
 EXPORT_DIR = SCRIPT_DIR / "_export"
 DIST_DIR = SCRIPT_DIR / "dist"
 WHEELS_DIR = SCRIPT_DIR / "_wheels"
-APP_NAME = "nMLX"
+APP_NAME = "Wardex"
 
 
 def _read_version() -> str:
-    """Read version from nmlx/_version.py (single source of truth)."""
-    version_file = SCRIPT_DIR.parent / "nmlx" / "_version.py"
+    """Read version from wardex/_version.py (single source of truth)."""
+    version_file = SCRIPT_DIR.parent / "wardex" / "_version.py"
     content = version_file.read_text()
     match = re.search(r'__version__\s*=\s*"([^"]+)"', content)
     if not match:
@@ -394,8 +394,8 @@ def _find_wheel_for_package(pkg_name: str) -> Path | None:
     return None
 
 
-def _write_engine_commits(nmlx_pkg_dir: Path):
-    """Write _engine_commits.json to the nmlx package for runtime SHA display.
+def _write_engine_commits(wardex_pkg_dir: Path):
+    """Write _engine_commits.json to the wardex package for runtime SHA display.
 
     Extracts commit SHAs from venvstacks.toml git URLs and writes them
     so _get_engine_info() can show clickable commit links in the admin dashboard.
@@ -427,7 +427,7 @@ def _write_engine_commits(nmlx_pkg_dir: Path):
                 }
 
     if commits:
-        commits_file = nmlx_pkg_dir / "_engine_commits.json"
+        commits_file = wardex_pkg_dir / "_engine_commits.json"
         commits_file.write_text(json.dumps(commits, indent=2) + "\n")
         print(f"  Generated _engine_commits.json: {list(commits.keys())}")
 
@@ -438,7 +438,7 @@ def _write_engine_commits(nmlx_pkg_dir: Path):
 #   "<extra>" → [project.optional-dependencies].<extra>
 # Layers not listed here are left empty (e.g. cpython-3.11 has no deps).
 # When Jun's release path reintroduces a Python menubar application
-# layer, add an entry like {"nmlx-app": ["menubar"]} alongside.
+# layer, add an entry like {"wardex-app": ["menubar"]} alongside.
 # Later sources override earlier ones on a name collision (PEP 503
 # normalized). [bundle] last means a bundle-specific [audio]-extra entry
 # wins over [project]'s plain entry for the same package.
@@ -712,8 +712,8 @@ def build_venvstacks():
     # huggingface_hub) are already in the framework layer.
     _install_paroquant(EXPORT_DIR)
 
-    # Install xgrammar + apache-tvm-ffi --no-deps; nMLX uses the non-torch
-    # paths only, and nmlx/_torch_stub.py satisfies xgrammar's import-time
+    # Install xgrammar + apache-tvm-ffi --no-deps; Wardex uses the non-torch
+    # paths only, and wardex/_torch_stub.py satisfies xgrammar's import-time
     # references to torch so the runtime torch dep is unnecessary.
     _install_xgrammar(EXPORT_DIR)
 
@@ -810,17 +810,17 @@ def _install_paroquant(export_dir: Path):
 
 
 # xgrammar / tvm-ffi versions — single source of truth lives in
-# nmlx/_torch_stub.py (the stub MUST track the actually-installed versions
+# wardex/_torch_stub.py (the stub MUST track the actually-installed versions
 # or imports fail). Importing keeps the two files from drifting apart.
 try:
-    from nmlx._torch_stub import (
+    from wardex._torch_stub import (
         _TARGET_TVM_FFI_VERSIONS,
         _TARGET_XGRAMMAR_VERSIONS,
     )
 
     _XGRAMMAR_VERSION = _TARGET_XGRAMMAR_VERSIONS[0]
     _TVM_FFI_VERSION = _TARGET_TVM_FFI_VERSIONS[0]
-except Exception:  # pragma: no cover — build runs may not have nmlx on path yet
+except Exception:  # pragma: no cover — build runs may not have wardex on path yet
     _XGRAMMAR_VERSION = "0.2.8"
     _TVM_FFI_VERSION = "0.1.11"
 
@@ -828,9 +828,9 @@ except Exception:  # pragma: no cover — build runs may not have nmlx on path y
 def _install_xgrammar(export_dir: Path):
     """Install xgrammar + apache-tvm-ffi --no-deps into framework site-packages.
 
-    xgrammar declares torch>=1.10.0 as a runtime dep, but nMLX only exercises
+    xgrammar declares torch>=1.10.0 as a runtime dep, but Wardex only exercises
     its non-torch paths (numpy bitmasks + MLX kernel). Shipping torch would
-    add ~500 MB to the bundle. nmlx/_torch_stub.py satisfies xgrammar's
+    add ~500 MB to the bundle. wardex/_torch_stub.py satisfies xgrammar's
     import-time torch references so the package loads without real torch.
 
     Idempotent: a sentinel file is written after the last extract; if it's
@@ -846,7 +846,7 @@ def _install_xgrammar(export_dir: Path):
         / "site-packages"
     )
     sentinel = fw_site / (
-        f"_nmlx_xgrammar_{_XGRAMMAR_VERSION}_tvmffi_{_TVM_FFI_VERSION}.installed"
+        f"_wardex_xgrammar_{_XGRAMMAR_VERSION}_tvmffi_{_TVM_FFI_VERSION}.installed"
     )
     if sentinel.exists():
         print("  ✓ xgrammar + apache-tvm-ffi already installed, skipping")
@@ -1050,7 +1050,7 @@ def _strip_unused_packages(export_dir: Path):
 def _compute_donor_fingerprint() -> str:
     """Hash of the inputs that determine the venvstacks export shape.
 
-    Used by `apps/nmlx-mac/Scripts/build.sh` to decide whether the cached
+    Used by `apps/wardex-mac/Scripts/build.sh` to decide whether the cached
     `_export/` is still in sync with the current sources, or needs a
     rebuild.
     """
@@ -1083,7 +1083,7 @@ def main():
                     "macOS bundle. The legacy PyObjC menubar `.app` and DMG "
                     "pipeline lived here too; both retired with the Swift "
                     "rewrite. Today this script is invoked by "
-                    "`apps/nmlx-mac/Scripts/build.sh` to produce / fingerprint "
+                    "`apps/wardex-mac/Scripts/build.sh` to produce / fingerprint "
                     "the export layers — there is no full-app path anymore."
     )
     parser.add_argument("--venvstacks-only", action="store_true",
@@ -1094,10 +1094,10 @@ def main():
                              "`build.sh` uses this to detect drift between "
                              "sources and the cached `_export/`.")
     parser.add_argument("--write-engine-commits",
-                        metavar="NMLX_PACKAGE_DIR",
+                        metavar="WARDEX_PACKAGE_DIR",
                         help="Write _engine_commits.json into the given "
-                             "staged nmlx package directory and exit. "
-                             "`build.sh` uses this after copying Resources/nmlx.")
+                             "staged wardex package directory and exit. "
+                             "`build.sh` uses this after copying Resources/wardex.")
     parser.add_argument("--macos-target",
                         help="Target macOS version for mlx/mlx-metal wheels "
                              "(e.g. 26.0). Downloads platform-specific wheels "
@@ -1118,7 +1118,7 @@ def main():
     if not args.venvstacks_only:
         parser.error(
             "Pass --venvstacks-only. The Swift bundle is built by "
-            "apps/nmlx-mac/Scripts/build.sh; this script only produces "
+            "apps/wardex-mac/Scripts/build.sh; this script only produces "
             "the Python layers it embeds."
         )
 

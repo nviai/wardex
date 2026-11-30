@@ -5,21 +5,21 @@ import mlx.core as mx
 import pytest
 from mlx_vlm.turboquant import TurboQuantKVCache, _state_length
 
-from nmlx.affine4 import (
+from wardex.affine4 import (
     Affine4KVCache,
     Affine8KVCache,
     BatchAffine4KVCache,
 )
-from nmlx.cache.hybrid_cache import ModelCacheConfig
-from nmlx.cache.paged_cache import BlockTable, PagedCacheManager
-from nmlx.cache.paged_ssd_cache import (
+from wardex.cache.hybrid_cache import ModelCacheConfig
+from wardex.cache.paged_cache import BlockTable, PagedCacheManager
+from wardex.cache.paged_ssd_cache import (
     PagedSSDCacheManager,
     _cache_compat_signature,
     _canonicalize_layer_cache_types,
 )
-from nmlx.cache.prefix_cache import BlockAwarePrefixCache
-from nmlx.cache.type_registry import CacheTypeRegistry
-from nmlx.turboquant_kv import _slice_state_range
+from wardex.cache.prefix_cache import BlockAwarePrefixCache
+from wardex.cache.type_registry import CacheTypeRegistry
+from wardex.turboquant_kv import _slice_state_range
 
 
 def _cache(length=8, key_dim=13, value_dim=21, cls=Affine4KVCache):

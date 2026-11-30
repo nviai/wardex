@@ -12,7 +12,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from nmlx.cache.type_handlers import (
+from wardex.cache.type_handlers import (
     ArraysCacheHandler,
     CacheListHandler,
     CacheStateInfo,
@@ -24,8 +24,8 @@ from nmlx.cache.type_handlers import (
     RotatingKVCacheHandler,
     SizedArraysCache,
 )
-from nmlx.cache.type_registry import CacheTypeRegistry
-from nmlx.patches.mlx_vlm_minimax_m3_compat import (
+from wardex.cache.type_registry import CacheTypeRegistry
+from wardex.patches.mlx_vlm_minimax_m3_compat import (
     apply_mlx_vlm_minimax_m3_compat_patch,
 )
 
@@ -582,7 +582,7 @@ class TestRotatingKVCacheHandlerWithMLX:
         The new handler keeps the buffer as-is, relying on
         PrefillReadyRotatingKVCache.size() to clamp the merge slice.
         """
-        from nmlx.cache._rotating_subclass import PrefillReadyRotatingKVCache
+        from wardex.cache._rotating_subclass import PrefillReadyRotatingKVCache
 
         # Simulate an undersized restored buffer: 100 real tokens with an
         # original offset of 500 (rotation has wrapped at least once).
@@ -653,7 +653,7 @@ class TestRotatingKVCacheHandlerWithMLX:
         max_size tokens (with the head-keep portion preserved) and lands
         the result in case 1 of _temporal_order.
         """
-        from nmlx.cache._rotating_subclass import PrefillReadyRotatingKVCache
+        from wardex.cache._rotating_subclass import PrefillReadyRotatingKVCache
 
         max_size = 128
         oversize = max_size + 32  # = 160
@@ -1098,7 +1098,7 @@ class TestCacheListHandler:
 
     def test_extract_state_normalizes_sized_arrays_cache(self, handler):
         """Test that SizedArraysCache class name is normalized to ArraysCache."""
-        from nmlx.cache.type_handlers import SizedArraysCache
+        from wardex.cache.type_handlers import SizedArraysCache
 
         inner_mock = MagicMock(spec=[])
         inner_mock.state = [MagicMock(), MagicMock()]
@@ -1286,7 +1286,7 @@ class TestCacheListHandlerWithMLX:
 
     def test_reconstruct_cache_rotating_sub_cache_uses_handler(self, handler, mx):
         """Nested RotatingKVCache restores as trimmed PrefillReadyRotatingKVCache."""
-        from nmlx.cache._rotating_subclass import PrefillReadyRotatingKVCache
+        from wardex.cache._rotating_subclass import PrefillReadyRotatingKVCache
 
         keys = mx.arange(255).reshape(1, 1, 255, 1)
         values = mx.arange(1000, 1255).reshape(1, 1, 255, 1)

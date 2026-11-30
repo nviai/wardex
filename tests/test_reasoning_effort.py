@@ -2,7 +2,7 @@
 
 import pytest
 
-from nmlx.reasoning_effort import (
+from wardex.reasoning_effort import (
     apply_chat_template_with_reasoning_effort_fallback,
 )
 

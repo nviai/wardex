@@ -49,7 +49,7 @@ class TestTryCompileMaskProbe:
     """
 
     def test_mask_branching_model_falls_back_at_load(self):
-        from nmlx.models.embedding import MLXEmbeddingModel
+        from wardex.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model.model = _MaskBranchingModel()
@@ -58,7 +58,7 @@ class TestTryCompileMaskProbe:
         assert model._compiled_embed is None
 
     def test_mask_free_model_still_compiles(self):
-        from nmlx.models.embedding import MLXEmbeddingModel
+        from wardex.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model.model = _MaskFreeModel()
@@ -72,12 +72,12 @@ class TestTryCompile:
 
     def test_embedding_try_compile_success(self):
         """_try_compile should return True and set _compiled_embed on success."""
-        from nmlx.models.embedding import MLXEmbeddingModel
+        from wardex.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model.model = MagicMock()
 
-        with patch("nmlx.models.embedding.mx") as mock_mx:
+        with patch("wardex.models.embedding.mx") as mock_mx:
             mock_compiled_fn = MagicMock(return_value=MagicMock())
             mock_mx.compile.return_value = mock_compiled_fn
             mock_mx.zeros.return_value = MagicMock()
@@ -89,12 +89,12 @@ class TestTryCompile:
 
     def test_embedding_try_compile_failure(self):
         """_try_compile should return False and clear _compiled_embed on failure."""
-        from nmlx.models.embedding import MLXEmbeddingModel
+        from wardex.models.embedding import MLXEmbeddingModel
 
         model = MLXEmbeddingModel("test-model")
         model.model = MagicMock()
 
-        with patch("nmlx.models.embedding.mx") as mock_mx:
+        with patch("wardex.models.embedding.mx") as mock_mx:
             mock_mx.compile.side_effect = RuntimeError("compile failed")
             result = model._try_compile()
 
@@ -107,11 +107,11 @@ class TestEmbeddingEngineStartStop:
 
     def test_engine_starts_without_keepalive(self):
         """Engine should start without any background keepalive task."""
-        from nmlx.engine.embedding import EmbeddingEngine
+        from wardex.engine.embedding import EmbeddingEngine
 
         engine = EmbeddingEngine("test-model")
 
-        with patch("nmlx.engine.embedding.MLXEmbeddingModel") as MockModel:
+        with patch("wardex.engine.embedding.MLXEmbeddingModel") as MockModel:
             mock_model = MagicMock()
             mock_model._is_compiled = False
             mock_model.hidden_size = 384
@@ -127,11 +127,11 @@ class TestRerankerEngineStartStop:
 
     def test_engine_starts_without_keepalive(self):
         """Engine should start without any background keepalive task."""
-        from nmlx.engine.reranker import RerankerEngine
+        from wardex.engine.reranker import RerankerEngine
 
         engine = RerankerEngine("test-model")
 
-        with patch("nmlx.engine.reranker.MLXRerankerModel") as MockModel:
+        with patch("wardex.engine.reranker.MLXRerankerModel") as MockModel:
             mock_model = MagicMock()
             mock_model._is_compiled = False
             MockModel.return_value = mock_model

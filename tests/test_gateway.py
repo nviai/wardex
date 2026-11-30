@@ -11,11 +11,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.responses import JSONResponse
 
-from nmlx.api import gateway_routes
-from nmlx.gateway.quota import QuotaTracker
-from nmlx.gateway.router import RouteConfig, plan_targets
-from nmlx.gateway.service import ClaudeGateway, to_local_body
-from nmlx.settings import ClaudeCodeSettings
+from wardex.api import gateway_routes
+from wardex.gateway.quota import QuotaTracker
+from wardex.gateway.router import RouteConfig, plan_targets
+from wardex.gateway.service import ClaudeGateway, to_local_body
+from wardex.settings import ClaudeCodeSettings
 
 SSE = (
     b'event: message_start\ndata: {"type":"message_start"}\n\n'
@@ -110,7 +110,7 @@ CLAUDE_HEADERS = {
     "authorization": "Bearer sk-ant-oat01-user-login",
     "anthropic-beta": "oauth-2025-04-20,claude-code-20250219",
     "anthropic-version": "2023-06-01",
-    "x-nmlx-key": "secret",
+    "x-wardex-key": "secret",
 }
 
 
@@ -135,7 +135,7 @@ def test_claude_mode_relays_stream_and_login_unchanged(setup):
     assert str(request.url) == "https://api.anthropic.com/v1/messages?beta=true"
     assert request.headers["authorization"] == "Bearer sk-ant-oat01-user-login"
     assert request.headers["anthropic-beta"] == CLAUDE_HEADERS["anthropic-beta"]
-    assert "x-nmlx-key" not in request.headers
+    assert "x-wardex-key" not in request.headers
     assert body["model"] == "claude-opus-5-5"
     snap = setup.gateway.quota.snapshot()
     assert snap["buckets"]["5h"]["utilization"] == pytest.approx(0.42)
@@ -215,7 +215,7 @@ def test_too_long_for_local_returns_clear_error(setup):
 
 def test_session_header_overrides_mode(setup):
     setup.state["settings"] = _settings(route_mode="claude", local_model="qwen-local")
-    r = _post(setup, extra_headers={"x-nmlx-route": "local"})
+    r = _post(setup, extra_headers={"x-wardex-route": "local"})
     assert r.json()["model"] == "qwen-local" and setup.upstream.calls == []
 
 
@@ -347,7 +347,7 @@ def _key_settings(**extra):
 
 @pytest.fixture
 def keyed(setup, monkeypatch):
-    monkeypatch.delenv("NMLX_ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("WARDEX_ANTHROPIC_API_KEY", raising=False)
     upstream = KeyedUpstream()
     setup.gateway._transport = httpx.MockTransport(upstream.handler)
     setup.upstream = upstream
@@ -392,7 +392,7 @@ def test_api_key_fallback_order_and_header_swap(keyed):
     assert "authorization" not in paid.headers
     assert paid.headers["anthropic-beta"] == "claude-code-20250219"
     assert paid.headers["anthropic-version"] == "2023-06-01"
-    assert "x-nmlx-key" not in paid.headers
+    assert "x-wardex-key" not in paid.headers
     assert str(paid.url) == "https://api.anthropic.com/v1/messages?beta=true"
     assert calls[2][1] == calls[0][1]  # the same request, unchanged
 
@@ -494,13 +494,13 @@ def test_api_key_error_without_local_is_returned(keyed):
 
 def test_api_key_session_override_and_env_key(keyed, monkeypatch):
     keyed.upstream.by_model["claude-opus-5-5"] = (429, _rejected(), b"{}")
-    off = _post(keyed, extra_headers={"x-nmlx-api-key-fallback": "off"})
+    off = _post(keyed, extra_headers={"x-wardex-api-key-fallback": "off"})
     assert off.json()["model"] == "qwen-local" and _api_calls(keyed) == []
     # A session can opt in, but the key only ever comes from the server.
     keyed.state["settings"] = _settings(route_mode="auto", local_model="qwen-local")
     keyed.gateway.quota.account_block_until = 0
-    monkeypatch.setenv("NMLX_ANTHROPIC_API_KEY", "sk-ant-api03-from-env-0000")
-    on = _post(keyed, extra_headers={"x-nmlx-api-key-fallback": "on"})
+    monkeypatch.setenv("WARDEX_ANTHROPIC_API_KEY", "sk-ant-api03-from-env-0000")
+    on = _post(keyed, extra_headers={"x-wardex-api-key-fallback": "on"})
     assert on.content == API_SSE
     assert _api_calls(keyed)[0][0].headers["x-api-key"] == "sk-ant-api03-from-env-0000"
     cfg = keyed.client.get("/admin/api/gateway").json()["config"]
@@ -538,7 +538,7 @@ def test_admin_put_api_key_is_write_only(keyed):
 
 
 def test_api_key_headers_unit():
-    from nmlx.gateway.service import api_key_headers
+    from wardex.gateway.service import api_key_headers
 
     out = api_key_headers(
         {"Authorization": "Bearer t", "anthropic-beta": "oauth-2025-04-20",
@@ -547,7 +547,7 @@ def test_api_key_headers_unit():
 
 
 def test_api_key_usage_persists_and_rolls_over(tmp_path):
-    from nmlx.gateway.billing import ApiKeyUsage
+    from wardex.gateway.billing import ApiKeyUsage
 
     path = tmp_path / "usage.json"
     usage = ApiKeyUsage(path)

@@ -4,7 +4,7 @@
 import mlx.core as mx
 import pytest
 
-from nmlx.cache.type_handlers import Qwen4QSAKVCacheHandler
+from wardex.cache.type_handlers import Qwen4QSAKVCacheHandler
 
 
 def _state(positions):

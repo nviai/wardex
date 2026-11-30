@@ -10,9 +10,9 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from nmlx import engine_pool as ep
-from nmlx.admin import routes as admin_routes
-from nmlx.settings import GlobalSettings, ServerSettings
+from wardex import engine_pool as ep
+from wardex.admin import routes as admin_routes
+from wardex.settings import GlobalSettings, ServerSettings
 
 
 def _entry(*, active: bool = False, loaded: bool = True, idle_for: float = 0.0):
@@ -113,10 +113,10 @@ def test_settings_default_roundtrip_and_env(monkeypatch):
     assert ServerSettings.from_dict(s.to_dict()).gpu_keep_warm_interval == 0.0
 
     settings = GlobalSettings()
-    monkeypatch.setenv("NMLX_GPU_KEEP_WARM_INTERVAL", "2")
+    monkeypatch.setenv("WARDEX_GPU_KEEP_WARM_INTERVAL", "2")
     settings._apply_env_overrides()
     assert settings.server.gpu_keep_warm_interval == 2.0
-    monkeypatch.setenv("NMLX_GPU_KEEP_WARM_INTERVAL", "nope")
+    monkeypatch.setenv("WARDEX_GPU_KEEP_WARM_INTERVAL", "nope")
     settings._apply_env_overrides()
     assert settings.server.gpu_keep_warm_interval == 2.0
 
@@ -171,7 +171,7 @@ async def test_admin_update_applies_idle_window(monkeypatch, tmp_path):
     fake_server = SimpleNamespace(
         _server_state=SimpleNamespace(engine_pool=Pool())
     )
-    monkeypatch.setitem(sys.modules, "nmlx.server", fake_server)
+    monkeypatch.setitem(sys.modules, "wardex.server", fake_server)
     monkeypatch.setattr(admin_routes, "_get_global_settings", lambda: settings)
 
     async def save(_settings):

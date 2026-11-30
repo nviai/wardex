@@ -7,8 +7,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from nmlx.cluster import routes
-from nmlx.exceptions import ModelBusyError
+from wardex.cluster import routes
+from wardex.exceptions import ModelBusyError
 
 
 def _client() -> TestClient:
@@ -85,7 +85,7 @@ class _ReadyClusterPool:
     def resolve_cluster_model_id(self, model_path):
         assert model_path == self.model_path
         if self.remote_only and not self.cluster_registered:
-            from nmlx.exceptions import ModelNotFoundError
+            from wardex.exceptions import ModelNotFoundError
 
             raise ModelNotFoundError(model_path, [])
         return self.model_id
@@ -203,7 +203,7 @@ def test_cluster_node_budgets_use_each_hosts_live_admission_ceiling(monkeypatch)
     gib = 1024**3
     asked = {}
     monkeypatch.setattr(
-        "nmlx.cluster.node_role._enforcer_ceiling_bytes",
+        "wardex.cluster.node_role._enforcer_ceiling_bytes",
         lambda: 100 * gib,
     )
     monkeypatch.setattr(
@@ -225,7 +225,7 @@ def test_cluster_node_budgets_use_each_hosts_live_admission_ceiling(monkeypatch)
                 {
                     "node_id": "studio",
                     "ssh": "studio.local",
-                    "python_executable": "/opt/nmlx/bin/python",
+                    "python_executable": "/opt/wardex/bin/python",
                 },
             ],
             "roles": {"local": "workstation", "studio": "headless"},
@@ -233,7 +233,7 @@ def test_cluster_node_budgets_use_each_hosts_live_admission_ceiling(monkeypatch)
     )
     assert asked == {
         "ssh": "studio.local",
-        "python": "/opt/nmlx/bin/python",
+        "python": "/opt/wardex/bin/python",
     }
 
     assert response.status_code == 200
@@ -252,7 +252,7 @@ def test_cluster_node_budgets_let_the_probe_discover_an_unknown_interpreter(
     gib = 1024**3
     asked = {}
     monkeypatch.setattr(
-        "nmlx.cluster.node_role._enforcer_ceiling_bytes",
+        "wardex.cluster.node_role._enforcer_ceiling_bytes",
         lambda: 100 * gib,
     )
     monkeypatch.setattr(
@@ -336,14 +336,14 @@ def test_cluster_plan_builds_unequal_pipeline():
 
 
 def test_cluster_plan_requires_exactly_one_model_source():
-    from nmlx.cluster.planner import PlanningError
+    from wardex.cluster.planner import PlanningError
 
     with pytest.raises(PlanningError, match="exactly one"):
         _plan({"nodes": [{"node_id": "local", "capacity_bytes": 128 * 1024**3}]})
 
 
 def test_cluster_plan_uses_downloaded_model_headers(monkeypatch):
-    from nmlx.cluster.planner import ModelLayout
+    from wardex.cluster.planner import ModelLayout
 
     monkeypatch.setattr(
         routes,
@@ -372,7 +372,7 @@ def test_cluster_plan_uses_downloaded_model_headers(monkeypatch):
 
 
 def test_new_cluster_plans_follow_the_saved_lightning_mtp_setting(monkeypatch):
-    from nmlx.cluster.planner import ModelLayout, PlanningError
+    from wardex.cluster.planner import ModelLayout, PlanningError
 
     head = ModelLayout("/models/draft", 0, (1,), mtp_weight_bytes=1)
     plain = ModelLayout("/models/plain", 0, (1,))
@@ -402,7 +402,7 @@ def test_new_cluster_plans_follow_the_saved_lightning_mtp_setting(monkeypatch):
 
 
 def test_cluster_plan_follows_the_saved_engram_ssd_offload_setting(monkeypatch):
-    from nmlx.cluster.planner import ModelLayout
+    from wardex.cluster.planner import ModelLayout
 
     gib = 1024**3
     monkeypatch.setattr(
@@ -447,7 +447,7 @@ def test_cluster_plan_follows_the_saved_engram_ssd_offload_setting(monkeypatch):
 
 
 def test_cluster_plan_context_changes_kv_memory_and_signed_placement(monkeypatch):
-    from nmlx.cluster.planner import ModelLayout
+    from wardex.cluster.planner import ModelLayout
 
     gib = 1024**3
     monkeypatch.setattr(
@@ -484,7 +484,7 @@ def test_cluster_plan_context_changes_kv_memory_and_signed_placement(monkeypatch
 
 
 def test_cluster_plan_validates_and_signs_a_tensor_split(monkeypatch):
-    from nmlx.cluster.planner import ModelLayout, PlanningError
+    from wardex.cluster.planner import ModelLayout, PlanningError
 
     gib = 1024**3
     layout = ModelLayout(
@@ -533,7 +533,7 @@ def test_selected_context_is_the_runtime_kv_ceiling():
 def test_cluster_plan_refuses_hybrid_tp_the_worker_cannot_run(monkeypatch):
     gib = 1024**3
 
-    from nmlx.cluster.planner import ModelLayout, PlanningError
+    from wardex.cluster.planner import ModelLayout, PlanningError
 
     monkeypatch.setattr(
         routes,
@@ -578,8 +578,8 @@ def test_cluster_plan_refuses_hybrid_tp_the_worker_cannot_run(monkeypatch):
 
 
 def test_cluster_deployment_recomputes_plan_and_preflights(tmp_path, monkeypatch):
-    from nmlx.cluster.planner import ModelLayout
-    from nmlx.cluster.registry import configure_cluster_registry
+    from wardex.cluster.planner import ModelLayout
+    from wardex.cluster.registry import configure_cluster_registry
 
     configure_cluster_registry(tmp_path)
     model_path = tmp_path / "models" / "nemotron"
@@ -708,9 +708,9 @@ def test_cluster_deployment_keeps_memory_plan_when_benchmark_is_unavailable(
     tmp_path,
     monkeypatch,
 ):
-    from nmlx.cluster.launch import DistributedLaunchError
-    from nmlx.cluster.planner import ModelLayout
-    from nmlx.cluster.registry import configure_cluster_registry
+    from wardex.cluster.launch import DistributedLaunchError
+    from wardex.cluster.planner import ModelLayout
+    from wardex.cluster.registry import configure_cluster_registry
 
     configure_cluster_registry(tmp_path)
     model_path = tmp_path / "models" / "fallback"
@@ -776,8 +776,8 @@ def test_cluster_deployment_keeps_memory_plan_when_benchmark_is_unavailable(
 def test_cluster_activation_rolls_back_when_canary_fails(
     tmp_path, monkeypatch, reload_busy
 ):
-    from nmlx.cluster.planner import ModelLayout
-    from nmlx.cluster.registry import configure_cluster_registry
+    from wardex.cluster.planner import ModelLayout
+    from wardex.cluster.registry import configure_cluster_registry
 
     registry = configure_cluster_registry(tmp_path)
     model_path = tmp_path / "models" / "canary-failure"
@@ -838,8 +838,8 @@ def test_cluster_activation_rolls_back_when_canary_fails(
 
 
 def test_cluster_deployment_rejects_unsafe_ssh_target(tmp_path, monkeypatch):
-    from nmlx.cluster.planner import ModelLayout
-    from nmlx.cluster.registry import configure_cluster_registry
+    from wardex.cluster.planner import ModelLayout
+    from wardex.cluster.registry import configure_cluster_registry
 
     configure_cluster_registry(tmp_path)
     monkeypatch.setattr(
@@ -919,7 +919,7 @@ def test_cluster_deployment_cannot_disable_preflight():
 
 
 def _interfaces(name, addresses, *, rdma=(), thunderbolt=None):
-    from nmlx.cluster.transport import HostInterfaces, InterfaceAddress
+    from wardex.cluster.transport import HostInterfaces, InterfaceAddress
 
     return HostInterfaces(
         host=name,
@@ -939,7 +939,7 @@ def _readings(monkeypatch, hosts):
 
 
 def _no_links():
-    from nmlx.cluster.transport import TransportMatrix
+    from wardex.cluster.transport import TransportMatrix
 
     return TransportMatrix(transports=(), backend="ring")
 
@@ -1079,7 +1079,7 @@ def test_autoconfigure_activates_on_discovered_addresses_not_supplied_ones(
 def test_autoconfigure_lightning_mtp_plan_is_the_one_activation_recomputes(
     monkeypatch,
 ):
-    from nmlx.cluster.planner import ModelLayout
+    from wardex.cluster.planner import ModelLayout
 
     gib = 1024**3
     monkeypatch.setattr(
@@ -1251,8 +1251,8 @@ def test_a_peer_that_cannot_import_blocks_activation_with_its_fix(
 ):
     """Rank 1 died on "No module named 'mlx_vlm'" after every rank paid for weights."""
 
-    from nmlx.cluster.autoconfigure import PreflightIssue
-    from nmlx.cluster.planner import ModelLayout
+    from wardex.cluster.autoconfigure import PreflightIssue
+    from wardex.cluster.planner import ModelLayout
 
     model = tmp_path / "model"
     model.mkdir()
@@ -1320,7 +1320,7 @@ def test_a_peer_that_cannot_import_blocks_activation_with_its_fix(
 
 @pytest.mark.parametrize("local_only", [False, True])
 def test_forget_cluster_with_unreachable_peer(monkeypatch, local_only):
-    from nmlx.cluster.launch import DistributedTeardownError
+    from wardex.cluster.launch import DistributedTeardownError
 
     deployment = SimpleNamespace(model="org/model", deployment_id="offline")
     removed = []
@@ -1361,7 +1361,7 @@ def test_forget_cluster_with_unreachable_peer(monkeypatch, local_only):
 
 
 def test_forget_cluster_preserves_setup_when_local_stop_fails(monkeypatch):
-    from nmlx.cluster.launch import DistributedTeardownError
+    from wardex.cluster.launch import DistributedTeardownError
 
     deployment = SimpleNamespace(model="org/model", deployment_id="offline")
     removed = []
@@ -1391,7 +1391,7 @@ def test_forget_cluster_preserves_setup_when_local_stop_fails(monkeypatch):
 
 @pytest.mark.parametrize("node_id", ["peer-a", None, "self"])
 def test_forget_member_preserves_other_pairings_or_leaves_cluster(monkeypatch, node_id):
-    from nmlx.cluster import pairing_routes
+    from wardex.cluster import pairing_routes
 
     peers = {"peer-a", "peer-b"}
     placements = [
@@ -1435,7 +1435,7 @@ def test_forget_member_preserves_other_pairings_or_leaves_cluster(monkeypatch, n
 @pytest.mark.parametrize("status", [409, 503])
 def test_forget_member_does_not_unpair_when_local_teardown_fails(monkeypatch, status):
     from fastapi import HTTPException
-    from nmlx.cluster import pairing_routes
+    from wardex.cluster import pairing_routes
 
     removed = []
     manager = SimpleNamespace(
@@ -1467,8 +1467,8 @@ def test_forget_member_does_not_unpair_when_local_teardown_fails(monkeypatch, st
 
 
 def test_forget_member_maps_pairing_errors(monkeypatch):
-    from nmlx.cluster import pairing_routes
-    from nmlx.cluster.pairing import PairingStateError
+    from wardex.cluster import pairing_routes
+    from wardex.cluster.pairing import PairingStateError
 
     def unpair(node):
         raise PairingStateError("approval is already in progress")

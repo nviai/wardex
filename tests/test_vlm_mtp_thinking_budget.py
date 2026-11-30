@@ -25,18 +25,18 @@ from unittest.mock import MagicMock, patch
 import mlx.core as mx
 import pytest
 
-import nmlx.scheduler as scheduler_mod
-from nmlx.api.thinking import ThinkingBudgetProcessor
-from nmlx.engine_core import EngineConfig, EngineCore
-from nmlx.output_collector import RequestOutputCollector
-from nmlx.request import Request, RequestStatus, SamplingParams
-from nmlx.scheduler import Scheduler, _VLMMTPDecodeState
-from nmlx.speculative.processing_sampler import (
+import wardex.scheduler as scheduler_mod
+from wardex.api.thinking import ThinkingBudgetProcessor
+from wardex.engine_core import EngineConfig, EngineCore
+from wardex.output_collector import RequestOutputCollector
+from wardex.request import Request, RequestStatus, SamplingParams
+from wardex.scheduler import Scheduler, _VLMMTPDecodeState
+from wardex.speculative.processing_sampler import (
     MTPProcessingSampler,
     MTPProcessorContractError,
     supports_vlm_mtp_processing,
 )
-from nmlx.speculative.vlm_mtp import (
+from wardex.speculative.vlm_mtp import (
     _VLMAdapterMTPProxy,
     vlm_mtp_positioned_sampling_available,
 )
@@ -188,7 +188,7 @@ class TestMTPProcessingSampler:
     def test_missing_positions_fails_closed(self, caplog):
         _, sampler, _ = self._fresh(budget=4)
         with caplog.at_level(
-            logging.ERROR, logger="nmlx.speculative.processing_sampler"
+            logging.ERROR, logger="wardex.speculative.processing_sampler"
         ):
             with pytest.raises(MTPProcessorContractError):
                 sampler.sample_target(_positioned_logprobs(2))
@@ -377,7 +377,7 @@ class TestRouteGate:
             _vlm_mtp_active={},
             model=SimpleNamespace(),
         )
-        with caplog.at_level(logging.INFO, logger="nmlx.scheduler"):
+        with caplog.at_level(logging.INFO, logger="wardex.scheduler"):
             uid = Scheduler._route_to_vlm_mtp(
                 sched,
                 _make_route_request(),
@@ -393,7 +393,7 @@ class TestRouteGate:
 
     def test_unsupported_processor_still_declines(self, caplog):
         sched = SimpleNamespace(_vlm_mtp_drafter=object())
-        with caplog.at_level(logging.INFO, logger="nmlx.scheduler"):
+        with caplog.at_level(logging.INFO, logger="wardex.scheduler"):
             uid = Scheduler._route_to_vlm_mtp(
                 sched,
                 _make_route_request(),
@@ -416,7 +416,7 @@ class TestRouteGate:
             _vlm_mtp_active={},
             model=SimpleNamespace(_language_model=lm),
         )
-        with caplog.at_level(logging.INFO, logger="nmlx.scheduler"):
+        with caplog.at_level(logging.INFO, logger="wardex.scheduler"):
             uid = Scheduler._route_to_vlm_mtp(
                 sched,
                 _make_route_request(),
@@ -579,7 +579,7 @@ class TestPositionedHookVisibility:
             _vlm_mtp_active={},
             model=adapter,
         )
-        with caplog.at_level(logging.INFO, logger="nmlx.scheduler"):
+        with caplog.at_level(logging.INFO, logger="wardex.scheduler"):
             uid = Scheduler._route_to_vlm_mtp(
                 sched,
                 _make_route_request(),
@@ -605,7 +605,7 @@ class TestPositionedHookVisibility:
             _vlm_mtp_active={},
             model=adapter,
         )
-        with caplog.at_level(logging.INFO, logger="nmlx.scheduler"):
+        with caplog.at_level(logging.INFO, logger="wardex.scheduler"):
             uid = Scheduler._route_to_vlm_mtp(
                 sched,
                 _make_route_request(),
@@ -642,7 +642,7 @@ def test_positionless_sampling_without_processors_is_unchanged():
 async def test_contract_error_isolated_in_engine_loop(
     mock_model, mock_tokenizer, peer_waiting
 ):
-    with patch("nmlx.engine_core.get_registry"):
+    with patch("wardex.engine_core.get_registry"):
         engine = EngineCore(
             mock_model, mock_tokenizer, EngineConfig(decode_burst_max_steps=1)
         )

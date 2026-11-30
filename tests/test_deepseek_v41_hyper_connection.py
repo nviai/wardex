@@ -4,8 +4,8 @@ import mlx.core as mx
 import numpy as np
 import pytest
 
-from nmlx.patches.deepseek_v41.hyper_connection import fused_hc_projection
-from nmlx.patches.deepseek_v41.language import _hc_post_reference, hc_post
+from wardex.patches.deepseek_v41.hyper_connection import fused_hc_projection
+from wardex.patches.deepseek_v41.language import _hc_post_reference, hc_post
 
 
 @pytest.mark.parametrize("dtype", [mx.bfloat16, mx.float16, mx.float32])
@@ -51,7 +51,7 @@ def test_hc_post_noncontiguous_inputs_and_other_stream_counts():
 )
 @pytest.mark.parametrize("width", [64, 513, 5120])
 def test_pre_norm_fusion_bounds_and_repeat(dtype, tolerance, width):
-    from nmlx.patches.deepseek_v41.language import hc_pre, hc_pre_norm, norm
+    from wardex.patches.deepseek_v41.language import hc_pre, hc_pre_norm, norm
 
     mx.random.seed(944)
     x = mx.random.normal((2, 7, 4, width)).astype(dtype)
@@ -72,7 +72,7 @@ def test_pre_norm_fusion_bounds_and_repeat(dtype, tolerance, width):
 
 
 def test_pre_norm_fusion_zero_and_intermediate_cast():
-    from nmlx.patches.deepseek_v41.language import hc_pre, hc_pre_norm, norm
+    from wardex.patches.deepseek_v41.language import hc_pre, hc_pre_norm, norm
 
     x = mx.zeros((1, 2, 4, 5120), mx.bfloat16)
     pre = mx.ones((1, 2, 4))
@@ -94,7 +94,7 @@ def test_pre_norm_fusion_zero_and_intermediate_cast():
 
 
 def test_pre_norm_fusion_cancellation_preserves_pre_reduction_order():
-    from nmlx.patches.deepseek_v41.language import hc_pre, hc_pre_norm, norm
+    from wardex.patches.deepseek_v41.language import hc_pre, hc_pre_norm, norm
 
     small = mx.linspace(0.25, 2, 64)
     large = mx.full((64,), 2**24)
@@ -129,7 +129,7 @@ def test_hc_projection_fp32_weight_accuracy_and_repeat(shape):
 def test_hc_mixes_dispatch_and_controls_match_reference(monkeypatch, rows, fused):
     from types import SimpleNamespace
 
-    from nmlx.patches.deepseek_v41 import language
+    from wardex.patches.deepseek_v41 import language
 
     calls = []
     real = language.fused_hc_projection

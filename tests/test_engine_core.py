@@ -24,22 +24,22 @@ from unittest.mock import MagicMock, patch
 import mlx.core as mx
 import pytest
 
-import nmlx.engine_core as engine_core
-from nmlx.custom_kernels.quant_matmul import fast as quant_fast
-from nmlx.engine_core import (
+import wardex.engine_core as engine_core
+from wardex.custom_kernels.quant_matmul import fast as quant_fast
+from wardex.engine_core import (
     AsyncEngineCore,
     EngineConfig,
     EngineCore,
     _raise_request_output_error,
 )
-from nmlx.exceptions import (
+from wardex.exceptions import (
     PrefillMemoryAbortedError,
     PrefillMemoryExceededError,
     RequestAbortedError,
 )
-from nmlx.output_collector import RequestOutputCollector
-from nmlx.request import RequestOutput, SamplingParams
-from nmlx.scheduler import SchedulerConfig, SchedulerOutput
+from wardex.output_collector import RequestOutputCollector
+from wardex.request import RequestOutput, SamplingParams
+from wardex.scheduler import SchedulerConfig, SchedulerOutput
 
 
 @pytest.fixture(autouse=True)
@@ -82,7 +82,7 @@ class TestEngineCoreInitialization:
 
     def test_init_with_defaults(self, mock_model, mock_tokenizer):
         """Test EngineCore initializes with default config."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -102,7 +102,7 @@ class TestEngineCoreInitialization:
 
     def test_init_with_custom_config(self, mock_model, mock_tokenizer):
         """Test EngineCore initializes with custom config."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             config = EngineConfig(
@@ -125,7 +125,7 @@ class TestEngineCoreInitialization:
 
     def test_init_generates_engine_id(self, mock_model, mock_tokenizer):
         """Test EngineCore generates unique engine ID."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -138,7 +138,7 @@ class TestEngineCoreInitialization:
 
     def test_init_with_custom_engine_id(self, mock_model, mock_tokenizer):
         """Test EngineCore uses provided engine ID."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(
@@ -159,7 +159,7 @@ class TestEngineCoreStartStop:
     @pytest.mark.asyncio
     async def test_start_sets_running(self, mock_model, mock_tokenizer):
         """Test start() sets engine to running state."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -176,7 +176,7 @@ class TestEngineCoreStartStop:
     @pytest.mark.asyncio
     async def test_stop_clears_running(self, mock_model, mock_tokenizer):
         """Test stop() clears running state."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -193,7 +193,7 @@ class TestEngineCoreStartStop:
     @pytest.mark.asyncio
     async def test_is_running(self, mock_model, mock_tokenizer):
         """Test is_running() returns correct state."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -212,7 +212,7 @@ class TestEngineCoreStartStop:
     @pytest.mark.asyncio
     async def test_double_start_noop(self, mock_model, mock_tokenizer):
         """Test starting already running engine is no-op."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -232,7 +232,7 @@ class TestEngineCoreStartStop:
         self, mock_model, mock_tokenizer
     ):
         """Idle loop should sleep cheaply but wake immediately for new work."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(
@@ -272,7 +272,7 @@ class TestEngineCoreStartStop:
         self, mock_model, mock_tokenizer
     ):
         """Admission backpressure must not spin the engine loop."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(
@@ -317,7 +317,7 @@ class TestEngineCoreAddRequest:
     @pytest.mark.asyncio
     async def test_add_request_returns_id(self, mock_model, mock_tokenizer):
         """Test add_request() returns request ID."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -339,7 +339,7 @@ class TestEngineCoreAddRequest:
     @pytest.mark.asyncio
     async def test_add_request_with_custom_id(self, mock_model, mock_tokenizer):
         """Test add_request() uses provided request ID."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -360,7 +360,7 @@ class TestEngineCoreAddRequest:
     @pytest.mark.asyncio
     async def test_add_request_creates_collector(self, mock_model, mock_tokenizer):
         """Test add_request() creates output collector."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -386,7 +386,7 @@ class TestEngineCoreAddRequest:
         leaks that the reaper can't see — it was never stamped finished
         (#1154). BaseException in the guard also covers the real
         trigger: CancelledError when a client disconnects before streaming."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
             try:
@@ -415,7 +415,7 @@ class TestEngineCoreAddRequest:
         self, mock_model, mock_tokenizer
     ):
         """Test add_request() uses default sampling params when none provided."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -451,7 +451,7 @@ class TestEngineCoreAbortRequest:
     @pytest.mark.asyncio
     async def test_abort_request(self, mock_model, mock_tokenizer):
         """Test abort_request() returns True for existing request."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -470,7 +470,7 @@ class TestEngineCoreAbortRequest:
     @pytest.mark.asyncio
     async def test_abort_request_signals_consumer(self, mock_model, mock_tokenizer):
         """Test abort_request() signals consumer with error output."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -512,7 +512,7 @@ class TestEngineCoreAbortRequest:
         causing _do_abort_request to skip cleanup and leave ghost state in
         scheduler.running / uid mappings / active batch.
         """
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -556,7 +556,7 @@ class TestEngineCoreAbortRequest:
         which reset the collector's asyncio.Event without waking waiters,
         causing stream_outputs to block forever.
         """
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -601,7 +601,7 @@ class TestEngineCoreAbortRequest:
     async def test_admin_abort_ends_stream_with_request_aborted_error(
         self, mock_model, mock_tokenizer
     ):
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -633,7 +633,7 @@ class TestEngineCoreGetStats:
     @pytest.mark.asyncio
     async def test_get_stats_initial(self, mock_model, mock_tokenizer):
         """Test get_stats() returns initial values."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -658,7 +658,7 @@ class TestEngineCoreGetStats:
     @pytest.mark.asyncio
     async def test_get_stats_includes_scheduler_stats(self, mock_model, mock_tokenizer):
         """Test get_stats() includes scheduler statistics."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -679,7 +679,7 @@ class TestEngineCoreClose:
     def test_close_releases_vlm_drafter_target_with_retained_scheduler(
         self, mock_model, mock_tokenizer
     ):
-        from nmlx.speculative.vlm_mtp import VLMMTPDrafter
+        from wardex.speculative.vlm_mtp import VLMMTPDrafter
 
         class Target:
             def project(self, hidden):
@@ -710,7 +710,7 @@ class TestEngineCoreClose:
 
     def test_close_releases_model(self, mock_model, mock_tokenizer):
         """Test close() releases model ownership."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -721,7 +721,7 @@ class TestEngineCoreClose:
 
     def test_close_idempotent(self, mock_model, mock_tokenizer):
         """Test close() can be called multiple times safely."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -732,7 +732,7 @@ class TestEngineCoreClose:
         self, mock_model, mock_tokenizer
     ):
         """A stuck scheduler teardown is fatal so a supervisor can restart."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -747,7 +747,7 @@ class TestEngineCoreClose:
             engine._mlx_executor = executor
 
             with (
-                patch("nmlx.engine_core.fatal_exit", side_effect=SystemExit) as fatal,
+                patch("wardex.engine_core.fatal_exit", side_effect=SystemExit) as fatal,
                 pytest.raises(SystemExit),
             ):
                 engine.close()
@@ -761,7 +761,7 @@ class TestEngineCoreGetCacheStats:
 
     def test_get_cache_stats(self, mock_model, mock_tokenizer):
         """Test get_cache_stats() returns None when no cache."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -781,7 +781,7 @@ class TestEngineCoreGenerateCancellation:
     @pytest.mark.asyncio
     async def test_generate_cancel_aborts_request(self, mock_model, mock_tokenizer):
         """Test that cancelling generate() aborts the underlying request."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -821,7 +821,7 @@ class TestEngineCoreGenerateCancellation:
     @pytest.mark.asyncio
     async def test_generate_cancel_multiple_requests(self, mock_model, mock_tokenizer):
         """Test cancelling one generate() does not affect others."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -901,7 +901,7 @@ class TestEngineCoreErrorPropagation:
                 patch.object(
                     engine.scheduler, "fail_all_requests", side_effect=recover
                 ) as recovery,
-                patch("nmlx.utils.fatal.fatal_exit", side_effect=SystemExit) as fatal,
+                patch("wardex.utils.fatal.fatal_exit", side_effect=SystemExit) as fatal,
             ):
                 if terminal:
                     with pytest.raises(SystemExit):
@@ -921,7 +921,7 @@ class TestEngineCoreErrorPropagation:
         self, mock_model, mock_tokenizer
     ):
         """Test that engine loop errors are sent to request collectors."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -964,7 +964,7 @@ class TestEngineCoreErrorPropagation:
     @pytest.mark.asyncio
     async def test_stream_outputs_raises_on_error(self, mock_model, mock_tokenizer):
         """Test stream_outputs raises RuntimeError when error output received."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -1000,7 +1000,7 @@ class TestEngineCoreErrorPropagation:
         self, mock_model, mock_tokenizer
     ):
         """Structured capacity errors must survive the RequestOutput boundary."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -1043,7 +1043,7 @@ class TestEngineCoreErrorPropagation:
     @pytest.mark.asyncio
     async def test_generate_raises_on_error(self, mock_model, mock_tokenizer):
         """Test generate() raises RuntimeError when error output received."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -1090,7 +1090,7 @@ class TestEngineCoreErrorPropagation:
     async def test_generate_restores_prefill_memory_error(
         self, mock_model, mock_tokenizer
     ):
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -1143,7 +1143,7 @@ class TestAsyncEngineCore:
     @pytest.mark.asyncio
     async def test_context_manager(self, mock_model, mock_tokenizer):
         """Test AsyncEngineCore as async context manager."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             async with AsyncEngineCore(
@@ -1158,7 +1158,7 @@ class TestAsyncEngineCore:
     @pytest.mark.asyncio
     async def test_add_request(self, mock_model, mock_tokenizer):
         """Test AsyncEngineCore.add_request()."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             async with AsyncEngineCore(
@@ -1172,7 +1172,7 @@ class TestAsyncEngineCore:
     @pytest.mark.asyncio
     async def test_abort_request(self, mock_model, mock_tokenizer):
         """Test AsyncEngineCore.abort_request()."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             async with AsyncEngineCore(
@@ -1221,7 +1221,7 @@ class TestAsyncEngineCore:
     @pytest.mark.asyncio
     async def test_get_stats(self, mock_model, mock_tokenizer):
         """Test AsyncEngineCore.get_stats()."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             async with AsyncEngineCore(
@@ -1236,7 +1236,7 @@ class TestAsyncEngineCore:
     @pytest.mark.asyncio
     async def test_get_cache_stats(self, mock_model, mock_tokenizer):
         """Test AsyncEngineCore.get_cache_stats()."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             async with AsyncEngineCore(
@@ -1254,7 +1254,7 @@ class TestEngineCoreAbortAllRequests:
     @pytest.mark.asyncio
     async def test_abort_all_requests(self, mock_model, mock_tokenizer):
         """Test abort_all_requests() sends errors to all collectors."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -1298,7 +1298,7 @@ class TestEngineCoreAbortAllRequests:
         self, mock_model, mock_tokenizer
     ):
         """Repeated bulk aborts do not report progress or duplicate errors."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -1326,7 +1326,7 @@ class TestEngineCoreAbortAllRequests:
         self, mock_model, mock_tokenizer
     ):
         """Manual unload must not report a fake memory-pressure failure."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
 
@@ -1360,7 +1360,7 @@ class TestEngineCoreAbortAllRequests:
     ):
         """The abort message names the hard watermark that tripped, not just
         the ceiling above it (issue #2321)."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -1392,7 +1392,7 @@ class TestEngineCoreAbortAllRequests:
         """A user already on the most permissive tier needs to know which
         ceiling aborted them; generic "loosen memory_guard_tier" advice
         leaves them with nothing to turn (#2362)."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -1426,7 +1426,7 @@ class TestEngineCoreAbortAllRequests:
     @pytest.mark.asyncio
     async def test_abort_all_requests_empty(self, mock_model, mock_tokenizer):
         """Test abort_all_requests() with no active requests returns 0."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -1444,7 +1444,7 @@ class TestEngineCoreAbortAllRequests:
         self, mock_model, mock_tokenizer
     ):
         """Test engine loop continues after abort_all_requests()."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -1471,7 +1471,7 @@ class TestGlobalMLXExecutor:
     """Tests for the global MLX executor singleton (issue #85)."""
 
     def test_shutdown_reclaims_on_worker_before_executor_exit(self):
-        import nmlx.engine_core as engine_core
+        import wardex.engine_core as engine_core
 
         executor = MagicMock()
         future = MagicMock()
@@ -1533,7 +1533,7 @@ class TestGlobalMLXExecutor:
             mx.synchronize()
 
         with (
-            patch("nmlx.engine_core.get_registry") as mock_registry,
+            patch("wardex.engine_core.get_registry") as mock_registry,
             patch.object(mx, "synchronize", side_effect=synchronize),
             patch.object(engine_core, "fatal_exit", side_effect=SystemExit) as fatal,
         ):
@@ -1547,7 +1547,7 @@ class TestGlobalMLXExecutor:
 
     def test_get_mlx_executor_returns_singleton(self):
         """get_mlx_executor() must always return the same executor instance."""
-        from nmlx.engine_core import get_mlx_executor
+        from wardex.engine_core import get_mlx_executor
 
         executor1 = get_mlx_executor()
         executor2 = get_mlx_executor()
@@ -1555,7 +1555,7 @@ class TestGlobalMLXExecutor:
 
     def test_engines_have_per_engine_executors(self, mock_model, mock_tokenizer):
         """Each EngineCore must have its own executor (#1248)."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine1 = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -1586,7 +1586,7 @@ class TestGlobalMLXExecutor:
             mx.eval(total)
             return quant_fast.share_command_queue(stream), total.item()
 
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
             engines = [
                 EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -1609,10 +1609,10 @@ class TestGlobalMLXExecutor:
     ):
         """Without the native extension, a second live engine logs one warning."""
         with (
-            patch("nmlx.engine_core.get_registry") as mock_registry,
+            patch("wardex.engine_core.get_registry") as mock_registry,
             patch.object(engine_core, "share_command_queue", return_value=None),
             patch.object(engine_core, "_warned_own_queues", False),
-            caplog.at_level("WARNING", logger="nmlx.engine_core"),
+            caplog.at_level("WARNING", logger="wardex.engine_core"),
         ):
             mock_registry.return_value.acquire.return_value = True
             engines = [
@@ -1635,7 +1635,7 @@ class TestGlobalMLXExecutor:
         import threading
         import time
 
-        from nmlx.engine_core import get_mlx_executor
+        from wardex.engine_core import get_mlx_executor
 
         executor = get_mlx_executor()
         loop = asyncio.get_running_loop()
@@ -1698,7 +1698,7 @@ class TestGlobalMLXExecutor:
 
         def make_tracked_step():
             """Create a step function that tracks concurrency."""
-            from nmlx.scheduler import SchedulerOutput
+            from wardex.scheduler import SchedulerOutput
 
             def tracked_step():
                 nonlocal active_count, max_concurrent, total_steps
@@ -1714,7 +1714,7 @@ class TestGlobalMLXExecutor:
 
             return tracked_step
 
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
 
             engine1 = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
@@ -1764,7 +1764,7 @@ class TestGlobalMLXExecutor:
             chunks += 1
             return SchedulerOutput(has_work=True, ran_prefill_chunk=True)
 
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
             engine.scheduler.step = chunk_step
@@ -1792,7 +1792,7 @@ class TestEngineCoreCloseReleasesSSDManager:
     """
 
     def test_manager_closed_when_shutdown_raises(self, mock_model, mock_tokenizer):
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
 
@@ -1814,7 +1814,7 @@ class TestEngineCoreCloseReleasesSSDManager:
         scheduler.shutdown = MagicMock()
         engine._mlx_executor.shutdown(wait=True)
         with (
-            patch("nmlx.engine_core.fatal_exit", side_effect=SystemExit),
+            patch("wardex.engine_core.fatal_exit", side_effect=SystemExit),
             pytest.raises(SystemExit),
         ):
             engine.close()
@@ -1822,7 +1822,7 @@ class TestEngineCoreCloseReleasesSSDManager:
         assert not engine._closed
 
     def test_manager_closed_on_normal_close(self, mock_model, mock_tokenizer):
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
 
@@ -1847,7 +1847,7 @@ class TestStepBurst:
     def _make_engine(self, mock_model, mock_tokenizer, max_steps, budget=0.2):
         # Mocked scheduler has empty `running`, so the burst takes the
         # single-stream budget; set both so tests are agnostic to the split.
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
             config = EngineConfig(
                 decode_burst_max_steps=max_steps,
@@ -2121,7 +2121,7 @@ class TestStepBurst:
         engine.scheduler.step = MagicMock(side_effect=step)
         engine.scheduler.has_requests = MagicMock(return_value=True)
         engine.scheduler.prefilling = deque([object()] if prefilling else [])
-        with patch("nmlx.engine_core.time.monotonic", side_effect=lambda: clock[0]):
+        with patch("wardex.engine_core.time.monotonic", side_effect=lambda: clock[0]):
             return engine._step_burst()
 
     @pytest.mark.parametrize(
@@ -2185,7 +2185,7 @@ class TestStepBurst:
 
     def test_adaptive_single_budget_when_solo(self, mock_model, mock_tokenizer):
         """One active request -> aggressive single-stream budget (bursts)."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
             config = EngineConfig(
                 decode_burst_max_steps=4,
@@ -2208,7 +2208,7 @@ class TestStepBurst:
 
     def test_adaptive_concurrent_budget_when_busy(self, mock_model, mock_tokenizer):
         """Multiple active requests -> tight concurrent budget (here 0 = none)."""
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
             config = EngineConfig(
                 decode_burst_max_steps=8,
@@ -2241,7 +2241,7 @@ class TestOrphanedCollectorReaping:
     """
 
     def test_reaps_only_stale_finished_collectors(self, mock_model, mock_tokenizer):
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
             try:
@@ -2290,7 +2290,7 @@ class TestOrphanedCollectorReaping:
     def test_mark_request_finished_stamps_once_and_signals(
         self, mock_model, mock_tokenizer
     ):
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
             try:
@@ -2310,7 +2310,7 @@ class TestOrphanedCollectorReaping:
                 engine.close()
 
     def test_cleanup_request_removes_finished_stamp(self, mock_model, mock_tokenizer):
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
             try:
@@ -2337,7 +2337,7 @@ class TestOrphanedCollectorReaping:
         Without the early capture, the post-await re-fetch would return None and
         raise — the streaming path was already safe; this extends it to generate().
         """
-        with patch("nmlx.engine_core.get_registry") as mock_registry:
+        with patch("wardex.engine_core.get_registry") as mock_registry:
             mock_registry.return_value.acquire.return_value = True
             engine = EngineCore(model=mock_model, tokenizer=mock_tokenizer)
             try:

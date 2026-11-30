@@ -7,8 +7,8 @@ import pytest
 mx = pytest.importorskip("mlx.core")
 nn = pytest.importorskip("mlx.nn")
 
-from nmlx.cache.paged_ssd_cache import numerics_revision_for_model  # noqa: E402
-from nmlx.lora_adapters import (  # noqa: E402
+from wardex.cache.paged_ssd_cache import numerics_revision_for_model  # noqa: E402
+from wardex.lora_adapters import (  # noqa: E402
     AdapterError,
     LoRALinear,
     adapter_info,

@@ -7,9 +7,9 @@ import types
 
 import pytest
 
-import nmlx.custom_kernels.quant_matmul.ane as ane
-import nmlx.custom_kernels.quant_matmul.fast as fast
-from nmlx.custom_kernels.nax import is_nax_available
+import wardex.custom_kernels.quant_matmul.ane as ane
+import wardex.custom_kernels.quant_matmul.fast as fast
+from wardex.custom_kernels.nax import is_nax_available
 
 
 @pytest.fixture(autouse=True)

@@ -4,8 +4,8 @@ import json
 import os
 from datetime import UTC, datetime, timedelta
 
-from nmlx.cluster.performance import NodePerformanceProfile, execution_profile
-from nmlx.cluster.runtime import read_runtime_markers
+from wardex.cluster.performance import NodePerformanceProfile, execution_profile
+from wardex.cluster.runtime import read_runtime_markers
 
 
 def _marker(**overrides):

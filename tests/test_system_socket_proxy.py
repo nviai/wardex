@@ -8,15 +8,15 @@ import threading
 
 import pytest
 
-from nmlx.cluster import system_socket_proxy as proxy_module
-from nmlx.cluster.system_socket_proxy import (
+from wardex.cluster import system_socket_proxy as proxy_module
+from wardex.cluster.system_socket_proxy import (
     open_system_tcp_proxy,
     should_proxy_control_socket,
 )
 
 
 def test_system_proxy_bridges_a_loopback_stream(monkeypatch, tmp_path):
-    # nMLX.app exports PYTHONHOME for its bundled interpreter.
+    # Wardex.app exports PYTHONHOME for its bundled interpreter.
     monkeypatch.setenv("PYTHONHOME", str(tmp_path))
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)

@@ -9,8 +9,8 @@ import mlx.nn as nn
 import pytest
 from mlx.utils import tree_flatten
 
-from nmlx.cache.paged_ssd_cache import numerics_revision_for_model
-from nmlx.utils.model_loading import (
+from wardex.cache.paged_ssd_cache import numerics_revision_for_model
+from wardex.utils.model_loading import (
     cast_bf16_params_to_fp16,
     checkpoint_has_bf16_leaves,
 )

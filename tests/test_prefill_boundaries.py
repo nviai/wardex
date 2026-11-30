@@ -2,7 +2,7 @@
 
 import pytest
 
-from nmlx.prefill_boundaries import (
+from wardex.prefill_boundaries import (
     clamp_prefill_chunk_to_boundary,
     should_emit_prefill_boundary,
 )

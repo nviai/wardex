@@ -37,14 +37,14 @@ jobs:
         run: |
           # Only update the formula's top-level source fields. Resource fields
           # use deeper indentation and must keep their own checksums.
-          sed -i 's|^  url "https://github.com/.*/archive/refs/tags/v.*\.tar\.gz"$|  url "https://github.com/${{ github.repository }}/archive/refs/tags/${{ github.ref_name }}.tar.gz"|' Formula/nmlx.rb
-          sed -i 's|^  sha256 ".*"$|  sha256 "${{ steps.sha.outputs.sha256 }}"|' Formula/nmlx.rb
+          sed -i 's|^  url "https://github.com/.*/archive/refs/tags/v.*\.tar\.gz"$|  url "https://github.com/${{ github.repository }}/archive/refs/tags/${{ github.ref_name }}.tar.gz"|' Formula/wardex.rb
+          sed -i 's|^  sha256 ".*"$|  sha256 "${{ steps.sha.outputs.sha256 }}"|' Formula/wardex.rb
 
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add Formula/nmlx.rb
+          git add Formula/wardex.rb
           git diff --cached --quiet && echo "no changes" && exit 0
           git commit -m "formula: bump to ${{ steps.version.outputs.version }}"
           git push

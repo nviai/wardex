@@ -19,8 +19,8 @@ import asyncio
 
 import pytest
 
-from nmlx.output_collector import RequestOutputCollector, RequestStreamState
-from nmlx.request import RequestOutput
+from wardex.output_collector import RequestOutputCollector, RequestStreamState
+from wardex.request import RequestOutput
 
 
 async def _wait_for_waiting_consumers(expected: int, timeout: float = 1.0):

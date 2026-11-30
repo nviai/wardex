@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from nmlx.cache.paged_cache import (
+from wardex.cache.paged_cache import (
     BlockHash,
     BlockHashToBlockMap,
     BlockTable,
@@ -173,7 +173,7 @@ class TestCacheBlock:
         block = CacheBlock(block_id=0)
         old_access = block.last_access
 
-        monkeypatch.setattr("nmlx.cache.paged_cache.time.time", lambda: old_access + 1)
+        monkeypatch.setattr("wardex.cache.paged_cache.time.time", lambda: old_access + 1)
         block.touch()
 
         assert block.last_access > old_access
@@ -1055,7 +1055,7 @@ class TestPagedCacheManager:
         # The per-parent index stays bounded as tails accumulate. Shared tails
         # have their own cap of half the slots and are never evicted by
         # one-off tails.
-        from nmlx.cache.paged_cache import _TAIL_INDEX_PER_PARENT
+        from wardex.cache.paged_cache import _TAIL_INDEX_PER_PARENT
 
         shared = [bytes([100 + i]) * 4 for i in range(_TAIL_INDEX_PER_PARENT)]
         for tail_hash in shared:

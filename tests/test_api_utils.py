@@ -10,7 +10,7 @@ import logging
 
 import pytest
 
-from nmlx.api.anthropic_models import (
+from wardex.api.anthropic_models import (
     AnthropicMessage,
     AnthropicTool,
     ContentBlockDocument,
@@ -21,7 +21,7 @@ from nmlx.api.anthropic_models import (
     MessagesRequest,
     SystemContent,
 )
-from nmlx.api.anthropic_utils import (
+from wardex.api.anthropic_utils import (
     convert_anthropic_to_internal,
     convert_anthropic_tools_to_internal,
     convert_internal_to_anthropic_response,
@@ -38,8 +38,8 @@ from nmlx.api.anthropic_utils import (
     map_finish_reason_to_stop_reason,
     request_has_cache_control,
 )
-from nmlx.api.openai_models import ContentPart, FunctionCall, Message, ToolCall
-from nmlx.api.utils import (
+from wardex.api.openai_models import ContentPart, FunctionCall, Message, ToolCall
+from wardex.api.utils import (
     SPECIAL_TOKENS_PATTERN,
     _chat_template_supports_tool_role,
     _consolidate_system_messages,
@@ -58,8 +58,8 @@ from nmlx.api.utils import (
     prepare_system_messages_for_template,
     uses_native_reasoning_content,
 )
-from nmlx.exceptions import InvalidRequestError
-from nmlx.model_settings import ModelSettings, merge_chat_template_request_kwargs
+from wardex.exceptions import InvalidRequestError
+from wardex.model_settings import ModelSettings, merge_chat_template_request_kwargs
 
 
 class TestReasoningEffortChatTemplateKwargs:
@@ -1235,7 +1235,7 @@ class TestConvertAnthropicToInternal:
         assert len(result) == 1
         content = result[0]["content"]
         assert "manual.pdf" in content
-        assert "nMLX does not provide PDF parsing" in content
+        assert "Wardex does not provide PDF parsing" in content
 
     def test_thinking_block_reconstructed_as_think_tag(self):
         """Single Anthropic thinking block should be reassembled into a <think> wrapper."""
@@ -1637,7 +1637,7 @@ class TestConvertAnthropicToolsToInternal:
             AnthropicTool(type="code_execution_20250825", name="code_execution"),
         ]
 
-        with caplog.at_level(logging.INFO, logger="nmlx.api.anthropic_utils"):
+        with caplog.at_level(logging.INFO, logger="wardex.api.anthropic_utils"):
             convert_anthropic_tools_to_internal(tools)
 
         joined = "\n".join(caplog.messages)
@@ -2382,7 +2382,7 @@ class TestPrepareSystemMessagesForTemplate:
                 return "\n".join(
                     f"{msg['role']}:{msg.get('content', '')}" for msg in messages
                 )
-            return "user:__NMLX_MID_SYSTEM_PROBE_USER__"
+            return "user:__WARDEX_MID_SYSTEM_PROBE_USER__"
 
     class ToolHistoryTokenizer(PreserveTokenizer):
         chat_template = "tool-history-mid-system"
@@ -2424,11 +2424,11 @@ class TestPrepareSystemMessagesForTemplate:
             return super().apply_chat_template(messages, **kwargs)
 
     class ExplicitlyUnsupportedTokenizer(PreserveTokenizer):
-        _nmlx_supports_mid_system_messages = False
+        _wardex_supports_mid_system_messages = False
 
     class RelocatingTokenizer(ExplicitlyUnsupportedTokenizer):
         @staticmethod
-        def _nmlx_relocate_mid_system_messages(messages):
+        def _wardex_relocate_mid_system_messages(messages):
             return [
                 {"role": "latest_reminder", "content": messages[1]["content"]},
                 messages[0],
@@ -2449,7 +2449,7 @@ class TestPrepareSystemMessagesForTemplate:
 
     def test_declared_support_keeps_later_system_messages_in_place(self):
         tokenizer = self.ErrorTokenizer()
-        tokenizer._nmlx_supports_mid_system_messages = True
+        tokenizer._wardex_supports_mid_system_messages = True
         messages = [
             {"role": "system", "content": "Leading"},
             {"role": "user", "content": "fix the bug"},
@@ -4144,7 +4144,7 @@ class TestCacheReasoningOutput:
         )
 
     def test_follows_history_retention_by_default(self):
-        from nmlx.api.utils import cache_reasoning_output
+        from wardex.api.utils import cache_reasoning_output
 
         assert cache_reasoning_output(None, native_reasoning=False, chat_template_kwargs={}) is False
         assert cache_reasoning_output(None, native_reasoning=True, chat_template_kwargs={}) is True
@@ -4158,7 +4158,7 @@ class TestCacheReasoningOutput:
     def test_model_setting_overrides_detection(self):
         from types import SimpleNamespace
 
-        from nmlx.api.utils import cache_reasoning_output
+        from wardex.api.utils import cache_reasoning_output
 
         forced_on = SimpleNamespace(cache_reasoning_output=True)
         forced_off = SimpleNamespace(cache_reasoning_output=False)

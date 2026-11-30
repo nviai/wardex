@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 
-from nmlx.cluster.collective import (
+from wardex.cluster.collective import (
     CollectiveSmokeError,
     _run_local_minimax_decode_smoke,
     run_local_collective_smoke,
@@ -79,7 +79,7 @@ def test_local_collective_smoke_rejects_invalid_port():
 
 def test_local_pipeline_smoke_validates_unequal_nemotron_ranks():
     def runner(argv, *, timeout):
-        assert "nmlx.cluster.pipeline_smoke_worker" in argv
+        assert "wardex.cluster.pipeline_smoke_worker" in argv
         assert timeout == 7.0
         records = [
             {
@@ -142,7 +142,7 @@ def test_local_pipeline_smoke_rejects_divergent_outputs():
 
 def test_local_minimax_decode_smoke_validates_real_rank_roles():
     def runner(argv, *, timeout):
-        assert "nmlx.cluster.minimax_decode_smoke_worker" in argv
+        assert "wardex.cluster.minimax_decode_smoke_worker" in argv
         assert timeout == 9.0
         records = [
             {

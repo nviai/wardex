@@ -23,8 +23,8 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 
-from nmlx.engine import anemll_forge as forge_mod
-from nmlx.engine.anemll_forge import (
+from wardex.engine import anemll_forge as forge_mod
+from wardex.engine.anemll_forge import (
     STARTUP_PRELOAD,
     AnemllForgeEngine,
     ForgeNotCompiledError,
@@ -35,15 +35,15 @@ from nmlx.engine.anemll_forge import (
     parse_ctx,
     resolve_forge_launch,
 )
-from nmlx.engine_pool import EngineEntry, EnginePool
-from nmlx.exceptions import (
+from wardex.engine_pool import EngineEntry, EnginePool
+from wardex.exceptions import (
     InvalidRequestError,
     ModelLoadingError,
     ModelUnavailableError,
 )
-from nmlx.forge_bundle import read_bundle
-from nmlx.model_discovery import discover_models
-from nmlx.settings import GlobalSettings, IntegrationSettings
+from wardex.forge_bundle import read_bundle
+from wardex.model_discovery import discover_models
+from wardex.settings import GlobalSettings, IntegrationSettings
 
 GIB = 1024**3
 CTXS_192K = [8192, 16384, 32768, 65536, 98304, 131072, 196608]
@@ -494,7 +494,7 @@ class TestLifecycle:
         assert "16 of 18 packages" in message
         assert "forge.py compile --build" in message
         assert "--ctx 16K" in message
-        assert "nmlx forge compile anemll-forge-qwen3.8-27B-192K" in message
+        assert "wardex forge compile anemll-forge-qwen3.8-27B-192K" in message
         assert engine._process is None
 
     async def test_compile_on_start_when_allowed(
@@ -522,7 +522,7 @@ class TestLifecycle:
                 await engine.start()
         finally:
             STARTUP_PRELOAD.reset(token)
-        assert "never compiled while nMLX starts" in str(error.value)
+        assert "never compiled while Wardex starts" in str(error.value)
         assert engine._process is None
 
     async def test_pinned_preload_marks_the_startup(self, monkeypatch):
@@ -758,7 +758,7 @@ class TestThinkingDefault:
         engine = _engine(setup, tmp_path)
         engine._tokenizer = self._Tokenizer()
         messages = [{"role": "user", "content": "hi"}]
-        # Forge's default is off; the Qwen template's is on. nMLX must render
+        # Forge's default is off; the Qwen template's is on. Wardex must render
         # like Forge or it streams the plain answer as reasoning.
         assert not engine._apply_chat_template(messages).endswith("<think>\n")
         assert engine._tokenizer.kwargs["enable_thinking"] is False
@@ -776,9 +776,9 @@ class TestThinkingDefault:
 
 @pytest.fixture
 def pool_with_forge(setup, tmp_path, monkeypatch):
-    settings = GlobalSettings(base_path=tmp_path / "nmlx")
+    settings = GlobalSettings(base_path=tmp_path / "wardex")
     settings.integrations = setup.integrations
-    monkeypatch.setattr("nmlx.engine_pool.get_global_settings", lambda: settings)
+    monkeypatch.setattr("wardex.engine_pool.get_global_settings", lambda: settings)
     pool = EnginePool()
     entry = EngineEntry(
         model_id="anemll-forge-qwen3.8-27B-192K",
@@ -851,7 +851,7 @@ class TestEnginePool:
     async def test_not_compiled_load_is_not_cached(
         self, pool_with_forge, no_tokenizer, monkeypatch
     ):
-        # After `nmlx forge compile` (or turning on Compile When Loading) the
+        # After `wardex forge compile` (or turning on Compile When Loading) the
         # next load must just work, without reloading the model list.
         pool, entry = pool_with_forge
         pool._get_final_ceiling = lambda: 0
@@ -875,7 +875,7 @@ class TestEnginePool:
 
 
 def test_cli_compile_dry_run(setup, tmp_path):
-    base = tmp_path / "nmlx-base"
+    base = tmp_path / "wardex-base"
     base.mkdir()
     (base / "settings.json").write_text(
         json.dumps(
@@ -894,7 +894,7 @@ def test_cli_compile_dry_run(setup, tmp_path):
         [
             sys.executable,
             "-m",
-            "nmlx.cli",
+            "wardex.cli",
             "forge",
             "compile",
             "anemll-forge-qwen3.8-27B-192K",
@@ -921,7 +921,7 @@ def test_cli_compile_dry_run(setup, tmp_path):
 
 
 async def _post_global(settings: GlobalSettings, **fields) -> dict:
-    from nmlx.admin import routes as admin_routes
+    from wardex.admin import routes as admin_routes
 
     with patch.object(admin_routes, "_get_global_settings", lambda: settings):
         return await admin_routes.update_global_settings(
@@ -961,7 +961,7 @@ class TestAdminAPI:
     def test_global_settings_report_the_forge_checkout(self, setup, tmp_path):
         from fastapi import HTTPException
 
-        from nmlx.admin import routes as admin_routes
+        from wardex.admin import routes as admin_routes
 
         def pool_not_ready():
             raise HTTPException(status_code=503, detail="Server not initialized")
@@ -977,7 +977,7 @@ class TestAdminAPI:
         assert response["integrations"]["anemll_forge_drafter"] == "auto"
 
     def test_model_list_reports_forge_compatibility(self, pool_with_forge, chip):
-        from nmlx.admin import routes as admin_routes
+        from wardex.admin import routes as admin_routes
 
         pool, entry = pool_with_forge
         info = next(m for m in pool.get_status()["models"] if m["id"] == entry.model_id)
