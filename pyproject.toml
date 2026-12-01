@@ -226,8 +226,6 @@ Repository = "https://github.com/nviai/wardex"
 
 [project.scripts]
 wardex = "wardex.cli:main"
-# Earlier name, kept so scripts and habits from nMLX keep working.
-nmlx = "wardex.cli:main"
 
 [tool.setuptools.dynamic]
 version = {attr = "wardex._version.__version__"}

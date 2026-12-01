@@ -17,11 +17,6 @@ import sys
 
 from wardex._version import __version__
 
-# NMLX_* variables from before the rename to Wardex still apply as WARDEX_*
-# (an explicit WARDEX_* value wins). Inline: wardex.utils imports far more.
-for _key in [k for k in os.environ if k.startswith("NMLX_")]:
-    os.environ.setdefault("WARDEX_" + _key[len("NMLX_"):], os.environ[_key])
-
 # Apple's Metal driver reads this once, when the process creates its GPU device,
 # and relaxes the compute preemption timeout behind ImpactingInteractivity kills.
 if sys.platform == "darwin":

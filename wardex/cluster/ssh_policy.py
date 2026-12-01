@@ -19,8 +19,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 _MANAGED_IDENTITY = "~/.ssh/wardex_cluster"
-# Created under an earlier name (nMLX, oMLX); OpenSSH skips a missing file.
-_LEGACY_IDENTITIES = ("~/.ssh/nmlx_cluster", "~/.ssh/omlx_cluster")
+# Created by oMLX; OpenSSH skips a missing file.
+_LEGACY_IDENTITIES = ("~/.ssh/omlx_cluster",)
 
 
 def cluster_ssh_options(

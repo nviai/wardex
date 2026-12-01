@@ -1125,9 +1125,6 @@ def cluster_command(args) -> int:
 
 
 def main():
-    from .utils.legacy_home import migrate_on_start
-
-    migrate_on_start()
     parser = argparse.ArgumentParser(
         description="wardex: Production-ready LLM server for Apple Silicon",
         formatter_class=argparse.RawDescriptionHelpFormatter,

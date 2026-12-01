@@ -25,9 +25,9 @@ _SSH_KEY_BITS = 256
 # Default SSH directory
 _SSH_DIR = Path.home() / ".ssh"
 _NEW_SSH_KEY_PATH = _SSH_DIR / "wardex_cluster"
-# Paired under an earlier name (nMLX, oMLX): keep using that key, since its
-# public half is what the other nodes already trust.
-_LEGACY_SSH_KEY_PATHS = (_SSH_DIR / "nmlx_cluster", _SSH_DIR / "omlx_cluster")
+# Paired under oMLX: keep using that key, since its public half is what the
+# other nodes already trust.
+_LEGACY_SSH_KEY_PATHS = (_SSH_DIR / "omlx_cluster",)
 _SSH_KEY_PATH = (
     _NEW_SSH_KEY_PATH
     if _NEW_SSH_KEY_PATH.exists()

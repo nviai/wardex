@@ -2,16 +2,15 @@
 """Read model and cache metadata written under the project's earlier names.
 
 Folders converted or quantized by oMLX record their format under ``omlx_*``
-keys in ``config.json`` and cache metadata, and those written by nMLX (before
-the rename to Wardex) under ``nmlx_*``. New files use the ``wardex_*`` names;
-readers go through these helpers so all three work.
+keys in ``config.json`` and cache metadata. New files use the ``wardex_*``
+names; readers go through these helpers so both work.
 """
 
 from __future__ import annotations
 
 from typing import Any, Mapping, MutableMapping
 
-LEGACY_PREFIXES = ("nmlx_", "omlx_")
+LEGACY_PREFIXES = ("omlx_",)
 
 LEGACY_KEYS: dict[str, tuple[str, ...]] = {
     new: tuple(prefix + new[len("wardex_"):] for prefix in LEGACY_PREFIXES)

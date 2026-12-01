@@ -104,8 +104,8 @@ OQH_VERSION = 1
 
 def oqh_version(config: dict[str, Any]) -> int | None:
     """The oQh format version of a checkpoint, None when it has no oQh tensors."""
-    # "nmlx_oqh" / "omlx_oqh": checkpoints written under the earlier names.
-    block = config.get("wardex_oqh", config.get("nmlx_oqh", config.get("omlx_oqh")))
+    # "omlx_oqh": checkpoints written by oMLX.
+    block = config.get("wardex_oqh", config.get("omlx_oqh"))
     if block is None:
         return None
     return int(block.get("version", 0)) if isinstance(block, dict) else 0

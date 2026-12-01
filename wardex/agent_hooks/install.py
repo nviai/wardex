@@ -334,8 +334,7 @@ def is_wardex_handler(handler: Any) -> bool:
     if isinstance(args, list):
         parts += [str(a) for a in args]
     text = " ".join(parts)
-    # "nmlx": hooks installed under the earlier name.
-    return " hook " in f" {text} " and "--agent" in text and ("wardex" in text or "nmlx" in text)
+    return " hook " in f" {text} " and "--agent" in text and "wardex" in text
 
 
 def _ours(hooks: dict[str, Any]) -> dict[str, list]:

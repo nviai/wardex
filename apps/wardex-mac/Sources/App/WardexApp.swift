@@ -32,9 +32,6 @@ enum WardexEntryPoint {
             exit(EXIT_FAILURE)
         }
 
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
-            LegacyHome.migrate()
-        }
         WardexApp.main()
     }
 }

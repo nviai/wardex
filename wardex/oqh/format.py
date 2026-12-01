@@ -37,7 +37,7 @@ import numpy as np
 
 CONFIG_KEY = "wardex_oqh"
 # Written by oMLX and by Wardex before the rename; still read.
-LEGACY_CONFIG_KEYS = ("nmlx_oqh", "omlx_oqh")
+LEGACY_CONFIG_KEYS = ("omlx_oqh",)
 FORMAT_VERSION = 1
 # 256 inputs fit one simdgroup in the producer kernels, and wider blocks
 # measured no better on model KL.
