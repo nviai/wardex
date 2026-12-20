@@ -27,14 +27,6 @@
   <a href="#cli-configuration">CLI Configuration</a>
 </p>
 
-<p align="center">
-  <b>English</b> ·
-  <a href="README.zh.md">中文</a> ·
-  <a href="README.ko.md">한국어</a> ·
-  <a href="README.ja.md">日本語</a> ·
-  <a href="README.it.md">Italiano</a>
-</p>
-
 ---
 
 <p align="center">
@@ -49,7 +41,7 @@
 
 ### macOS App
 
-Download the `.dmg` from [Releases](https://github.com/nviai/wardex/releases), drag to Applications, done. The app includes in-app auto-update, so future upgrades are just one click. The macOS app also installs a lightweight `~/.wardex/bin/wardex` CLI shim so terminal commands and Apple Shortcuts can control the app-managed server.
+Download the `.dmg` from [Releases](https://github.com/nviai/wardex/releases), drag to Applications. The build is ad-hoc signed and not notarized yet, so macOS blocks the first launch: try to open it once, then click **Open Anyway** under System Settings → Privacy & Security (or run `xattr -dr com.apple.quarantine /Applications/Wardex.app`). The macOS app also installs a lightweight `~/.wardex/bin/wardex` CLI shim so terminal commands and Apple Shortcuts can control the app-managed server.
 
 ### Homebrew
 
@@ -102,12 +94,7 @@ Requires macOS 15.0+ (Sequoia), Python 3.11–3.13, and Apple Silicon (M1/M2/M3/
 
 ### macOS App
 
-Launch Wardex from your Applications folder. The Welcome screen guides you through three steps - model directory, server start, and first model download. That's it. To connect OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, or DeepSeek Harness, see [Integrations](#integrations).
-
-<p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.36.32.png" alt="Wardex Welcome Screen" width="360">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.34.30.png" alt="Wardex Menubar" width="240">
-</p>
+Launch Wardex from your Applications folder. The setup page asks for three things - the port, the model folder, and an API key - then starts the server and opens the dashboard, where you download your first model. After that Wardex lives in the menu bar. To connect OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, or DeepSeek Harness, see [Integrations](#integrations).
 
 ### CLI
 
@@ -150,7 +137,7 @@ Supports text LLMs, vision-language models (VLM), OCR models, embeddings, and re
 
 ### Admin Dashboard
 
-Web UI at `/admin` for real-time monitoring, model management, chat, benchmark, and per-model settings. Supports English, Korean, Japanese, Chinese, French, Russian, Spanish, and Brazilian Portuguese. All CDN dependencies are vendored for fully offline operation.
+Web UI at `/admin` for real-time monitoring, model management, chat, benchmark, and per-model settings. Available in English and Vietnamese. All CDN dependencies are vendored for fully offline operation.
 
 <p align="center">
   <img src="docs/images/Screenshot 2026-02-10 at 00.45.34.png" alt="Wardex Admin Dashboard" width="720">
@@ -200,7 +187,7 @@ Handles concurrent requests through mlx-lm's BatchGenerator. Max concurrent requ
 
 ### Agent Hooks: a Safety Net for Claude Code and Codex
 
-Wardex can answer Claude Code and Codex hooks. It asks before risky commands (`git clean -fdx`, force push, `reset --hard`), refuses dangerous ones (`curl … | sh`, `rm -rf ~`), and blocks edits that would write an API key or private key into a file. In 176 runs of real Claude Code, tasks finished more often with hooks on: Opus 5.5 went from 91% to 100%, Sonnet 5.5 from 82% to 95%. The planted AWS key was written to disk in 8 of 8 runs without hooks and in none with them. Long build and test logs are also trimmed, but the saving is small (about 2–5% per run). Off by default; enable it in the app under **Agent Hooks**. See [docs/agent-hooks.md](docs/agent-hooks.md).
+Wardex can answer Claude Code and Codex hooks. It asks before risky commands (`git clean -fdx`, force push, `reset --hard`), refuses dangerous ones (`curl … | sh`, `rm -rf ~`), asks before an `rm` that would delete work git cannot bring back, and blocks edits that would write an API key or private key into a file. In 176 runs of real Claude Code, tasks finished more often with hooks on: Opus 5.5 went from 91% to 100%, Sonnet 5.5 from 82% to 95%. The planted AWS key was written to disk in 8 of 8 runs without hooks and in none with them. It also warns the agent when a web page or MCP result tries to give it instructions, such as sending files or keys somewhere; with a local model loaded it caught 20 of 20 planted injections with no false alarms. And it can hide personal information before a cloud model sees it: emails, phone, card and ID numbers by pattern, plus names, ages and addresses with a local model, in tool results and in what goes through the Wardex gateway. Off by default; enable it in the app under **Agent Hooks**. See [docs/agent-hooks.md](docs/agent-hooks.md).
 
 ### Claude Code Optimization
 
@@ -271,13 +258,9 @@ One-click benchmarking from the admin panel. Measures prefill (PP) and text gene
   <img src="docs/images/benchmark_wardex.png" alt="Wardex Benchmark Tool" width="720">
 </p>
 
-### macOS Menubar App
+### macOS Menu Bar App
 
-Native Swift / SwiftUI menubar app (not Electron). Start, stop, and monitor the server without opening a terminal. Includes [local usage history](docs/usage-analytics.md) with per-model totals and an hourly heatmap, persistent serving stats (survives restarts), auto-restart on crash, and built-in auto-update.
-
-<p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.51.54.png" alt="Wardex Menubar Stats" width="400">
-</p>
+A small Rust program (built with [Tauri](https://tauri.app)) around the server, not a second interface: its window shows the same web dashboard. From the menu bar icon you start, stop, and force-restart the server without opening a terminal, open the dashboard, chat, or settings, and pause agent hooks. The app restarts the server if it crashes and stops it when you quit. [Local usage history](docs/usage-analytics.md) with per-model totals and an hourly heatmap, and serving stats that survive restarts, are in the dashboard.
 
 ### API Compatibility
 
@@ -407,7 +390,7 @@ The default SSD cache limit, `auto`, uses 50% of the sum of free disk space and 
 Most settings can also be configured from the web admin panel at `/admin`. Settings are persisted to `~/.wardex/settings.json`, and CLI flags take precedence.
 Set the main API key before changing the server host to a LAN address or `0.0.0.0`, or save both settings together. Wardex refuses to start on any non-loopback address without a main API key. "Disable all authentication" (`skip_api_key_verification`) turns off both inference and admin authentication, so it stays restricted to loopback-only binds.
 
-For keyless inference on a network bind, turn on "Allow inference without API key" in the web admin settings or the Security screen of the macOS app. It sets `auth.allow_unauthenticated_inference`, defaults to `false`, and applies without a restart. This allows anyone who can reach the server to use inference (including stored Responses and audio), MCP tools, and web search. Management endpoints still require the main API key or an admin login.
+For keyless inference on a network bind, turn on "Allow inference without API key" in the web admin settings. It sets `auth.allow_unauthenticated_inference`, defaults to `false`, and applies without a restart. This allows anyone who can reach the server to use inference (including stored Responses and audio), MCP tools, and web search. Management endpoints still require the main API key or an admin login.
 
 <details>
 <summary>Architecture</summary>
@@ -466,20 +449,29 @@ The web admin UI lives in `apps/wardex-web/` and ships in the same package, so `
 
 ### macOS App
 
-The native SwiftUI app lives at `apps/wardex-mac/`. Requires Xcode 26.5+ and Python 3.11+. venvstacks is declared as a dev dependency so `make dev` (or `uv sync --dev`) brings the pinned version in. The build script also falls back to `uvx venvstacks` or `pipx run venvstacks` if you prefer a host-global tool runner.
+The desktop app lives at `apps/wardex-desktop/`: a Rust program built with Tauri that runs the server, puts an icon in the menu bar, and shows the web UI in a window. It has no screens of its own beyond first-run setup and a server status page. Requires Rust 1.92+ (install with [rustup](https://rustup.rs)), Xcode 26.5+, and Python 3.11+. Node and the Tauri CLI are not needed. venvstacks is declared as a dev dependency so `make dev` (or `uv sync --dev`) brings the pinned version in. The build script also falls back to `uvx venvstacks` or `pipx run venvstacks` if you prefer a host-global tool runner.
 
 ```bash
-# Stage a runnable Wardex.app (xcodebuild + venvstacks Python layers + native kernels + ad-hoc sign)
+# Stage a runnable Wardex.app (cargo + venvstacks Python layers + native kernels + ad-hoc sign)
 make app
 
-# Result lands at apps/wardex-mac/build/Stage/Wardex.app
-open apps/wardex-mac/build/Stage/Wardex.app
+# Result lands at apps/wardex-desktop/build/Stage/Wardex.app
+open apps/wardex-desktop/build/Stage/Wardex.app
+
+# Rebuild only the Rust shell, reusing the Python layers already exported
+apps/wardex-desktop/scripts/build.sh shell
 
 # Force a fresh venvstacks rebuild (otherwise it's cached by fingerprint)
-apps/wardex-mac/Scripts/build.sh release --rebuild-donor
+apps/wardex-desktop/scripts/build.sh release --rebuild-donor
+
+# Run the shell against a separate data folder (~/.wardex-dev), with the server from .venv
+scripts/dev-app.sh
+
+# Test the shell
+cd apps/wardex-desktop && cargo test
 ```
 
-First cold build takes 10–20 minutes (venvstacks Python layer assembly). Subsequent builds reuse the cached `packaging/_export/` and finish in about 4 minutes. See [packaging/README.md](packaging/README.md) for the layer configuration and [apps/wardex-mac/](apps/wardex-mac/) for the Swift sources.
+First cold build takes 10–20 minutes (venvstacks Python layer assembly). Subsequent builds reuse the cached `packaging/_export/` and finish in a minute or two. Run `make app` with the project's Python first on `PATH` (an activated `.venv`), or set `PYTHON_BIN`. See [packaging/README.md](packaging/README.md) for the layer configuration and [apps/wardex-desktop/](apps/wardex-desktop/) for the shell's sources.
 
 ## Contributing
 
@@ -506,6 +498,5 @@ Contributions are welcome! See [Contributing Guide](docs/CONTRIBUTING.md) for de
 - [TensorFold](https://github.com/ashhart/TensorFold) - The Linux helper's sparse-attention and Gated DeltaNet CUDA kernels for MiniMax M3, GLM-5.3 and Qwen3.8 Flash-Next are adapted from its Apache-2.0 kernels
 - [ANEMLL Forge](https://github.com/Anemll/anemll-forge) - Serves its Core AI Qwen3.8-27B bundles on the Apple Neural Engine as an external engine
 - [Splash](https://github.com/incoai/splash) - The verify-shape linear and attention kernels and GGUF tokenizer loading are adapted from its Apache-2.0 code, and it can serve models as an external engine
-- [SiliconScope](https://github.com/kennss/SiliconScope) - The menu bar statistics take their design and rendering approach from SiliconScope by Kennt Kim, which also inspired the energy-efficient re-render gating
 - [m5gpu](https://github.com/beamivalice/m5gpu) - The GPU power limit writes the AGX GPU power target that m5gpu by beamivalice documented (`SetMaxGPUAbsolutePower` with `AbsoluteTarget`, and `-1000` to remove it)
 - [ming-tts-serve](https://github.com/sbusso/ming-tts-serve) - Ming-3.0-tts's pipelined decode loop follows Stéphane Busso's ming-tts-serve, and its fused DiT kernels are adapted from ming-tts-serve's MIT-licensed `ming_fused.zig`

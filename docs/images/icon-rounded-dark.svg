@@ -10,9 +10,7 @@
   </defs>
   <rect x="10" y="10" width="140" height="140" rx="32" fill="url(#bg)" filter="url(#shadow)"/>
   <g transform="translate(30, 30)">
-    <rect x="18.00" y="20.00" width="16.00" height="60.00" rx="8.00" fill="#ffffff"/>
-    <rect x="66.00" y="47.00" width="16.00" height="33.00" rx="8.00" fill="#ffffff"/>
-    <polygon points="31.41,22.10 79.41,66.10 68.59,77.90 20.59,33.90" fill="#ffffff"/>
-    <circle cx="74.00" cy="28.00" r="9.50" fill="#ffffff"/>
+    <path d="M22.00,25.00 L36.00,74.00 L50.00,52.00 L64.00,74.00 L78.00,25.00" fill="none" stroke="#ffffff" stroke-width="12.00" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="50.00" cy="27.00" r="8.00" fill="#ffffff"/>
   </g>
 </svg>

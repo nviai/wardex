@@ -1,6 +1,6 @@
 # Test layout
 
-Server tests live in `tests/` and must not depend on `apps/`: after the full run, CI deletes `apps/`, collects the server tests again, and starts `wardex serve` to check the API-only fallback. Web UI tests live in `apps/wardex-web/tests/` and the macOS app's Python tests in `apps/wardex-mac/Tests/python/`. A plain `pytest` runs all three through `testpaths`.
+Server tests live in `tests/` and must not depend on `apps/`: after the full run, CI deletes `apps/`, collects the server tests again, and starts `wardex serve` to check the API-only fallback. Web UI tests live in `apps/wardex-web/tests/` and the desktop app's Python tests in `apps/wardex-desktop/tests/`. A plain `pytest` runs all three through `testpaths`. The desktop app's Rust tests run with `cargo test` in `apps/wardex-desktop/`.
 
 Run `node --test` from `apps/wardex-web/tests/` to discover the standalone dashboard script tests. `test_admin_network_auth_ui.py` runs `network_auth_ui_runner.cjs` with backend-generated cases on stdin.
 
@@ -31,13 +31,13 @@ The autouse `cluster_home` fixture gives each test a temporary directory for clu
 
 The audio model-list smoke test checks that app startup publishes its shim inside the isolated directory.
 
-# macOS readability theme tests
+# Desktop app tests
 
-Run `xcodebuild -project apps/wardex-mac/Wardex.xcodeproj -scheme Wardex -destination 'platform=macOS' -only-testing:WardexTests/ThemeTests test` to check theme colors. The readability case renders a probe through `.wardexThemed()` with isolated saved preferences, checking disabled and enabled colors in light and dark appearances. It covers the shared theme path used by popovers, not app relaunch or full-screen layout.
+Run `cargo test` in `apps/wardex-desktop/` to test the shell: settings and paths, the `wardex` command shim, the control socket, and the server supervisor. The supervisor tests start `scripts/dev_server.py`, a stand-in that only answers `/health`, with the system Python (`/usr/bin/python3`, or Homebrew's), so no app, Wardex server or model is needed; without a Python they are skipped. They cover start and stop, a killed server coming back, a server that keeps dying, a taken port, a forced restart, and quitting during a restart countdown.
 
-# macOS server restart health tests
+Run `python -m pytest -q apps/wardex-desktop/tests` to check the shell's own pages and packaging files: both translation files carry the same keys and placeholders, every key the pages and the Rust side use exists, the status page shows the right buttons for each server state, and the version in `Cargo.toml` and `tauri.conf.json` matches `wardex/_version.py`. The page logic runs in Node, or in the JavaScriptCore shell macOS ships when Node is not installed.
 
-Run `python -m pytest -q apps/wardex-mac/Tests/python/test_server_process_health.py` on macOS with the Xcode Command Line Tools to check `ServerProcess` restart health. It compiles the production `ServerProcess.swift` with stubbed app dependencies and short-lived `/bin/sleep` children, so no app, Python server or model is needed.
+To drive the real window, build a debug bundle (`apps/wardex-desktop/scripts/build.sh shell debug`) and launch it with a scratch home so your own data is not touched: `open -n --env HOME=<scratch> --env WARDEX_DEV_PROBE=<file.js> apps/wardex-desktop/build/Stage/Wardex.app`. Whenever `<file.js>` changes, the app runs it in the window and writes what it returns to `<file>.out`; `WARDEX_DEV_EVAL=<file.js>` runs a script in every page as it loads. Both exist in debug builds only (`src/dev.rs`).
 
 # Text-only VLM loading tests
 
@@ -194,9 +194,9 @@ pricing. `tests/test_moe_offload_compat.py` covers the model-type allowlist,
 checkpoint completeness, dense-model exclusion, API/runtime rejection, and
 PLE/Engram metadata after expert savings.
 
-# macOS port persistence tests
+# Desktop app port tests
 
-Run the `AppConfigTests`, `ServerProcessIntegrationTests`, `ServerScreenVMStorageDiffTests`, `AppServicesPathTests`, and `MenubarControllerPortTests` targets with `xcodebuild test`. For process tests, set `TEST_RUNNER_WARDEX_INTEGRATION=1`, `TEST_RUNNER_WARDEX_PYTHON_OVERRIDE` to a Python interpreter with Wardex dependencies, `TEST_RUNNER_PYTHONPATH` to the repository root and `apps/wardex-web`, and `TEST_RUNNER_WARDEX_BASE_PATH` to a fresh temporary directory so the test host does not start the user's configured server. Leave `TEST_RUNNER_WARDEX_DEV_SERVER_SCRIPT` unset to exercise the real Python API and CLI with empty model directories. Setting it to `apps/wardex-mac/Scripts/dev_server.py` instead runs the lightweight process fixture.
+`cargo test` in `apps/wardex-desktop/` covers the port: `config::tests` for reading it from `settings.json` and writing it back without touching other keys, and `server::tests::settings_json_decides_the_port_and_bad_values_fail` for a start that picks up a changed port and fails, with the reason, on port 70000 or a settings file that is not JSON.
 
 The port cases cover offline Apply, recovery from an occupied port, web API saves followed by manual and automatic restarts, native Apply while running, client endpoint synchronization, and persistence across subsequent starts. Each child uses a temporary settings directory and an OS-selected port, and teardown stops the children. Endpoint-only persistence also checks that unrelated settings and corrupt files are preserved.
 

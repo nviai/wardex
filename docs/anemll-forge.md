@@ -46,7 +46,7 @@ The bundle this page is written for is [`anemll/anemll-forge-qwen3.8-27B-192K`](
 
    `hf` comes with `huggingface_hub`, which Forge's requirements install (`~/anemll-forge/.venv/bin/hf`).
 
-4. Point Wardex at the checkout: **Settings → Integrations → ANEMLL Forge** in the macOS app or the web admin, or the environment:
+4. Point Wardex at the checkout: **Settings → Integrations → ANEMLL Forge** in the web admin, or the environment:
 
    ```sh
    export WARDEX_ANEMLL_FORGE_PATH="$HOME/anemll-forge"

@@ -1,6 +1,6 @@
 # Local usage history
 
-The web dashboard and macOS app's **Status → Usage History** show Today,
+The web dashboard's **Status → Usage History** shows Today,
 Yesterday, 7/30/90 Days, and This Month, with model filtering, token totals,
 per-model generation speed, and a day/hour token heatmap. History starts when
 this version first serves requests; existing all-time totals cannot be backfilled.
@@ -81,8 +81,7 @@ Clearing Session or All Time in the dashboard does not erase history.
 ## Disabling
 
 Usage history is on by default. Turn it off with the **Record usage history**
-switch (web dashboard: Settings → Usage History; macOS app: Server → Usage
-History), or set `usage.usage_history` to `false` in `settings.json`. The
+switch (web dashboard: Settings → Usage History), or set `usage.usage_history` to `false` in `settings.json`. The
 `WARDEX_USAGE_HISTORY` environment variable (`0`/`false`/`off` or `1`/`true`/`on`)
 overrides the saved value at startup.
 

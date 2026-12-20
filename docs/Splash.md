@@ -17,7 +17,7 @@ For Core AI models on the Apple Neural Engine, see the [ANEMLL Forge engine](ane
 3. Download the DFlash2 draft Splash pairs with the model's family into a model directory: `incoai/Qwen3.8-27B-DFlash2` (`z-lab/Qwen3.8-27B-DFlash2` holds the same weights), `incoai/Qwen3.6-35B-A3B-DFlash2`, `incoai/Ornith-1.5-122B-DFlash2` (for every Qwen3.5-122B-A10B model), `incoai/Qwen3.8-Flash-Next-DFlash2` or `incoai/Flint-DFlash2`. The model's **Model Settings → Advanced** offers a button that downloads it.
 4. In the model's **Model Settings → Advanced**, turn on **Use external engine** and pick Splash. A GGUF model has it on already.
 
-The toggle stays off, with the reason shown, until all of this is in place. The macOS app has the same settings under Integrations and the model's Advanced tab. In the model list, a model Splash can serve carries a Splash badge.
+The toggle stays off, with the reason shown, until all of this is in place. In the model list, a model Splash can serve carries a Splash badge.
 
 ## What runs on Splash
 

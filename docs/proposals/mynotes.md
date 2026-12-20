@@ -1,43 +1,48 @@
  1. Chạy app để debug
 
-  cd ~/Workspaces/wardex
+  cd ~/Workspaces/nviai/wardex
   scripts/dev-app.sh            # bản Debug (mặc định)
   scripts/dev-app.sh stage      # bản đầy đủ từ `make app`, giống bản phát hành
   scripts/dev-app.sh --fresh    # xóa dữ liệu dev rồi chạy lại từ đầu
 
   Script sẽ:
   - Tắt app Wardex đang chạy, nếu có.
-  - Tạo thư mục dữ liệu riêng ~/.wardex-dev có sẵn settings.json (cổng 8766, API key wardex-dev-key), nên app bỏ qua Welcome wizard. ~/.wardex thật của bạn không bị đụng tới.
-  - Build bản Debug (chỉ phần Swift, build lại theo kiểu incremental) rồi mở app.
+  - Tạo thư mục dữ liệu riêng ~/.wardex-dev có sẵn settings.json (cổng 8766, API key wardex-dev-key), nên app bỏ qua trang cài đặt lần đầu. ~/.wardex thật của bạn không bị đụng tới.
+  - Build bản Debug của vỏ Rust bằng cargo (build lại theo kiểu incremental) rồi chạy nó. Bản Debug là một chương trình trần, không phải app bundle: không có biểu tượng Dock riêng. Mở cửa sổ bằng biểu tượng Wardex trên menu bar → Open Wardex.
   - In ra đường dẫn log, lệnh CLI và lệnh gọi admin API.
 
   2. Vòng lặp sửa code
 
-  ┌─────────────────────────────────────────┬────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-  │                 Bạn sửa                 │                                                                       Cách thấy thay đổi                                                                       │
-  ├─────────────────────────────────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-  │ Python (wardex/…)                         │ Bấm Restart Server trong app (menu bar), hoặc chạy lại script. Không cần build lại: bản Debug chạy server bằng .venv/bin/python qua biến WARDEX_PYTHON_OVERRIDE. │
-  ├─────────────────────────────────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-  │ Swift (apps/wardex-mac/…)                 │ Chạy lại scripts/dev-app.sh; script tự build incremental.                                                                                                      │
-  ├─────────────────────────────────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-  │ Muốn kiểm tra bản cuối giống người dùng │ make app rồi scripts/dev-app.sh stage.                                                                                                                         │
-  └─────────────────────────────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  ┌─────────────────────────────────────────┬───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │                 Bạn sửa                 │                                                                       Cách thấy thay đổi                                                                      │
+  ├─────────────────────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ Python (wardex/…)                       │ Bấm Force Restart trong menu của app, hoặc chạy lại script. Không cần build lại: bản Debug chạy server bằng .venv/bin/python qua biến WARDEX_PYTHON_OVERRIDE. │
+  ├─────────────────────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ Rust (apps/wardex-desktop/src/…)        │ Chạy lại scripts/dev-app.sh; cargo tự build incremental.                                                                                                      │
+  ├─────────────────────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ Trang của vỏ (apps/wardex-desktop/ui/…) │ Chạy lại scripts/dev-app.sh: các trang này được nhúng vào file chạy lúc build.                                                                                │
+  ├─────────────────────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ Web (apps/wardex-web/…)                 │ Tải lại trang trong cửa sổ (menu View → Reload); sau khi sửa CSS hoặc bản dịch thì chạy make web trước.                                                       │
+  ├─────────────────────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ Muốn kiểm tra bản cuối giống người dùng │ make app rồi scripts/dev-app.sh stage.                                                                                                                        │
+  └─────────────────────────────────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 
   Lệnh make app cần chạy với Python trong .venv:
   PYTHON_BIN=$PWD/.venv/bin/python PATH=$PWD/.venv/bin:$PATH make app
 
-  3. Debug bằng Xcode (đặt breakpoint trong Swift)
+  3. Debug vỏ Rust
 
-  1. Mở apps/wardex-mac/Wardex.xcodeproj, chọn scheme Wardex.
-  2. Vào Product → Scheme → Edit Scheme… → Run → Arguments → Environment Variables, thêm:
-     - WARDEX_BASE_PATH = /Users/crystal/.wardex-dev
-     - WARDEX_PYTHON_OVERRIDE = /Users/crystal/Workspaces/wardex/.venv/bin/python
-  3. Bấm ⌘R. Breakpoint trong Swift hoạt động bình thường; log của server Python nằm ở file log (xem mục 4).
+  cd apps/wardex-desktop
+  cargo test                                   # test của vỏ, không cần server thật
+  WARDEX_BASE_PATH=~/.wardex-dev WARDEX_PYTHON_OVERRIDE=$PWD/../../.venv/bin/python cargo run
+
+  Vỏ ghi việc nó làm vào ~/Library/Application Support/Wardex/logs/desktop.log (khởi động server, trang nào được mở, lỗi).
+  Để lái cửa sổ thật bằng script, xem mục "Desktop app tests" trong docs/TESTING.md.
 
   4. Xem log và trạng thái
 
-  tail -f ~/.wardex-dev/logs/server.log                   # log server
-  tail -f ~/Library/Application\ Support/Wardex/logs/*.log # log của app và menu bar
+  tail -f ~/Library/Application\ Support/Wardex/logs/server.log    # log server
+  tail -f ~/Library/Application\ Support/Wardex/logs/desktop.log   # log của vỏ
   WARDEX_BASE_PATH=~/.wardex-dev .venv/bin/wardex status
   WARDEX_BASE_PATH=~/.wardex-dev .venv/bin/wardex doctor
   curl -H "Authorization: Bearer wardex-dev-key" http://127.0.0.1:8766/admin/api/gateway
@@ -52,10 +57,9 @@
 
   6. Tắt
 
-  pkill -f Wardex.app/Contents/MacOS/Wardex
+  Biểu tượng Wardex trên menu bar → Quit Wardex (server dừng theo).
 
   Lưu ý
 
   - Lần đầu trên máy mới cần chuẩn bị một lần (tôi đã làm trên máy này): xcodebuild -runFirstLaunch, xcodebuild -downloadComponent MetalToolchain, tạo .venv bằng uv, và cài nanobind cùng cmake vào .venv (cần cho custom kernels).
   - Bản dev và bản cài thật dùng chung bundle id app.wardex, nên chỉ chạy được một bản tại một thời điểm. Script tự tắt bản đang chạy trước khi mở.
-  - Script mới, chưa commit, nằm trên branch feat/hybrid-gateway cùng các thay đổi khác.

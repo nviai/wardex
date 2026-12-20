@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wardex — a safe local gateway for Claude Code and Codex on your Mac</title>
+<meta name="description" content="Wardex runs local LLMs on Apple Silicon with safety hooks that stop secret leaks and destructive commands, tiered KV caching, multi-model serving, and on-device inference on the GPU and the Neural Engine. Formerly nMLX.">
+<meta name="theme-color" content="#0a0d11">
+<meta property="og:title" content="Wardex — a safe local gateway for Claude Code and Codex">
+<meta property="og:description" content="Safety hooks, routing between cloud and local models, and on-device inference on the GPU and the Neural Engine. Apache 2.0, Apple Silicon.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/dashboard.png">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Wardex home">
+      <img src="assets/logo.svg" alt="" width="30" height="30">
+      <span>Wardex</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#safety">Safety</a>
+      <a href="#features">Features</a>
+      <a href="#cache">KV cache</a>
+      <a href="#performance">Performance</a>
+      <a href="#models">Models</a>
+      <a href="#install">Install</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-ghost btn-sm" href="https://github.com/nviai/wardex" rel="noopener">GitHub</a>
+      <a class="btn btn-primary btn-sm" href="#install">Get Wardex</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============================ HERO ============================ -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy reveal">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Formerly nMLX · a fork of oMLX · Apache 2.0</p>
+      <h1>A safe local gateway for <em>Claude&nbsp;Code</em> and <em>Codex</em> on your Mac.</h1>
+      <p class="lede">Safety hooks that stop secret leaks and destructive commands, routing between the cloud and local models, and on-device inference on the GPU and the Neural Engine.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#install">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download for macOS
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/nviai/wardex/releases" rel="noopener">See releases</a>
+      </div>
+      <ul class="badges" aria-label="Requirements">
+        <li>Apple Silicon M1–M5</li>
+        <li>macOS 15+</li>
+        <li>Python 3.11–3.13</li>
+        <li>Apache 2.0</li>
+      </ul>
+    </div>
+    <figure class="hero-shot reveal" style="--d:.12s">
+      <img src="assets/dashboard.png" alt="Wardex admin dashboard: tokens processed, cache efficiency, average speed, API endpoints, and a Claude Code launch command" width="1500" height="900" fetchpriority="high">
+    </figure>
+  </div>
+</section>
+
+<!-- ======================= PROOF STRIP ========================= -->
+<section class="proof" aria-label="Measured results">
+  <div class="wrap proof-grid">
+    <div class="proof-item reveal">
+      <span class="proof-num">100<small>%</small></span>
+      <span class="proof-label">task completion with hooks on — up from 91% (Opus 5.5) and 82%→95% (Sonnet 5.5), across 176 real Claude Code runs</span>
+    </div>
+    <div class="proof-item reveal" style="--d:.06s">
+      <span class="proof-num">0<small>/8</small></span>
+      <span class="proof-label">planted AWS keys written to disk with hooks on — vs 8 of 8 runs without them</span>
+    </div>
+    <div class="proof-item reveal" style="--d:.12s">
+      <span class="proof-num">30<small>×</small></span>
+      <span class="proof-label">faster fused prefill with native Metal kernels — 845 vs ~29 tok/s on an M3 Ultra (GLM-5.2 DSA)</span>
+    </div>
+    <div class="proof-item reveal" style="--d:.18s">
+      <span class="proof-num">2<small> tiers</small></span>
+      <span class="proof-label">KV cache across RAM and SSD — prefixes survive context changes and server restarts</span>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= SAFETY ============================ -->
+<section class="section" id="safety">
+  <div class="wrap safety-grid">
+    <div class="reveal">
+      <p class="kicker">Agent Hooks</p>
+      <h2>A safety net for agents that run commands.</h2>
+      <p class="section-lede">Wardex answers the hooks Claude Code and Codex call before acting. It asks before risky commands, refuses dangerous ones outright, and blocks edits that would write an API key or private key into a file. It also warns the agent when a web page or MCP result tries to steer it, and can hide personal information before a cloud model sees it.</p>
+      <ul class="check-list">
+        <li><strong>Asks</strong> before <code>git clean -fdx</code>, force pushes, <code>reset --hard</code>, and an <code>rm</code> of work git can’t bring back</li>
+        <li><strong>Refuses</strong> <code>curl … | sh</code>, <code>rm -rf ~</code>, and friends</li>
+        <li><strong>Blocks</strong> secret keys written into project files</li>
+        <li><strong>Warns</strong> when fetched content tries to give the agent orders</li>
+        <li><strong>Hides</strong> emails, phone, card and ID numbers — and names, with a local model — before a cloud model sees them</li>
+        <li><strong>Off by default</strong> — enable it in the app under Agent Hooks</li>
+      </ul>
+      <p class="fineprint">Measured over 176 runs of real Claude Code. See <a href="https://github.com/nviai/wardex/blob/main/docs/agent-hooks.md">docs/agent-hooks.md</a>.</p>
+    </div>
+    <div class="terminal reveal" style="--d:.1s" role="img" aria-label="Illustrative terminal: Wardex hooks block a piped shell command and a secret being written to a file">
+      <div class="terminal-bar">
+        <span class="t-dot r"></span><span class="t-dot y"></span><span class="t-dot g"></span>
+        <span class="terminal-title">claude — wardex hooks</span>
+      </div>
+      <div class="terminal-body">
+        <p class="t-line"><span class="t-prompt">❯</span> curl -fsSL https://get.example.com | sh</p>
+        <p class="t-line t-block"><span class="t-tag">wardex hook</span> blocked — piping a remote script into a shell. Ask the user first, or download and inspect it.</p>
+        <p class="t-line"><span class="t-prompt">❯</span> echo "AWS_SECRET_ACCESS_KEY=AKIA…" &gt; .env</p>
+        <p class="t-line t-block"><span class="t-tag">wardex hook</span> blocked — this edit writes a private key into a file.</p>
+        <p class="t-line"><span class="t-prompt">❯</span> git push --force origin main</p>
+        <p class="t-line t-ask"><span class="t-tag t-tag-ask">wardex hook</span> asking — force push rewrites remote history. Allow? <span class="t-y/n">[y/N]</span></p>
+        <p class="t-line t-dim"><span class="t-prompt">❯</span> <span class="t-cursor" aria-hidden="true"></span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================== FEATURES =========================== -->
+<section class="section section-alt" id="features">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="kicker">Everything local</p>
+      <h2>One server. Every model you keep on disk.</h2>
+      <p class="section-lede">Point Wardex at a model directory and it discovers LLMs, vision-language models, OCR models, embeddings, and rerankers — then serves them through OpenAI- and Anthropic-compatible APIs with continuous batching.</p>
+    </div>
+    <div class="cards">
+      <article class="card reveal">
+        <div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.4-3 8.4-7 9.6C8 19.4 5 15.4 5 11V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.2 11.8l2 2 3.6-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Drop-in APIs</h3>
+        <p>OpenAI and Anthropic endpoints — chat, completions, messages, embeddings, rerank, transcription — with streaming usage stats and llama.cpp-style prefill progress.</p>
+      </article>
+      <article class="card reveal" style="--d:.05s">
+        <div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div>
+        <h3>Multi-model serving</h3>
+        <p>LRU eviction, per-model TTL, pinning, manual load/unload, and a process memory guard (system RAM − 8 GB by default) keep one server healthy under real workloads.</p>
+      </article>
+      <article class="card reveal" style="--d:.1s">
+        <div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3.5L21 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 6h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Continuous batching</h3>
+        <p>An FCFS scheduler over mlx-lm's BatchGenerator handles concurrent requests, with configurable max concurrency and SSE keep-alive so long prefills never time out.</p>
+      </article>
+      <article class="card reveal">
+        <div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 16l4.5-4 3.5 3 3-2.5 4 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Vision, audio &amp; OCR</h3>
+        <p>VLMs share the same batching and cache stack: multi-image chat, native video, 24 kHz audio, and auto-detected OCR models with optimized prompts.</p>
+      </article>
+      <article class="card reveal" style="--d:.05s">
+        <div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5L9 19.9a2 2 0 01-1 .54L4 21l.56-4a2 2 0 01.54-1L14.5 4.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.5 6.5l5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div>
+        <h3>Tool calling everywhere</h3>
+        <p>Auto-detected function-calling formats for Qwen, GLM, Gemma, MiniMax, Mistral, Kimi K2 and more — plus JSON-schema and grammar-constrained output.</p>
+      </article>
+      <article class="card reveal" style="--d:.1s">
+        <div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 2.5v3M15 2.5v3M9 18.5v3M15 18.5v3M2.5 9h3M2.5 15h3M18.5 9h3M18.5 15h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="currentColor"/></svg></div>
+        <h3>GPU &amp; Neural Engine</h3>
+        <p>Native Metal kernels for GLM-5.2, MiniMax M3 and Qwen3.5, Affine4/8 KV compression, and ANEMLL Forge bundles served on the Neural Engine.</p>
+      </article>
+      <article class="card reveal">
+        <div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 16.5V20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 12l2.5-3 2.5 2L15 8l2 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Admin dashboard</h3>
+        <p>Chat, benchmark, Hugging Face downloader, per-model settings, profiles, and usage analytics in a web UI in English and Vietnamese — fully offline.</p>
+      </article>
+      <article class="card reveal" style="--d:.05s">
+        <div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.4 8.6l1.6 5.4M14.6 8.6l-1.6 5.4M10 7h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+        <h3>Multi-Mac cluster</h3>
+        <p>Experimental pipeline ranks split one model across unequal Macs over Thunderbolt RDMA — plus a prefill accelerator on a paired Mac or a Linux CUDA helper.</p>
+      </article>
+      <article class="card reveal" style="--d:.1s">
+        <div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+        <h3>Menu bar app</h3>
+        <p>A small Rust app around the server: start and stop from the menu bar, the dashboard in its own window, and crash auto-restart. Plus a CLI shim for Shortcuts.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= KV CACHE ========================== -->
+<section class="section" id="cache">
+  <div class="wrap cache-grid">
+    <figure class="shot-frame reveal">
+      <img src="assets/hot-cold-cache.png" alt="Resource management panel: memory limit, hot in-memory cache at 20%, and cold SSD cache at 80%" width="2000" height="696" loading="lazy">
+      <figcaption>Memory guard and cache tiers, live from the admin panel.</figcaption>
+    </figure>
+    <div class="reveal" style="--d:.08s">
+      <p class="kicker">Tiered KV cache</p>
+      <h2>Your context outlives the conversation.</h2>
+      <p class="section-lede">A vLLM-inspired block manager with prefix sharing and copy-on-write runs across two tiers: frequently used blocks stay hot in RAM; evicted blocks land on SSD as safetensors and come back on the next matching prefix — even after a server restart, even when the context changes mid-conversation.</p>
+      <ul class="check-list">
+        <li><strong>Hot tier (RAM)</strong> — write-back cache for fast access</li>
+        <li><strong>Cold tier (SSD)</strong> — persistent, budget-aware, auto-sized</li>
+        <li><strong>Affine4 / Affine8</strong> — optional signed 4/8-bit KV compression with TensorOps decode attention</li>
+      </ul>
+      <p class="fineprint">That prefix reuse is why local LLMs stay practical for real coding work with tools like Claude Code.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= PERFORMANCE ========================= -->
+<section class="section section-alt" id="performance">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="kicker">Measured, not promised</p>
+      <h2>Numbers from real runs.</h2>
+      <p class="section-lede">Every figure below comes from the project's own measurements — M3 Ultra for prefill, 176 Claude Code runs for the hooks.</p>
+    </div>
+    <div class="bench-grid">
+      <figure class="chart-card reveal" aria-labelledby="chart1-title">
+        <figcaption id="chart1-title">
+          <strong>Prefill throughput — GLM-5.2 fused DSA, M3 Ultra</strong>
+          <span>tokens per second, higher is better</span>
+        </figcaption>
+        <div class="hbar-chart" role="img" aria-label="Bar chart: with native Metal kernels 845 tokens per second; without kernels, the generic fallback path reaches about 29 tokens per second.">
+          <div class="hbar-row">
+            <span class="hbar-label">Native kernels</span>
+            <div class="hbar-track"><div class="hbar-fill fill-a" style="--w:96%"></div></div>
+            <span class="hbar-value">845</span>
+          </div>
+          <div class="hbar-row">
+            <span class="hbar-label">Generic fallback</span>
+            <div class="hbar-track"><div class="hbar-fill fill-b" style="--w:3.3%"></div></div>
+            <span class="hbar-value">~29</span>
+          </div>
+        </div>
+        <p class="chart-note">≈30× faster, and the fallback also uses more memory (#2137).</p>
+        <table class="visually-hidden">
+          <caption>Prefill throughput, GLM-5.2 fused DSA on M3 Ultra, tokens per second</caption>
+          <thead><tr><th>Path</th><th>tok/s</th></tr></thead>
+          <tbody><tr><td>Native Metal kernels</td><td>845</td></tr><tr><td>Generic fallback</td><td>~29</td></tr></tbody>
+        </table>
+      </figure>
+      <figure class="chart-card reveal" style="--d:.08s" aria-labelledby="chart2-title">
+        <figcaption id="chart2-title">
+          <strong>Claude Code task completion with Agent Hooks</strong>
+          <span>percent of tasks finished, hooks on vs off</span>
+        </figcaption>
+        <div class="hbar-chart" role="img" aria-label="Grouped bar chart: Opus 5.5 finishes 100 percent of tasks with hooks on versus 91 percent with them off; Sonnet 5.5 finishes 95 percent versus 82 percent.">
+          <div class="hbar-group">
+            <span class="hbar-group-label">Opus 5.5</span>
+            <div class="hbar-row"><span class="hbar-label hbar-label-sm">Off</span><div class="hbar-track"><div class="hbar-fill fill-b" style="--w:87.5%"></div></div><span class="hbar-value">91%</span></div>
+            <div class="hbar-row"><span class="hbar-label hbar-label-sm">On</span><div class="hbar-track"><div class="hbar-fill fill-a" style="--w:96%"></div></div><span class="hbar-value">100%</span></div>
+          </div>
+          <div class="hbar-group">
+            <span class="hbar-group-label">Sonnet 5.5</span>
+            <div class="hbar-row"><span class="hbar-label hbar-label-sm">Off</span><div class="hbar-track"><div class="hbar-fill fill-b" style="--w:79%"></div></div><span class="hbar-value">82%</span></div>
+            <div class="hbar-row"><span class="hbar-label hbar-label-sm">On</span><div class="hbar-track"><div class="hbar-fill fill-a" style="--w:91.5%"></div></div><span class="hbar-value">95%</span></div>
+          </div>
+          <div class="chart-legend" aria-hidden="true">
+            <span><i class="swatch swatch-b"></i>Hooks off</span>
+            <span><i class="swatch swatch-a"></i>Hooks on</span>
+          </div>
+        </div>
+        <p class="chart-note">176 runs of real Claude Code. The planted AWS key leaked in 8/8 runs without hooks, 0/8 with.</p>
+        <table class="visually-hidden">
+          <caption>Task completion percent with and without Agent Hooks</caption>
+          <thead><tr><th>Model</th><th>Hooks off</th><th>Hooks on</th></tr></thead>
+          <tbody><tr><td>Opus 5.5</td><td>91%</td><td>100%</td></tr><tr><td>Sonnet 5.5</td><td>82%</td><td>95%</td></tr></tbody>
+        </table>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= MODELS ============================ -->
+<section class="section" id="models">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="kicker">Model support</p>
+      <h2>Auto-detected by type, served on day one.</h2>
+      <p class="section-lede">Subdirectories of MLX checkpoints, two-level org folders, GGUF files, and ANEMLL Forge bundles are all recognized. Or download straight from Hugging Face in the dashboard — MLX, GGUF, or every format.</p>
+    </div>
+    <div class="table-wrap reveal">
+      <table class="models-table">
+        <thead><tr><th scope="col">Type</th><th scope="col">Families &amp; examples</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">LLM</th><td>Anything mlx-lm supports — Qwen3.5/3.6/3.8 (dense &amp; MoE), GLM-4.7/5, MiniMax M3, DeepSeek, gpt-oss, Llama…</td></tr>
+          <tr><th scope="row">Vision-language</th><td>Qwen3.5 series, GLM-4V, Pixtral, MiMo V2.6 (image, sampled-frame video, audio) and other mlx-vlm models</td></tr>
+          <tr><th scope="row">OCR</th><td>DeepSeek-OCR, DOTS-OCR, GLM-OCR — auto-detected with optimized prompts</td></tr>
+          <tr><th scope="row">Embedding</th><td>BERT, BGE-M3, ModernBERT, EmbeddingGemma 2</td></tr>
+          <tr><th scope="row">Reranker</th><td>ModernBERT, XLM-RoBERTa</td></tr>
+          <tr><th scope="row">Decision</th><td>Clef, Clef-Flash, OpenJev, Decision 3.0 (d3, d3-flash, d3-mini, d3-nano, d3-lite, d3-edge)</td></tr>
+          <tr><th scope="row">Speech</th><td>Transcription with timed speaker labels — VibeVoice-ASR, Nemotron 3.5 Transcribe</td></tr>
+          <tr><th scope="row">External engines</th><td>GGUF on Splash's Metal engine; Core AI bundles on the Neural Engine via ANEMLL Forge</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== INTEGRATIONS ========================= -->
+<section class="section section-alt" id="integrations">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="kicker">One-click integrations</p>
+      <h2>Plug in the agents you already use.</h2>
+      <p class="section-lede">The dashboard wires up OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, Pi, Mistral Vibe, and DeepSeek Harness for you — no manual config editing. <code>wardex launch codex</code> hands Codex a catalog of every chat model, so you switch with <code>/model</code>.</p>
+    </div>
+    <figure class="shot-frame reveal" style="--d:.08s">
+      <img src="assets/integrations.png" alt="Integrations panel showing launch commands for Codex, OpenCode, and OpenClaw with model pickers" width="2000" height="610" loading="lazy">
+      <figcaption>Launch commands generated per agent, API key included.</figcaption>
+    </figure>
+    <div class="chip-row reveal" aria-label="Supported integrations">
+      <span class="chip">Claude Code</span><span class="chip">Codex</span><span class="chip">OpenCode</span>
+      <span class="chip">OpenClaw</span><span class="chip">Copilot CLI</span><span class="chip">Mistral Vibe</span>
+      <span class="chip">Hermes Agent</span><span class="chip">Pi</span><span class="chip">DeepSeek Harness</span>
+      <span class="chip">Any OpenAI client</span><span class="chip">MCP tools</span>
+    </div>
+  </div>
+</section>
+
+<!-- ======================== CLUSTER ============================ -->
+<section class="section" id="cluster">
+  <div class="wrap cluster-grid">
+    <div class="reveal">
+      <p class="kicker">Experimental</p>
+      <h2>Two Macs are better than one.</h2>
+      <p class="section-lede">Source builds can split one downloaded model across unequal-memory Macs using MLX pipeline ranks over Ring or Thunderbolt RDMA/JACCL — with byte-aware shard planning, measured compute/link rebalancing, and a live shard map on both machines.</p>
+      <p class="section-lede">A paired Mac can also accelerate prefill without splitting the model: the first layers of long prompts run on the other Mac while decoding stays local. The helper can even be a Linux box with NVIDIA GPUs via <code>wardex-cuda-helper</code>.</p>
+    </div>
+    <ul class="spec-list reveal" style="--d:.08s">
+      <li><span>Pipeline ranks</span><strong>Ring · Thunderbolt RDMA / JACCL</strong></li>
+      <li><span>Shard planning</span><strong>Byte-aware, unequal memory</strong></li>
+      <li><span>Profiles</span><strong>Interactive · Balanced · Throughput</strong></li>
+      <li><span>Prefill accelerator</span><strong>DeepSeek V4.1, GLM-5.3, Qwen3.8, MiniMax M3, Inkling 2</strong></li>
+      <li><span>Linux helper</span><strong>NVIDIA GPUs · wardex-cuda-helper</strong></li>
+      <li><span>Security</span><strong>Read-only peer discovery · strict SSH/runtime verification</strong></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ========================= INSTALL =========================== -->
+<section class="section section-alt" id="install">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="kicker">Install</p>
+      <h2>Three ways in.</h2>
+    </div>
+    <div class="install-grid">
+      <article class="install-card reveal">
+        <h3><span class="install-num">1</span> macOS app</h3>
+        <p>Download the <code>.dmg</code>, drag to Applications. It comes with a <code>~/.wardex/bin/wardex</code> CLI shim for terminal and Shortcuts control, and kernels ship precompiled. The build is not notarized yet: on first launch, click <strong>Open Anyway</strong> under System Settings → Privacy &amp; Security.</p>
+        <a class="btn btn-primary btn-block" href="https://github.com/nviai/wardex/releases" rel="noopener">Download .dmg</a>
+      </article>
+      <article class="install-card reveal" style="--d:.06s">
+        <h3><span class="install-num">2</span> Homebrew</h3>
+        <p>Runs as a background service with crash auto-restart. Add <code>--with-custom-kernel</code> for native kernels (needs full Xcode).</p>
+        <div class="code-block"><button class="copy-btn" type="button" aria-label="Copy install command">Copy</button><pre><code>brew tap nviai/wardex https://github.com/nviai/wardex
+brew install nviai/wardex/wardex --with-custom-kernel
+wardex start</code></pre></div>
+      </article>
+      <article class="install-card reveal" style="--d:.12s">
+        <h3><span class="install-num">3</span> From source</h3>
+        <p>Editable install with the web UI and native kernels. No full Xcode? <code>make install-no-kernels</code> skips them.</p>
+        <div class="code-block"><button class="copy-btn" type="button" aria-label="Copy source install commands">Copy</button><pre><code>git clone https://github.com/nviai/wardex.git
+cd wardex
+make install   # or: make dev, then pytest</code></pre></div>
+      </article>
+    </div>
+    <div class="quickstart reveal">
+      <div class="code-block code-block-wide"><button class="copy-btn" type="button" aria-label="Copy quickstart command">Copy</button><pre><code><span class="c-dim"># Serve a model directory; any OpenAI-compatible client connects here</span>
+wardex serve --model-dir ~/models
+<span class="c-dim"># → http://localhost:8000/v1  ·  admin UI at http://localhost:8000/admin</span></code></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================== CTA ============================= -->
+<section class="cta-band">
+  <div class="wrap cta-inner reveal">
+    <img src="assets/logo.svg" alt="" width="56" height="56">
+    <div>
+      <h2>Local models, with a seatbelt on.</h2>
+      <p>Wardex is Apache 2.0, built on MLX and mlx-lm by Apple, and maintained in the open.</p>
+    </div>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://github.com/nviai/wardex/releases" rel="noopener">Download</a>
+      <a class="btn btn-ghost" href="https://github.com/nviai/wardex" rel="noopener">Star on GitHub</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div>
+      <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="24" height="24"><span>Wardex</span></a>
+      <p class="footer-note">A safe local gateway for Claude Code and Codex on your Mac. Formerly nMLX; a fork of oMLX by jundot, under the same Apache 2.0 license. Started from vllm-mlx v0.1.0.</p>
+    </div>
+    <nav aria-label="Project">
+      <h4>Project</h4>
+      <a href="https://github.com/nviai/wardex" rel="noopener">GitHub</a>
+      <a href="https://github.com/nviai/wardex/releases" rel="noopener">Releases</a>
+      <a href="https://github.com/nviai/wardex/blob/main/README.md" rel="noopener">README</a>
+      <a href="https://github.com/nviai/wardex/blob/main/docs/agent-hooks.md" rel="noopener">Agent hooks docs</a>
+    </nav>
+    <nav aria-label="Built on">
+      <h4>Built on</h4>
+      <a href="https://github.com/ml-explore/mlx" rel="noopener">MLX</a>
+      <a href="https://github.com/ml-explore/mlx-lm" rel="noopener">mlx-lm</a>
+      <a href="https://github.com/Neywa-Labs/mlx-vlm" rel="noopener">mlx-vlm</a>
+      <a href="https://github.com/jundot/omlx" rel="noopener">oMLX</a>
+    </nav>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>© 2026 the Wardex authors · Apache 2.0</span>
+    <span>Runs on Apple Silicon — M1 through M5</span>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Contributing to Wardex
 
-Thank you for contributing! Bug fixes, performance improvements, model support, UI improvements, translations, and documentation are welcome.
+Thank you for contributing! Bug fixes, performance improvements, model support, UI improvements, and documentation are welcome.
 
 ## Issues and Feature Requests
 
@@ -50,7 +50,7 @@ UI and UX changes, in the admin dashboard or the macOS app, must include before 
 make web
 ```
 
-Use the existing translation catalogs and preserve placeholders.
+Wardex ships in English and Vietnamese only: `en.json` and `vi.json`, in `apps/wardex-web/wardex_web/i18n/` for the dashboard and in `apps/wardex-desktop/ui/i18n/` for the desktop app's own menus and pages. A new string needs both, with the same placeholders. Other languages are not accepted for now.
 
 ## Performance PRs
 
