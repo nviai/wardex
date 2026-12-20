@@ -9,17 +9,6 @@
     <!-- Inter Font (self-hosted, Latin) -->
     <link rel="stylesheet" href="/admin/static/fonts/inter/inter.css">
 
-    <!-- CJK Font (conditional, self-hosted) -->
-    {% if current_lang == 'zh' %}
-    <link rel="stylesheet" href="/admin/static/fonts/noto-sans-sc/noto-sans-sc.css">
-    {% elif current_lang == 'zh-TW' %}
-    <link rel="stylesheet" href="/admin/static/fonts/noto-sans-tc/noto-sans-tc.css">
-    {% elif current_lang == 'ko' %}
-    <link rel="stylesheet" href="/admin/static/fonts/noto-sans-kr/noto-sans-kr.css">
-    {% elif current_lang == 'ja' %}
-    <link rel="stylesheet" href="/admin/static/fonts/noto-sans-jp/noto-sans-jp.css">
-    {% endif %}
-
     <!-- Color tokens: every color the web UI draws (static/css/theme.css) -->
     <link rel="stylesheet" href="{{ static('css/theme.css') }}">
     <!-- Custom theme: the saved token overrides, applied before first paint -->
@@ -76,14 +65,10 @@
 
         /* Global UI tokens */
         :root {
-            {% if current_lang == 'ko' %}
-            --font-sans: 'Noto Sans KR', 'Inter', system-ui, sans-serif;
-            {% elif current_lang == 'zh' %}
-            --font-sans: 'PingFang SC', 'SF Pro Text', 'Noto Sans SC', 'Inter', system-ui, sans-serif;
-            {% elif current_lang == 'zh-TW' %}
-            --font-sans: 'PingFang TC', 'SF Pro Text', 'Noto Sans TC', 'Inter', system-ui, sans-serif;
-            {% elif current_lang == 'ja' %}
-            --font-sans: 'Noto Sans JP', 'Inter', system-ui, sans-serif;
+            {% if current_lang == 'vi' %}
+            /* Self-hosted Inter is the Latin subset only: it has no Vietnamese
+               diacritics, so letters would mix two fonts. */
+            --font-sans: system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif;
             {% else %}
             --font-sans: 'Inter', system-ui, sans-serif;
             {% endif %}

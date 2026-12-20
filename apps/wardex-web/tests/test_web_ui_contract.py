@@ -125,15 +125,33 @@ class TestProtectedPages:
         client, _ = web
         _login(client)
         try:
-            resp = client.post("/admin/api/global-settings", json={"ui_language": "ko"})
+            resp = client.post("/admin/api/global-settings", json={"ui_language": "vi"})
             assert resp.status_code == 200, resp.text
             page = client.get("/admin/dashboard", headers=HTML).text
-            assert '<html lang="ko">' in page
-            assert "대시보드 - Wardex 관리자" in page
+            assert '<html lang="vi">' in page
+            assert "<title>Bảng điều khiển - Wardex Admin</title>" in page
         finally:
             client.post("/admin/api/global-settings", json={"ui_language": "en"})
         page = client.get("/admin/dashboard", headers=HTML).text
         assert '<html lang="en">' in page
+
+    def test_unshipped_language_is_refused(self, web):
+        client, _ = web
+        _login(client)
+        resp = client.post("/admin/api/global-settings", json={"ui_language": "ko"})
+        assert resp.status_code == 400, resp.text
+        assert "ui_language" in resp.json()["detail"]
+        page = client.get("/admin/dashboard", headers=HTML).text
+        assert '<html lang="en">' in page
+
+    def test_language_without_a_translation_file_renders_english(self, web):
+        # A language set behind the API's back, e.g. by an older version.
+        client, settings = web
+        _login(client)
+        settings.ui.language = "ko"
+        page = client.get("/admin/dashboard", headers=HTML).text
+        assert '<html lang="en">' in page
+        assert "<title>Dashboard - Wardex Admin</title>" in page
 
 
 class TestStaticFiles:

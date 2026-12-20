@@ -899,6 +899,18 @@ class LoggingSettings:
         )
 
 
+# The web UI ships these translations (apps/wardex-web/wardex_web/i18n).
+SUPPORTED_UI_LANGUAGES: tuple[str, ...] = ("en", "vi")
+
+
+def normalize_ui_language(value: Any) -> str:
+    """A saved UI language, or English when it is not one Wardex ships.
+
+    Settings written by older versions can name a removed language.
+    """
+    return value if value in SUPPORTED_UI_LANGUAGES else "en"
+
+
 @dataclass
 class UISettings:
     """Admin UI settings."""
@@ -924,7 +936,7 @@ class UISettings:
         layout = data.get("dashboard_layout")
         theme = data.get("custom_theme")
         return cls(
-            language=data.get("language", "en"),
+            language=normalize_ui_language(data.get("language")),
             dashboard_layout=layout if isinstance(layout, dict) else None,
             custom_theme=theme if isinstance(theme, dict) else None,
         )

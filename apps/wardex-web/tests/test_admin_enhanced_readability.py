@@ -132,14 +132,12 @@ def test_shortcuts_at_top_of_chat_settings():
 
 
 def test_i18n_key_present_in_all_locales():
-    locales = ["en", "zh", "es", "fr", "ja", "ko", "pt-BR", "ru", "zh-TW"]
+    locales = ["en", "vi"]
     for loc in locales:
         data = json.loads((I18N / f"{loc}.json").read_text(encoding="utf-8"))
         assert "chat.enhanced_readability" in data, f"{loc} missing key"
         label = data["chat.enhanced_readability"]
         assert label.strip(), f"{loc} empty label"
-        # zh translates the label; every other locale keeps the English fallback
-        # until its own translation lands.
-        if loc != "zh":
-            assert label == "Enhanced Readability", f"{loc} not English fallback"
-        assert "chat.enhanced_readability_desc" in data
+        if loc == "en":
+            assert label == "Enhanced Readability"
+        assert data.get("chat.enhanced_readability_desc", "").strip()

@@ -85,14 +85,14 @@ def test_dashboard_renders_usage_history_switch_and_disabled_notice(client):
 
 def test_usage_history_i18n_keys_present_in_every_locale():
     locales = sorted(I18N_DIR.glob("*.json"))
-    assert len(locales) == 12
+    assert [path.stem for path in locales] == ["en", "vi"]
     for locale_path in locales:
         locale = json.loads(locale_path.read_text(encoding="utf-8"))
         missing = {key for key in USAGE_HISTORY_I18N_KEYS if not locale.get(key)}
         assert not missing, f"{locale_path.name}: missing {sorted(missing)}"
 
 
-def test_dashboard_counts_use_east_asian_units():
+def test_dashboard_counts_follow_the_ui_language():
     node = shutil.which("node")
     if node is None:
         pytest.skip("Node.js is required for dashboard behavior tests")
@@ -112,28 +112,16 @@ const exact = (lang, value) => {
     vm.runInNewContext(countSource, context);
     return context.window.wardexCount.exact(value, lang);
 };
-assert.equal(render('zh', 'formatNumber', 9999), '9,999');
-assert.equal(render('zh', 'formatNumber', 10000), '1.0万');
-assert.equal(render('zh', 'formatNumber', 19290), '1.9万');
-assert.equal(render('zh', 'formatNumber', 12345678), '1,234.6万');
-assert.equal(render('zh', 'formatNumber', 99999999), '1.0亿');
-assert.equal(render('zh', 'formatNumber', 160000000), '1.6亿');
-assert.equal(render('zh', 'formatTokenCount', 1.2e12), '1.2万亿');
-assert.equal(render('zh-TW', 'formatDownloads', 123456789), '1.2億');
-assert.equal(render('ja', 'formatNumber', 19290), '1.9万');
-assert.equal(render('ja', 'formatNumber', 160000000), '1.6億');
-assert.equal(render('ja', 'formatNumber', 1.2e12), '1.2兆');
-assert.equal(render('ko', 'formatTokenCount', 19290), '1.9만');
-assert.equal(render('ko', 'formatNumber', 160000000), '1.6억');
-assert.equal(render('ko', 'formatNumber', 1.2e12), '1.2조');
-assert.equal(render('zh', 'formatNumber', 97116000), '9,711.6万');
-assert.equal(render('ja', 'formatNumber', 33320000), '3,332.0万');
-assert.equal(render('ko', 'formatNumber', 33320000), '3,332.0만');
-// Other languages keep their own separators and compact units.
-assert.equal(exact('zh', 1234567), '1,234,567');
-assert.equal(exact('fr', 1234567), '1\u202f234\u202f567');
-assert.equal(exact('es', 1234567), '1.234.567');
+// Only English and Vietnamese ship: both use the same compact units and
+// keep their own digit grouping.
 assert.equal(render('en', 'formatNumber', 12345678), '12.3M');
+assert.equal(render('vi', 'formatNumber', 12345678), '12.3M');
+assert.equal(render('vi', 'formatTokenCount', 19290), '19.3k');
+assert.equal(render('vi', 'formatDownloads', 123456789), '123.5M');
+assert.equal(exact('en', 1234567), '1,234,567');
+assert.equal(exact('vi', 1234567), '1.234.567');
+assert.equal(countSource.includes('eastAsian'), false);
+assert.equal(source.includes('eastAsian'), false);
 """
     result = subprocess.run(
         [node, "-e", script], cwd=ROOT, capture_output=True, text=True

@@ -1015,6 +1015,12 @@
                     url.searchParams.delete('benchTab');
                 }
 
+                // The Hooks tab writes its own sub-tab (agent_hooks.js).
+                if (this.mainTab !== 'hooks') {
+                    url.searchParams.delete('hooksTab');
+                    url.searchParams.delete('hooks_tab');
+                }
+
                 // A section anchor outlives a tab change otherwise, and a reload
                 // would then jump back to settings.
                 if (!(this.mainTab === 'settings' && this.activeTab === 'global'
@@ -5153,8 +5159,6 @@
             },
 
             formatNumber(num) {
-                const compact = window.wardexCount?.eastAsian?.(num);
-                if (compact != null) return compact;
                 if (num >= 1000000000) return (num / 1000000000).toFixed(1) + 'B';
                 if (num >= 10000000) return (num / 1000000).toFixed(1) + 'M';
                 return num.toLocaleString();
@@ -5217,8 +5221,6 @@
             },
 
             formatTokenCount(n) {
-                const compact = window.wardexCount?.eastAsian?.(n);
-                if (compact != null) return compact;
                 if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
                 if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
                 return String(n);
@@ -9044,8 +9046,6 @@
             },
 
             formatDownloads(count) {
-                const compact = window.wardexCount?.eastAsian?.(count);
-                if (compact != null) return compact;
                 if (count >= 1000000) return (count / 1000000).toFixed(1) + 'M';
                 if (count >= 1000) return (count / 1000).toFixed(1) + 'K';
                 return count.toString();

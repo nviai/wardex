@@ -116,7 +116,7 @@ test('reset stages defaults and preserves paths and credentials until Save', asy
     s.auth.api_key = 'keep-this-key';
     s.auth.sub_keys = [{key: 'keep-sub-key'}];
     s.server.distributed_inference_active = true;
-    s.ui.language = 'ko';
+    s.ui.language = 'vi';
     await state.resetGlobalSettingsDefaults();
     assert.equal(requests.length, 0);
     assert.equal(state.showGlobalResetNotice, true);
@@ -165,7 +165,7 @@ test('Cancel restores unsaved edits, controls, and the previous pending state', 
     for (const pending of [false, true]) {
         state.globalSettings.server.port = 9456;
         state.globalSettings.sampling.temperature = 0.23;
-        state.globalSettings.ui.language = 'ko';
+        state.globalSettings.ui.language = 'vi';
         state.globalSettings.idle_timeout.idle_timeout_seconds = 900;
         state.idleTimeoutValue = '900';
         state.cachePercent = 27;

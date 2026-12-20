@@ -68,7 +68,7 @@ def test_dashboard_wires_snapshot_actions():
     ).read_text()
     dashboard = (root / "wardex_web/templates/dashboard.html").read_text()
     en = json.loads((root / "wardex_web/i18n/en.json").read_text())
-    ko = json.loads((root / "wardex_web/i18n/ko.json").read_text())
+    vi = json.loads((root / "wardex_web/i18n/vi.json").read_text())
 
     assert "dashboard/_modal_settings_apply.html" in dashboard
     for mode in ("reset", "optimal", "recipe"):
@@ -86,4 +86,4 @@ def test_dashboard_wires_snapshot_actions():
         "modal.model_settings.actions.none_body",
         "js.error.settings_apply_failed",
     ):
-        assert key in en and key in ko
+        assert key in en and key in vi

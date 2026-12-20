@@ -102,6 +102,7 @@ from ..model_settings import (
     validate_kv_compression_settings,
 )
 from ..oqh.format import is_oqh_checkpoint
+from ..utils.model_family import is_qwen4_family
 from ..patches.deepseek_v4.chat_template_v4 import REASONING_EFFORT_PROMPTS
 from ..patches.deepseek_v41.encoding import REASONING_EFFORT_MAPPINGS
 from ..patches.inkling2 import INKLING2_MODEL_TYPES
@@ -115,6 +116,7 @@ from ..settings import (
     BURST_DECODE_MODES,
     SPLASH_ACTIVATIONS,
     SPLASH_KV_FORMATS,
+    SUPPORTED_UI_LANGUAGES,
     ConcurrentPriority,
     SubKeyEntry,
     burst_decode_env,
@@ -1364,7 +1366,7 @@ def _mtp_compat_for_model(
     # text-model patch. Mirroring the runtime, the admin gate accepts
     # qwen4_exp and relies on the embedded ``mtp.*`` weight check below —
     # the same condition the runtime path uses.
-    if model_type != "qwen4_exp" and not _is_mtp_compatible(cfg, model_type):
+    if not is_qwen4_family(model_type) and not _is_mtp_compatible(cfg, model_type):
         return False, (
             f"model_type={model_type!r} is not on the MTP whitelist "
             "(supported: qwen3_5*, qwen3_6*, deepseek_v4*, glm_moe_dsa, "
@@ -1380,7 +1382,7 @@ def _mtp_compat_for_model(
                 "MTPLX side-car detected but not imported. Import it to "
                 "merge the MTP head into the checkpoint index."
             )
-        if model_type == "qwen4_exp":
+        if is_qwen4_family(model_type):
             return False, (
                 "Qwen4-Exp Lightning MTP requires embedded mtp.* tensors; "
                 "native nextn layers are not supported by its dedicated runtime."
@@ -2613,9 +2615,9 @@ async def list_models(is_admin: bool = Depends(require_admin)):
         qwen4_ple_ssd_offload_forced = False
         qwen4_resident_bytes = 0
         qwen4_mmap_bytes = 0
-        if (model_info.get("config_model_type") or "").replace(
-            "-", "_"
-        ).lower() == "qwen4_exp":
+        if is_qwen4_family(
+            (model_info.get("config_model_type") or "").replace("-", "_")
+        ):
             try:
                 from ..patches.mlx_vlm_qwen4_exp_compat.residency import (
                     qwen4_exp_residency_estimate,
@@ -3266,16 +3268,16 @@ async def update_model_settings(
             )
         current_settings.prefill_helper_layers = layers
     if "qwen4_ple_ssd_offload" in sent:
-        is_qwen4_exp = (entry.config_model_type or "").replace(
-            "-", "_"
-        ).lower() == "qwen4_exp"
+        is_qwen4_exp = is_qwen4_family(
+            (entry.config_model_type or "").replace("-", "_")
+        )
         current_settings.qwen4_ple_ssd_offload = bool(
             request.qwen4_ple_ssd_offload and is_qwen4_exp
         )
     if "qwen4_gdn_decode_wide_proj" in sent:
-        is_qwen4_exp = (entry.config_model_type or "").replace(
-            "-", "_"
-        ).lower() == "qwen4_exp"
+        is_qwen4_exp = is_qwen4_family(
+            (entry.config_model_type or "").replace("-", "_")
+        )
         current_settings.qwen4_gdn_decode_wide_proj = bool(
             request.qwen4_gdn_decode_wide_proj and is_qwen4_exp
         )
@@ -5304,6 +5306,18 @@ async def update_global_settings(
         value = getattr(request, name)
         if value is not None and not math.isfinite(value):
             raise HTTPException(status_code=400, detail=f"{name} must be finite")
+
+    if (
+        request.ui_language is not None
+        and request.ui_language not in SUPPORTED_UI_LANGUAGES
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "ui_language must be one of: "
+                + ", ".join(SUPPORTED_UI_LANGUAGES)
+            ),
+        )
 
     from ..utils.network import (
         is_loopback_bind,

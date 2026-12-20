@@ -3131,9 +3131,9 @@ class TestUISettings:
         from wardex.settings import UISettings
 
         layout = {"version": 1, "width": "wide", "blocks": []}
-        result = UISettings(language="ko", dashboard_layout=layout).to_dict()
+        result = UISettings(language="vi", dashboard_layout=layout).to_dict()
         assert result == {
-            "language": "ko",
+            "language": "vi",
             "dashboard_layout": layout,
             "custom_theme": None,
         }
@@ -3141,9 +3141,29 @@ class TestUISettings:
     def test_from_dict_legacy_without_layout(self):
         from wardex.settings import UISettings
 
-        settings = UISettings.from_dict({"language": "ko"})
-        assert settings.language == "ko"
+        settings = UISettings.from_dict({"language": "vi"})
+        assert settings.language == "vi"
         assert settings.dashboard_layout is None
+
+    @pytest.mark.parametrize("saved", ["ko", "zh-TW", "", None, 3, ["vi"]])
+    def test_from_dict_turns_an_unshipped_language_into_english(self, saved):
+        from wardex.settings import UISettings
+
+        assert UISettings.from_dict({"language": saved}).language == "en"
+        assert UISettings.from_dict({}).language == "en"
+
+    def test_shipped_languages_match_the_web_translation_files(self):
+        from wardex.settings import SUPPORTED_UI_LANGUAGES
+
+        i18n = (
+            Path(__file__).resolve().parents[1]
+            / "apps/wardex-web/wardex_web/i18n"
+        )
+        if not i18n.is_dir():
+            pytest.skip("the web UI is not in this checkout")
+        assert sorted(SUPPORTED_UI_LANGUAGES) == sorted(
+            path.stem for path in i18n.glob("*.json")
+        )
 
     def test_from_dict_ignores_non_dict_layout(self):
         from wardex.settings import UISettings

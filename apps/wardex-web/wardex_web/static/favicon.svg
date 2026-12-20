@@ -1,9 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="10 10 80 80">
-  <style>* { fill: #000000; } @media (prefers-color-scheme: dark) { * { fill: #ffffff; } }</style>
+  <style>path { stroke: #000000; } circle { fill: #000000; } @media (prefers-color-scheme: dark) { path { stroke: #ffffff; } circle { fill: #ffffff; } }</style>
   <g>
-    <rect x="18.00" y="20.00" width="16.00" height="60.00" rx="8.00"/>
-    <rect x="66.00" y="47.00" width="16.00" height="33.00" rx="8.00"/>
-    <polygon points="31.41,22.10 79.41,66.10 68.59,77.90 20.59,33.90"/>
-    <circle cx="74.00" cy="28.00" r="9.50"/>
+    <path d="M22.00,25.00 L36.00,74.00 L50.00,52.00 L64.00,74.00 L78.00,25.00" fill="none" stroke-width="12.00" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="50.00" cy="27.00" r="8.00"/>
   </g>
 </svg>

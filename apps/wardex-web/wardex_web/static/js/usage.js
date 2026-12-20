@@ -83,8 +83,6 @@ function usageHistory() {
             if (this.statsNumberScale === 'exact') {
                 return window.wardexCount.exact(value, locale);
             }
-            const compact = window.wardexCount?.eastAsian?.(value, locale);
-            if (compact != null) return compact;
             return new Intl.NumberFormat(locale, {notation: 'compact', maximumFractionDigits: 1}).format(value || 0);
         },
         speed(value) { return value == null ? '—' : value.toFixed(1); },

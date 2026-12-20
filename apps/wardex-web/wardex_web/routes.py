@@ -7,6 +7,7 @@ module does not import wardex.
 """
 
 import json
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -76,6 +77,13 @@ def _load_locale(language: str) -> dict:
     return fallback
 
 
+def _has_locale(language: object) -> bool:
+    """Whether a translation file ships for this language code."""
+    if not isinstance(language, str) or not re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z]{2,4})?", language):
+        return False
+    return (_i18n_dir / f"{language}.json").is_file()
+
+
 def _make_t(locale: dict):
     """Return a Jinja2-compatible t() function for the given locale dict."""
 
@@ -88,6 +96,10 @@ def _make_t(locale: dict):
 def _sync_locale() -> None:
     """Load the host UI language into the template globals if it changed."""
     lang = _host.ui_language()
+    # A saved language with no translation file renders in English, so the
+    # page must also say lang="en" and pick the English font.
+    if lang != "en" and not _has_locale(lang):
+        lang = "en"
     if lang == templates.env.globals["current_lang"]:
         return
     locale = _load_locale(lang)
