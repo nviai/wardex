@@ -6799,3 +6799,59 @@ def test_rows_rebuilt_under_a_lowered_policy_depth_keep_tokens(monkeypatch):
     actual, _ = generate(model, prompts, limits)
     assert fired
     assert actual == expected
+
+
+class TestNextLoadWeights:
+    """A wrapper on a model class must not skip a hook that is put on
+    ``nn.Module.load_weights`` afterwards (the oQh load hook)."""
+
+    def test_an_inherited_load_weights_is_looked_up_on_every_call(self, monkeypatch):
+        from wardex.patches.mlx_lm_mtp.norm_repair import next_load_weights
+
+        class Model(nn.Module):
+            pass
+
+        class Child(Model):
+            pass
+
+        following = next_load_weights(Model)
+        seen = []
+
+        def hook(self, weights, strict=True):
+            seen.append((type(self).__name__, weights, strict))
+            return "hooked"
+
+        monkeypatch.setattr(nn.Module, "load_weights", hook)
+        assert following(Model(), [("a", 1)], strict=False) == "hooked"
+        assert following(Child(), [], strict=True) == "hooked"
+        assert seen == [("Model", [("a", 1)], False), ("Child", [], True)]
+
+    def test_a_class_keeps_its_own_load_weights(self):
+        from wardex.patches.mlx_lm_mtp.norm_repair import next_load_weights
+
+        class Model(nn.Module):
+            def load_weights(self, weights, strict=True):
+                return "own"
+
+        assert next_load_weights(Model) is Model.__dict__["load_weights"]
+
+    def test_the_patched_qwen35_classes_reach_a_later_hook(self, monkeypatch):
+        from mlx_vlm.models import qwen3_5 as vlm_qwen3_5
+
+        from wardex.patches.mlx_lm_mtp import apply_mlx_lm_mtp_patch
+        from wardex.patches.mlx_vlm_mtp.qwen35_vlm_runtime import (
+            _patch_vlm_outer_model_load_weights,
+        )
+
+        apply_mlx_lm_mtp_patch()
+        _patch_vlm_outer_model_load_weights()
+        seen = []
+
+        def hook(self, weights, strict=True):
+            seen.append(type(self))
+
+        monkeypatch.setattr(nn.Module, "load_weights", hook)
+        for cls in (qwen3_5.Model, vlm_qwen3_5.Model):
+            assert cls.__dict__.get("_wardex_mtp_norm_repair_patched")
+            cls.load_weights(cls.__new__(cls), [], strict=False)
+        assert seen == [qwen3_5.Model, vlm_qwen3_5.Model]

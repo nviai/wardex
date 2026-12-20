@@ -99,7 +99,9 @@ def _patch_vlm_outer_model_load_weights() -> None:
     if getattr(cls, "_wardex_mtp_norm_repair_patched", False):
         return
 
-    original_load_weights = cls.load_weights
+    from ..mlx_lm_mtp.norm_repair import next_load_weights
+
+    original_load_weights = next_load_weights(cls)
 
     def load_weights(self, weights, strict=True):
         from ..mlx_lm_mtp.norm_repair import repair_legacy_head_norms

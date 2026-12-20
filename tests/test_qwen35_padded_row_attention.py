@@ -45,6 +45,14 @@ def _fresh_seams(monkeypatch):
         "_set_qwen3_5_decode_left_padding",
     ):
         monkeypatch.setattr(q35, name, getattr(q35, name))
+    # The TurboQuant patch wraps the first seam and records that in flags on
+    # the module. Put the flags back together with the seam, or a later test
+    # finds the flag set and the wrapper gone.
+    for name in (
+        "_wardex_tq_target_verify_patched",
+        "_wardex_tq_target_verify_original",
+    ):
+        monkeypatch.setattr(q35, name, getattr(q35, name, None), raising=False)
     monkeypatch.setattr(mod, "_PATCHED", False)
     monkeypatch.setattr(split, "_PATCHED", False, raising=False)
     monkeypatch.setattr(q35, "_wardex_verify_attention", False, raising=False)

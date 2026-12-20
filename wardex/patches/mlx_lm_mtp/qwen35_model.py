@@ -844,7 +844,9 @@ def _patch_outer_model(q35: Any) -> None:
     cls._wardex_mtp_patched = True
 
     if not getattr(cls, "_wardex_mtp_norm_repair_patched", False):
-        original_load_weights = cls.load_weights
+        from .norm_repair import next_load_weights
+
+        original_load_weights = next_load_weights(cls)
 
         def load_weights(self, weights, strict=True):
             from .norm_repair import repair_legacy_head_norms

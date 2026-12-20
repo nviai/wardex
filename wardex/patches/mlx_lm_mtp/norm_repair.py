@@ -48,6 +48,25 @@ def _mean(v) -> float:
     return float(v.astype(mx.float32).mean().item())
 
 
+def next_load_weights(cls):
+    """The ``load_weights`` a wrapper put on ``cls`` should call next.
+
+    A class with its own ``load_weights`` keeps it. A class that inherits it
+    is looked up again on every call: a copy taken when the wrapper is
+    installed would skip a hook put on a base class afterwards, such as the
+    oQh load hook on ``nn.Module``, and an oQh checkpoint would then fail to
+    load with "parameters not in model".
+    """
+    own = cls.__dict__.get("load_weights")
+    if own is not None:
+        return own
+
+    def inherited(self, weights, strict=True):
+        return super(cls, self).load_weights(weights, strict=strict)
+
+    return inherited
+
+
 def repair_legacy_head_norms(
     weights: Union[dict, List[Tuple[str, Any]]],
 ) -> Tuple[Union[dict, List[Tuple[str, Any]]], int]:
