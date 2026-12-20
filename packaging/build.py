@@ -4,7 +4,7 @@ Build the venvstacks Python layers embedded inside the Swift macOS bundle.
 
 The PyObjC menubar `.app` and DMG pipeline this script used to drive
 retired with the Swift rewrite; the Swift bundle is now produced by
-`apps/wardex-mac/Scripts/build.sh`, which invokes this script with
+`apps/wardex-desktop/scripts/build.sh`, which invokes this script with
 `--venvstacks-only` (or `--print-fingerprint`) to refresh the export.
 
 Usage:
@@ -730,7 +730,7 @@ def build_venvstacks():
 
 
 # mlx-audio git commit — aligned with pyproject.toml [audio] extra
-_MLX_AUDIO_GIT = "git+https://github.com/Neywa-Labs/mlx-audio@1157775c1999654b1ebde41ed03d88108e23f88b"
+_MLX_AUDIO_GIT = "git+https://github.com/Neywa-Labs/mlx-audio@602f00a469c025b8f48d6d95565f593aa49e12b6"
 
 
 def _install_mlx_audio(export_dir: Path):
@@ -1050,7 +1050,7 @@ def _strip_unused_packages(export_dir: Path):
 def _compute_donor_fingerprint() -> str:
     """Hash of the inputs that determine the venvstacks export shape.
 
-    Used by `apps/wardex-mac/Scripts/build.sh` to decide whether the cached
+    Used by `apps/wardex-desktop/scripts/build.sh` to decide whether the cached
     `_export/` is still in sync with the current sources, or needs a
     rebuild.
     """
@@ -1083,7 +1083,7 @@ def main():
                     "macOS bundle. The legacy PyObjC menubar `.app` and DMG "
                     "pipeline lived here too; both retired with the Swift "
                     "rewrite. Today this script is invoked by "
-                    "`apps/wardex-mac/Scripts/build.sh` to produce / fingerprint "
+                    "`apps/wardex-desktop/scripts/build.sh` to produce / fingerprint "
                     "the export layers — there is no full-app path anymore."
     )
     parser.add_argument("--venvstacks-only", action="store_true",
@@ -1118,7 +1118,7 @@ def main():
     if not args.venvstacks_only:
         parser.error(
             "Pass --venvstacks-only. The Swift bundle is built by "
-            "apps/wardex-mac/Scripts/build.sh; this script only produces "
+            "apps/wardex-desktop/scripts/build.sh; this script only produces "
             "the Python layers it embeds."
         )
 

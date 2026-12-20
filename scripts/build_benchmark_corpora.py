@@ -83,7 +83,7 @@ def _python_corpus() -> str:
 def _mixed_corpus() -> str:
     buckets = [
         sorted((REPO_ROOT / "wardex").rglob("*.py")),
-        sorted((REPO_ROOT / "apps" / "wardex-mac" / "Sources").rglob("*.swift")),
+        sorted((REPO_ROOT / "apps" / "wardex-desktop" / "src").rglob("*.rs")),
         sorted((WEB_ROOT / "static" / "js").rglob("*.js"))
         + sorted((WEB_ROOT / "templates").rglob("*.html")),
         sorted((REPO_ROOT / "wardex" / "custom_kernels").rglob("*.cpp"))

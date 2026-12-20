@@ -47,4 +47,4 @@ web:
 
 # Build a runnable macOS app bundle with freshly compiled native custom kernels.
 app:
-	apps/wardex-mac/Scripts/build.sh release --with-custom-kernel
+	apps/wardex-desktop/scripts/build.sh release --with-custom-kernel

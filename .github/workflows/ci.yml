@@ -89,22 +89,19 @@ jobs:
           path: test-results.xml
           retention-days: 14
 
-  mac-app-build:
+  desktop-shell:
     runs-on: macos-26
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-      - name: Build and test the macOS app
-        # The percentage-label assertions expect US formatting.
-        run: >-
-          xcodebuild
-          -project apps/wardex-mac/Wardex.xcodeproj
-          -scheme Wardex
-          -configuration Debug
-          -destination 'platform=macOS,arch=arm64'
-          -testLanguage en
-          -testRegion US
-          CODE_SIGNING_ALLOWED=NO
-          test
+      - name: Install the Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      # The supervisor tests start a stand-in server with the system Python.
+      - name: Test the desktop shell
+        working-directory: apps/wardex-desktop
+        run: cargo test --locked
+
+      - name: Build the release shell
+        working-directory: apps/wardex-desktop
+        run: cargo build --release --locked
