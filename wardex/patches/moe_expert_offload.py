@@ -1144,7 +1144,7 @@ def apply_moe_expert_offload(
     total_bytes = resident_bytes = 0
     staging_sizes = {}
     staging_requested = (
-        kind == "qwen4_exp"
+        kind in ("qwen4_exp", "qwen4_moe")
         and not mtp_resident
         and resident_fraction < 1
         and STAGING_AVAILABLE

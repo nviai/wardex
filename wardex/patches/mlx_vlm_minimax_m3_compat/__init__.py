@@ -118,12 +118,13 @@ def _patch_get_model_and_args(vlm_utils: Any) -> None:
     if original is None or getattr(original, "_wardex_minimax_m3_compat", False):
         return
 
-    def patched_get_model_and_args(config: dict, model_path=None):
+    # mlx-vlm 0.8 passes extra keywords (trust_remote_code=...); forward them.
+    def patched_get_model_and_args(config: dict, model_path=None, **kwargs):
         raw_model_type = (
             config.get("model_type") if isinstance(config, dict) else None
         )
         if raw_model_type == "minimax_m3_vl":
-            module, model_type = original(config, model_path=model_path)
+            module, model_type = original(config, model_path=model_path, **kwargs)
             if model_type != "minimax_m3_vl":
                 module = importlib.import_module("mlx_vlm.models.minimax_m3_vl")
                 return module, "minimax_m3_vl"
@@ -136,8 +137,8 @@ def _patch_get_model_and_args(vlm_utils: Any) -> None:
         ):
             patched_config = dict(config)
             patched_config["model_type"] = "minimax_m3"
-            return original(patched_config, model_path=model_path)
-        return original(config, model_path=model_path)
+            return original(patched_config, model_path=model_path, **kwargs)
+        return original(config, model_path=model_path, **kwargs)
 
     patched_get_model_and_args._wardex_minimax_m3_compat = True
     patched_get_model_and_args._wardex_original = original

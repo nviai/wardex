@@ -43,16 +43,18 @@ dependencies = [
     # binaries are ABI-coupled to this exact mlx version — bumping the pin
     # requires rebuilding them (WARDEX_WITH_CUSTOM_KERNEL=1 setup.py build_ext).
     "mlx==0.32.4",
-    # mlx-lm main after 0.32.2. setuptools-scm reports it as 0.32.3.devN.
-    "mlx-lm @ git+https://github.com/ml-explore/mlx-lm@0d4d3d04f8ab7ce4a51e7209e8615755a48ba94d",
+    # mlx-lm main c4c9c76 (after 0.32.2), the last commit before the
+    # "New models layout" refactor (#2082) that moved shared code to mlx_lm.layers.
+    # setuptools-scm reports it as 0.32.3.devN.
+    "mlx-lm @ git+https://github.com/ml-explore/mlx-lm@c4c9c762cc797fd979fc98645f5db5112753bbe9",
     # regex for mlx-lm's Gemma 4 tool parser (uses recursive patterns)
     "regex",
-    # mlx-embeddings from latest commit (32981fa)
-    "mlx-embeddings @ git+https://github.com/Blaizzy/mlx-embeddings@32981fa4e8064ed664b52071789dd18271fe4206",
+    # mlx-embeddings from latest commit (9b28270)
+    "mlx-embeddings @ git+https://github.com/Blaizzy/mlx-embeddings@9b28270be81211f2b8daed0041aec65ea5dc4b28",
     # mlx-vlm custom processors bypass HF AutoProcessor, so torch is not required
     # The mlx-lm pin above includes the NewlineTokenizer registration fix
     # required by transformers 5.13+. mlx-vlm requires the 5.14 processor API.
-    "transformers>=5.14.0,<5.23",
+    "transformers>=5.14.0,<5.28",
     # transformers 5.x's tokenization_mistral_common module imports
     # ReasoningEffort from mistral_common (added in 1.10). The audio extras
     # transitively pull mistral-common via mlx-audio[stt], which historically
@@ -69,7 +71,7 @@ dependencies = [
     # (and drags in hf-xet>=1.5.1). Declare the floor directly instead of
     # leaning on transformers' transitive hub requirement.
     "huggingface-hub>=1.19.0",
-    "numpy>=1.24.0,<2.4",
+    "numpy>=1.26.4,<2.4",  # mlx-audio 0.6.10 floor
     "tqdm>=4.66.0",
     "pyyaml>=6.0",
     "itsdangerous>=2.0",
@@ -84,7 +86,7 @@ dependencies = [
     # OpenAI-compatible external endpoint client for admin benchmarks.
     # Already a transitive dep via huggingface-hub; pinned direct so
     # wardex.admin.external_api can import it unconditionally at module top.
-    "httpx>=0.27.0,<1",
+    "httpx>=0.28.1,<1",  # mlx-vlm 0.8 floor
     # SOCKS proxy support (used by httpx via huggingface-hub)
     "socksio>=1.0.0",
     # DuckDuckGo backend for the chat web_search tool. Pinned to 9.14.1:
@@ -110,12 +112,12 @@ dependencies = [
     "openai-harmony",
     # Cohere Command/Cohere2 output parser for reasoning and tool calls
     "cohere_melody>=0.9.0",
-    # mlx-vlm from commit 138d761 (v0.7.11). Wardex model implementations remain registered
+    # mlx-vlm from commit b82faa7 (v0.8.4). Wardex model implementations remain registered
     # by their pre-load patches.
-    "mlx-vlm @ git+https://github.com/Neywa-Labs/mlx-vlm@138d7617d39653b39a5cbc379b1b5907a4481d67",
+    "mlx-vlm @ git+https://github.com/Neywa-Labs/mlx-vlm@b82faa78dad64ace8a3d748731fbebd0ab6b0121",
     # mlx-vlm requires mlx-audio>=0.6.2 in the shared runtime.
-    "mlx-audio @ git+https://github.com/Neywa-Labs/mlx-audio@1157775c1999654b1ebde41ed03d88108e23f88b",
-    "Pillow>=9.0.0",
+    "mlx-audio @ git+https://github.com/Neywa-Labs/mlx-audio@602f00a469c025b8f48d6d95565f593aa49e12b6",
+    "Pillow>=13.0.0",  # mlx-audio 0.6.10 [tts] floor
     "markitdown[pdf,docx,pptx]==0.1.9",
 ]
 
@@ -143,8 +145,8 @@ modelscope = [
     "modelscope>=1.28.0",
 ]
 audio = [
-    # mlx-audio from commit (1157775, v0.6.5) with tts/stt/sts extras
-    "mlx-audio[tts,stt,sts] @ git+https://github.com/Neywa-Labs/mlx-audio@1157775c1999654b1ebde41ed03d88108e23f88b",
+    # mlx-audio from commit (602f00a, v0.6.10) with tts/stt/sts extras
+    "mlx-audio[tts,stt,sts] @ git+https://github.com/Neywa-Labs/mlx-audio@602f00a469c025b8f48d6d95565f593aa49e12b6",
     # Keep dependencies for existing audio models removed from upstream extras.
     "espeakng-loader>=0.2.4",
     "librosa==0.11.0",
@@ -188,7 +190,9 @@ bundle = [
     "spacy>=3.8.4",
     "phonemizer-fork>=3.3.2",
     "espeakng-loader>=0.2.4",
-    "webrtcvad>=2.0.10",
+    # mlx-audio 0.6.10 moved to the wheel-only fork (webrtcvad breaks on
+    # setuptools>=81, and build.py installs mlx-audio with --no-deps).
+    "webrtcvad-wheels>=2.0.14.post1",
     "zstandard>=0.23.0",
     # [audio] extra on top of pyproject's plain mistral-common>=1.10
     "mistral-common[audio]>=1.10",
@@ -256,7 +260,7 @@ include = ["wardex*"]
 # so dependency resolution retains the selected runtime versions.
 override-dependencies = [
     "mlx==0.32.4",
-    "mlx-lm @ git+https://github.com/ml-explore/mlx-lm@0d4d3d04f8ab7ce4a51e7209e8615755a48ba94d",
+    "mlx-lm @ git+https://github.com/ml-explore/mlx-lm@c4c9c762cc797fd979fc98645f5db5112753bbe9",
 ]
 
 [tool.black]

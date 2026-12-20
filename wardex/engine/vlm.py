@@ -77,6 +77,7 @@ from ..utils.image import (
     extract_media_from_messages,
     image_hash_prefixes,
 )
+from ..utils.model_family import is_qwen4_family
 from ..utils.video import (
     NATIVE_VIDEO_MODEL_TYPES,
     attach_native_video_processor,
@@ -1259,7 +1260,7 @@ def _force_qwen4_exp_sanitize_on_load(model_dir: Path):
     the point expected by the upstream loader: before ``nn.quantize``.
     """
     model_type = _read_config_model_type(model_dir)
-    if model_type not in ("qwen4_exp", "glm5_next"):
+    if not (is_qwen4_family(model_type) or model_type == "glm5_next"):
         yield
         return
 
@@ -1402,6 +1403,7 @@ _QWEN_VISION_MODELS = {
     "qwen3_vl",
     "qwen3_vl_moe",
     "qwen4_exp",  # Reuses the Qwen3.5/Qwen3-VL vision tower verbatim.
+    "qwen4_moe",  # Same Qwen4 vision tower (mlx-vlm re-exports qwen4_exp).
     "qwen2_vl",
     "qwen2_5_vl",
     "mimo_v2",
@@ -2173,7 +2175,7 @@ class VLMBatchedEngine(BaseEngine):
                     load_kwargs = {
                         "trust_remote_code": self._trust_remote_code,
                     }
-                    if model_type == QWEN4_EXP_MODEL_TYPE:
+                    if is_qwen4_family(model_type):
                         load_kwargs["lazy"] = True
                     # Expert offload wraps BEFORE materialization so non-resident
                     # experts never load; keep the load lazy only when the feature
@@ -4251,9 +4253,9 @@ class VLMBatchedEngine(BaseEngine):
                 "image or audio input.",
                 field="messages",
             )
-        if model_type == QWEN4_EXP_MODEL_TYPE and num_audios > 0:
+        if is_qwen4_family(model_type) and num_audios > 0:
             raise InvalidRequestError(
-                "Qwen4-Exp supports text and image input but not audio.",
+                "Qwen4 supports text and image input but not audio.",
                 field="messages",
             )
 

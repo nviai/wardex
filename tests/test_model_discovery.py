@@ -379,7 +379,12 @@ class TestDetectModelType:
 
     @pytest.mark.parametrize(
         "model_type,architecture",
-        [("cohere2_moe", "Cohere2MoeForCausalLM"), ("flint", "FlintForCausalLM")],
+        [
+            ("cohere2_moe", "Cohere2MoeForCausalLM"),
+            ("flint", "FlintForCausalLM"),
+            # mlx-lm ships qwen4_exp too; Wardex keeps it on mlx-vlm.
+            ("qwen4_exp", "Qwen4ExpForCausalLM"),
+        ],
     )
     def test_detect_native_text_model_as_vlm(self, tmp_path, model_type, architecture):
         """Text-only families implemented by mlx-vlm route to the VLM engine."""

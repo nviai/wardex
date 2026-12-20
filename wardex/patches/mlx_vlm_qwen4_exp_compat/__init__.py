@@ -37,7 +37,16 @@ def apply_mlx_vlm_qwen4_exp_compat_patch() -> bool:
 
         _append_package_path(mlx_vlm, _VENDOR_MLX_VLM)
         _append_package_path(mlx_vlm.models, _VENDOR_MLX_VLM / "models")
-        importlib.import_module("mlx_vlm.models.qwen4_exp")
+        qwen4_exp = importlib.import_module("mlx_vlm.models.qwen4_exp")
+        # Upstream mlx-vlm 0.8 ships its own qwen4_exp, which qwen4_moe and the
+        # other qwen4* packages import relatively. If it was imported before
+        # this patch, it stays cached and the vendored runtime is not used.
+        if not str(getattr(qwen4_exp, "__file__", "")).startswith(str(_VENDOR_MLX_VLM)):
+            logger.warning(
+                "Qwen4-Exp: upstream mlx_vlm.models.qwen4_exp was imported "
+                "before the Wardex runtime; restart the server to use it"
+            )
+            return False
         from mlx_vlm.models.qwen3_5 import language as qwen35_language
 
         from ..mlx_vlm_mtp import (
@@ -79,11 +88,12 @@ def _patch_model_file_bypass() -> None:
 
     original = utils.get_model_and_args
 
-    def get_model_and_args(config, model_path=None):
+    # mlx-vlm 0.8 passes extra keywords (trust_remote_code=...); forward them.
+    def get_model_and_args(config, model_path=None, **kwargs):
         if str(config.get("model_type", "")).lower() == "qwen4_exp":
             config = {k: v for k, v in config.items() if k != "model_file"}
-            return original(config, model_path=None)
-        return original(config, model_path=model_path)
+            return original(config, model_path=None, **kwargs)
+        return original(config, model_path=model_path, **kwargs)
 
     get_model_and_args._wardex_qwen4_exp_bypass = True
     utils.get_model_and_args = get_model_and_args

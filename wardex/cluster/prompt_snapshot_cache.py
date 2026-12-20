@@ -64,7 +64,9 @@ _MAX_ENTRIES_DEFAULT = 512
 # reset on load. 2: mlx-lm 94cdcae changed the Qwen3.5 GDN q/k norm eps.
 # 3: mlx-lm 0d4d3d04 changed gpt-oss, ERNIE-4.5, PhiMoE, PLaMo3 and FP8
 # Ministral 3, and ranks now run mlx-lm's own Muse Spark model.
-_MANIFEST_VERSION = 3
+# 4: mlx-lm c4c9c76 prefills DeepSeek-V3.2 / GLM DSA sparsely over the
+# indexer's top-k keys.
+_MANIFEST_VERSION = 4
 
 
 def _wire_state(entry: Any) -> tuple[Any, Any]:

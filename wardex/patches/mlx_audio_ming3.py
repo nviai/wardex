@@ -381,7 +381,10 @@ class _TinyFlowState:
                 out = dit.final_layer(rows)[:, -1:, :]
                 if two_branches:
                     prediction, unconditional = mx.split(out, 2, axis=0)
-                    prediction = prediction + (prediction - unconditional) * cfg
+                    # lingv3_tts guidance since mlx-audio #1251:
+                    # uncond + cfg * (pred - uncond). Dense Ming keeps
+                    # pred + (pred - null) * cfg (see cfm_fn above).
+                    prediction = unconditional + cfg * (prediction - unconditional)
                 else:
                     prediction = out
                 state = state + dts[i] * prediction.astype(mx.float32)
@@ -419,7 +422,12 @@ def _tiny_flow_sample(
     if flow_state is None:
         flow_state = _TinyFlowState(self)
         setattr(self, _STATE_ATTR, flow_state)
-    dtype = self.cfm.model.x_embedder.weight.dtype
+    # Quantized checkpoints keep the packed weight as uint32: take the model
+    # precision from the scales (or the bias for MXFP/NVFP), like upstream.
+    embedder = self.cfm.model.x_embedder
+    dtype = getattr(embedder, "scales", embedder.weight).dtype
+    if not mx.issubdtype(dtype, mx.floating):
+        dtype = embedder.bias.dtype
     fn = flow_state.sampler(cfg, steps, dtype)
     shift = mx.array(sigma * math.sqrt(temperature), dtype=mx.float32)
     return fn(hidden, history, state, noises, shift)

@@ -95,6 +95,9 @@ VLM_MODEL_TYPES = {
 VLM_NATIVE_TEXT_MODEL_TYPES = {
     "cohere2_moe",
     "flint",
+    # mlx-lm c4c9c76 ships its own qwen4_exp without Wardex's PLE offload,
+    # QSA kernels and MTP; keep text-only Qwen4-Exp checkpoints on mlx-vlm.
+    "qwen4_exp",
     # Same mlx-vlm text tower as LFM3-VL, LFM3-Audio and LFM3-Omni.
     "lfm3",
     # mlx-lm ships its own deepseek_v41 without the Wardex cache and kernels.

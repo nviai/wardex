@@ -318,6 +318,10 @@ def _cache_compat_signature(
     # byte-identical to the previous format.
     if turboquant_kv_bits is not None:
         payload["turboquant_kv_bits"] = float(turboquant_kv_bits)
+        # mlx-vlm e46fb77 (#2920) changed TurboQuant's fused attention kernel
+        # and softmax, which Wardex calls for every TurboQuant model, so
+        # blocks written by the earlier kernel are unsafe for all of them.
+        payload["turboquant_numerics"] = "mlx-vlm-e46fb77"
     # Mixed CacheList layers (a non-sliceable sub next to a KVCache, e.g.
     # inkling's CacheList(KVCache, ArraysCache(4))) additionally stamp
     # their sub composition: the flat "CacheList" type name cannot tell a
@@ -358,6 +362,11 @@ _NUMERICS_REVISIONS = {
     "mlx_lm.models.phimoe": "mlx-lm-0d4d3d04",
     "mlx_lm.models.plamo3": "mlx-lm-0d4d3d04",
     "mlx_lm.models.ministral3": "mlx-lm-0d4d3d04",
+    # mlx-lm 1f7057c/dc2012b/56230fa add sparse prefill over the DSA indexer's
+    # top-k keys (on by default at batch 1 past index_topk), so the KV later
+    # layers write differs from the dense prefill.
+    "mlx_lm.models.deepseek_v32": "mlx-lm-c4c9c76",
+    "mlx_lm.models.glm_moe_dsa": "mlx-lm-c4c9c76",
     # mlx-lm's Muse Spark keeps the residual stream in FP32; Wardex's own model
     # served Muse Spark before and kept it in BF16.
     "mlx_lm.models.muse_spark": "upstream-1",
@@ -365,9 +374,28 @@ _NUMERICS_REVISIONS = {
     # used by DeepSeek-OCR 2 and Unlimited-OCR), the MiniCPM-V 4.6/4.7 vision
     # tower, and per-expert NVFP4 MoE matmuls (gather_qmm global_scale).
     "mlx_vlm.models.deepseekocr.sam": "mlx-vlm-138d761",
-    "mlx_vlm.models.deepseekocr.vision": "mlx-vlm-138d761",
+    "mlx_vlm.models.deepseekocr.vision": "mlx-vlm-c6a0d78",
     "mlx_vlm.models.minicpmv4_6.vision": "mlx-vlm-138d761",
     "mlx_vlm.quantization.nvfp4": "mlx-vlm-138d761",
+    # mlx-vlm b82faa7 (v0.8.4) changes: the Qwen3-VL vision patch embed (a
+    # matmul now, compiled rotary; also used by Qwen3.5 and Qwen4), the
+    # DeepSeek-OCR vision LayerNorm eps (1e-6 -> 1e-5, above), Qwen2.5-VL
+    # video temporal MRoPE scaling, the Muse Glimmer position grid, Mage-VL
+    # fp32 norms, antialiased position-embedding resizes (Molmo, Siglip2
+    # towers), GLM-OCR vision rope_theta, the base.interpolate axis and the
+    # Granite 4 Vision Q-Former norm eps.
+    "mlx_vlm.models.qwen3_vl.vision": "mlx-vlm-8ece858",
+    "mlx_vlm.models.qwen2_5_vl.language": "mlx-vlm-444c346",
+    "mlx_vlm.models.muse_glimmer.vision": "mlx-vlm-0d3ed9e",
+    "mlx_vlm.models.mage_vl.vision": "mlx-vlm-ae763da",
+    "mlx_vlm.models.molmo.vision": "mlx-vlm-b8019dc",
+    "mlx_vlm.models.aya_vision.vision": "mlx-vlm-0cabe6f",
+    "mlx_vlm.models.phi4mm.vision": "mlx-vlm-0cabe6f",
+    "mlx_vlm.models.glm_ocr.vision": "mlx-vlm-c4b47ef",
+    "mlx_vlm.models.internvl_chat.vision": "mlx-vlm-3eab0cd",
+    "mlx_vlm.models.molmo2.vision": "mlx-vlm-3eab0cd",
+    "mlx_vlm.models.molmo_point.vision": "mlx-vlm-3eab0cd",
+    "mlx_vlm.models.granite4_vision.qformer": "mlx-vlm-ce13e79",
 }
 
 

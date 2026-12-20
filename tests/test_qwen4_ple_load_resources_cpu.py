@@ -18,6 +18,14 @@ import test_qwen4_runtime_ple_fork_cpu as runtime
 
 ROOT = Path(__file__).resolve().parents[1]
 RESOURCE_FILE = ROOT / "wardex/patches/mlx_vlm_qwen4_exp_compat/ple_load_resources.py"
+# Pure-Python helper, loaded by path so the test never imports wardex.utils
+# (whose package __init__ pulls in MLX).
+_family_spec = importlib.util.spec_from_file_location(
+    "model_family_tested", ROOT / "wardex/utils/model_family.py"
+)
+_family = importlib.util.module_from_spec(_family_spec)
+_family_spec.loader.exec_module(_family)
+is_qwen4_family = _family.is_qwen4_family
 spec = importlib.util.spec_from_file_location("ple_load_scope_tested", RESOURCE_FILE)
 resources = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(resources)
@@ -44,6 +52,7 @@ def wrapper():
         Path=Path,
         ple_load_resources=resources.ple_load_resources,
         _read_config_model_type=lambda _: "qwen4_exp",
+        is_qwen4_family=is_qwen4_family,
         _model_shard_matcher=lambda _: lambda _: False,
         logger=logging.getLogger(__name__),
     )

@@ -112,6 +112,7 @@ from .speculative.dflash import context_bytes_per_row, load_dflash_drafter
 from .utils.fatal import exit_if_gpu_submissions_ignored, is_command_buffer_error
 from .utils.generation_config import SAMPLING_SETTING_KEYS, load_sampling_defaults
 from .utils.metal_sync import unreleased_graphics_bytes
+from .utils.model_family import is_qwen4_family
 from .utils.model_loading import (
     bundled_dflash_draft,
     dflash_batched_supported,
@@ -889,7 +890,7 @@ class EnginePool:
         # else take the largest percent the forced mmap fits.
         best = largest(lambda pc: fit_size(probe(pc)))
         model_type = (entry.config_model_type or "").replace("-", "_").lower()
-        if best is None and model_type in ("qwen4_exp", "deepseek_v41"):
+        if best is None and (is_qwen4_family(model_type) or model_type == "deepseek_v41"):
             mmap = largest(lambda pc: fit_size(probe(pc, True), allow_forced=True))
             if mmap is not None and table_forced(probe(mmap[0])):
                 best = mmap
@@ -938,7 +939,7 @@ class EnginePool:
         """Resolve requested/forced Qwen4 PLE mmap mode for this process."""
 
         model_type = (entry.config_model_type or "").replace("-", "_").lower()
-        if model_type != "qwen4_exp":
+        if not is_qwen4_family(model_type):
             return False, False, None
         try:
             from .patches.mlx_vlm_qwen4_exp_compat.residency import (
@@ -2861,10 +2862,8 @@ class EnginePool:
                 runtime_settings,
             )
             ngram_admission_ceiling = None
-            if (entry.config_model_type or "").replace("-", "_").lower() in {
-                "qwen4_exp",
-                "deepseek_v41",
-            }:
+            config_model_type = (entry.config_model_type or "").replace("-", "_").lower()
+            if is_qwen4_family(config_model_type) or config_model_type == "deepseek_v41":
                 candidate = self._current_ceiling()
                 if candidate <= 0:
                     candidate = self._fallback_admission_ceiling()

@@ -1,0 +1,102 @@
+diff --git a/wardex/custom_kernels/quant_matmul/csrc/affine_qmm_nax.metal b/wardex/custom_kernels/quant_matmul/csrc/affine_qmm_nax.metal
+index 3749e509..cfe524de 100644
+--- a/wardex/custom_kernels/quant_matmul/csrc/affine_qmm_nax.metal
++++ b/wardex/custom_kernels/quant_matmul/csrc/affine_qmm_nax.metal
+@@ -41,7 +41,7 @@
+                                                                                \
+     threadgroup T Ws[BN * BK_padded];                                          \
+                                                                                \
+-    qmm_t_nax_tgp_impl<T, group_size, bits, true, BM, BK, BN, WM, WN>(         \
++    qmm_t_nax_tgp_impl<T, group_size, bits, true, T, BM, BK, BN, WM, WN>(      \
+         w,                                                                     \
+         scales,                                                                \
+         biases,                                                                \
+@@ -51,6 +51,7 @@
+         K,                                                                     \
+         N,                                                                     \
+         M,                                                                     \
++        K, /* k_end (MLX 0.32.5): full reduction, no split-K */               \
+         tid,                                                                   \
+         lid,                                                                   \
+         simd_gid,                                                              \
+@@ -150,7 +151,7 @@ instantiate_qwen35_q_affine_nax_variants(8, 128);
+     threadgroup T Ws[BN * BK_padded];                                          \
+                                                                                \
+     const bool second = static_cast<int>(tid.x) * BN >= split_n;               \
+-    qmm_t_nax_tgp_impl<T, group_size, bits, true, BM, BK, BN, WM, WN>(         \
++    qmm_t_nax_tgp_impl<T, group_size, bits, true, T, BM, BK, BN, WM, WN>(      \
+         second ? w1 : w,                                                       \
+         second ? scales1 : scales,                                             \
+         second ? biases1 : biases,                                             \
+@@ -160,6 +161,7 @@ instantiate_qwen35_q_affine_nax_variants(8, 128);
+         K,                                                                     \
+         N,                                                                     \
+         M,                                                                     \
++        K, /* k_end (MLX 0.32.5): full reduction, no split-K */               \
+         second ? uint3(tid.x - split_n / BN, tid.y, tid.z) : tid,              \
+         lid,                                                                   \
+         simd_gid,                                                              \
+diff --git a/wardex/custom_kernels/quant_matmul/csrc/command_buffer_caps.cpp b/wardex/custom_kernels/quant_matmul/csrc/command_buffer_caps.cpp
+index a61626e7..5cd52582 100644
+--- a/wardex/custom_kernels/quant_matmul/csrc/command_buffer_caps.cpp
++++ b/wardex/custom_kernels/quant_matmul/csrc/command_buffer_caps.cpp
+@@ -2,45 +2,32 @@
+ #include "command_buffer_caps.h"
+ 
+ #include "mlx/backend/metal/device.h"
++#include "mlx/config.h"
+ 
+ namespace wardex::quant_matmul {
+ 
+ namespace metal = mlx::core::metal;
++namespace config = mlx::core::config;
+ 
+ namespace {
+ 
+-// metal::Device keeps its buffer caps private and has no setter. An explicit
+-// instantiation may name a private member, so these tags hand out pointers to
+-// the two fields; a renamed field fails to compile instead of misbehaving.
+-template <typename Tag, typename Tag::type Member>
+-struct DeviceField {
+-  friend typename Tag::type field(Tag) {
+-    return Member;
+-  }
+-};
+-
+-struct OpsPerBuffer {
+-  using type = int metal::Device::*;
+-  friend type field(OpsPerBuffer);
+-};
+-
+-struct MbPerBuffer {
+-  using type = int metal::Device::*;
+-  friend type field(MbPerBuffer);
+-};
+-
+-template struct DeviceField<OpsPerBuffer, &metal::Device::max_ops_per_buffer_>;
+-template struct DeviceField<MbPerBuffer, &metal::Device::max_mb_per_buffer_>;
++constexpr const char* kMaxOps = "MLX_MAX_OPS_PER_BUFFER";
++constexpr const char* kMaxMb = "MLX_MAX_MB_PER_BUFFER";
+ 
+ } // namespace
+ 
++// Since MLX 0.32.5, CommandEncoder::needs_commit() reads the caps through
++// config::get(), which stores the device default (or the MLX_* environment
++// value) in MLX's global config map on the first commit. Writing the device's
++// private fields no longer has any effect, so set the caps in that map.
+ std::tuple<int, int> set_command_buffer_caps(int ops, int mb) {
+   auto& d = metal::device(mlx::core::Device::gpu);
+-  auto previous = d.get_max_ops_mb_per_buffer();
+-  d.*field(OpsPerBuffer{}) = ops;
+-  d.*field(MbPerBuffer{}) = mb;
+-  return previous;
++  auto [default_ops, default_mb] = d.get_default_max_ops_mb_per_buffer();
++  int previous_ops = config::get(kMaxOps, default_ops);
++  int previous_mb = config::get(kMaxMb, default_mb);
++  config::update(kMaxOps, ops);
++  config::update(kMaxMb, mb);
++  return std::make_tuple(previous_ops, previous_mb);
+ }
+ 
+-
+ } // namespace wardex::quant_matmul

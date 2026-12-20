@@ -161,7 +161,9 @@ class D1Model:
             hidden = yield from self._hidden(
                 ids, state_length, question, media, chunk_size
             )
-            probabilities += engine._read(items[group], ends, hidden, None)
+            # mlx-vlm 0.8 reads packed rows in batches (#2850); this is one row.
+            row = {"group": items[group], "ends": ends, "ids": ids, "positions": None}
+            probabilities += engine._read_batch([row], hidden[None])[0]
             input_tokens += len(ids)
         # The expected level, as the other /v1/systemone models answer a score.
         answers = {
@@ -198,9 +200,8 @@ class D1Model:
                 )
             hidden[mx.array(slots)] = features.astype(hidden.dtype)
         length = len(ids)
-        masks = set_masks(
-            length, state_length, question, self.model.config.text_config.sliding_window
-        )
+        window = int(self.model.config.text_config.sliding_window)
+        masks = set_masks(length, state_length, question, window)
         hidden = hidden[None]
         layers = backbone.layers
         depth = len(layers)
@@ -208,7 +209,15 @@ class D1Model:
         while done < depth:
             end = min(depth, done + max(1, chunk_size() * depth // length))
             for layer in layers[done:end]:
-                hidden = layer(hidden, masks[layer.layer_type], None)
+                mask = masks[layer.layer_type]
+                # mlx-vlm 0.8 drops the dense sliding mask past max(window, 512)
+                # and expects the layer to window its attention instead.
+                sliding_window = (
+                    window
+                    if layer.layer_type == "sliding_attention" and mask is None
+                    else None
+                )
+                hidden = layer(hidden, mask, sliding_window=sliding_window)
             mx.eval(hidden)
             yield length * end // depth - length * done // depth
             done = end

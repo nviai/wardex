@@ -128,6 +128,7 @@ from .utils.metal_sync import (
     set_chunk_memory_limit,
     unreleased_graphics_bytes,
 )
+from .utils.model_family import is_qwen4_family
 from .utils.proc_memory import get_graphics_footprint, get_phys_footprint
 from .utils.sampling import make_no_repeat_ngram_processor, select_logprobs
 from .utils.sampling import make_sampler as wardex_make_sampler
@@ -3436,7 +3437,7 @@ class Scheduler:
             # Wider chunks feed the Qwen3.5 MoE expert GEMMs more rows. Dense
             # Qwen3.5 gains under 2% and keeps the default chunk and block.
             is_qwen35_moe = model_type.startswith("qwen3_5_moe")
-            is_qwen4 = model_type.startswith("qwen4_exp")
+            is_qwen4 = is_qwen4_family(model_type)
             if is_qwen4:
                 from .custom_kernels.attention import fast
 
@@ -3502,7 +3503,7 @@ class Scheduler:
                 model_type = str(
                     getattr(getattr(self.model, "config", None), "model_type", "") or ""
                 )
-            if not model_type.startswith("qwen4_exp"):
+            if not is_qwen4_family(model_type):
                 return 0
             from .custom_kernels.attention import fast
             from .custom_kernels.nax import is_nax_available

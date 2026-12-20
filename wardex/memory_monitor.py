@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 from wardex.exceptions import PrefillMemoryExceededError, describe_ceiling_binding
 from wardex.patches.deepseek_v4.indexer_dispatch import native_indexer_eligible
 from wardex.utils.hardware import format_bytes, get_max_working_set_bytes
+from wardex.utils.model_family import is_qwen4_family
 
 logger = logging.getLogger(__name__)
 
@@ -1840,7 +1841,7 @@ def make_prefill_memory_profile(
 ) -> PrefillMemoryProfile | None:
     """Build a model-specific prefill strategy when the uniform formulas fail."""
     model_type = str(_cfg_get(config, "model_type", "") or "")
-    if model_type.startswith("qwen4_exp"):
+    if is_qwen4_family(model_type):
         return _make_qwen4_exp_prefill_memory_profile(
             config, compute_dtype_size=compute_dtype_size
         )
@@ -2001,7 +2002,7 @@ def estimate_qwen4_exp_kv_bytes_per_token(
     dtype_size: float,
 ) -> float | None:
     """Price Qwen4 QSA K/V plus its raw index keys and MRoPE positions."""
-    if not str(_cfg_get(config, "model_type", "")).startswith("qwen4_exp"):
+    if not is_qwen4_family(_cfg_get(config, "model_type", "")):
         return None
     if cache_list is None:
         return None

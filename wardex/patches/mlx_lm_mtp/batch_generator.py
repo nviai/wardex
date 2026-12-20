@@ -450,6 +450,7 @@ _SPEC_CAPS_TARGET_TYPES = frozenset(
         "qwen3_6_moe",
         "qwen4_exp",
         "qwen4_exp_text",
+        "qwen4_moe",
     }
 )
 

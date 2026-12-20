@@ -17,6 +17,7 @@ from ..patches.inkling2 import INKLING2_MODEL_TYPES
 from ..patches.mlx_vlm_minimax_m3_compat import adopt_expert_global_scales
 from ..patches.qwen35_yarn import apply_qwen35_yarn_patch, set_context_window
 from ..patches.raon1_mini import normalize_raon1_mini_model_file
+from .model_family import is_qwen4_family
 
 logger = logging.getLogger(__name__)
 
@@ -703,7 +704,7 @@ def maybe_apply_pre_load_patches(
                 )
 
     model_type = config.get("model_type")
-    if for_vlm and model_type in {"qwen3_5", "qwen3_5_moe", "qwen4_exp"}:
+    if for_vlm and (model_type in {"qwen3_5", "qwen3_5_moe"} or is_qwen4_family(model_type)):
         from ..patches.qwen35_ssm_mask import apply_qwen35_ssm_mask_patch
 
         apply_qwen35_ssm_mask_patch()
@@ -885,7 +886,7 @@ def maybe_apply_pre_load_patches(
                 model_name,
             )
 
-    if for_vlm and model_type == "qwen4_exp":
+    if for_vlm and is_qwen4_family(model_type):
         from ..patches.mlx_vlm_qwen4_exp_compat import (
             apply_mlx_vlm_qwen4_exp_compat_patch,
             configure_qwen4_exp_runtime,
@@ -1147,7 +1148,7 @@ def maybe_apply_pre_load_patches(
                             model_name,
                         )
     elif (
-        model_type != "qwen4_exp"
+        not is_qwen4_family(model_type)
         and model_settings is not None
         and getattr(model_settings, "mtp_enabled", False)
     ):
@@ -1297,7 +1298,7 @@ def _nextn_weight_prefixes(model_path: str | Path) -> tuple[str, ...]:
         config = json.loads((Path(model_path) / "config.json").read_text())
     except Exception:
         return ()
-    if config.get("model_type") == "qwen4_exp":
+    if is_qwen4_family(config.get("model_type")):
         # The dedicated Qwen4 runtime constructs a root-level MTP module and
         # can bind only the embedded mtp.* layouts. Extra nextn decoder layers
         # must not make generic callers report this checkpoint as compatible.
@@ -1505,7 +1506,7 @@ def lightning_mtp_supported(model_path: str | Path) -> bool:
         from ..patches.inkling2.dspark import bundled_inkling2_dspark_path
 
         return bundled_inkling2_dspark_path(model_path) is not None
-    if model_type == "qwen4_exp":
+    if is_qwen4_family(model_type):
         if not _has_mtp_heads(config):
             return False
     elif not _is_mtp_compatible(config, model_type):
