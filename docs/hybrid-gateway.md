@@ -130,6 +130,19 @@ Not verified yet: that the ChatGPT backend accepts requests from a non-OpenAI-na
 - **ChatGPT quota**: the active limit's windows (5h and weekly) with used % and reset times, plus the block reason while the plan is used up.
 - **Local model** (Auto's fallback model, and the model for Local), **Switch to local at** (90 % / 95 % / Block), **Last switch to local** with its reason, and **Last request** with counts per route.
 
+## Prompt-injection check for Codex (S6)
+
+With agent hooks on and `injection_check` on, the Codex gateway checks every tool output Codex sends back to the model before it goes to OpenAI (Codex's own hooks can't see tool output as content). Pattern rules run on all outputs; with the local-model tier on, the local model also reads MCP results and the output of shell commands that fetch from the network. A suspicious output gets a one-paragraph warning in front of it, telling the model it is untrusted data. Verdicts are cached by content, so later turns carry the same warning and the prompt cache keeps working. Only cloud requests are checked; failures forward the request unchanged.
+
+## Hiding personal information (S7)
+
+With agent hooks on, `pii_mask` set to **on** and its `gateway` option on (the default), the gateway masks personal information in everything it forwards to Anthropic or OpenAI: the system prompt, what you type, the conversation history, tool calls and tool results. Requests it serves with a local model are not masked; they never leave the Mac. It uses the same detectors, key and vault as the hooks ([agent-hooks.md](agent-hooks.md#features)), so a value has the same tag everywhere.
+
+- **What is masked:** text and tool-result content, `tool_use` input values (not paths or URLs) and Codex `input` messages, `function_call` arguments and outputs. Thinking blocks (they are signed), images, documents, `cache_control` and Codex `reasoning` items are left alone. Pattern rules run on every part; the local model reads only your text and tool results. Every value found anywhere in a request is masked in every part, and so are values behind tags already in the history.
+- **What comes back:** real values are put back in the reply's text (what you see) and in the input of file-editing tools only (Claude Code `Write`, `Edit`, `MultiEdit`, `NotebookEdit`, `Grep`; Codex `apply_patch`). Shell, web and MCP calls keep their tags. Streaming replies hold back a partial tag until it is complete; other events pass through unchanged.
+- **Cache and latency:** masking is deterministic, so the prompt cache keeps working. Pattern rules take about 150 ms on a 0.9 MB conversation the first time and 7–15 ms once cached. With the local model, the first request of a long session waits at most `timeout_ms` + 0.5 s; whatever the model hasn't answered by then is masked by pattern rules for that request.
+- **Limits:** per-project overrides and holdout don't apply (the gateway doesn't know the working directory). If the local model times out on a part, a name in it goes out once and that part changes on the next turn (one cache miss). Shadow mode only counts what it would mask. Failures send the original request or reply unchanged.
+
 ## Settings and endpoints
 
 Stored in `settings.json` under `claude_code`: `route_mode`, `fallback_chain`, `local_model`, `small_tasks_local`, `proactive_threshold`, `upstream_url`, `api_key_fallback` (default `false`), `anthropic_api_key`, `api_key_daily_token_limit` (`0` = no cap). `route_mode: null` follows the older `mode` (cloud → claude, local → local), and setting a route keeps `mode` in step.

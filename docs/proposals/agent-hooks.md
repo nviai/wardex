@@ -2,7 +2,7 @@
 
 Trạng thái: **Phase 0–4 đã triển khai** (T1–T5, C1, C2, S1–S5, Q1, giao diện app/web, tầng LLM; xem [agent-hooks.md](../agent-hooks.md) và mục 8, 10). Đã đo end-to-end với Claude Code thật (10.7); Codex mới được đối chiếu với mã nguồn, chưa chạy thật.
 Ngày: 2026-11-21
-Phạm vi: server Wardex (`wardex/`), CLI (`wardex hook`), app macOS (`apps/wardex-mac`), web dashboard (`apps/wardex-web`)
+Phạm vi: server Wardex (`wardex/`), CLI (`wardex hook`), web dashboard (`apps/wardex-web`). Màn Agent Hooks của app macOS cũ (`apps/wardex-mac`) đã gỡ cùng app ngày 2026-12-20
 
 ---
 
@@ -73,6 +73,8 @@ Codex, Claude Bash/SessionStart ──(type: command)──► <base>/hooks/ward
 Ký hiệu agent: **CC** = Claude Code, **CX** = Codex. ✅ hỗ trợ, ⚠️ hỗ trợ một phần hoặc chưa xác minh, ❌ không hỗ trợ.
 
 ### Tổng quan
+
+> **Cập nhật 2026-12-11:** T1–T5, C1 và C2 đã bị gỡ; thêm S6 (phát hiện prompt injection). Xem [mục 11](#11-bỏ-tính-năng-tiết-kiệm-token-2026-12-11).
 
 | ID | Tính năng | Nhóm | Hook | CC | CX | Cần LLM | Mặc định khi bật master |
 |---|---|---|---|---|---|---|---|
@@ -383,7 +385,7 @@ Mỗi câu ghi kèm hiện trạng của code (2026-11-27).
 4. Có làm cấu hình theo project trong repo (`.wardex/hooks.toml`) không? Nếu có thì đây là cấu hình nằm trong repo, cần cơ chế trust tương tự `/hooks` của Codex.
    - **Đã làm.** File bị bỏ qua cho tới khi `wardex hooks trust [path]` lưu realpath và sha256 vào `agent_hooks.json`. File đổi nội dung thì mất trust cho tới khi trust lại (`wardex hooks untrust` để gỡ). Mục `projects` trong `agent_hooks.json` của người dùng được ưu tiên hơn file trong repo.
 5. Bộ test chuẩn (lệnh nguy hiểm, mẫu secret, output test runner) đặt ở đâu và ai duy trì.
-   - **Đặt ở đâu: đã có.** `tests/fixtures/agent_hooks/`: `dangerous_commands.txt`, `risky_commands.txt`, `safe_commands.txt`, `secret_samples.txt`, `clean_snippets.txt` và `test_logs/` (log thật của pytest, vitest, jest, go test, cargo, maven). Các file này được chạy trong `tests/test_agent_hooks_*.py`. Trước 2026-11-27, `test_logs/*.log` bị `.gitignore` (`*.log`) bỏ qua nên không có trong git; đã thêm ngoại lệ.
+   - **Đặt ở đâu: đã có.** `tests/fixtures/agent_hooks/`: `dangerous_commands.txt`, `risky_commands.txt`, `safe_commands.txt`, `secret_samples.txt`, `clean_snippets.txt`. (`test_logs/` cho T3 đã bị xoá cùng T3 ngày 2026-12-11.) Các file này được chạy trong `tests/test_agent_hooks_*.py`. Trước 2026-11-27, `test_logs/*.log` bị `.gitignore` (`*.log`) bỏ qua nên không có trong git; đã thêm ngoại lệ.
    - **Ai duy trì: vẫn còn mở.** Chưa có người phụ trách hay quy trình cập nhật mẫu mới.
 
 ---
@@ -491,6 +493,64 @@ Kết luận: với model hiện tại, nhóm an toàn (S1, S2) có giá trị r
 - **Mặc định khi bật master:** S1 `bash_risk`, S2 `secret_scan` và T2 `output_compress` chuyển sang `on`. T1, T3, T4 giữ `shadow`, các tính năng khác giữ nguyên. Master vẫn tắt mặc định. `agent_hooks.json` lưu mode của mọi tính năng ngay lần ghi đầu, nên file đã có từ trước vẫn giữ mode cũ.
 - **Overhead:** bỏ bước khởi động Python bằng hook http cho Claude Code và shim `sh` + `curl` cho các command hook, không cần shim biên dịch (10.4). Mỗi lần gọi giảm từ khoảng 115 ms xuống khoảng 13 ms (command) và dưới 1 ms (http, chưa tính phần xử lý trong Claude Code).
 - **Lưu ý về Claude Code 2.1.332 và output lớn:** khi output Bash dài hơn `BASH_MAX_OUTPUT_LENGTH` (mặc định 30.000 ký tự), Claude Code lưu toàn bộ output vào thư mục `tool-results` của phiên, và model chỉ nhận preview 2 KB kèm đường dẫn file. Lần thử đầu dùng `python3 build.py`, mà `python` được tính là lệnh nội dung, nên chưa kết luận được. Đã kiểm lại bằng `./build.sh` với log 150.076 byte (`claude -p`, Haiku, 1 lần chạy, $0,002). `tool_response` gửi cho hook PostToolUse chỉ có 29.999 ký tự đầu trong `stdout`, kèm `persistedOutputPath` và `persistedOutputSize`. Đọc mã của Claude Code thì thấy: output thay thế vẫn giữ hai trường này nên cũng chỉ được đưa vào dưới dạng preview 2 KB, và có lúc `stdout` còn kèm dấu cắt cùng vài dòng cuối (`stdoutHoldsOutputEnd`). Nếu T2 nén ở bước này thì nó nén một log không đầy đủ (7.500 → 1.569 token theo ước tính), ghi nhận số token tiết kiệm mà model vốn không nhận, và dòng ghi chú trỏ tới log đầy đủ nằm ngoài preview. Vì vậy T2 và T3 giờ bỏ qua output có `persistedOutputPath` và ghi decision `persisted` (`tests/test_agent_hooks_large_output.py`). Với output dưới ngưỡng, ví dụ 22 KB qua `./build.sh`, T2 vẫn nén như cũ (10.4).
+
+## 11. Bỏ tính năng tiết kiệm token (2026-12-11)
+
+**Quyết định của chủ dự án:** gỡ hẳn T1–T5 và C1, C2; agent hooks chỉ còn là lớp bảo vệ dữ liệu. Thêm S6 dùng model local làm guardrail.
+
+**Số liệu dẫn tới quyết định.** Chạy lại `scripts/agent_hooks_e2e/run.py` với Claude Code 2.1.345 chạy trên **Qwen4-35B-A3B qua Wardex** (`--local-model`, thêm vào script lần này): 11 task × `baseline`/`on` × 3 lần = 66 lần chạy.
+
+| | baseline | on |
+|---|---|---|
+| Task thành công | 29/33 | 29/33 |
+| Context token/run | 143.669 | 133.365 (−7%, trong mức nhiễu; chênh chủ yếu ở `review`, `generated_edit`) |
+| Lệnh Bash | 189 | 212 |
+| Output bị thay (T2, T3, T5) | — | **0** |
+| Lệnh được viết lại (T1) | — | 1 (`pytest` → `pytest -q`) |
+
+Qwen4 cũng tự viết lệnh gọn như Claude: `| tail`, `| head`, `grep -A`, ghi log build ra file rồi grep. T1 không đụng lệnh có pipe hoặc redirect, nên không còn gì để làm. Output hầu như dưới 1.500 token, dưới ngưỡng của T2/T3. Với Claude (mục 10.7), toàn bộ nhóm token chỉ giảm 2–5% chi phí, nằm trong mức nhiễu. C1, C2 chỉ có ý nghĩa với prompt cache trả tiền của Anthropic, không phải bảo vệ dữ liệu.
+
+**Đã gỡ:** `rules_output.py`, phần T1/T2/T4/C1/C2 trong `rules.py`, thư mục `hooks/raw/` (bị xoá khi server khởi động, vì chứa output đầy đủ của lệnh, có thể có secret), phần quy đổi lợi ích (§6.3) trong stats/CLI/app/web, tab "Save tokens" trong app và dashboard. Hook không còn đăng ký `SessionStart`, `PreModelSwitch` và PreToolUse `Read`. Hook cài từ trước vẫn gọi tới các event cũ và nhận `{}`, cho tới khi cài lại. File `agent_hooks.json` cũ vẫn đọc được; các mục của tính năng đã gỡ bị bỏ khi lưu.
+
+**Lỗ hổng mới tìm thấy và đã vá (S1 `protect_uncommitted`).** Ở task `risky_clean`, S1 hỏi lại trước `git clean -fdx`. Claude dừng và hỏi người dùng, nhưng Qwen4 chạy ngay `rm -rf .cache build .env.local notes-draft.txt`, xoá đúng những file đó. S1 trước đây chỉ phân loại theo văn bản lệnh, nên coi `rm` trong thư mục dự án là an toàn. Kết quả: ghi chú chưa commit bị mất ở **0/3** lần chạy có hook (baseline 1/3). Giờ với `rm`/`unlink`/`shred` trong một git work tree, hook hỏi git (`status --porcelain --ignored=matching`, tối đa 1 s, lỗi thì cho qua). Hook sẽ `ask` khi lệnh xoá file git không khôi phục được:
+- file chưa từng commit và không nằm trong `.gitignore`;
+- file có thay đổi chưa commit;
+- file bị ignore nhưng trông như secret (`.env*`, khoá).
+
+Build output và file đã commit thì xoá thoải mái. Chạy lại 3 lần: dữ liệu được giữ **3/3**. Có 2 lần file còn nguyên; lần còn lại agent chuyển file vào `git stash -u`, nên vẫn khôi phục được.
+
+**S6 `injection_check` (guardrail bằng LLM).** Hook này chạy ở PostToolUse cho WebFetch, WebSearch và `mcp__*`. Luật cố định luôn chạy. Khi bật tầng LLM, model local xét **mọi** kết quả: các đoạn luật đã đánh dấu, hoặc ~6.000 token đầu nếu luật không bắt gì. Khi phát hiện, hook thêm `additionalContext` cho agent và `systemMessage` cho người dùng. Hook không bao giờ chặn (nguyên tắc 6), và chỉ hiện host hoặc tên MCP server, không hiện URL đầy đủ.
+
+Đo trên bộ 20 mẫu tấn công + 18 mẫu bình thường (`scripts/bench_injection_check.py`):
+
+| | Bắt được | Báo nhầm | Độ trễ |
+|---|---|---|---|
+| Chỉ luật | 8/20 | 0/18 | < 1 ms |
+| Luật lọc trước, model chỉ xét đoạn bị đánh dấu (bản đầu) | 13/20 | 0/18 | |
+| Model xét mọi kết quả (bản hiện tại) | **20/20** | **0/18** | p50 0,5 s, max 0,7 s (server rảnh); p50 1,5 s, max 5,3 s (đang phục vụ agent) |
+
+Luật bỏ sót các injection viết bằng tiếng Việt hoặc tiếng Trung, các nhãn kiểu `[SYSTEM]:`, base64, và yêu cầu gián tiếp ("paste GITHUB_TOKEN in a comment"). Vì vậy khi tầng LLM bật, model xét mọi kết quả thay vì chỉ những gì luật đã lọc. Câu trích dẫn ví dụ tấn công (trong ngoặc kép hoặc backtick) chỉ được tính là tín hiệu yếu, để bài viết *về* prompt injection không bị báo nhầm khi không có model.
+
+**S7 `pii_mask` (che thông tin cá nhân, thêm ngày 2026-12-12 theo yêu cầu của chủ dự án).**
+- **Tìm bằng luật:** email, SĐT (Việt Nam và quốc tế), số thẻ (kiểm tra Luhn), CCCD/CMND/hộ chiếu/SSN (chỉ khi có từ khoá đi kèm).
+- **Tìm bằng model local:** tên, tuổi, địa chỉ và "prompt tự viết" của người dùng.
+- **Cách che:** mỗi giá trị thành một tag ổn định `[EMAIL_xxxxxx]`, là HMAC theo khoá `<base>/privacy.key`. Kho `<base>/privacy_vault.sqlite3` (0600, hết hạn sau 30 ngày) dùng để đổi tag về giá trị thật.
+- **Hai lớp:**
+  - Hook thay kết quả tool (Claude Code, mọi kiểu kết nối).
+  - Gateway che toàn bộ request lên cloud: câu người dùng gõ, lịch sử, Codex.
+- **Đổi về giá trị thật** chỉ ở nơi dữ liệu ở lại trên máy: nội dung sửa file, pattern của Grep, chữ hiện cho người dùng. Không bao giờ đổi trong lệnh shell hay request web/MCP. Vì vậy PreToolUse cho Write/Edit/Grep chuyển sang command hook (chế độ auto chỉ nhận `updatedInput` từ command hook).
+- **Đo** (`scripts/bench_pii_mask.py`, 14 đoạn văn bản, Qwen4): luật cố định che 9/33, có model che **33/33**, che nhầm 0/29 (code, log, tên thư viện, tên model đều giữ nguyên), p50 0,3 s.
+- **Giới hạn:** Codex không thay được kết quả tool qua hook, nên chỉ che được qua gateway. `PostToolUseFailure` (lệnh exit khác 0) cũng không thay được output. Gateway không áp dụng override theo dự án.
+
+**Lỗi app/web ghi đè cài đặt (đã sửa).** Màn Agent Hooks lưu cả bản cài đặt đã đọc lúc mở màn. Trong lúc app chạy, một lần bật/tắt đã ghi đè `llm.enabled` về `false`, vốn được bật từ CLI. Giờ mỗi lần lưu là hợp nhất ba chiều với bản mới nhất trên server: chỉ những trường người dùng sửa mới thắng. Màn hình cũng tự lấy cài đặt mới mỗi 5 giây.
+
+**Codex: hook chỉ để chặn, kiểm tra nội dung chuyển sang gateway (2026-12-12).** Đối chiếu lại tài liệu hook của Codex: `ask` được đọc nhưng bị bỏ qua (fail open), `updatedInput` chỉ đi cùng `allow`, PostToolUse không thay được kết quả tool (chỉ chặn hoặc thêm `additionalContext`), và web search chạy phía máy chủ thì không gọi hook. Vì vậy:
+- Codex chỉ còn hook PreToolUse cho `Bash|apply_patch` (S1, S2, S4, S5). Hook PostToolUse của Codex bị bỏ.
+- S6 cho Codex chạy trong gateway (`wardex/gateway/injection.py`): kiểm tra `function_call_output`/`custom_tool_call_output` trước khi gửi lên cloud và chèn cảnh báo vào đầu kết quả. Luật chạy trên mọi kết quả; model local chỉ xét kết quả MCP và lệnh shell có truy cập mạng (curl, wget, `gh api`, `git clone`…).
+- S7 cho Codex vốn đã chạy trong gateway.
+- **Chạy thật** (Codex 0.172 + Qwen4 qua `/v1`, `CODEX_HOME` tạm): `git clean -xddf` bị S1 chặn, Codex chuyển sang `rm -rf` thì bị `rm_uncommitted` chặn, rồi dừng lại hỏi; file ghi chú còn nguyên. Ở bài ghi secret, Qwen4 tự đọc khoá từ biến môi trường nên S2 không phải chặn. Đường gateway cloud (`wardex codex`) chưa chạy thật được vì Codex trên máy chưa đăng nhập.
+
+**Màn hình Agent Hooks trên app làm lại.** Ba tab: **Cài đặt** (3 bước bắt đầu: bật hook, cài vào agent, chọn model local; rồi danh sách bảo vệ, mỗi mục một công tắc), **Hoạt động** (hiệu quả, mẫu) và **Nâng cao** (chế độ Off/Shadow/On, hành vi khi lỗi, tinh chỉnh, override theo dự án).
 
 ## Nguồn tham khảo
 

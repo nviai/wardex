@@ -959,6 +959,7 @@ def _get_claude_gateway():
             local_handler=_local,
             local_count_handler=_local_count,
             context_window=_configured_max_context_window,
+            hooks_service=_get_agent_hooks_service,
         )
     return _claude_gateway
 
@@ -976,6 +977,7 @@ def _get_codex_gateway():
             lambda: _server_state.global_settings,
             local_handler=_local,
             context_window=_configured_max_context_window,
+            hooks_service=_get_agent_hooks_service,
         )
     return _codex_gateway
 

@@ -54,7 +54,7 @@ def _handlers(hooks):
     return [h for groups in hooks.values() for g in groups for h in g["hooks"]]
 
 
-def test_claude_open_policy_uses_http_except_bash_and_session_start(env):
+def test_claude_open_policy_uses_http_except_bash(env):
     home, base = env
     rt = _runtime(base)
     result = install.install("claude", rt)
@@ -64,9 +64,11 @@ def test_claude_open_policy_uses_http_except_bash_and_session_start(env):
     token = load_hook_token(base)
     assert token and oct((base / "agent_hooks.token").stat().st_mode)[-3:] == "600"
 
-    bash, rest = hooks["PreToolUse"]
-    assert bash["matcher"] == "Bash"
-    assert bash["hooks"] == [
+    # Every PreToolUse is a command hook: in auto mode Claude Code only takes
+    # rewritten input (S5 dry run, S7 restored tags) from a command hook.
+    (pre,) = hooks["PreToolUse"]
+    assert pre["matcher"] == "Bash|Write|Edit|MultiEdit|NotebookEdit|Grep"
+    assert pre["hooks"] == [
         {
             "type": "command",
             "command": str(base / "hooks" / "wardex-hook"),
@@ -74,23 +76,14 @@ def test_claude_open_policy_uses_http_except_bash_and_session_start(env):
             "timeout": 10,
         }
     ]
-    assert rest["matcher"] == "Read|Write|Edit|MultiEdit|NotebookEdit"
-    assert rest["hooks"] == [
-        {
-            "type": "http",
-            "url": "http://127.0.0.1:8765/v1/hooks/claude/pre-tool-use",
-            "timeout": 10,
-            "headers": {
-                HOOK_TOKEN_HEADER: token,
-                HOOKS_DISABLE_HEADER: "${WARDEX_HOOKS_DISABLE}",
-            },
-            "allowedEnvVars": ["WARDEX_HOOKS_DISABLE"],
-        }
-    ]
-    assert hooks["PostToolUse"][0]["hooks"][0]["type"] == "http"
-    assert hooks["PreModelSwitch"][0]["hooks"][0]["type"] == "http"
-    # Claude Code runs no http hooks on SessionStart.
-    assert hooks["SessionStart"][0]["hooks"][0]["type"] == "command"
+    (post,) = hooks["PostToolUse"]
+    assert post["matcher"] == (
+        "Bash|Read|Grep|Write|Edit|MultiEdit|NotebookEdit|WebFetch|WebSearch|mcp__.*"
+    )
+    assert post["hooks"][0]["type"] == "http"
+    assert post["hooks"][0]["headers"][HOOK_TOKEN_HEADER] == token
+    # The token-saving and cache-notice events are gone.
+    assert set(hooks) == {"PreToolUse", "PostToolUse"}
     # No http hook is ever fail-closed: Claude Code fails them open.
     assert all("onFailure" not in h for h in _handlers(hooks))
     assert all(install.is_wardex_handler(h) for h in _handlers(hooks))
@@ -106,7 +99,9 @@ def test_closed_policy_keeps_claude_on_command_hooks(env):
     assert result["transport"] == "command" and result["complete"]
     hooks = json.loads((home / ".claude/settings.json").read_text())["hooks"]
     assert {h["type"] for h in _handlers(hooks)} == {"command"}
-    assert hooks["PreToolUse"][0]["matcher"].startswith("Bash|Read|")
+    assert hooks["PreToolUse"][0]["matcher"] == (
+        "Bash|Write|Edit|MultiEdit|NotebookEdit|Grep"
+    )
 
 
 def test_codex_gets_shim_command_strings(env):
@@ -114,6 +109,8 @@ def test_codex_gets_shim_command_strings(env):
     install.install("codex", _runtime(base))
     hooks = json.loads((home / ".codex/hooks.json").read_text())["hooks"]
     assert hooks["PreToolUse"][0]["matcher"] == "Bash|apply_patch"
+    # Codex hooks only block or rewrite; S6 and S7 run in the gateway.
+    assert set(hooks) == {"PreToolUse"}
     for h in _handlers(hooks):
         assert h["type"] == "command"
         assert h["command"].startswith(str(base / "hooks" / "wardex-hook") + " hook ")
@@ -148,7 +145,8 @@ def test_legacy_python_install_is_detected_and_replaced(env):
     install.install("claude", _runtime(base))
     hooks = json.loads(cfg.read_text())["hooks"]
     assert "/Users/x/.wardex/bin/wardex" not in json.dumps(hooks)
-    assert len(hooks["PreToolUse"]) == 2
+    assert len(hooks["PreToolUse"]) == 1
+    assert hooks["PreToolUse"][0]["hooks"][0]["type"] == "command"
 
 
 def test_refresh_installed_follows_fail_policy(env):
@@ -454,3 +452,27 @@ def test_shim_round_trip_through_real_route(env):
         thread.join(timeout=5)
         hooks_routes.set_service_getter(None)
         svc.close()
+
+
+def test_reinstall_drops_removed_events(env):
+    # Installs from before the token features were removed also hooked
+    # SessionStart and PreModelSwitch; a reinstall takes them out and keeps
+    # the user's own handlers on those events.
+    home, base = env
+    cfg = home / ".claude" / "settings.json"
+    cfg.parent.mkdir()
+    install.install("claude", _runtime(base))
+    hooks = json.loads(cfg.read_text())["hooks"]
+    old = hooks["PreToolUse"][0]["hooks"][0]
+    theirs = {"type": "command", "command": "notify-start"}
+    hooks["SessionStart"] = [{"hooks": [dict(old, args=["hook", "session-start",
+                                                        "--agent", "claude"])]},
+                             {"hooks": [theirs]}]  # fmt: skip
+    hooks["PreModelSwitch"] = [
+        {"hooks": [dict(old, args=["hook", "pre-model-switch", "--agent", "claude"])]}
+    ]
+    cfg.write_text(json.dumps({"hooks": hooks}))
+    install.install("claude", _runtime(base))
+    hooks = json.loads(cfg.read_text())["hooks"]
+    assert "PreModelSwitch" not in hooks
+    assert hooks["SessionStart"] == [{"hooks": [theirs]}]

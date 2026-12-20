@@ -29,6 +29,10 @@ def _bash_pre(command):
     }
 
 
+# bash_risk asks before this one.
+FORCE_PUSH = "git push --force origin main"
+
+
 def test_marker_roundtrip(tmp_path):
     assert not hooks_paused(tmp_path)
     assert pause_info(tmp_path) == {"paused": False, "paused_at": None, "by": None}
@@ -77,21 +81,21 @@ def test_shim_returns_at_once_when_paused_even_fail_closed(tmp_path, monkeypatch
 
 def test_service_answers_nothing_and_records_nothing_while_paused(tmp_path):
     (tmp_path / "agent_hooks.json").write_text(
-        json.dumps({"enabled": True, "features": {"cmd_rewrite": {"mode": "on"}}})
+        json.dumps({"enabled": True, "features": {"bash_risk": {"mode": "on"}}})
     )
     svc = AgentHooksService(tmp_path)
     try:
-        assert svc.handle("claude_code", "PreToolUse", _bash_pre("git status"),
+        assert svc.handle("claude_code", "PreToolUse", _bash_pre(FORCE_PUSH),
                           transport="command")  # fmt: skip
         set_hooks_paused(tmp_path, True)
-        assert svc.handle("claude_code", "PreToolUse", _bash_pre("git status"),
+        assert svc.handle("claude_code", "PreToolUse", _bash_pre(FORCE_PUSH),
                           transport="command") == {}  # fmt: skip
         stats = svc.stats()
         assert stats["paused"] is True
-        assert stats["features"]["cmd_rewrite"]["decisions"]["rewrite"] == 1
+        assert stats["features"]["bash_risk"]["decisions"]["ask"] == 1
         assert "paused" in format_stats(stats).splitlines()[0]
         set_hooks_paused(tmp_path, False)
-        assert svc.handle("claude_code", "PreToolUse", _bash_pre("git status"),
+        assert svc.handle("claude_code", "PreToolUse", _bash_pre(FORCE_PUSH),
                           transport="command")  # fmt: skip
     finally:
         svc.close()
@@ -102,7 +106,7 @@ def test_http_route_and_admin_snapshot(tmp_path, monkeypatch):
     base = tmp_path / "base"
     base.mkdir()
     (base / "agent_hooks.json").write_text(
-        json.dumps({"enabled": True, "features": {"cmd_rewrite": {"mode": "on"}}})
+        json.dumps({"enabled": True, "features": {"bash_risk": {"mode": "on"}}})
     )
     svc = AgentHooksService(base)
     app = FastAPI()
@@ -114,7 +118,7 @@ def test_http_route_and_admin_snapshot(tmp_path, monkeypatch):
         with TestClient(app) as c:
             assert c.get("/admin/api/agent-hooks").json()["pause"]["paused"] is False
             set_hooks_paused(base, True, by="app")
-            r = c.post("/v1/hooks/claude/pre-tool-use", json=_bash_pre("git status"))
+            r = c.post("/v1/hooks/claude/pre-tool-use", json=_bash_pre(FORCE_PUSH))
             assert r.status_code == 200 and r.json() == {}
             snap = c.get("/admin/api/agent-hooks").json()
             assert snap["pause"]["paused"] is True and snap["pause"]["by"] == "app"
@@ -122,6 +126,49 @@ def test_http_route_and_admin_snapshot(tmp_path, monkeypatch):
             c.put("/admin/api/agent-hooks", json=snap["settings"])
             assert hooks_paused(base)
             assert c.get("/v1/hooks/stats").json()["paused"] is True
+    finally:
+        hooks_routes.set_service_getter(None)
+        svc.close()
+
+
+def test_admin_pause_endpoint_sets_and_clears_the_marker(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    base = tmp_path / "base"
+    base.mkdir()
+    settings_file = base / "agent_hooks.json"
+    settings_file.write_text(
+        json.dumps({"enabled": True, "features": {"bash_risk": {"mode": "on"}}})
+    )
+    before = settings_file.read_text()
+    svc = AgentHooksService(base)
+    app = FastAPI()
+    app.include_router(hooks_routes.event_router)
+    app.include_router(hooks_routes.admin_router)
+    hooks_routes.set_service_getter(lambda: svc)
+    try:
+        with TestClient(app) as c:
+            r = c.post("/admin/api/agent-hooks/pause", json={"paused": True})
+            assert r.status_code == 200, r.text
+            assert r.json()["pause"]["paused"] is True
+            assert r.json()["pause"]["by"] == "web"
+            assert hooks_paused(base)
+            # Paused hooks answer nothing.
+            r = c.post("/v1/hooks/claude/pre-tool-use", json=_bash_pre(FORCE_PUSH))
+            assert r.json() == {}
+            # Idempotent, and the settings file is left alone.
+            assert c.post("/admin/api/agent-hooks/pause", json={"paused": True}).status_code == 200
+            assert settings_file.read_text() == before
+
+            r = c.post("/admin/api/agent-hooks/pause", json={"paused": False})
+            assert r.status_code == 200 and r.json()["pause"]["paused"] is False
+            assert not hooks_paused(base)
+            r = c.post("/v1/hooks/claude/pre-tool-use", json=_bash_pre(FORCE_PUSH))
+            assert r.json() != {}
+
+            for bad in ({}, {"paused": "yes"}, {"paused": 1}, [True], None):
+                r = c.post("/admin/api/agent-hooks/pause", json=bad)
+                assert r.status_code == 422, bad
+            assert not hooks_paused(base)
     finally:
         hooks_routes.set_service_getter(None)
         svc.close()

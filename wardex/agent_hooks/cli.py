@@ -427,17 +427,7 @@ def _print_status(args) -> int:
 
 
 def _stats_query(args) -> str:
-    params = {"days": getattr(args, "days", 7)}
-    for arg, key in (
-        ("turns", "turns_remaining"),
-        ("write_price", "cache_write_usd_per_mtok"),
-        ("read_price", "cache_read_usd_per_mtok"),
-        ("prefill_speed", "prefill_tok_per_s"),
-    ):
-        value = getattr(args, arg, None)
-        if value is not None:
-            params[key] = value
-    return urllib.parse.urlencode(params)
+    return urllib.parse.urlencode({"days": getattr(args, "days", 7)})
 
 
 def _print_stats(args) -> int:
@@ -459,48 +449,37 @@ def _print_stats(args) -> int:
     return 0
 
 
+def _top_decisions(f: dict[str, Any]) -> str:
+    quiet = {"pass", "allow", "override", "skip", "error", "timeout", "llm_clear"}
+    decisions = sorted(
+        ((k, v) for k, v in (f.get("decisions") or {}).items() if k not in quiet and v),
+        key=lambda kv: -kv[1],
+    )
+    return ", ".join(f"{k} {v}" for k, v in decisions[:2]) or "-"
+
+
 def format_stats(data: dict[str, Any]) -> str:
     state = "enabled" if data.get("enabled") else "disabled"
     if data.get("paused"):
         state = "paused (wardex hooks resume)"
     lines = [f"Agent hooks · {state} · last {data['days']} days"]
     lines.append(
-        f"{'feature':20} {'mode':7} {'events':>7} {'applied':>8} {'saved':>14} "
-        f"{'usd':>8} {'prefill s':>9} {'p95 ms':>7}  eligibility"
+        f"{'feature':18} {'mode':7} {'events':>7} {'acted':>6} {'top decisions':24} "
+        f"{'overrides':>9} {'p95 ms':>7}  eligibility"
     )
     for name, mode in data.get("modes", {}).items():
         f = data["features"].get(name, {})
-        ratio = f.get("saved_ratio")
-        saved = f"{f.get('tokens_saved', 0):,}" + (f" ({ratio:.0%})" if ratio else "")
         p95 = f.get("latency_ms_p95")
-        b = f.get("benefit") or {}
-        usd = f"{b['usd_saved']:.2f}" if "usd_saved" in b else "-"
-        prefill = b.get("prefill_seconds_saved")
-        prefill = f"{prefill:.1f}" if isinstance(prefill, (int, float)) else "-"
+        rate = f.get("override_rate")
+        overrides = f"{rate:.0%}" if isinstance(rate, (int, float)) else "-"
         elig = f.get("eligibility") or {}
         status = elig.get("status", "")
         reason = elig.get("reason", "")
         lines.append(
-            f"{name:20} {mode:7} {f.get('events', 0):>7} {f.get('applied', 0):>8} "
-            f"{saved:>14} {usd:>8} {prefill:>9} "
+            f"{name:18} {mode:7} {f.get('events', 0):>7} {f.get('applied', 0):>6} "
+            f"{_top_decisions(f):24} {overrides:>9} "
             f"{'-' if p95 is None else round(p95, 1)!s:>7}  "
             f"{status}{f' ({reason})' if reason else ''}"
-        )
-    total = data.get("benefit")
-    if total:
-        a = total.get("assumptions", {})
-        pot = total.get("potential") or {}
-        lines.append(
-            f"\nSaved (on): {total['tokens_saved']:,} tokens ≈ ${total['usd_saved']:.2f} "
-            f"or {total['prefill_seconds_saved'] or 0:.1f} s prefill · "
-            f"would save in shadow: {pot.get('tokens_saved', 0):,} tokens "
-            f"≈ ${pot.get('usd_saved', 0):.2f}"
-        )
-        lines.append(
-            f"Assumes {a.get('turns_remaining')} more turns, cache write "
-            f"${a.get('cache_write_usd_per_mtok')}/M, read "
-            f"${a.get('cache_read_usd_per_mtok')}/M, prefill "
-            f"{a.get('prefill_tok_per_s')} tok/s"
         )
     return "\n".join(lines)
 

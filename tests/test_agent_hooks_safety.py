@@ -584,7 +584,7 @@ def _decision(result):
 class TestDispatcher:
     @pytest.fixture
     def dispatcher(self, tmp_path):
-        return Dispatcher(tmp_path / "raw")
+        return Dispatcher()
 
     def test_dangerous_is_denied(self, dispatcher):
         settings = _settings(bash_risk="on")
@@ -666,7 +666,7 @@ class TestDispatcher:
         assert _decision(result) == "ask"
 
     def test_dry_run_rewrite_applied(self, dispatcher):
-        settings = _settings(auto_dry_run="on", cmd_rewrite="off", bash_risk="off")
+        settings = _settings(auto_dry_run="on", bash_risk="off")
         payload = _bash("kubectl apply -f k8s/")
         result = dispatcher.dispatch("claude_code", "PreToolUse", payload, settings)
         updated = result.response["hookSpecificOutput"]["updatedInput"]["command"]

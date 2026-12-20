@@ -47,49 +47,39 @@ AGENTS = ("claude_code", "codex")
 
 # Default parameters for every implemented feature. ``mode`` is the only key
 # every feature shares; the rest are feature-specific knobs. The defaults only
-# apply once the master switch is on (off by default). S1, S2 and T2 default
-# to "on" and T1, T3, T4 stay in shadow, from the end-to-end runs with real
-# Claude Code (proposal §10.7).
+# apply once the master switch is on (off by default).
+#
+# Agent hooks are a data-protection layer: every feature guards the user's
+# machine, files or secrets. The token-saving features (T1-T5) and the cache
+# notices (C1, C2) were removed: with the agent on a local model (Qwen4) they
+# never fired, and with Claude they saved 2-5%, within run-to-run noise.
+# agent_hooks.json files that still carry them load fine: the global entries
+# are dropped on the next save, and stale ones under projects[] are ignored.
 FEATURE_DEFAULTS: dict[str, dict[str, Any]] = {
-    # T1: rewrite Bash commands to their compact form before they run.
-    "cmd_rewrite": {"mode": "shadow"},
-    # T2: compress long Bash output after it runs.
-    "output_compress": {
-        "mode": "on",
-        "threshold_tokens": 4000,
-        "keep_head_lines": 40,
-        "keep_tail_lines": 60,
-    },
-    # T4: stop full reads of generated/vendored or oversized files.
-    "read_guard": {
-        "mode": "shadow",
-        "max_read_tokens": 20000,
-        # Path rules (lockfiles, dist/, ...) only fire above this size, so a
-        # small lockfile can still be read when the model needs a version.
-        "path_rule_min_tokens": 2000,
-        "action": "deny",
-    },
-    # C1: warn or confirm before a model switch drops a warm prompt cache.
-    "model_switch_guard": {
-        "mode": "on",
-        "min_context_tokens": 50000,
-        "action": "confirm",
-    },
-    # C2: tell the user what resuming a cold session will re-cache.
-    "resume_cache_notice": {"mode": "on", "min_usd": 0.25},
-    # T3: replace a long test-runner log with counts plus each failure.
-    "test_summary": {"mode": "shadow", "threshold_tokens": 1500},
-    # T5: keep only useful fields of large MCP / WebFetch results.
-    "mcp_trim": {
-        "mode": "shadow",
-        "threshold_tokens": 4000,
-        # {"<tool-name substring>": {"keep": ["id", "title", ...]}}
-        "profiles": {},
-    },
-    # S1: classify Bash commands safe / risky / dangerous.
-    "bash_risk": {"mode": "on", "allowlist": []},
+    # S1: classify Bash commands safe / risky / dangerous; ask before rm /
+    # unlink / shred deletes files git cannot restore (protect_uncommitted).
+    "bash_risk": {"mode": "on", "allowlist": [], "protect_uncommitted": True},
     # S2: block writes that put a secret into a file.
     "secret_scan": {"mode": "on", "allow_paths": []},
+    # S6: warn the agent when web / MCP content tries to instruct it. Pattern
+    # rules always; the local model (LLM tier) confirms when it is on. Adds a
+    # note only, never blocks: the content has already been fetched.
+    "injection_check": {"mode": "on", "timeout_ms": 3000, "max_scan_tokens": 6000},
+    # S7: hide personal information (email, phone, card and ID numbers by
+    # pattern; names, ages, addresses and custom_prompt by the local model)
+    # in tool results before the model sees them, and in what the gateway
+    # forwards to a cloud model. Values come back only in file edits and
+    # text shown to the user (restore). Shadow until it is measured.
+    "pii_mask": {
+        "mode": "shadow",
+        "kinds": ["email", "phone", "card", "national_id", "name", "age", "address"],
+        "custom_prompt": "",
+        "allow": [],
+        "gateway": True,
+        "restore": True,
+        "timeout_ms": 3000,
+        "max_scan_tokens": 6000,
+    },
     # S4: ask before editing a generated file.
     "generated_guard": {"mode": "shadow", "action": "ask", "globs": []},
     # S5: rewrite apply-style commands to their dry-run form.
@@ -100,9 +90,9 @@ FEATURE_DEFAULTS: dict[str, dict[str, Any]] = {
     "diff_review": {"mode": "off", "timeout_ms": 3000, "min_changed_lines": 5},
 }
 
-# Optional local-model tier (S3, Q1). Off by default; never evicts the model
-# the agent runs on (design rule 5): "model" empty means "use only a model
-# that is already loaded".
+# Optional local-model tier (S3, S6, S7, Q1). Off by default; never evicts the
+# model the agent runs on (design rule 5): "model" empty means "use only a
+# model that is already loaded".
 LLM_DEFAULTS: dict[str, Any] = {
     "enabled": False,
     "model": "",
@@ -110,8 +100,6 @@ LLM_DEFAULTS: dict[str, Any] = {
 }
 
 FEATURE_ACTIONS = {
-    "read_guard": ("deny", "add_limit"),
-    "model_switch_guard": ("warn", "confirm"),
     "generated_guard": ("ask", "deny"),
 }
 
@@ -200,7 +188,7 @@ class AgentHooksSettings:
     features: dict[str, dict[str, Any]] = field(
         default_factory=lambda: copy.deepcopy(FEATURE_DEFAULTS)
     )
-    # [{"path": "~/repo", "features": {"read_guard": {"mode": "off"}}}]
+    # [{"path": "~/repo", "features": {"bash_risk": {"mode": "shadow"}}}]
     projects: list[dict[str, Any]] = field(default_factory=list)
     # [{"path": "/abs/repo/.wardex/hooks.toml", "sha256": "..."}]
     trusted_project_files: list[dict[str, str]] = field(default_factory=list)

@@ -14,6 +14,7 @@ import math
 import os
 import re
 import shlex
+import subprocess
 from collections import Counter
 from dataclasses import dataclass
 from typing import Any
@@ -951,6 +952,162 @@ def classify_bash(command: str, config: dict[str, Any]) -> SafetyDecision | None
     worst = max(ctx.hits, key=lambda h: h.level)  # max keeps the first of a tie
     return SafetyDecision(
         _LEVELS[worst.level], _ACTIONS[worst.level], worst.rule, worst.reason
+    )
+
+
+# --------------------------------------------------------------------------
+# S1, continued: deleting work git cannot bring back
+# --------------------------------------------------------------------------
+#
+# The lexical rules above let `rm -rf notes.txt build` through: it stays in
+# the project. Measured with Claude Code on a local model (Qwen4), the agent
+# answered a `git clean -fdx` ask by deleting the very same untracked files
+# with `rm`. So for rm / unlink / shred inside a git work tree, Wardex asks
+# git which targets it could not restore: untracked files that are not
+# ignored, files with unstaged changes, and ignored files that look like
+# secrets (.env*, keys). Build output and other ignored files stay free to
+# delete, and so do tracked files without changes.
+
+_DELETE_COMMANDS = {"rm", "unlink", "shred"}
+_GIT_TIMEOUT_S = 1.0
+_SECRET_LIKE = re.compile(
+    r"(?:^|/)(?:\.env(?:\..*)?|.*\.(?:pem|key|p12|pfx|keystore|jks)|"
+    r"id_(?:rsa|ed25519|ecdsa|dsa)|credentials(?:\.\w+)?|secrets?\.\w+)$",
+    re.IGNORECASE,
+)
+_MAX_LISTED = 4
+
+
+def delete_targets(command: str) -> list[tuple[str, str]]:
+    """(directory change, target) for each file an rm/unlink/shred would
+    remove, following `cd`, wrappers and `bash -c` scripts."""
+    out: list[tuple[str, str]] = []
+
+    def walk(script: str, cd: str, depth: int) -> None:
+        if depth > _MAX_DEPTH or not script.strip():
+            return
+        for pipeline in _lex(script):
+            for seg in pipeline:
+                argv, _root = _unwrap(_split_words(seg.text), _Ctx([]), depth + 1)
+                if not argv:
+                    continue
+                name = _cmd_name(argv[0])
+                if name == "cd":
+                    target = next((a for a in argv[1:] if not a.startswith("-")), "")
+                    if target and not target.startswith(("~", "$")):
+                        cd = os.path.join(cd, target)
+                elif name in _SHELLS and argv[1:2] == ["-c"] and len(argv) > 2:
+                    walk(argv[2], cd, depth + 1)
+                elif name in _DELETE_COMMANDS:
+                    end = False
+                    for arg in argv[1:]:
+                        if not end and arg == "--":
+                            end = True
+                        elif (
+                            end or not arg.startswith("-") or arg == "-"
+                        ) and not arg.startswith(("~", "$")):
+                            out.append((cd, arg))
+
+    try:
+        walk(command, "", 0)
+    except Exception:  # noqa: BLE001 - parsing is best effort
+        return []
+    return out
+
+
+def _git(args: list[str], cwd: str) -> str | None:
+    try:
+        proc = subprocess.run(
+            ["git", *args],
+            cwd=cwd,
+            capture_output=True,
+            timeout=_GIT_TIMEOUT_S,
+            env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"},
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    return proc.stdout.decode("utf-8", "replace")
+
+
+def unrecoverable_deletes(command: str, cwd: str | None) -> list[str]:
+    """Paths (relative to the repo) the command would delete for good.
+
+    Empty when nothing is at risk, outside a git work tree, or when git is
+    missing or slow: like every hook, this fails open.
+    """
+    if not cwd or not isinstance(command, str) or not os.path.isdir(cwd):
+        return []
+    targets = delete_targets(command)
+    if not targets:
+        return []
+    top = _git(["rev-parse", "--show-toplevel"], cwd)
+    if not top:
+        return []
+    root = os.path.realpath(top.strip())
+    specs = []
+    for cd, target in targets:
+        full = os.path.normpath(os.path.join(cwd, cd, target))
+        real_parent = os.path.realpath(os.path.dirname(full))
+        full = os.path.join(real_parent, os.path.basename(full))
+        if full == root or not full.startswith(root + os.sep):
+            continue  # the repo root or outside it: the lexical rules judge
+        specs.append(os.path.relpath(full, root))
+    if not specs:
+        return []
+    status = _git(
+        ["status", "--porcelain=v1", "-z", "--untracked-files=all",
+         "--ignored=matching", "--", *specs],
+        root,
+    )  # fmt: skip
+    if not status:
+        return []
+    at_risk: list[str] = []
+    entries = status.split("\0")
+    i = 0
+    while i < len(entries):
+        entry = entries[i]
+        i += 1
+        if len(entry) < 4:
+            continue
+        xy, path = entry[:2], entry[3:]
+        if xy[0] in "RC":
+            i += 1  # a rename carries its old path next
+        if (
+            xy == "??"
+            or (xy == "!!" and _SECRET_LIKE.search(path.rstrip("/")))
+            or (xy != "!!" and xy[1] in "MT")
+        ):
+            at_risk.append(path)
+    return at_risk
+
+
+def classify_delete(
+    command: str, cwd: str | None, config: dict[str, Any]
+) -> SafetyDecision | None:
+    """S1 for deletes of uncommitted work (``protect_uncommitted``)."""
+    if not isinstance(config, dict) or not config.get("protect_uncommitted", True):
+        return None
+    allowlist = config.get("allowlist")
+    ctx = _Ctx(
+        [a for a in allowlist if isinstance(a, str)]
+        if isinstance(allowlist, list)
+        else []
+    )
+    if ctx.allowed(_split_words(command)):
+        return None
+    paths = unrecoverable_deletes(command, cwd)
+    if not paths:
+        return None
+    shown = ", ".join(paths[:_MAX_LISTED])
+    more = f" and {len(paths) - _MAX_LISTED} more" if len(paths) > _MAX_LISTED else ""
+    return SafetyDecision(
+        _LEVELS[1],
+        _ACTIONS[1],
+        "rm_uncommitted",
+        f"deletes files git cannot restore (never committed or changed since): "
+        f"{shown}{more}",
     )
 
 

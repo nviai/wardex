@@ -4,7 +4,7 @@ writes, made measurable.
 
 ``claude_settings`` takes the same ``install.build_hooks`` output a real
 install produces (http hooks with the hook token, plus the ``wardex-hook``
-sh/curl shim for Bash PreToolUse and SessionStart) and changes only where
+sh/curl shim for PreToolUse) and changes only where
 calls go, so each one is logged:
 
 - command hooks run ``hook_logger.py <shim> hook <event> --agent claude``;

@@ -3,7 +3,7 @@
 Agent hook endpoints for Claude Code and Codex.
 
 - POST /v1/hooks/{agent}/{event} - Run one lifecycle hook event
-- GET  /v1/hooks/stats           - Local effectiveness metrics + benefit
+- GET  /v1/hooks/stats           - Local effectiveness metrics
 - GET  /v1/hooks/samples         - Stored redacted samples (store_samples)
 - POST /v1/hooks/flag            - Record a "wrong decision" / "helpful" verdict
 
@@ -47,20 +47,8 @@ def _service() -> AgentHooksService:
     return service
 
 
-def _stats(
-    days: Annotated[int, Query(ge=1, le=400)] = 7,
-    turns_remaining: Annotated[int, Query(ge=0, le=10000)] = 20,
-    cache_write_usd_per_mtok: Annotated[float, Query(ge=0, le=1000)] = 5.0,
-    cache_read_usd_per_mtok: Annotated[float, Query(ge=0, le=1000)] = 0.20,
-    prefill_tok_per_s: Annotated[float, Query(gt=0, le=1e7)] = 3000.0,
-) -> dict[str, Any]:
-    return _service().stats(
-        days,
-        turns_remaining=turns_remaining,
-        cache_write_usd_per_mtok=cache_write_usd_per_mtok,
-        cache_read_usd_per_mtok=cache_read_usd_per_mtok,
-        prefill_tok_per_s=prefill_tok_per_s,
-    )
+def _stats(days: Annotated[int, Query(ge=1, le=400)] = 7) -> dict[str, Any]:
+    return _service().stats(days)
 
 
 def _samples(
@@ -193,6 +181,9 @@ def _snapshot(service: AgentHooksService) -> dict[str, Any]:
         # Kill switch marker (<base>/agent_hooks.paused), written by the app's
         # menu bar or `wardex hooks pause`; not part of agent_hooks.json.
         "pause": pause_info(service.base_path),
+        # Chat models loaded now (smallest first): the choices for the
+        # local-model tier's model. Empty "model" means the first of them.
+        "llm_models": service.llm.models(),
     }
 
 
@@ -229,6 +220,23 @@ def reset_agent_hook_modes() -> dict[str, Any]:
 
     service = _service()
     reset_hooks_modes(service.base_path)
+    return _snapshot(service)
+
+
+@admin_router.post("/pause")
+def pause_agent_hooks(payload: Annotated[Any, Body()] = None) -> dict[str, Any]:
+    """Set or clear the kill switch marker, as the menu bar and
+    ``wardex hooks pause`` / ``resume`` do. Settings are not touched."""
+    from ..agent_hooks.config import set_hooks_paused
+
+    paused = payload.get("paused") if isinstance(payload, dict) else None
+    if not isinstance(paused, bool):
+        raise HTTPException(status_code=422, detail="Expected {\"paused\": true|false}")
+    service = _service()
+    try:
+        set_hooks_paused(service.base_path, paused, by="web")
+    except OSError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return _snapshot(service)
 
 

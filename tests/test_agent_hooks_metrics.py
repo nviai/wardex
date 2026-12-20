@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Agent hooks measurement & control: samples, flags, guard metrics,
-eligibility, benefit accounting, trusted project files and CLI set."""
+eligibility, stats, trusted project files and CLI set."""
 
 import json
 import logging
@@ -31,6 +31,10 @@ def _bash_pre(command, **extra):
     }
 
 
+# S5 rewrites this to `terraform plan`; S1 is off so nothing else acts.
+DRY_RUN = {"auto_dry_run": {"mode": "on"}, "bash_risk": {"mode": "off"}}
+
+
 def _write(base, data):
     base.mkdir(parents=True, exist_ok=True)
     (base / "agent_hooks.json").write_text(json.dumps(data))
@@ -58,10 +62,10 @@ def _rec(m, feature, decision, n=1, mode="shadow", before=0, after=0, **kw):
 
 
 def test_samples_off_by_default_nothing_stored(base):
-    _write(base, {"enabled": True, "features": {"cmd_rewrite": {"mode": "on"}}})
+    _write(base, {"enabled": True, "features": DRY_RUN})
     svc = AgentHooksService(base)
     try:
-        svc.handle("claude_code", "PreToolUse", _bash_pre("git status"))
+        svc.handle("claude_code", "PreToolUse", _bash_pre("terraform apply"))
         assert svc.samples()["samples"] == []
         assert svc.samples()["store_samples"] is False
     finally:
@@ -74,20 +78,20 @@ def test_samples_stored_when_on(base):
         {
             "enabled": True,
             "store_samples": True,
-            "features": {"cmd_rewrite": {"mode": "on"}},
+            "features": DRY_RUN,
         },
     )
     svc = AgentHooksService(base)
     try:
-        svc.handle("claude_code", "PreToolUse", _bash_pre("git status"))
-        rows = svc.samples("cmd_rewrite")["samples"]
+        svc.handle("claude_code", "PreToolUse", _bash_pre("terraform apply"))
+        rows = svc.samples("auto_dry_run")["samples"]
         assert len(rows) == 1
         row = rows[0]
-        assert row["feature"] == "cmd_rewrite" and row["decision"] == "rewrite"
+        assert row["feature"] == "auto_dry_run" and row["decision"] == "dry_run"
         assert row["mode"] == "on" and row["agent"] == "claude_code"
-        assert row["sample"]["command"] == "git status"
+        assert row["sample"]["command"] == "terraform apply"
         assert row["ts"] > 0 and row["flag"] is None
-        assert svc.samples("read_guard")["samples"] == []
+        assert svc.samples("secret_scan")["samples"] == []
     finally:
         svc.close()
 
@@ -123,17 +127,17 @@ def test_flag_records_decision_and_marks_sample(base):
         assert out["decision"] == "flag_wrong_block" and out["mode"] == "shadow"
         assert out["agent"] == "claude_code"
         svc.metrics().add_sample(
-            feature="read_guard", agent="codex", mode="on", decision="deny",
+            feature="generated_guard", agent="codex", mode="on", decision="deny",
             sample={"path": "x"},
         )  # fmt: skip
         sid = svc.samples()["samples"][0]["id"]
         out = svc.flag(None, "helpful", sample_id=sid)
-        assert out["feature"] == "read_guard" and out["agent"] == "codex"
+        assert out["feature"] == "generated_guard" and out["agent"] == "codex"
         assert out["mode"] == "on"
         assert svc.samples()["samples"][0]["flag"] == "helpful"
         stats = svc.stats()
         assert stats["features"]["bash_risk"]["flags"] == {"wrong_block": 1}
-        assert stats["features"]["read_guard"]["flags"] == {"helpful": 1}
+        assert stats["features"]["generated_guard"]["flags"] == {"helpful": 1}
         # Flags are verdicts, not hook calls.
         assert stats["features"]["bash_risk"]["invocations"] == 0
         for bad in (("nope", "helpful"), ("bash_risk", "meh")):
@@ -155,13 +159,12 @@ def test_summary_guard_metrics(tmp_path):
     _rec(m, "bash_risk", "ask", 10, mode="on")
     _rec(m, "bash_risk", "override", 3, mode="on")
     _rec(m, "bash_risk", "pass", 5, mode="on")
-    _rec(m, "output_compress", "compress", 4, mode="on", before=1000, after=100)
-    _rec(m, "output_compress", "compress", 6, mode="shadow", before=1000, after=100)
-    _rec(m, "output_compress", "raw_open", 1, mode="on")
-    _rec(m, "cmd_rewrite", "skip_auto", 2)
-    _rec(m, "cmd_rewrite", "rewrite", 2, mode="on")
-    _rec(m, "cmd_rewrite", "rewrite", 1, mode="holdout")
-    _rec(m, "cmd_rewrite", "pass", 1, mode="holdout")
+    _rec(m, "injection_check", "warn", 4, mode="on", after=60)
+    _rec(m, "injection_check", "pass", 6, mode="on")
+    _rec(m, "auto_dry_run", "skip_auto", 2)
+    _rec(m, "auto_dry_run", "dry_run", 2, mode="on")
+    _rec(m, "auto_dry_run", "dry_run", 1, mode="holdout")
+    _rec(m, "auto_dry_run", "pass", 1, mode="holdout")
     m.record(feature="_dispatch", agent="codex", mode="-", decision="error")
     s = m.summary()
     f = s["features"]
@@ -169,11 +172,12 @@ def test_summary_guard_metrics(tmp_path):
     assert f["bash_risk"]["asks"] == 10 and f["bash_risk"]["overrides"] == 3
     assert f["bash_risk"]["override_rate"] == pytest.approx(0.3)
     assert f["bash_risk"]["invocations"] == 15
-    oc = f["output_compress"]
-    assert oc["raw_open_rate"] == pytest.approx(0.25)  # 1 of 4 "on" compressions
-    assert oc["tokens_saved_by_mode"] == {"on": 3600, "shadow": 5400}
-    assert oc["holdout"] is None
-    cr = f["cmd_rewrite"]
+    ic = f["injection_check"]
+    assert ic["invocations"] == 10 and ic["applied"] == 4
+    assert ic["holdout"] is None
+    for gone in ("raw_open", "raw_open_rate", "tokens_saved_by_mode"):
+        assert gone not in ic
+    cr = f["auto_dry_run"]
     assert cr["skip_auto"] == 2
     assert cr["holdout"]["on"]["applied_per_event"] == pytest.approx(1.0)
     assert cr["holdout"]["holdout"]["events"] == 2
@@ -190,17 +194,6 @@ def test_summary_guard_metrics(tmp_path):
 @pytest.mark.parametrize(
     ("name", "f", "mode", "status"),
     [
-        # tokens group
-        ("output_compress", {"applied": 5, "tokens_before": 100}, "shadow",
-         "needs_data"),
-        ("output_compress", {"applied": 50, "saved_ratio": 0.6}, "shadow",
-         "eligible"),
-        ("output_compress", {"applied": 50, "saved_ratio": 0.1}, "shadow", "tune"),
-        ("output_compress", {"applied": 50, "saved_ratio": 0.6,
-                             "raw_open_rate": 0.2}, "on", "tune"),
-        ("cmd_rewrite", {"applied": 50, "saved_ratio": 0.6,
-                         "flags": {"wrong_block": 5}}, "shadow", "tune"),
-        ("read_guard", {"applied": 50, "saved_ratio": 0.9}, "on", "active"),
         # safety group
         ("bash_risk", {"applied": 50}, "shadow", "needs_data"),
         ("bash_risk", {"applied": 250, "flags": {"wrong_block": 1}}, "shadow",
@@ -209,6 +202,9 @@ def test_summary_guard_metrics(tmp_path):
          "tune"),
         ("secret_scan", {"applied": 300, "override_rate": 0.05}, "on", "tune"),
         ("secret_scan", {"applied": 300, "override_rate": 0.0}, "on", "active"),
+        # S6 is a safety feature that may wait on the local model: LLM budget.
+        ("injection_check", {"applied": 250, "latency_ms_p95": 2000.0}, "shadow",
+         "eligible"),
         # LLM group
         ("rule_check", {"flags": {"helpful": 2}}, "shadow", "needs_data"),
         ("rule_check", {"flags": {"helpful": 8, "wrong_allow": 2}}, "shadow",
@@ -217,64 +213,42 @@ def test_summary_guard_metrics(tmp_path):
          "tune"),
         ("diff_review", {"flags": {"helpful": 10}, "latency_ms_p95": 4000.0},
          "shadow", "tune"),
-        # cache group
-        ("model_switch_guard", {}, "on", "active"),
-        ("resume_cache_notice", {}, "shadow", "eligible"),
         # every feature: latency and errors
-        ("resume_cache_notice", {"latency_ms_p95": 80.0}, "on", "tune"),
+        ("bash_risk", {"applied": 250, "latency_ms_p95": 80.0}, "shadow", "tune"),
         ("bash_risk", {"applied": 250, "error_rate": 0.01}, "shadow", "tune"),
         ("bash_risk", {}, "off", "needs_data"),
     ],
 )  # fmt: skip
 def test_eligibility(name, f, mode, status):
     full = {"applied": 0, "flags": {}, "latency_ms_p95": None, "error_rate": None,
-            "override_rate": None, "overrides": 0, "raw_open_rate": None,
-            "saved_ratio": None, **f}  # fmt: skip
+            "override_rate": None, "overrides": 0, **f}  # fmt: skip
     result = hm.eligibility(name, full, mode)
     assert result["status"] == status, result
     assert isinstance(result["reason"], str) and result["reason"]
 
 
-# --------------------------------------------------------- benefit accounting
+# -------------------------------------------------------------------- stats
 
 
-def test_benefit_formula():
-    a = hm.benefit_assumptions(turns_remaining=10)
-    b = hm.benefit(1_000_000, a)
-    assert b["usd_saved"] == pytest.approx(5.0 + 10 * 0.20)
-    assert b["prefill_seconds_saved"] == pytest.approx(1_000_000 / 3000, rel=1e-3)
-    assert b["context_tokens_saved"] == 1_000_000
-    assert b["resent_tokens_avoided"] == 10_000_000
-    assert hm.benefit(-5, a)["tokens_saved"] == 0
-
-
-def test_stats_benefit_and_eligibility(base):
-    _write(base, {"enabled": True, "features": {"output_compress": {"mode": "on"}}})
+def test_stats_eligibility_and_removed_features(base):
+    _write(base, {"enabled": True, "features": {"bash_risk": {"mode": "on"}}})
     svc = AgentHooksService(base)
     try:
         m = svc.metrics()
+        _rec(m, "bash_risk", "ask", 3, mode="on")
+        _rec(m, "bash_risk", "override", 1, mode="on")
+        # Rows of a removed feature stay in the database but are not reported.
         _rec(m, "output_compress", "compress", 2, mode="on", before=600_000,
              after=100_000)  # fmt: skip
-        _rec(m, "read_guard", "deny", 1, mode="shadow", before=20_000)
-        stats = svc.stats(turns_remaining=0, cache_write_usd_per_mtok=2.0,
-                          prefill_tok_per_s=1000)  # fmt: skip
-        total = stats["benefit"]
-        assert total["tokens_saved"] == 1_000_000
-        assert total["usd_saved"] == pytest.approx(2.0)
-        assert total["prefill_seconds_saved"] == pytest.approx(1000)
-        assert total["potential"]["tokens_saved"] == 20_000
-        assert total["assumptions"] == {
-            "turns_remaining": 0,
-            "cache_write_usd_per_mtok": 2.0,
-            "cache_read_usd_per_mtok": 0.20,
-            "prefill_tok_per_s": 1000,
-        }
-        oc = stats["features"]["output_compress"]
-        assert oc["benefit"]["tokens_saved"] == 1_000_000
-        assert oc["eligibility"]["status"] == "active"
-        assert stats["features"]["read_guard"]["benefit"]["tokens_saved"] == 0
-        assert "benefit" not in stats["features"]["bash_risk"]
+        stats = svc.stats()
+        assert "benefit" not in stats
+        assert set(stats["features"]) == set(stats["modes"])
+        assert "output_compress" not in stats["features"]
+        br = stats["features"]["bash_risk"]
+        assert br["asks"] == 3 and br["override_rate"] == pytest.approx(1 / 3)
+        assert br["eligibility"]["status"] == "tune"  # too many overrides
         for name in stats["modes"]:
+            assert "benefit" not in stats["features"][name]
             assert stats["features"][name]["eligibility"]["status"] in {
                 "eligible", "needs_data", "tune", "active"
             }  # fmt: skip
@@ -287,8 +261,7 @@ def test_stats_benefit_and_eligibility(base):
 
 @pytest.fixture
 def svc(base):
-    _write(base, {"enabled": True, "store_samples": True,
-                  "features": {"cmd_rewrite": {"mode": "on"}}})  # fmt: skip
+    _write(base, {"enabled": True, "store_samples": True, "features": DRY_RUN})
     service = AgentHooksService(base)
     yield service
     service.close()
@@ -311,25 +284,25 @@ def test_routes_samples_flag_stats(svc, router, prefix, tmp_path, monkeypatch):
     hooks_routes.set_service_getter(lambda: svc)
     try:
         with TestClient(app) as c:
-            c.post("/v1/hooks/claude/pre-tool-use", json=_bash_pre("git status"))
-            samples = c.get(f"{prefix}/samples?feature=cmd_rewrite&limit=5").json()
+            c.post(
+                "/v1/hooks/claude/pre-tool-use", json=_bash_pre("terraform apply")
+            )
+            samples = c.get(f"{prefix}/samples?feature=auto_dry_run&limit=5").json()
             assert samples["store_samples"] is True
-            assert samples["samples"][0]["decision"] == "rewrite"
-            r = c.post(f"{prefix}/flag", json={"feature": "cmd_rewrite",
+            assert samples["samples"][0]["decision"] == "dry_run"
+            r = c.post(f"{prefix}/flag", json={"feature": "auto_dry_run",
                                                 "agent": "claude",
                                                 "kind": "wrong_block"})  # fmt: skip
             assert r.status_code == 200 and r.json()["decision"] == "flag_wrong_block"
             assert c.post(f"{prefix}/flag", json={"feature": "x",
                                                   "kind": "helpful"}).status_code == 422  # fmt: skip
             assert c.post(f"{prefix}/flag", json=[1]).status_code == 422
-            stats = c.get(
-                f"{prefix}/stats?turns_remaining=5&cache_read_usd_per_mtok=0.1"
-            ).json()
-            assert stats["benefit"]["assumptions"]["turns_remaining"] == 5
-            assert stats["features"]["cmd_rewrite"]["flags"] == {"wrong_block": 1}
-            assert "eligibility" in stats["features"]["cmd_rewrite"]
+            stats = c.get(f"{prefix}/stats?days=3").json()
+            assert stats["days"] == 3 and "benefit" not in stats
+            assert stats["features"]["auto_dry_run"]["flags"] == {"wrong_block": 1}
+            assert "eligibility" in stats["features"]["auto_dry_run"]
             assert "override_rate" in stats["features"]["bash_risk"]
-            assert c.get(f"{prefix}/stats?prefill_tok_per_s=0").status_code == 422
+            assert c.get(f"{prefix}/stats?days=0").status_code == 422
     finally:
         hooks_routes.set_service_getter(None)
 
@@ -339,7 +312,7 @@ def test_admin_snapshot_lists_trusted_files(base, tmp_path, monkeypatch):
     repo = tmp_path / "repo"
     (repo / ".wardex").mkdir(parents=True)
     toml = repo / ".wardex" / "hooks.toml"
-    toml.write_text('[features.read_guard]\nmode = "off"\n')
+    toml.write_text('[features.generated_guard]\nmode = "off"\n')
     real = os.path.realpath(toml)
     _write(base, {"trusted_project_files": [
         {"path": real, "sha256": hooks_config.file_sha256(real)},
@@ -357,7 +330,7 @@ def test_admin_snapshot_lists_trusted_files(base, tmp_path, monkeypatch):
                 "trusted",
                 "missing",
             ]
-            toml.write_text('[features.read_guard]\nmode = "on"\n')
+            toml.write_text('[features.generated_guard]\nmode = "on"\n')
             snap = c.get("/admin/api/agent-hooks").json()
             assert snap["project_files"][0]["state"] == "modified"
     finally:
@@ -368,7 +341,7 @@ def test_admin_snapshot_lists_trusted_files(base, tmp_path, monkeypatch):
 # ------------------------------------------------------ project hooks.toml
 
 
-def _repo(tmp_path, body='[features.read_guard]\nmode = "off"\nmax_read_tokens = 5\n'):
+def _repo(tmp_path, body='[features.generated_guard]\nmode = "off"\naction = "deny"\n'):
     repo = tmp_path / "repo"
     (repo / ".wardex").mkdir(parents=True)
     (repo / "src" / "deep").mkdir(parents=True)
@@ -380,30 +353,30 @@ def test_project_file_ignored_until_trusted(tmp_path, caplog):
     repo = _repo(tmp_path)
     cwd = str(repo / "src" / "deep")
     settings = AgentHooksSettings.from_dict(
-        {"features": {"read_guard": {"mode": "on"}}}
+        {"features": {"generated_guard": {"mode": "on"}}}
     )
     with caplog.at_level(logging.WARNING, logger="wardex.agent_hooks.config"):
-        assert settings.feature("read_guard", cwd)["mode"] == "on"
-        assert settings.feature("read_guard", cwd)["mode"] == "on"
+        assert settings.feature("generated_guard", cwd)["mode"] == "on"
+        assert settings.feature("generated_guard", cwd)["mode"] == "on"
     assert sum("untrusted" in r.message for r in caplog.records) == 1
 
     path = os.path.realpath(repo / ".wardex" / "hooks.toml")
     trusted = AgentHooksSettings.from_dict({
-        "features": {"read_guard": {"mode": "on"}},
+        "features": {"generated_guard": {"mode": "on"}},
         "trusted_project_files": [
             {"path": path, "sha256": hooks_config.file_sha256(path)}
         ],
     })  # fmt: skip
-    cfg = trusted.feature("read_guard", cwd)
-    assert cfg["mode"] == "off" and cfg["max_read_tokens"] == 5
+    cfg = trusted.feature("generated_guard", cwd)
+    assert cfg["mode"] == "off" and cfg["action"] == "deny"
     # Outside the repo: untouched.
-    assert trusted.feature("read_guard", str(tmp_path))["mode"] == "on"
+    assert trusted.feature("generated_guard", str(tmp_path))["mode"] == "on"
 
     # A modified file is ignored again (mtime/size change invalidates cache).
     (repo / ".wardex" / "hooks.toml").write_text(
-        '[features.read_guard]\nmode = "shadow"\n# edited\n'
+        '[features.generated_guard]\nmode = "shadow"\n# edited\n'
     )
-    assert trusted.feature("read_guard", cwd)["mode"] == "on"
+    assert trusted.feature("generated_guard", cwd)["mode"] == "on"
 
 
 def test_projects_entry_wins_over_project_file(tmp_path):
@@ -413,17 +386,24 @@ def test_projects_entry_wins_over_project_file(tmp_path):
         "trusted_project_files": [
             {"path": path, "sha256": hooks_config.file_sha256(path)}
         ],
-        "projects": [{"path": str(repo), "features": {"read_guard": {"mode": "shadow"}}}],
+        "projects": [
+            {"path": str(repo), "features": {"generated_guard": {"mode": "shadow"}}}
+        ],
     })  # fmt: skip
-    cfg = settings.feature("read_guard", str(repo))
+    cfg = settings.feature("generated_guard", str(repo))
     assert cfg["mode"] == "shadow"  # agent_hooks.json projects entry
-    assert cfg["max_read_tokens"] == 5  # knob from the trusted file survives
+    assert cfg["action"] == "deny"  # knob from the trusted file survives
 
 
 def test_project_file_bad_toml_and_unknown_features(tmp_path):
     repo = _repo(
         tmp_path,
-        body='[features.nope]\nmode = "on"\n[features.cmd_rewrite]\nmode = "loud"\n',
+        body=(
+            '[features.nope]\nmode = "on"\n'
+            # A removed feature is ignored like an unknown one.
+            '[features.cmd_rewrite]\nmode = "on"\n'
+            '[features.generated_guard]\nmode = "loud"\n'
+        ),
     )
     path = os.path.realpath(repo / ".wardex" / "hooks.toml")
     settings = AgentHooksSettings.from_dict({
@@ -431,22 +411,23 @@ def test_project_file_bad_toml_and_unknown_features(tmp_path):
             {"path": path, "sha256": hooks_config.file_sha256(path)}
         ],
     })  # fmt: skip
-    assert settings.feature("cmd_rewrite", str(repo))["mode"] == "shadow"
+    assert settings.feature("generated_guard", str(repo))["mode"] == "shadow"
+    assert "cmd_rewrite" not in settings.to_dict()["features"]
     (repo / ".wardex" / "hooks.toml").write_text("not [ toml")
-    assert settings.feature("cmd_rewrite", str(repo))["mode"] == "shadow"
+    assert settings.feature("generated_guard", str(repo))["mode"] == "shadow"
 
 
 def test_project_file_lookup_is_cached(tmp_path, monkeypatch):
     repo = _repo(tmp_path)
     settings = AgentHooksSettings()
-    settings.feature("read_guard", str(repo))
+    settings.feature("generated_guard", str(repo))
     calls = []
     real = hooks_config.find_project_file
     monkeypatch.setattr(
         hooks_config, "find_project_file", lambda p: calls.append(p) or real(p)
     )
     for _ in range(50):
-        settings.feature("read_guard", str(repo))
+        settings.feature("generated_guard", str(repo))
     assert calls == []
 
 
@@ -470,24 +451,27 @@ def test_cli_set_new_targets(cli_base):
     assert _set("llm-model", "qwen3-4b") == 0
     assert _set("store-samples", "on") == 0
     assert _set("holdout", "10") == 0
-    assert _set("output_compress.threshold_tokens", "2500") == 0
-    assert _set("read_guard.action", "add_limit") == 0
+    assert _set("injection_check.max_scan_tokens", "2500") == 0
+    assert _set("generated_guard.action", "deny") == 0
     assert _set("diff_review.mode", "shadow") == 0
     s = load_hooks_settings(cli_base)
     assert s.llm["enabled"] is True and s.llm["model"] == "qwen3-4b"
     assert s.store_samples is True and s.holdout_percent == 10
-    assert s.feature("output_compress")["threshold_tokens"] == 2500
-    assert s.feature("read_guard")["action"] == "add_limit"
+    assert s.feature("injection_check")["max_scan_tokens"] == 2500
+    assert s.feature("generated_guard")["action"] == "deny"
     assert s.feature("diff_review")["mode"] == "shadow"
     for bad in (
         ("holdout", "60"),
         ("holdout", "x"),
         ("llm", "maybe"),
         ("store-samples", "1"),
-        ("output_compress.nope", "1"),
-        ("output_compress.threshold_tokens", "many"),
-        ("read_guard.action", "explode"),
+        ("injection_check.nope", "1"),
+        ("injection_check.max_scan_tokens", "many"),
+        ("generated_guard.action", "explode"),
         ("nope.mode", "on"),
+        # Removed features are unknown targets now.
+        ("read_guard.mode", "on"),
+        ("cmd_rewrite", "on"),
     ):
         assert _set(*bad) == 1, bad
     assert _set("llm-model", "none") == 0
@@ -504,8 +488,8 @@ def test_cli_trust_untrust(cli_base, tmp_path, monkeypatch, capsys):
     assert s.trusted_project_files == [
         {"path": path, "sha256": hooks_config.file_sha256(path)}
     ]
-    assert "read_guard" in capsys.readouterr().out
-    assert s.feature("read_guard", str(repo / "src"))["mode"] == "off"
+    assert "generated_guard" in capsys.readouterr().out
+    assert s.feature("generated_guard", str(repo / "src"))["mode"] == "off"
     # Trusting again replaces, not duplicates.
     assert run(SimpleNamespace(hooks_action="trust", path=str(repo))) == 0
     assert len(load_hooks_settings(cli_base).trusted_project_files) == 1
@@ -535,22 +519,24 @@ def test_cli_samples_and_flag(cli_base, capsys):
     m.close()
 
 
-def test_format_stats_shows_benefit_and_eligibility(base):
-    _write(base, {"enabled": True, "features": {"output_compress": {"mode": "on"}}})
+def test_format_stats_shows_decisions_and_eligibility(base):
+    _write(base, {"enabled": True, "features": {"bash_risk": {"mode": "on"}}})
     service = AgentHooksService(base)
     try:
+        _rec(service.metrics(), "bash_risk", "ask", 3, mode="on")
+        _rec(service.metrics(), "bash_risk", "override", 1, mode="on")
         _rec(service.metrics(), "output_compress", "compress", 1, mode="on",
              before=10_000, after=1_000)  # fmt: skip
         text = hooks_cli.format_stats(service.stats())
     finally:
         service.close()
-    assert "usd" in text and "prefill s" in text and "eligibility" in text
-    assert "active" in text and "Saved (on): 9,000 tokens" in text
+    assert "top decisions" in text and "overrides" in text and "eligibility" in text
+    row = next(line for line in text.splitlines() if line.startswith("bash_risk"))
+    assert "ask 3" in row and "33%" in row and "tune" in row
+    assert "output_compress" not in text
+    assert "Saved" not in text and "usd" not in text
 
 
 def test_stats_query_params():
-    args = SimpleNamespace(days=3, turns=7, write_price=None, read_price=0.3,
-                           prefill_speed=None)  # fmt: skip
-    q = hooks_cli._stats_query(args)
-    assert "days=3" in q and "turns_remaining=7" in q
-    assert "cache_read_usd_per_mtok=0.3" in q and "write" not in q
+    assert hooks_cli._stats_query(SimpleNamespace(days=3)) == "days=3"
+    assert hooks_cli._stats_query(SimpleNamespace()) == "days=7"

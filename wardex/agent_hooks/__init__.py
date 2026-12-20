@@ -36,8 +36,6 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-RAW_RETENTION_SECONDS = 7 * 86400
-
 
 class AgentHooksService:
     """Owns live settings, the dispatcher and the metrics store.
@@ -50,15 +48,21 @@ class AgentHooksService:
     def __init__(self, base_path: Path):
         self.base_path = Path(base_path)
         self.settings_file = settings_path(self.base_path)
-        self.raw_dir = self.base_path / "hooks" / "raw"
         self._lock = threading.Lock()
         self._mtime: float | None = None
         self._cached: AgentHooksSettings | None = None
         self._metrics: HookMetrics | None = None
         self._token: str | None = None
         self._token_mtime: float | None = None
-        self.dispatcher = Dispatcher(self.raw_dir)
-        self._prune_raw()
+        from . import llm as _llm
+        from .pii import PrivacyGuard
+
+        self.llm = _llm.LLMClient()
+        # S7: shared with the gateway, so a tag means the same value in a
+        # hook-masked tool result and in a gateway-masked request.
+        self.privacy = PrivacyGuard(self.base_path, self.llm)
+        self.dispatcher = Dispatcher(self.llm, self.privacy)
+        self._remove_raw_outputs()
 
     # ---------------------------------------------------------------- settings
     def settings(self) -> AgentHooksSettings:
@@ -150,48 +154,20 @@ class AgentHooksService:
                     )
         return result.response
 
-    def stats(
-        self,
-        days: int = 7,
-        *,
-        turns_remaining: int | None = None,
-        cache_write_usd_per_mtok: float | None = None,
-        cache_read_usd_per_mtok: float | None = None,
-        prefill_tok_per_s: float | None = None,
-    ) -> dict[str, Any]:
+    def stats(self, days: int = 7) -> dict[str, Any]:
         settings = self.settings()
         summary = self.metrics().summary(days)
         summary["enabled"] = settings.enabled
         summary["paused"] = self.paused()
         modes = {name: settings.feature(name)["mode"] for name in FEATURE_DEFAULTS}
         summary["modes"] = modes
-        assumptions = _metrics.benefit_assumptions(
-            turns_remaining=turns_remaining,
-            cache_write_usd_per_mtok=cache_write_usd_per_mtok,
-            cache_read_usd_per_mtok=cache_read_usd_per_mtok,
-            prefill_tok_per_s=prefill_tok_per_s,
-        )
-        realized = potential = 0
-        for name, f in summary["features"].items():
-            f["eligibility"] = _metrics.eligibility(name, f, modes.get(name, "off"))
-            if name not in _metrics.TOKEN_FEATURES:
-                continue
-            by_mode = f["tokens_saved_by_mode"]
-            # Only "on" savings reached the model; shadow/holdout ones are
-            # what the feature would have saved.
-            on_saved = max(0, by_mode.get("on", 0))
-            would = max(0, by_mode.get("shadow", 0)) + max(0, by_mode.get("holdout", 0))
-            realized += on_saved
-            potential += would
-            f["benefit"] = {
-                **_metrics.benefit(on_saved, assumptions),
-                "potential": _metrics.benefit(would, assumptions),
-            }
-        summary["benefit"] = {
-            **_metrics.benefit(realized, assumptions),
-            "potential": _metrics.benefit(potential, assumptions),
-            "assumptions": assumptions,
+        # Rows of removed features (the token savers) stay in hooks.sqlite3
+        # until retention drops them; they are no longer reported.
+        summary["features"] = {
+            name: f for name, f in summary["features"].items() if name in modes
         }
+        for name, f in summary["features"].items():
+            f["eligibility"] = _metrics.eligibility(name, f, modes[name])
         return summary
 
     # ---------------------------------------------------------------- samples
@@ -244,20 +220,17 @@ class AgentHooksService:
             "sample_id": sample_id,
         }
 
-    def _prune_raw(self) -> None:
-        if not self.raw_dir.is_dir():
-            return
-        cutoff = time.time() - RAW_RETENTION_SECONDS
-        for session_dir in self.raw_dir.iterdir():
-            try:
-                if session_dir.is_dir() and session_dir.stat().st_mtime < cutoff:
-                    shutil.rmtree(session_dir, ignore_errors=True)
-            except OSError:
-                continue
+    def _remove_raw_outputs(self) -> None:
+        """Delete full command outputs the removed output_compress feature
+        kept under hooks/raw/: they may hold secrets and nothing reads them."""
+        raw_dir = self.base_path / "hooks" / "raw"
+        if raw_dir.is_dir():
+            shutil.rmtree(raw_dir, ignore_errors=True)
 
     def close(self) -> None:
         if self._metrics is not None:
             self._metrics.close()
+        self.privacy.close()
 
 
 def hooks_disabled_by_env() -> bool:

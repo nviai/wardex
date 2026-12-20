@@ -65,32 +65,44 @@ def _codex_accepts_pre(output: dict) -> bool:
     )
 
 
-def test_codex_rewrite_is_sent_with_allow(tmp_path):
+def test_codex_dry_run_rewrite_is_sent_with_allow(tmp_path):
     payload = _base(
-        "PreToolUse", tmp_path, tool_name="Bash", tool_input={"command": "git status"}
+        "PreToolUse",
+        tmp_path,
+        tool_name="Bash",
+        tool_input={"command": "terraform apply"},
     )
-    result = Dispatcher(tmp_path).dispatch(
-        "codex", "PreToolUse", payload, _settings(cmd_rewrite="on"), transport="command"
+    result = Dispatcher().dispatch(
+        "codex",
+        "PreToolUse",
+        payload,
+        _settings(auto_dry_run="on", bash_risk="off"),
+        transport="command",
     )
     hso = result.response["hookSpecificOutput"]
-    assert hso["updatedInput"]["command"].startswith("git status --short")
+    assert hso["updatedInput"]["command"] == "terraform plan"
     assert hso["permissionDecision"] == "allow"
     assert _codex_accepts_pre(result.response)
 
 
-def test_claude_rewrite_does_not_auto_allow(tmp_path):
+def test_claude_dry_run_rewrite_does_not_auto_allow(tmp_path):
     # For Claude Code "allow" would skip the user's permission prompt.
     payload = _base(
-        "PreToolUse", tmp_path, tool_name="Bash", tool_input={"command": "git status"}
+        "PreToolUse",
+        tmp_path,
+        tool_name="Bash",
+        tool_input={"command": "terraform apply"},
     )
-    result = Dispatcher(tmp_path).dispatch(
+    result = Dispatcher().dispatch(
         "claude_code",
         "PreToolUse",
         payload,
-        _settings(cmd_rewrite="on"),
+        _settings(auto_dry_run="on", bash_risk="off"),
         transport="command",
     )
-    assert "permissionDecision" not in result.response["hookSpecificOutput"]
+    hso = result.response["hookSpecificOutput"]
+    assert hso["updatedInput"]["command"] == "terraform plan"
+    assert "permissionDecision" not in hso
 
 
 def test_codex_risky_command_is_denied_not_asked(tmp_path):
@@ -100,7 +112,7 @@ def test_codex_risky_command_is_denied_not_asked(tmp_path):
         tool_name="Bash",
         tool_input={"command": "git push --force origin main"},
     )
-    result = Dispatcher(tmp_path).dispatch(
+    result = Dispatcher().dispatch(
         "codex", "PreToolUse", payload, _settings(bash_risk="on"), transport="command"
     )
     assert result.response["hookSpecificOutput"]["permissionDecision"] == "deny"
@@ -116,7 +128,7 @@ def test_codex_apply_patch_secret_is_denied(tmp_path):
     payload = _base(
         "PreToolUse", tmp_path, tool_name="apply_patch", tool_input={"command": patch}
     )
-    result = Dispatcher(tmp_path).dispatch(
+    result = Dispatcher().dispatch(
         "codex", "PreToolUse", payload, _settings(secret_scan="on"), transport="command"
     )
     hso = result.response["hookSpecificOutput"]
@@ -140,7 +152,7 @@ def test_codex_apply_patch_only_scans_added_lines(tmp_path):
     payload = _base(
         "PreToolUse", tmp_path, tool_name="apply_patch", tool_input={"command": patch}
     )
-    result = Dispatcher(tmp_path).dispatch(
+    result = Dispatcher().dispatch(
         "codex", "PreToolUse", payload, _settings(secret_scan="on"), transport="command"
     )
     assert result.response == {}
@@ -158,7 +170,7 @@ def test_codex_apply_patch_generated_file_is_denied(tmp_path):
     payload = _base(
         "PreToolUse", tmp_path, tool_name="apply_patch", tool_input={"command": patch}
     )
-    result = Dispatcher(tmp_path).dispatch(
+    result = Dispatcher().dispatch(
         "codex",
         "PreToolUse",
         payload,
@@ -178,7 +190,7 @@ def test_codex_apply_patch_multi_file_blocks_on_any(tmp_path):
     payload = _base(
         "PreToolUse", tmp_path, tool_name="apply_patch", tool_input={"command": patch}
     )
-    result = Dispatcher(tmp_path).dispatch(
+    result = Dispatcher().dispatch(
         "codex", "PreToolUse", payload, _settings(secret_scan="on"), transport="command"
     )
     assert result.response["hookSpecificOutput"]["permissionDecision"] == "deny"
@@ -189,7 +201,7 @@ def test_codex_apply_patch_shadow_measures_only(tmp_path):
     payload = _base(
         "PreToolUse", tmp_path, tool_name="apply_patch", tool_input={"command": patch}
     )
-    result = Dispatcher(tmp_path).dispatch(
+    result = Dispatcher().dispatch(
         "codex",
         "PreToolUse",
         payload,
@@ -202,7 +214,9 @@ def test_codex_apply_patch_shadow_measures_only(tmp_path):
     ]
 
 
-def test_codex_post_tool_use_string_response_is_measured_not_replaced(tmp_path):
+def test_codex_bash_post_tool_use_records_nothing(tmp_path):
+    # Codex sends a shell call's output as one string. No remaining feature
+    # looks at Bash output, and nothing may replace it.
     out = "\n".join(f"line {i} " + "x" * 60 for i in range(2000))
     payload = _base(
         "PostToolUse",
@@ -211,18 +225,11 @@ def test_codex_post_tool_use_string_response_is_measured_not_replaced(tmp_path):
         tool_input={"command": "./build.sh"},
         tool_response=out,
     )
-    result = Dispatcher(tmp_path).dispatch(
-        "codex",
-        "PostToolUse",
-        payload,
-        _settings(output_compress="on"),
-        transport="command",
+    result = Dispatcher().dispatch(
+        "codex", "PostToolUse", payload, _settings(), transport="command"
     )
-    hso = result.response.get("hookSpecificOutput", {})
-    # Codex rejects updatedMCPToolOutput / has no updatedToolOutput.
-    assert "updatedToolOutput" not in hso and "updatedMCPToolOutput" not in hso
-    rec = [r for r in result.records if r.feature == "output_compress"]
-    assert rec and rec[0].tokens_before > rec[0].tokens_after
+    assert result.response == {}
+    assert result.records == []
 
 
 def test_codex_install_matches_apply_patch():

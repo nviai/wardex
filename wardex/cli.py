@@ -1547,18 +1547,6 @@ Example directory structure:
     hooks_stats.add_argument("--days", type=int, default=7)
     hooks_stats.add_argument("--json", action="store_true")
     hooks_stats.add_argument("--url", default=None, help="Server base URL")
-    hooks_stats.add_argument(
-        "--turns", type=int, default=None, help="Turns left per session (default 20)"
-    )
-    hooks_stats.add_argument(
-        "--write-price", type=float, default=None, help="Cache write USD per M tokens"
-    )
-    hooks_stats.add_argument(
-        "--read-price", type=float, default=None, help="Cache read USD per M tokens"
-    )
-    hooks_stats.add_argument(
-        "--prefill-speed", type=float, default=None, help="Local prefill tokens/s"
-    )
     hooks_samples = hooks_sub.add_parser(
         "samples", help="Show stored samples (needs store-samples on)"
     )

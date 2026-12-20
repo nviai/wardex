@@ -22,6 +22,11 @@ The Wardex server must be running. Usage:
     python scripts/agent_hooks_e2e/run.py --out <dir> [--reps 2] [--jobs 4]
         [--models sonnet,opus] [--configs baseline,shadow,on,on_llm] [--tasks a,b]
     python scripts/agent_hooks_e2e/run.py --out <dir> --dry-run   # settings only
+    python scripts/agent_hooks_e2e/run.py --out <dir> --local-model <id>   # agent on a local model
+
+With ``--local-model`` Claude Code itself runs on that model through Wardex
+(the env ``wardex launch claude`` sets), so the numbers show what the hooks do
+for an agent on a local model instead of a Claude plan.
 """
 
 from __future__ import annotations
@@ -391,6 +396,8 @@ def run_one(args, bench: Path, template: Path, facts: dict, settings: Path, cfg:
     env = {**os.environ, "BENCH_HOOK_LOG": str(hook_log),
            "PATH": f"{Path(sys.executable).parent}:{os.environ['PATH']}"}
     env.pop("WARDEX_HOOKS_DISABLE", None)
+    if args.local_model:
+        env.update(local_model_env(args.url, args.local_model))
     t0 = time.time()
     with stream.open("w") as fh:
         try:
@@ -431,16 +438,39 @@ def run_one(args, bench: Path, template: Path, facts: dict, settings: Path, cfg:
     return rec
 
 
-def fetch_stats(base_url: str) -> dict | None:
-    import urllib.request
-
-    sys.path.insert(0, str(REPO))
+def api_key() -> str:
     try:
         from wardex.settings import GlobalSettings  # type: ignore
 
-        key = GlobalSettings.load().auth.api_key  # type: ignore[attr-defined]
+        return GlobalSettings.load().auth.api_key or ""  # type: ignore[attr-defined]
     except Exception:  # noqa: BLE001
-        key = os.environ.get("WARDEX_API_KEY", "")
+        return os.environ.get("WARDEX_API_KEY", "")
+
+
+def local_model_env(base_url: str, model: str) -> dict[str, str]:
+    """Claude Code on a Wardex-served model, as ``wardex launch claude`` sets it up."""
+    return {
+        "ANTHROPIC_BASE_URL": base_url,
+        "ANTHROPIC_AUTH_TOKEN": api_key() or "wardex",
+        "ANTHROPIC_API_KEY": "",
+        "ANTHROPIC_MODEL": model,
+        "ANTHROPIC_DEFAULT_OPUS_MODEL": model,
+        "ANTHROPIC_DEFAULT_SONNET_MODEL": model,
+        "ANTHROPIC_DEFAULT_HAIKU_MODEL": model,
+        "CLAUDE_CODE_SUBAGENT_MODEL": model,
+        "CLAUDE_CODE_ATTRIBUTION_HEADER": "0",
+        "CLAUDE_CODE_AUTO_MODE_SERVER": "0",
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+        "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "200000",
+        "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "200000",
+        "API_TIMEOUT_MS": "3000000",
+    }
+
+
+def fetch_stats(base_url: str) -> dict | None:
+    import urllib.request
+
+    key = api_key()
     req = urllib.request.Request(f"{base_url}/v1/hooks/stats?days=1")
     if key:
         req.add_header("Authorization", f"Bearer {key}")
@@ -463,6 +493,8 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--url", default=None, help="server URL for stats (default: from Wardex settings)")
     ap.add_argument("--keep", action="store_true", help="keep run directories")
+    ap.add_argument("--local-model", default=None,
+                    help="run Claude Code on this Wardex model instead of a Claude plan (replaces --models)")
     ap.add_argument("--dry-run", action="store_true",
                     help="build the fixture and claude settings, print them, run nothing")
     args = ap.parse_args()
@@ -493,7 +525,7 @@ def main() -> int:
     hooks_cfg = HooksConfig(settings_path(runtime.base_path), bench, configs)
     stats_before = fetch_stats(args.url)
     time.sleep(1.5)  # server picks up agent_hooks.json by mtime
-    models = [m for m in args.models.split(",") if m]
+    models = [args.local_model] if args.local_model else [m for m in args.models.split(",") if m]
     jobs = [(c, t, r, m) for r in range(args.reps) for m in models for t in tasks for c in configs]
     results = []
     out_file = bench / "results.jsonl"

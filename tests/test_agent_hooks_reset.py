@@ -22,8 +22,9 @@ from wardex.agent_hooks.config import (
 )
 from wardex.api import hooks_routes
 
-# What an agent_hooks.json written before fda069c6 looks like: every feature
-# stored with the defaults of that time, plus user choices around them.
+# What an older agent_hooks.json looks like: features stored with the
+# defaults of that time, user choices around them, and token-saving features
+# that have since been removed (output_compress, cmd_rewrite).
 OLD_FILE = {
     "enabled": True,
     "fail_policy": "closed",
@@ -32,6 +33,7 @@ OLD_FILE = {
         "output_compress": {"mode": "shadow", "threshold_tokens": 9000},
         "bash_risk": {"mode": "shadow", "allowlist": ["make deploy"]},
         "secret_scan": {"mode": "shadow"},
+        "generated_guard": {"mode": "on", "globs": ["*.gen.ts"]},
         "cmd_rewrite": {"mode": "on"},
         "rule_check": {"mode": "on"},
     },
@@ -46,20 +48,23 @@ OLD_FILE = {
 def test_recommended_modes_follow_feature_defaults():
     modes = recommended_modes()
     assert modes == {k: v["mode"] for k, v in FEATURE_DEFAULTS.items()}
-    # The e2e-based defaults (proposal §10.7).
-    assert modes["output_compress"] == modes["bash_risk"] == "on"
-    assert modes["secret_scan"] == "on"
-    assert modes["cmd_rewrite"] == modes["test_summary"] == "shadow"
-    assert modes["read_guard"] == "shadow"
+    assert modes["bash_risk"] == modes["secret_scan"] == "on"
+    assert modes["injection_check"] == "on"
+    assert modes["generated_guard"] == "shadow"
+    assert modes["auto_dry_run"] == modes["rule_check"] == modes["diff_review"] == "off"
+    for removed in ("output_compress", "cmd_rewrite", "test_summary", "read_guard"):
+        assert removed not in modes
 
 
 def test_reset_modes_only_touches_modes():
     settings = AgentHooksSettings.from_dict(OLD_FILE)
     off = settings.modes_off_recommended()
-    assert off["output_compress"] == {"mode": "shadow", "recommended": "on"}
-    assert off["cmd_rewrite"] == {"mode": "on", "recommended": "shadow"}
-    assert off["rule_check"] == {"mode": "on", "recommended": "off"}
-    assert "test_summary" not in off
+    assert off == {
+        "bash_risk": {"mode": "shadow", "recommended": "on"},
+        "secret_scan": {"mode": "shadow", "recommended": "on"},
+        "generated_guard": {"mode": "on", "recommended": "shadow"},
+        "rule_check": {"mode": "on", "recommended": "off"},
+    }
 
     before = settings.to_dict()
     assert settings.reset_modes() == off
@@ -71,8 +76,11 @@ def test_reset_modes_only_touches_modes():
         assert {k: v for k, v in config.items() if k != "mode"} == {
             k: v for k, v in before["features"][name].items() if k != "mode"
         }
-    assert after["features"]["output_compress"]["threshold_tokens"] == 9000
+    assert after["features"]["generated_guard"]["globs"] == ["*.gen.ts"]
     assert after["features"]["bash_risk"]["allowlist"] == ["make deploy"]
+    # Removed features were dropped on load.
+    assert "output_compress" not in after["features"]
+    assert "cmd_rewrite" not in after["features"]
     # Everything that is not a global feature mode is unchanged.
     for key in before:
         if key != "features":
@@ -86,11 +94,12 @@ def test_reset_file(tmp_path):
     assert reset_hooks_modes(tmp_path, dry_run=True)
     assert json.loads(path.read_text()) == OLD_FILE  # dry run writes nothing
     changed = reset_hooks_modes(tmp_path)
-    assert "output_compress" in changed
+    assert "bash_risk" in changed and "output_compress" not in changed
     saved = load_hooks_settings(tmp_path)
     assert saved.modes_off_recommended() == {}
     assert saved.enabled and saved.fail_policy == "closed"
     assert saved.projects == OLD_FILE["projects"]
+    assert "cmd_rewrite" not in json.loads(path.read_text())["features"]
     mtime = path.stat().st_mtime_ns
     assert reset_hooks_modes(tmp_path) == {}
     assert path.stat().st_mtime_ns == mtime  # nothing to do: not rewritten
@@ -113,14 +122,14 @@ def cli_env(tmp_path, monkeypatch):
 
 def test_cli_reset_modes(cli_env, capsys):
     status = local_status(cli_env)
-    assert status["modes_off_recommended"]["output_compress"]["recommended"] == "on"
+    assert status["modes_off_recommended"]["bash_risk"]["recommended"] == "on"
     assert hooks_command(SimpleNamespace(hooks_action="status", json=False)) == 0
     out = capsys.readouterr().out
     assert "Modes not at recommended" in out and "wardex hooks reset-modes" in out
 
     args = SimpleNamespace(hooks_action="reset-modes", dry_run=True)
     assert hooks_command(args) == 0
-    assert "Would set output_compress: shadow -> on" in capsys.readouterr().out
+    assert "Would set bash_risk: shadow -> on" in capsys.readouterr().out
     assert load_hooks_settings(cli_env).modes_off_recommended()
 
     set_hooks_paused(cli_env, True)
@@ -128,7 +137,7 @@ def test_cli_reset_modes(cli_env, capsys):
     token.write_text("tok\n")
     args = SimpleNamespace(hooks_action="reset-modes", dry_run=False)
     assert hooks_command(args) == 0
-    assert "Set cmd_rewrite: on -> shadow" in capsys.readouterr().out
+    assert "Set generated_guard: on -> shadow" in capsys.readouterr().out
     hooks = load_hooks_settings(cli_env)
     assert hooks.modes_off_recommended() == {} and hooks.enabled
     # Pause marker and token are separate files and stay as they were.
@@ -187,10 +196,11 @@ def test_admin_reset_route(tmp_path, monkeypatch):
             settings = snap["settings"]
             assert settings["enabled"] is True
             assert settings["fail_policy"] == "closed"
-            assert settings["features"]["output_compress"]["mode"] == "on"
-            assert settings["features"]["output_compress"]["threshold_tokens"] == 9000
+            assert settings["features"]["generated_guard"]["mode"] == "shadow"
+            assert settings["features"]["generated_guard"]["globs"] == ["*.gen.ts"]
+            assert "output_compress" not in settings["features"]
             assert settings["projects"] == OLD_FILE["projects"]
-            assert svc.settings().feature("output_compress")["mode"] == "on"
+            assert svc.settings().feature("bash_risk")["mode"] == "on"
     finally:
         hooks_routes.set_service_getter(None)
         svc.close()

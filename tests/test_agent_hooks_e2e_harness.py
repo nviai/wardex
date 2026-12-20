@@ -106,10 +106,14 @@ def test_settings_are_the_installed_hooks_routed_through_loggers(runtime):
             assert h["args"][-2:] == ["--agent", "claude"]
             if runtime.curl:
                 assert h["args"][1:3] == [str(runtime.shim_path), "hook"]
-    # Command hooks: Bash PreToolUse and SessionStart, as install writes them.
-    assert hooks["PreToolUse"][0]["matcher"] == "Bash"
+    # PreToolUse is the only command hook, as install writes it.
+    assert hooks["PreToolUse"][0]["matcher"].startswith("Bash|")
     assert hooks["PreToolUse"][0]["hooks"][0]["type"] == "command"
-    assert hooks["SessionStart"][0]["hooks"][0]["type"] == "command"
+    assert set(hooks) == {"PreToolUse", "PostToolUse"}
+    if runtime.curl:
+        assert [h for h in handlers if h["type"] == "command"] == [
+            hooks["PreToolUse"][0]["hooks"][0]
+        ]
     # The shim is written to the bench dir, not the server's <base>/hooks/.
     if runtime.curl:
         assert runtime.shim_path.is_file()

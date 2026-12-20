@@ -70,40 +70,37 @@ ON CONFLICT (hour, feature, agent, mode, decision) DO UPDATE SET
     latency_max_ms = MAX(latency_max_ms, excluded.latency_max_ms)
 """
 
-# Decisions that count as "the feature acted" when computing savings.
+# Decisions that count as "the feature acted": stopped, asked, rewrote to a
+# dry run, warned the agent or added a note.
 APPLIED = {
-    "rewrite",
-    "compress",
     "deny",
-    "add_limit",
     "ask",
     "warn",
-    "notice",
     "dry_run",
-    "summarize",
-    "trim",
     "context",
+    "mask",
+    "restore",
+    "gateway_mask",
+    "gateway_restore",
 }
 
 # Rows that are follow-ups to an earlier event rather than a hook call.
-_META_DECISIONS = {"override", "raw_open"}
+_META_DECISIONS = {"override"}
 
 # Feature groups for the shadow -> on thresholds (proposal 6.2).
-TOKEN_FEATURES = (
-    "cmd_rewrite",
-    "output_compress",
-    "test_summary",
-    "read_guard",
-    "mcp_trim",
+SAFETY_FEATURES = (
+    "bash_risk",
+    "secret_scan",
+    "injection_check",
+    "pii_mask",
+    "generated_guard",
+    "auto_dry_run",
 )
-SAFETY_FEATURES = ("bash_risk", "secret_scan", "generated_guard", "auto_dry_run")
 LLM_FEATURES = ("rule_check", "diff_review")
-CACHE_FEATURES = ("model_switch_guard", "resume_cache_notice")
-ALL_FEATURES = TOKEN_FEATURES + SAFETY_FEATURES + LLM_FEATURES + CACHE_FEATURES
+# Features that may wait on the local model, so get its latency budget.
+LLM_LATENCY_FEATURES = LLM_FEATURES + ("injection_check", "pii_mask")
+ALL_FEATURES = SAFETY_FEATURES + LLM_FEATURES
 
-TOKENS_MIN_APPLIED = 20
-TOKENS_MIN_SAVED_RATIO = 0.30
-TOKENS_MAX_RERUN_RATE = 0.05
 SAFETY_MIN_APPLIED = 200
 SAFETY_MAX_FP_RATE = 0.02
 LLM_MIN_FLAGGED = 10
@@ -111,14 +108,6 @@ LLM_MIN_HELPFUL_RATE = 0.70
 LLM_MAX_P95_MS = 3000.0
 RULES_MAX_P95_MS = 50.0
 MAX_ERROR_RATE = 0.005
-
-# Benefit accounting defaults (proposal 6.3); every one is a query parameter.
-BENEFIT_DEFAULTS = {
-    "turns_remaining": 20,
-    "cache_write_usd_per_mtok": 5.0,
-    "cache_read_usd_per_mtok": 0.20,
-    "prefill_tok_per_s": 3000.0,
-}
 
 
 class HookMetrics:
@@ -338,8 +327,6 @@ class HookMetrics:
             elif decision not in _META_DECISIONS:
                 f["invocations"] += events
                 m["events"] += events
-            if decision == "compress" and mode == "on":
-                f["_compress_on"] += events
             if decision in APPLIED:
                 f["applied"] += events
                 f["tokens_before"] += before
@@ -381,7 +368,6 @@ def _empty_feature() -> dict[str, Any]:
         "latency_ms_max": 0.0,
         "flags": {},
         "_modes": {},
-        "_compress_on": 0,
     }
 
 
@@ -404,13 +390,6 @@ def _finish_feature(f: dict[str, Any], samples: list[float]) -> None:
     f["skip_auto"] = decisions.get("skip_auto", 0)
     f["errors"] = decisions.get("error", 0)
     f["error_rate"] = _rate(f["errors"], f["invocations"])
-    # Full outputs only exist after an "on" compression, so that is the base.
-    compress_on = f.pop("_compress_on")
-    f["raw_open"] = decisions.get("raw_open", 0)
-    f["raw_open_rate"] = _rate(f["raw_open"], compress_on)
-    f["tokens_saved_by_mode"] = {
-        mode: m["tokens_before"] - m["tokens_after"] for mode, m in modes.items()
-    }
     f["holdout"] = None
     if "holdout" in modes:
         f["holdout"] = {mode: _mode_view(modes.get(mode)) for mode in ("on", "holdout")}
@@ -450,7 +429,7 @@ def eligibility(name: str, f: dict[str, Any], mode: str) -> dict[str, str]:
 
     # Every feature: hook latency and error budget.
     p95 = f.get("latency_ms_p95")
-    max_p95 = LLM_MAX_P95_MS if name in LLM_FEATURES else RULES_MAX_P95_MS
+    max_p95 = LLM_MAX_P95_MS if name in LLM_LATENCY_FEATURES else RULES_MAX_P95_MS
     if p95 is not None and p95 >= max_p95:
         problems.append(f"p95 latency {p95:.0f} ms >= {max_p95:.0f} ms")
     error_rate = f.get("error_rate")
@@ -459,21 +438,7 @@ def eligibility(name: str, f: dict[str, Any], mode: str) -> dict[str, str]:
 
     needs: str | None = None
     ok = ""
-    if name in CACHE_FEATURES:
-        ok = "cache guards are on by default"
-    elif name in TOKEN_FEATURES:
-        ratio = f.get("saved_ratio")
-        wrong = flags.get("wrong_block", 0)
-        rerun = max(f.get("raw_open_rate") or 0.0, _rate(wrong, applied) or 0.0)
-        if applied < TOKENS_MIN_APPLIED:
-            needs = f"{applied}/{TOKENS_MIN_APPLIED} applications"
-        else:
-            if ratio is None or ratio < TOKENS_MIN_SAVED_RATIO:
-                problems.append(f"saves {_pct_str(ratio or 0)} of tokens (< 30%)")
-            if rerun >= TOKENS_MAX_RERUN_RATE:
-                problems.append(f"rerun/raw-open rate {_pct_str(rerun)} >= 5%")
-            ok = f"saves {_pct_str(ratio or 0)}, rerun/raw-open {_pct_str(rerun)}"
-    elif name in SAFETY_FEATURES:
+    if name in SAFETY_FEATURES:
         wrong = flags.get("wrong_block", 0)
         fp = max(
             f.get("override_rate") or 0.0,
@@ -505,44 +470,3 @@ def eligibility(name: str, f: dict[str, Any], mode: str) -> dict[str, str]:
         hint = " (run it in shadow)" if mode == "off" else ""
         return {"status": "needs_data", "reason": needs + hint}
     return {"status": "eligible", "reason": ok}
-
-
-# ---------------------------------------------------------------------------
-# Benefit accounting (proposal 6.3)
-# ---------------------------------------------------------------------------
-
-
-def benefit_assumptions(**overrides: Any) -> dict[str, float]:
-    out = dict(BENEFIT_DEFAULTS)
-    for key, value in overrides.items():
-        if key in out and value is not None:
-            out[key] = value
-    return out
-
-
-def benefit(tokens_saved: int, assumptions: dict[str, float]) -> dict[str, Any]:
-    """Turn tool-output tokens saved into context, USD and prefill time.
-
-    A tool result is sent again on every later turn, mostly at the cache-read
-    price after one cache write, so USD ~= saved x (write + R x read) / 1M.
-    Locally there is no USD; Wardex's prefix cache reuses the prefix, so the
-    gain is one prefill of the saved tokens: saved / prefill speed.
-    """
-    saved = max(0, int(tokens_saved))
-    turns = assumptions["turns_remaining"]
-    speed = assumptions["prefill_tok_per_s"]
-    usd = (
-        saved
-        * (
-            assumptions["cache_write_usd_per_mtok"]
-            + turns * assumptions["cache_read_usd_per_mtok"]
-        )
-        / 1_000_000
-    )
-    return {
-        "tokens_saved": saved,
-        "context_tokens_saved": saved,
-        "resent_tokens_avoided": int(saved * turns),
-        "usd_saved": round(usd, 6),
-        "prefill_seconds_saved": round(saved / speed, 3) if speed > 0 else None,
-    }

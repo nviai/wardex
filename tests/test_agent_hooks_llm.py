@@ -524,7 +524,7 @@ class TestDispatcher:
             '{"violation": true, "rule": "No print", "message": "adds print"}'
         )
         payload = _edit(repo / "a.py", cwd=str(repo))
-        result = Dispatcher(repo / "raw", llm_client=client).dispatch(
+        result = Dispatcher(llm_client=client).dispatch(
             "claude_code", "PreToolUse", payload, settings
         )
         specific = result.response["hookSpecificOutput"]
@@ -543,7 +543,7 @@ class TestDispatcher:
             {"enabled": True, "features": {"rule_check": {"mode": "on"}}}
         )
         client = FakeClient('{"violation": true, "rule": "r", "message": "m"}')
-        result = Dispatcher(repo / "raw", llm_client=client).dispatch(
+        result = Dispatcher(llm_client=client).dispatch(
             "claude_code", "PreToolUse", _edit(repo / "a.py", cwd=str(repo)), settings
         )
         assert "additionalContext" not in str(result.response)
@@ -562,7 +562,7 @@ class TestDispatcher:
         )
         payload = _edit(tmp_path / "m.py", old="", new=BUGGY, cwd=str(tmp_path))
         payload["hook_event_name"] = "PostToolUse"
-        result = Dispatcher(tmp_path / "raw", llm_client=client).dispatch(
+        result = Dispatcher(llm_client=client).dispatch(
             "claude_code", "PostToolUse", payload, settings
         )
         context = result.response["hookSpecificOutput"]["additionalContext"]
@@ -579,7 +579,7 @@ class TestDispatcher:
                 },
             }
         )
-        dispatcher = Dispatcher(repo / "raw")  # real LLMClient, no server
+        dispatcher = Dispatcher()  # real LLMClient, no server
         result = dispatcher.dispatch(
             "claude_code", "PreToolUse", _edit(repo / "a.py", cwd=str(repo)), settings
         )

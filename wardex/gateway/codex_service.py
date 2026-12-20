@@ -34,6 +34,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
 from .codex_quota import CodexQuotaTracker
+from .injection import GatewayInjection
+from .privacy import Active, GatewayPrivacy
 from .service import _DROP_REQUEST, _DROP_RESPONSE, GatewayEvent, estimate_tokens
 
 logger = logging.getLogger(__name__)
@@ -323,8 +325,13 @@ class CodexGateway:
         context_window: Callable[[str], int | None] | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
         upstream_url: str = CODEX_UPSTREAM,
+        hooks_service: Callable[[], Any] | None = None,
     ):
         self._settings = settings_getter
+        # S7 pii_mask (Codex hooks cannot rewrite anything; the gateway can).
+        self.privacy = GatewayPrivacy(hooks_service, "codex")
+        # S6 for Codex lives here: its hooks can't see tool output as content.
+        self.injection = GatewayInjection(hooks_service, "codex")
         self._local_handler = local_handler
         self._context_window = context_window
         self._transport = transport
@@ -413,7 +420,17 @@ class CodexGateway:
             if blocked and cfg.local_model:
                 return await self._serve_local(request, body, cfg, blocked[1])
 
-        upstream = await self._send(request, path, raw, cfg)
+        privacy = self.privacy.active()
+        # Warn about injected tool output first (on the original text), then
+        # hide personal information.
+        annotated = await self.injection.annotate_codex(self.injection.active(), body)
+        content, rewritten = await self._masked(privacy, raw, annotated)
+        if annotated is not body and not rewritten:
+            content, rewritten = (
+                json.dumps(annotated, ensure_ascii=False).encode("utf-8"),
+                True,
+            )
+        upstream = await self._send(request, path, content, cfg, identity=rewritten)
         if isinstance(upstream, Response):
             return upstream
         self.quota.update(upstream.headers)
@@ -436,12 +453,36 @@ class CodexGateway:
             await upstream.aclose()
             return Response(body_bytes, status_code=429, headers=headers)
         self._record("cloud", model)
-        return self._relay(upstream)
+        return self._relay(upstream, privacy=privacy)
+
+    async def _masked(
+        self, privacy: Active | None, raw: bytes, body: dict[str, Any] | None
+    ) -> tuple[bytes, bool]:
+        """(bytes to send, whether they are a new uncompressed JSON body)."""
+        if privacy is None or body is None:
+            return raw, False
+        masked = await self.privacy.mask_codex(privacy, body)
+        if masked is body:
+            return raw, False
+        return json.dumps(masked, ensure_ascii=False).encode("utf-8"), True
 
     async def passthrough(self, request: Request, path: str) -> Response:
-        """Any other backend call (models, compaction, ...): forward unchanged."""
+        """Any other backend call (models, compaction, ...): forward unchanged,
+        except that remote compaction (the whole history) is masked too."""
         cfg = self.config(request.headers)
-        upstream = await self._send(request, path, await request.body(), cfg)
+        content, rewritten = await request.body(), False
+        if request.method == "POST" and path.rstrip("/").endswith("/responses/compact"):
+            privacy = self.privacy.active()
+            if privacy is not None:
+                try:
+                    parsed = json.loads(
+                        decode_body(content, request.headers.get("content-encoding"))
+                    )
+                except ValueError:
+                    parsed = None
+                if isinstance(parsed, dict):
+                    content, rewritten = await self._masked(privacy, content, parsed)
+        upstream = await self._send(request, path, content, cfg, identity=rewritten)
         if isinstance(upstream, Response):
             return upstream
         self.quota.update(upstream.headers)
@@ -449,12 +490,21 @@ class CodexGateway:
 
     # ---------------------------------------------------------------- cloud
     async def _send(
-        self, request: Request, path: str, content: bytes, cfg: CodexRouteConfig
+        self,
+        request: Request,
+        path: str,
+        content: bytes,
+        cfg: CodexRouteConfig,
+        *,
+        identity: bool = False,
     ) -> httpx.Response | Response:
+        """``identity``: ``content`` is a rewritten, uncompressed body."""
         headers = {
             k: v
             for k, v in request.headers.items()
-            if k.lower() not in _DROP_REQUEST and not k.lower().startswith("x-wardex-")
+            if k.lower() not in _DROP_REQUEST
+            and not k.lower().startswith("x-wardex-")
+            and not (identity and k.lower() == "content-encoding")
         }
         headers["accept-encoding"] = "identity"
         url = cfg.upstream_url.rstrip("/") + "/" + path.lstrip("/")
@@ -472,12 +522,21 @@ class CodexGateway:
                 502, f"Wardex gateway could not reach {cfg.upstream_url}: {exc}"
             )
 
-    def _relay(self, upstream: httpx.Response) -> Response:
+    def _relay(
+        self, upstream: httpx.Response, privacy: Active | None = None
+    ) -> Response:
         headers = {
             k: v for k, v in upstream.headers.items() if k.lower() not in _DROP_RESPONSE
         }
+        chunks = upstream.aiter_bytes()
+        restorer = (
+            self.privacy.codex_restorer(privacy) if upstream.status_code < 400 else None
+        )
+        if restorer is not None:
+            # S7: real values back in shown text and apply_patch only.
+            chunks = restorer.wrap(chunks, upstream.headers.get("content-type", ""))
         return StreamingResponse(
-            upstream.aiter_bytes(),
+            chunks,
             status_code=upstream.status_code,
             headers=headers,
             background=BackgroundTask(upstream.aclose),

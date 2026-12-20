@@ -10,10 +10,10 @@ Transport (proposal §10.7: the Python shim cost ~110 ms per call):
 
 - Claude Code, fail policy ``open``: ``type: "http"`` hooks POST straight to
   the server, authenticated with the hook token (``agent_hooks.token``).
-  Two events stay command hooks: Bash PreToolUse (in auto mode Claude Code
-  only accepts a rewritten command from a command hook) and SessionStart
-  (Claude Code runs no http hooks there).
-- Command hooks (those two, every Codex hook, and every Claude hook under
+  PreToolUse stays a command hook: in auto mode Claude Code only accepts
+  rewritten input (S5 dry run, S7 restoring privacy tags in an edit) from a
+  command hook.
+- Command hooks (PreToolUse, every Codex hook, and every Claude hook under
   fail policy ``closed``) run ``<base>/hooks/wardex-hook``: a POSIX sh script
   that checks the kill switch and calls ``curl``. Without curl, ``wardex hook``
   (Python) is used as before.
@@ -50,24 +50,31 @@ AGENT_FILES = {
 }
 EVENTS = {
     "claude": {
-        "PreToolUse": ("Bash|Read|Write|Edit|MultiEdit|NotebookEdit", "pre-tool-use"),
+        # S1, S5 (Bash); S2, S4, S3 (edits); S7 restore (edits, Grep).
+        "PreToolUse": (
+            "Bash|Write|Edit|MultiEdit|NotebookEdit|Grep",
+            "pre-tool-use",
+        ),
+        # Override counting and Q1 (Bash, edits); S6 (web, MCP); S7 masks
+        # every result listed here.
         "PostToolUse": (
-            "Bash|Write|Edit|MultiEdit|WebFetch|mcp__.*",
+            "Bash|Read|Grep|Write|Edit|MultiEdit|NotebookEdit|WebFetch|WebSearch"
+            "|mcp__.*",
             "post-tool-use",
         ),
-        "SessionStart": (None, "session-start"),
-        "PreModelSwitch": (None, "pre-model-switch"),
     },
     "codex": {
         # apply_patch is Codex's file-edit tool (S2 secret_scan, S4, S3).
+        # Codex hooks only block or rewrite here: they can't replace a tool's
+        # output or ask the user, so S6 and S7 for Codex run in the gateway
+        # (`wardex codex`), which sees every tool output Codex sends back.
         "PreToolUse": ("Bash|apply_patch", "pre-tool-use"),
-        "PostToolUse": ("Bash", "post-tool-use"),
-        "SessionStart": (None, "session-start"),
     },
 }
 # Claude Code events that must stay command hooks even when http is used.
-CLAUDE_COMMAND_ONLY = {"SessionStart"}
-CLAUDE_BASH_MATCHER = "Bash"
+CLAUDE_COMMAND_ONLY: set[str] = set()
+# Claude Code tools whose PreToolUse hook is a command hook (see above).
+CLAUDE_COMMAND_MATCHER = "Bash|Write|Edit|MultiEdit|NotebookEdit|Grep"
 HOOK_TIMEOUT_S = 10
 # curl gives up before the agent cancels the hook, so the fail policy decides.
 CURL_MAX_TIME_S = 9
@@ -304,16 +311,19 @@ def build_hooks(
             continue
         http = http_handler(runtime.base_url, slug, token)
         if event == "PreToolUse":
+            command_tools = set(CLAUDE_COMMAND_MATCHER.split("|"))
             rest = "|".join(
-                m for m in (matcher or "").split("|") if m != CLAUDE_BASH_MATCHER
+                m for m in (matcher or "").split("|") if m not in command_tools
             )
-            hooks[event] = [
+            groups = [
                 {
-                    "matcher": CLAUDE_BASH_MATCHER,
+                    "matcher": CLAUDE_COMMAND_MATCHER,
                     "hooks": [_command_handler(agent, slug, command)],
-                },
-                {"matcher": rest, "hooks": [http]},
+                }
             ]
+            if rest:
+                groups.append({"matcher": rest, "hooks": [http]})
+            hooks[event] = groups
             continue
         group: dict[str, Any] = {"hooks": [http]}
         if matcher:

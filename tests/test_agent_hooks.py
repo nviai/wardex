@@ -10,7 +10,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from wardex.agent_hooks import AgentHooksService, AgentHooksSettings, rules
+from wardex.agent_hooks import AgentHooksService, AgentHooksSettings
 from wardex.agent_hooks.cli import run_hook
 from wardex.agent_hooks.config import (
     FEATURE_DEFAULTS,
@@ -36,306 +36,95 @@ def _bash_pre(command, **extra):
     }
 
 
-def _noisy_output(lines=600, failing=True):
-    out = ["\x1b[32m✓\x1b[0m collecting ⠋\r⠙\r⠹ done"]
-    out += [f"PASSED tests/test_mod.py::test_case_{i}" for i in range(lines)]
-    out += ["warning: deprecated API in lib/x.py:55"] * 5
-    if failing:
-        out.insert(
-            300, "FAILED tests/test_mod.py::test_status - AssertionError: 200 != 409"
-        )
-    out.append("=== 1 failed, 599 passed in 3.2s ===")
-    return "\n".join(out)
-
-
-# --------------------------------------------------------------------- rules
-
-
-class TestCommandRewrite:
-    @pytest.mark.parametrize(
-        ("command", "expected"),
-        [
-            ("git status", "git status --short --branch"),
-            ("git log", "git log --oneline --decorate -n 30"),
-            ("git push origin main", "git push --quiet origin main"),
-            ("pytest tests/test_x.py", "pytest -q tests/test_x.py"),
-            ("python -m pytest -k foo", "python -m pytest -q -k foo"),
-            ("cargo test", "cargo test --quiet"),
-            ("npm install", "npm install --no-audit --no-fund --no-progress"),
-            ("pip install requests", "pip install -q requests"),
-        ],
-    )
-    def test_rewrites(self, command, expected):
-        assert rules.rewrite_command(command)[0] == expected
-
-    @pytest.mark.parametrize(
-        "command",
-        [
-            "git status | head",
-            "git status && ls",
-            "pytest -v tests",
-            "pytest -q",
-            "git log -p",
-            "git status --short",
-            "FOO=1 pytest",
-            "echo $(git status)",
-            "ls *.py",
-        ],
-    )
-    def test_leaves_alone(self, command):
-        assert rules.rewrite_command(command) is None
-
-
-class TestCompression:
-    config = FEATURE_DEFAULTS["output_compress"]
-
-    def test_below_threshold_untouched(self):
-        resp = {
-            "stdout": "ok\n" * 10,
-            "stderr": "",
-            "interrupted": False,
-            "isImage": False,
-        }
-        assert rules.compress_bash_output(resp, "pytest", self.config) is None
-
-    def test_keeps_errors_and_tail(self):
-        resp = {
-            "stdout": _noisy_output(),
-            "stderr": "",
-            "interrupted": False,
-            "isImage": False,
-        }
-        result = rules.compress_bash_output(resp, "pytest", self.config)
-        assert result is not None
-        assert result.tokens_after < result.tokens_before * 0.5
-        assert "FAILED tests/test_mod.py::test_status" in result.stdout
-        assert "1 failed, 599 passed" in result.stdout
-        assert "\x1b[" not in result.stdout and "\r" not in result.stdout
-        assert "(×5)" in result.stdout
-        assert "lines omitted" in result.stdout
-
-    @pytest.mark.parametrize(
-        "command", ["cat big.log", "git diff", "git log -p", "rg foo"]
-    )
-    def test_content_commands_untouched(self, command):
-        resp = {"stdout": _noisy_output(), "stderr": "", "isImage": False}
-        assert rules.compress_bash_output(resp, command, self.config) is None
-
-    def test_python_dash_m_is_a_log(self):
-        assert not rules.is_content_command("python -m pytest tests")
-        assert rules.is_content_command("python script.py")
-
-    @pytest.mark.parametrize(
-        "command",
-        [
-            # Seen in the end-to-end benchmark: Opus reading files in a loop.
-            'for f in pyproject.toml scripts/*.sh src/*.py; do echo "=== $f"; cat -n "$f"; done',
-            'cd /repo; for f in a b; do echo "== $f"; cat "$f"; done; echo ==',
-            "cd repo && git diff HEAD~1",
-            "VAR=1 head -200 big.log",
-            "ls; cat README.md",
-        ],
-    )
-    def test_content_anywhere_in_a_compound_command(self, command):
-        assert rules.is_content_command(command)
-        resp = {"stdout": _noisy_output(), "stderr": "", "isImage": False}
-        assert rules.compress_bash_output(resp, command, self.config) is None
-
-    @pytest.mark.parametrize(
-        "command",
-        [
-            "./scripts/build.sh 2>&1",
-            './scripts/build.sh 2>&1; echo "EXIT=$?"',
-            "cd repo && make all",
-            "npm run build && echo done",
-            "cargo build --release; printf 'ok\\n'",
-        ],
-    )
-    def test_logs_with_decorations_still_compress(self, command):
-        assert not rules.is_content_command(command)
-
-
-class TestReadGuard:
-    config = FEATURE_DEFAULTS["read_guard"]
-
-    def test_large_lockfile_denied(self, tmp_path):
-        lock = tmp_path / "package-lock.json"
-        lock.write_text("x" * 40000)
-        decision = rules.check_read({"file_path": str(lock)}, self.config)
-        assert decision.action == "deny" and "lockfile" in decision.reason
-
-    def test_small_lockfile_allowed(self, tmp_path):
-        lock = tmp_path / "uv.lock"
-        lock.write_text("x" * 100)
-        assert rules.check_read({"file_path": str(lock)}, self.config) is None
-
-    def test_oversized_source_limited(self, tmp_path):
-        src = tmp_path / "big.py"
-        src.write_text(("y = 1\n") * 20000)  # ~120 KB ≈ 30K tokens
-        config = {**self.config, "action": "add_limit"}
-        # A plain Read is already capped by Claude Code: nothing to do.
-        assert rules.check_read({"file_path": str(src)}, config) is None
-        decision = rules.check_read(
-            {"file_path": str(src), "allow_large": True}, config
-        )
-        assert decision.action == "add_limit" and decision.limit >= 100
-        assert rules.check_read({"file_path": str(src), "limit": 50}, config) is None
-
-    def test_lockfile_cost_is_capped_at_read_limit(self, tmp_path):
-        lock = tmp_path / "yarn.lock"
-        lock.write_text("x" * 400000)  # ~100K tokens, Read would return 25K
-        decision = rules.check_read({"file_path": str(lock)}, self.config)
-        assert decision.tokens == rules.READ_TOOL_CAP_TOKENS
-
-
-# ----------------------------------------------------------------- dispatcher
+# --------------------------------------------------------------- dispatcher
 
 
 class TestDispatcher:
     def test_disabled_does_nothing(self, tmp_path):
-        result = Dispatcher(tmp_path).dispatch(
-            "claude_code", "PreToolUse", _bash_pre("git status"), AgentHooksSettings()
-        )
+        result = Dispatcher().dispatch(
+            "claude_code", "PreToolUse", _bash_pre("git push --force"),
+            AgentHooksSettings(),
+        )  # fmt: skip
         assert result.response == {} and result.records == []
 
     def test_shadow_records_but_returns_empty(self, tmp_path):
-        result = Dispatcher(tmp_path).dispatch(
-            "claude_code", "PreToolUse", _bash_pre("git status"),
-            _settings(cmd_rewrite="shadow"), transport="command",
+        result = Dispatcher().dispatch(
+            "claude_code", "PreToolUse", _bash_pre("git push --force"),
+            _settings(bash_risk="shadow"), transport="command",
         )  # fmt: skip
         assert result.response == {}
-        assert [r.decision for r in result.records if r.feature == "cmd_rewrite"] == [
-            "rewrite"
+        assert [r.decision for r in result.records if r.feature == "bash_risk"] == [
+            "ask"
         ]
 
-    def test_on_rewrites(self, tmp_path):
-        result = Dispatcher(tmp_path).dispatch(
-            "claude_code", "PreToolUse", _bash_pre("git status"),
-            _settings(cmd_rewrite="on"), transport="command",
+    def test_on_asks(self, tmp_path):
+        result = Dispatcher().dispatch(
+            "claude_code", "PreToolUse", _bash_pre("git push --force"),
+            _settings(bash_risk="on"), transport="command",
         )  # fmt: skip
-        updated = result.response["hookSpecificOutput"]["updatedInput"]
-        assert updated == {"command": "git status --short --branch", "description": "x"}
+        assert result.response["hookSpecificOutput"]["permissionDecision"] == "ask"
 
-    def test_http_rewrite_skipped_in_auto_mode(self, tmp_path):
-        result = Dispatcher(tmp_path).dispatch(
+    def test_http_dry_run_skipped_in_auto_mode(self, tmp_path):
+        result = Dispatcher().dispatch(
             "claude_code", "PreToolUse",
-            _bash_pre("git status", permission_mode="auto"),
-            _settings(cmd_rewrite="on"), transport="http",
+            _bash_pre("terraform apply", permission_mode="auto"),
+            _settings(auto_dry_run="on", bash_risk="off"), transport="http",
         )  # fmt: skip
         assert result.response == {}
-        assert [r.decision for r in result.records if r.feature == "cmd_rewrite"] == [
+        assert [r.decision for r in result.records if r.feature == "auto_dry_run"] == [
             "skip_auto"
         ]
 
     def test_codex_argv_command(self, tmp_path):
         payload = {
             "tool_name": "Bash",
-            "tool_input": {"command": ["bash", "-lc", "git status"]},
+            "tool_input": {"command": ["bash", "-lc", "terraform apply"]},
         }
-        result = Dispatcher(tmp_path).dispatch(
+        result = Dispatcher().dispatch(
             "codex",
             "PreToolUse",
             payload,
-            _settings(cmd_rewrite="on"),
+            _settings(auto_dry_run="on", bash_risk="off"),
             transport="command",
         )
         assert result.response["hookSpecificOutput"]["updatedInput"]["command"] == [
-            "bash", "-lc", "git status --short --branch",
+            "bash", "-lc", "terraform plan",
         ]  # fmt: skip
-
-    def test_compress_on_writes_raw_and_replaces(self, tmp_path):
-        payload = {
-            "hook_event_name": "PostToolUse", "tool_name": "Bash",
-            "session_id": "s1", "tool_use_id": "toolu_1",
-            "tool_input": {"command": "pytest"},
-            "tool_response": {"stdout": _noisy_output(), "stderr": "", "interrupted": False, "isImage": False},
-        }  # fmt: skip
-        result = Dispatcher(tmp_path).dispatch(
-            "claude_code", "PostToolUse", payload, _settings(output_compress="on")
-        )
-        out = result.response["hookSpecificOutput"]["updatedToolOutput"]
-        assert set(out) == {"stdout", "stderr", "interrupted", "isImage"}
-        raw = tmp_path / "s1" / "toolu_1.log"
-        assert raw.read_text().startswith("\x1b[32m✓")
-        assert str(raw) in out["stdout"]
-        # Reading the raw file back is counted, not blocked.
-        reread = Dispatcher(tmp_path).dispatch(
-            "claude_code", "PreToolUse",
-            {"tool_name": "Read", "tool_input": {"file_path": str(raw)}},
-            _settings(output_compress="on", read_guard="on"),
-        )  # fmt: skip
-        assert reread.response == {} and reread.records[0].decision == "raw_open"
-
-    def test_codex_compression_is_measured_only(self, tmp_path):
-        payload = {
-            "tool_name": "Bash", "tool_input": {"command": "pytest"},
-            "tool_response": {"stdout": _noisy_output(), "stderr": ""},
-        }  # fmt: skip
-        result = Dispatcher(tmp_path).dispatch(
-            "codex", "PostToolUse", payload, _settings(output_compress="on")
-        )
-        assert result.response == {} and result.records[0].mode == "shadow"
 
     def test_project_override(self, tmp_path):
         settings = AgentHooksSettings.from_dict(
             {
                 "enabled": True,
-                "features": {"cmd_rewrite": {"mode": "on"}},
+                "features": {"bash_risk": {"mode": "on"}},
                 "projects": [
                     {
                         "path": str(tmp_path),
-                        "features": {"cmd_rewrite": {"mode": "off"}},
+                        "features": {"bash_risk": {"mode": "off"}},
                     }
                 ],
             }
         )
-        inside = _bash_pre("git status", cwd=str(tmp_path / "sub"))
-        outside = _bash_pre("git status", cwd="/")
-        d = Dispatcher(tmp_path)
+        inside = _bash_pre("git push --force", cwd=str(tmp_path / "sub"))
+        outside = _bash_pre("git push --force", cwd="/")
+        d = Dispatcher()
         inside_records = d.dispatch(
             "claude_code", "PreToolUse", inside, settings, transport="command"
         ).records
-        assert [r for r in inside_records if r.feature == "cmd_rewrite"] == []
+        assert [r for r in inside_records if r.feature == "bash_risk"] == []
         assert d.dispatch(
             "claude_code", "PreToolUse", outside, settings, transport="command"
         ).response
 
-    def test_model_switch_confirm(self, tmp_path):
-        payload = {
-            "hook_event_name": "PreModelSwitch", "from_model": "opus", "to_model": "sonnet",
-            "context_tokens": 182340, "prompt_cache_warm": True, "cache_ttl": "1h",
-        }  # fmt: skip
-        result = Dispatcher(tmp_path).dispatch(
-            "claude_code", "PreModelSwitch", payload, _settings(model_switch_guard="on")
+    @pytest.mark.parametrize("event", ["SessionStart", "PreModelSwitch"])
+    def test_removed_events_have_no_opinion(self, event):
+        # Hooks installed before the token features were removed still call
+        # these; every feature on, the answer is still "no opinion".
+        settings = AgentHooksSettings.from_dict(
+            {"enabled": True, "features": {k: {"mode": "on"} for k in FEATURE_DEFAULTS}}
         )
-        out = result.response["hookSpecificOutput"]
-        assert (
-            out["permissionDecision"] == "ask"
-            and "182,340" in out["permissionDecisionReason"]
-        )
-        cold = {**payload, "prompt_cache_warm": False}
-        assert (
-            Dispatcher(tmp_path)
-            .dispatch(
-                "claude_code",
-                "PreModelSwitch",
-                cold,
-                _settings(model_switch_guard="on"),
-            )
-            .response
-            == {}
-        )
-
-    def test_resume_notice(self, tmp_path):
-        payload = {
-            "hook_event_name": "SessionStart", "source": "resume", "context_tokens": 182340,
-            "prompt_cache_likely_expired": True, "estimated_cache_write_usd": 1.1396,
-        }  # fmt: skip
-        result = Dispatcher(tmp_path).dispatch(
-            "claude_code", "SessionStart", payload, _settings(resume_cache_notice="on")
-        )
-        assert "$1.14" in result.response["systemMessage"]
-        assert "hookSpecificOutput" not in result.response  # never touches context
+        payload = {"hook_event_name": event, "source": "resume", "context_tokens": 182340}
+        result = Dispatcher().dispatch("claude_code", event, payload, settings)
+        assert result.response == {} and result.records == []
 
 
 # -------------------------------------------------------------- settings/metrics
@@ -346,14 +135,19 @@ def test_settings_roundtrip_and_validation():
         "enabled": "true",
         "fail_policy": "nope",
         "features": {
-            "cmd_rewrite": {"mode": "loud"},
-            "read_guard": {"mode": "on", "action": "add_limit"},
+            "bash_risk": {"mode": "loud"},
+            "generated_guard": {"mode": "on", "action": "deny"},
+            # Removed token features: loaded files may still carry them.
+            "cmd_rewrite": {"mode": "on"},
+            "output_compress": {"mode": "on", "threshold_tokens": 10},
         },
     }
     s = AgentHooksSettings.from_dict(data)
     assert s.enabled is True and s.fail_policy == "open"
-    assert s.feature("cmd_rewrite")["mode"] == "shadow"
-    assert s.feature("read_guard")["action"] == "add_limit"
+    assert s.feature("bash_risk")["mode"] == "on"
+    assert s.feature("generated_guard")["action"] == "deny"
+    assert set(s.to_dict()["features"]) == set(FEATURE_DEFAULTS)
+    assert "cmd_rewrite" not in s.to_dict()["features"]
     assert AgentHooksSettings.from_dict(s.to_dict()).to_dict() == s.to_dict()
 
 
@@ -375,33 +169,30 @@ def test_cli_set_writes_hooks_file_not_settings_json(tmp_path, monkeypatch):
     monkeypatch.setenv("WARDEX_BASE_PATH", str(tmp_path))
     args = SimpleNamespace(hooks_action="set", target="master", value="on")
     assert hooks_command(args) == 0
-    args = SimpleNamespace(hooks_action="set", target="read_guard", value="on")
+    args = SimpleNamespace(hooks_action="set", target="generated_guard", value="on")
     assert hooks_command(args) == 0
     saved = load_hooks_settings(tmp_path)
-    assert saved.enabled and saved.feature("read_guard")["mode"] == "on"
+    assert saved.enabled and saved.feature("generated_guard")["mode"] == "on"
     assert not (tmp_path / "settings.json").exists()
-    bad = SimpleNamespace(hooks_action="set", target="read_guard", value="loud")
+    bad = SimpleNamespace(hooks_action="set", target="generated_guard", value="loud")
     assert hooks_command(bad) == 1
 
 
 def test_metrics_summary(tmp_path):
     m = HookMetrics(tmp_path / "hooks.sqlite3")
-    m.record(feature="output_compress", agent="claude_code", mode="on", decision="compress",
-             tokens_before=1000, tokens_after=200, latency_ms=2.0)  # fmt: skip
+    m.record(feature="bash_risk", agent="claude_code", mode="on", decision="ask",
+             latency_ms=2.0)  # fmt: skip
     m.record(
-        feature="output_compress",
+        feature="bash_risk",
         agent="claude_code",
         mode="on",
         decision="pass",
         latency_ms=1.0,
     )
-    m.record(
-        feature="output_compress", agent="claude_code", mode="on", decision="raw_open"
-    )
-    f = m.summary()["features"]["output_compress"]
-    assert f["events"] == 3 and f["applied"] == 1
-    assert f["tokens_saved"] == 800 and f["saved_ratio"] == pytest.approx(0.8)
-    assert f["decisions"]["raw_open"] == 1
+    m.record(feature="bash_risk", agent="claude_code", mode="on", decision="override")
+    f = m.summary()["features"]["bash_risk"]
+    assert f["events"] == 3 and f["applied"] == 1 and f["invocations"] == 2
+    assert f["overrides"] == 1 and f["override_rate"] == pytest.approx(1.0)
     m.close()
 
 
@@ -411,7 +202,7 @@ def test_metrics_summary(tmp_path):
 @pytest.fixture
 def service(tmp_path):
     (tmp_path / "agent_hooks.json").write_text(
-        json.dumps({"enabled": True, "features": {"cmd_rewrite": {"mode": "on"}}})
+        json.dumps({"enabled": True, "features": {"bash_risk": {"mode": "on"}}})
     )
     svc = AgentHooksService(tmp_path)
     yield svc
@@ -431,11 +222,10 @@ def client(service):
 
 def test_route_and_live_settings_reload(client, service, tmp_path):
     r = client.post(
-        "/v1/hooks/claude/pre-tool-use?transport=command", json=_bash_pre("git status")
+        "/v1/hooks/claude/pre-tool-use?transport=command",
+        json=_bash_pre("git push --force"),
     )
-    assert r.json()["hookSpecificOutput"]["updatedInput"]["command"].endswith(
-        "--branch"
-    )
+    assert r.json()["hookSpecificOutput"]["permissionDecision"] == "ask"
     # Flip the switch in agent_hooks.json: the next call sees it, no restart.
     import os
     import time
@@ -444,13 +234,14 @@ def test_route_and_live_settings_reload(client, service, tmp_path):
     os.utime(tmp_path / "agent_hooks.json", (time.time() + 5, time.time() + 5))
     assert (
         client.post(
-            "/v1/hooks/claude/pre-tool-use", json=_bash_pre("git status")
+            "/v1/hooks/claude/pre-tool-use", json=_bash_pre("git push --force")
         ).json()
         == {}
     )
     stats = client.get("/v1/hooks/stats").json()
     assert stats["enabled"] is False
-    assert stats["features"]["cmd_rewrite"]["decisions"]["rewrite"] == 1
+    assert stats["features"]["bash_risk"]["decisions"]["ask"] == 1
+    assert "benefit" not in stats
 
 
 def test_route_rejects_unknown_and_tolerates_garbage(client):
@@ -542,11 +333,12 @@ def test_install_merges_and_uninstall_restores(tmp_path, monkeypatch):
     assert data["model"] == "opus"
     post = data["hooks"]["PostToolUse"]
     assert post[0] == mine and len(post) == 2
-    # Bash stays a command hook; Read/Write/... go over http.
+    # PreToolUse is a command hook (input rewrites); results go over http.
     assert [g["matcher"] for g in data["hooks"]["PreToolUse"]] == [
-        "Bash",
-        "Read|Write|Edit|MultiEdit|NotebookEdit",
+        "Bash|Write|Edit|MultiEdit|NotebookEdit|Grep",
     ]
+    assert "WebFetch" in post[1]["matcher"] and "mcp__.*" in post[1]["matcher"]
+    assert set(data["hooks"]) == {"PreToolUse", "PostToolUse"}
     assert (tmp_path / ".claude" / "settings.json.wardex-backup").exists()
 
     after = install.uninstall("claude")
@@ -579,10 +371,13 @@ def test_admin_routes(tmp_path, monkeypatch):
             assert snap["settings"]["enabled"] is False
             assert set(snap["agents"]) == {"claude", "codex"}
             body = {**snap["settings"], "enabled": True}
-            body["features"]["read_guard"]["mode"] = "on"
+            body["features"]["generated_guard"]["mode"] = "on"
+            # An older app may still send a removed feature: it is dropped.
+            body["features"]["read_guard"] = {"mode": "on"}
             saved = c.put("/admin/api/agent-hooks", json=body).json()
             assert saved["settings"]["enabled"] is True
-            assert saved["settings"]["features"]["read_guard"]["mode"] == "on"
+            assert saved["settings"]["features"]["generated_guard"]["mode"] == "on"
+            assert "read_guard" not in saved["settings"]["features"]
             assert load_hooks_settings(tmp_path / "base").enabled is True
             inst = c.post("/admin/api/agent-hooks/install/codex").json()
             assert inst["agents"]["codex"]["installed"] is True

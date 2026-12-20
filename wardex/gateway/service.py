@@ -33,6 +33,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
 from .billing import ApiKeyUsage, key_hint, tap_usage
+from .privacy import Active, GatewayPrivacy
 from .quota import QuotaTracker
 from .router import RouteConfig, Target, plan_targets
 
@@ -139,10 +140,14 @@ class ClaudeGateway:
         local_count_handler: Callable[..., Any] | None = None,
         context_window: Callable[[str], int | None] | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
+        hooks_service: Callable[[], Any] | None = None,
     ):
         self._settings = settings_getter
         self._local_handler = local_handler
         self._local_count_handler = local_count_handler
+        # S7 pii_mask: the agent hooks service owns the settings and the
+        # PrivacyGuard, so tags match the ones hooks put in tool results.
+        self.privacy = GatewayPrivacy(hooks_service, "claude_code")
         self._context_window = context_window
         self._transport = transport
         self._client: httpx.AsyncClient | None = None
@@ -220,6 +225,9 @@ class ClaudeGateway:
 
         # (status, body, headers, reason) of the last answer we moved past.
         last_failure: tuple[int, bytes, dict[str, str], str] | None = None
+        # S7: masked once, on the first target that leaves the machine.
+        privacy = self.privacy.active()
+        cloud_body: dict[str, Any] | None = None
         for index, target in enumerate(targets):
             if target.kind == "local":
                 # This request's own rejection says more than the plan's guess.
@@ -227,16 +235,18 @@ class ClaudeGateway:
                 if budget_block:
                     why = f"{why}; {budget_block}" if why else budget_block
                 return await self._serve_local(request, body, target, path, why)
+            if cloud_body is None:
+                cloud_body = await self.privacy.mask_claude(privacy, body)
             send_raw = (
                 raw
-                if target.model == requested
-                else json.dumps({**body, "model": target.model}).encode("utf-8")
+                if target.model == requested and cloud_body is body
+                else json.dumps({**cloud_body, "model": target.model}).encode("utf-8")
             )
             if target.kind == "api_key":
                 why = (last_failure[3] if last_failure else "") or target.reason
                 served = await self._serve_api_key(
                     request, path, send_raw, cfg, target, why,
-                    has_next=index + 1 < len(targets),
+                    has_next=index + 1 < len(targets), privacy=privacy,
                 )  # fmt: skip
                 if isinstance(served, tuple):
                     last_failure = served
@@ -265,7 +275,7 @@ class ClaudeGateway:
                     )
                     continue
             self._record("cloud", target.model, target.reason)
-            return self._relay(upstream)
+            return self._relay(upstream, privacy=privacy)
 
         status, body_bytes, headers, _ = last_failure  # type: ignore[misc]
         return Response(
@@ -287,10 +297,25 @@ class ClaudeGateway:
                     400, "Request body is not valid JSON", "invalid_request_error"
                 )
             return await self._local_count_handler(to_local_body(body, cfg.local_model))
+        raw = await self._masked_raw(raw)
         upstream = await self._send(request, path, raw, cfg)
         if isinstance(upstream, Response):
             return upstream
         return self._relay(upstream)
+
+    async def _masked_raw(self, raw: bytes) -> bytes:
+        """count_tokens: masked like the request it counts, so counts match."""
+        privacy = self.privacy.active()
+        if privacy is None or not privacy.masks:
+            return raw
+        try:
+            body = json.loads(raw)
+        except ValueError:
+            return raw
+        if not isinstance(body, dict):
+            return raw
+        masked = await self.privacy.mask_claude(privacy, body)
+        return raw if masked is body else json.dumps(masked).encode("utf-8")
 
     async def passthrough(self, request: Request, path: str) -> Response:
         """Any other API call (models list, beta endpoints): forward unchanged."""
@@ -313,6 +338,7 @@ class ClaudeGateway:
         why: str,
         *,
         has_next: bool,
+        privacy: Active | None = None,
     ) -> Response | tuple[int, bytes, dict[str, str], str]:
         """Send on the API key. A Response to return, or a failure tuple when
         the key can't serve and a later target (local) should be tried."""
@@ -359,6 +385,7 @@ class ClaudeGateway:
         return self._relay(
             upstream,
             tap_usage(upstream.aiter_bytes(), streaming, usage.add_usage),
+            privacy=privacy,
         )
 
     # ---------------------------------------------------------------- cloud
@@ -393,12 +420,26 @@ class ClaudeGateway:
                 502, f"Wardex gateway could not reach {cfg.upstream_url}: {exc}"
             )
 
-    def _relay(self, upstream: httpx.Response, chunks: Any = None) -> Response:
+    def _relay(
+        self,
+        upstream: httpx.Response,
+        chunks: Any = None,
+        privacy: Active | None = None,
+    ) -> Response:
         headers = {
             k: v for k, v in upstream.headers.items() if k.lower() not in _DROP_RESPONSE
         }
+        chunks = chunks if chunks is not None else upstream.aiter_bytes()
+        restorer = (
+            self.privacy.claude_restorer(privacy)
+            if upstream.status_code < 400
+            else None
+        )
+        if restorer is not None:
+            # S7: real values back in shown text and file edits only.
+            chunks = restorer.wrap(chunks, upstream.headers.get("content-type", ""))
         return StreamingResponse(
-            chunks if chunks is not None else upstream.aiter_bytes(),
+            chunks,
             status_code=upstream.status_code,
             headers=headers,
             background=BackgroundTask(upstream.aclose),
