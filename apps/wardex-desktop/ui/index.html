@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Wardex</title>
+<link rel="stylesheet" href="shell.css">
+</head>
+<body>
+
+<main id="welcome" hidden>
+  <!-- Step 1 of first-run setup. -->
+  <section data-step="intro" class="card center">
+    <picture>
+      <source srcset="logo-dark.svg" media="(prefers-color-scheme: dark)">
+      <img src="logo-light.svg" alt="" width="112" height="112">
+    </picture>
+    <h1>Wardex</h1>
+    <p class="lead" data-i18n="welcome.subtitle"></p>
+    <p class="muted" data-i18n="welcome.tagline"></p>
+    <button id="get-started" class="primary" data-i18n="welcome.get_started"></button>
+  </section>
+
+  <!-- Step 2: the three choices a first run needs. -->
+  <section data-step="setup" class="card" hidden>
+    <h1 data-i18n="welcome.setup.title"></h1>
+    <p class="muted" data-i18n="welcome.setup.intro"></p>
+
+    <form id="setup-form" novalidate>
+      <div class="field">
+        <label for="port" data-i18n="welcome.port.label"></label>
+        <input id="port" name="port" inputmode="numeric" autocomplete="off" spellcheck="false">
+        <p class="hint" data-i18n="welcome.port.sub"></p>
+      </div>
+
+      <div class="field">
+        <label for="model-dir" data-i18n="welcome.model_dir.label"></label>
+        <div class="row">
+          <input id="model-dir" name="model_dir" autocomplete="off" spellcheck="false">
+          <button type="button" id="browse" data-i18n="welcome.browse"></button>
+        </div>
+        <p class="hint" data-i18n="welcome.model_dir.sub"></p>
+      </div>
+
+      <div class="field">
+        <label for="api-key" data-i18n="welcome.api_key.label"></label>
+        <div class="row">
+          <input id="api-key" name="api_key" type="password" autocomplete="off" spellcheck="false">
+          <button type="button" id="toggle-key" data-i18n="welcome.api_key.show"></button>
+          <button type="button" id="generate-key" data-i18n="welcome.api_key.generate"></button>
+        </div>
+        <p class="hint" data-i18n="welcome.api_key.sub"></p>
+      </div>
+
+      <div class="note">
+        <strong data-i18n="welcome.local.title"></strong>
+        <span data-i18n="welcome.local.body"></span>
+      </div>
+
+      <p id="setup-error" class="error" role="alert" hidden></p>
+      <div class="actions">
+        <button id="start" class="primary" type="submit" data-i18n="welcome.start"></button>
+      </div>
+      <p class="hint" id="settings-path"></p>
+    </form>
+  </section>
+
+  <!-- Step 3: done. -->
+  <section data-step="complete" class="card center" hidden>
+    <div class="badge ok" aria-hidden="true">✓</div>
+    <h1 data-i18n="welcome.complete.title"></h1>
+    <p class="muted" id="complete-text"></p>
+    <button id="open-dashboard" class="primary" data-i18n="welcome.open_dashboard"></button>
+  </section>
+</main>
+
+<main id="status" hidden>
+  <section class="card">
+    <div class="status-head">
+      <div id="status-badge" class="badge" aria-hidden="true"></div>
+      <div>
+        <h1 id="status-title"></h1>
+        <p class="muted" id="status-body"></p>
+      </div>
+    </div>
+
+    <p id="status-message" class="error" role="alert" hidden></p>
+    <p id="status-hint" class="hint" hidden data-i18n="status.access_hint"></p>
+
+    <form id="port-form" class="field" hidden novalidate>
+      <label for="new-port" data-i18n="status.port.label"></label>
+      <div class="row">
+        <input id="new-port" inputmode="numeric" autocomplete="off" spellcheck="false">
+        <button type="submit" class="primary" data-i18n="status.port.save"></button>
+      </div>
+    </form>
+
+    <p id="action-error" class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button id="btn-dashboard" class="primary" data-i18n="status.button.open_dashboard" hidden></button>
+      <button id="btn-start" class="primary" data-i18n="status.button.start" hidden></button>
+      <button id="btn-force" data-i18n="status.button.force_restart" hidden></button>
+      <button id="btn-stop" data-i18n="status.button.stop" hidden></button>
+      <button id="btn-log" data-i18n="status.button.open_log"></button>
+    </div>
+
+    <div id="log-box" hidden>
+      <h2 data-i18n="status.log.title"></h2>
+      <pre id="log-tail" tabindex="0"></pre>
+    </div>
+  </section>
+  <p class="footer" id="version"></p>
+</main>
+
+<script src="shell.js"></script>
+</body>
+</html>

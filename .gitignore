@@ -92,8 +92,6 @@ venv.bak/
 # Logs
 *.log
 logs/
-# Test-runner log fixtures for agent hooks T3 (test_summary).
-!tests/fixtures/agent_hooks/test_logs/*.log
 
 # Temporary files
 tmp/
@@ -135,3 +133,7 @@ tq_batch_memory.md
 .claude/
 issues.md
 clusterPlan.md
+
+# Desktop shell (Rust): build output and the schemas tauri-build generates
+apps/wardex-desktop/target/
+apps/wardex-desktop/gen/

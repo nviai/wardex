@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The shell's own pages (first-run setup and server status). The dashboard is a remote page and gets no IPC access.",
+  "local": true,
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
