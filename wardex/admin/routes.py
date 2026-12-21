@@ -6096,6 +6096,13 @@ async def update_global_settings(
     # mode: standard is-not-None check is correct — mode must never be null
     if request.claude_code_mode is not None:
         global_settings.claude_code.mode = request.claude_code_mode
+        # A saved gateway route wins over `mode`, so move it when they disagree
+        # (Auto and Claude are both "cloud").
+        route = global_settings.claude_code.route_mode
+        if route and (route == "local") != (request.claude_code_mode == "local"):
+            global_settings.claude_code.route_mode = (
+                "local" if request.claude_code_mode == "local" else "claude"
+            )
         claude_code_changed = True
     # model fields: use model_fields_set to distinguish "field absent from POST body"
     # from "field explicitly sent as null" — null must clear the field to None.

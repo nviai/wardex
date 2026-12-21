@@ -558,3 +558,39 @@ def test_api_key_usage_persists_and_rolls_over(tmp_path):
     assert again.capped_tokens(now=NOW) == 15
     assert again.blocked(15, now=NOW) and not again.blocked(0, now=NOW)
     assert again.capped_tokens(now=NOW + 2 * 86400) == 0  # a new day
+
+
+@pytest.mark.parametrize(
+    ("route", "mode", "expected"),
+    [
+        ("auto", "local", "local"),
+        ("auto", "cloud", "auto"),
+        ("local", "cloud", "claude"),
+        ("claude", "local", "local"),
+        (None, "local", None),
+    ],
+)
+def test_cloud_local_switch_moves_the_saved_route(
+    tmp_path, monkeypatch, route, mode, expected
+):
+    """The dashboard's Cloud / Local switch posts ``mode``; a saved route would
+    otherwise win over it and the switch would do nothing."""
+    import asyncio
+
+    from wardex.admin import routes as admin_routes
+    from wardex.settings import GlobalSettings
+
+    settings = GlobalSettings(base_path=tmp_path)
+    settings.claude_code.route_mode = route
+    settings.claude_code.mode = "local" if route == "local" else "cloud"
+    monkeypatch.setattr(admin_routes, "_get_global_settings", lambda: settings)
+    asyncio.run(
+        admin_routes.update_global_settings(
+            request=admin_routes.GlobalSettingsRequest(claude_code_mode=mode),
+            is_admin=True,
+        )
+    )
+    assert settings.claude_code.route_mode == expected
+    assert RouteConfig.from_settings(settings.claude_code).mode == (
+        expected or mode
+    )

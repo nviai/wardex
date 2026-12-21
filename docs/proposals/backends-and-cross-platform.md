@@ -125,7 +125,7 @@ Lõi Python (gateway, API, admin, hook, định tuyến, web dashboard)
 **Đóng gói macOS:** `make app` gọi `apps/wardex-desktop/scripts/build.sh`. Script build bằng `cargo`, tự dựng `Wardex.app` (không cần Tauri CLI hay Node), chép các lớp Python của venvstacks vào, rồi ký ad-hoc.
 
 **Việc còn lại:**
-1. Làm trên web những màn hình chỉ app Swift có.
+1. Tìm kiếm trong cài đặt trên web. Các màn hình khác chỉ app Swift có đã chuyển sang web: cài đặt server (2026-12-21), định tuyến Claude / Codex (2026-12-22, **Settings → Integrations**).
 2. Windows và Linux: phần dừng tiến trình trong `src/server.rs` đang dùng tín hiệu POSIX; socket điều khiển là Unix socket; cần đóng gói Python cho từng hệ điều hành (Phase B).
 3. Ký và notarize bản macOS, rồi mới bật tự cập nhật.
 

@@ -1,0 +1,223 @@
+{% import "components/ui.html" as ui %}
+{#- One settings row: label and hint on the left, the control (the call body)
+    on the right. `hint` and `warning` are Alpine expressions; `sub` is an
+    i18n key. -#}
+{% macro row(label_id, label_key, sub=None, hint=None, warning=None, show=None, for_id=None) -%}
+<div {% if show %}x-show="{{ show }}" {% endif %}class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 sm:px-6 py-4">
+    <div class="min-w-0">
+        {%- if for_id %}
+        <label id="{{ label_id }}" for="{{ for_id }}" class="text-sm text-neutral-700">{{ t(label_key) }}</label>
+        {%- else %}
+        <span id="{{ label_id }}" class="text-sm text-neutral-700">{{ t(label_key) }}</span>
+        {%- endif %}
+        {%- if sub %}
+        <p class="text-xs text-neutral-400 mt-0.5">{{ t(sub) }}</p>
+        {%- endif %}
+        {%- if hint %}
+        <p x-show="{{ hint }}" class="text-xs text-neutral-400 mt-0.5" x-text="{{ hint }}"></p>
+        {%- endif %}
+        {%- if warning %}
+        <p x-show="{{ warning[0] }}" class="text-xs text-amber-700 mt-1">{{ t(warning[1]) }}</p>
+        {%- endif %}
+    </div>
+    {{ caller() }}
+</div>
+{%- endmacro %}
+{#- `items`: (value, label) pairs. -#}
+{% macro choice(items, active, setter, labelledby) -%}
+<div class="segmented segmented--sm self-start sm:self-auto flex-shrink-0" role="group" aria-labelledby="{{ labelledby }}">
+    {%- for value, label in items %}
+    <button type="button" class="segmented__item"
+            :class="{{ active }} === '{{ value }}' ? 'segmented__item--active' : ''"
+            :aria-pressed="{{ active }} === '{{ value }}' ? 'true' : 'false'"
+            @click="{{ setter | replace('{value}', value) }}">{{ label }}</button>
+    {%- endfor %}
+</div>
+{%- endmacro %}
+{#- Model picker. Options carry :selected, so the saved model shows even though
+    they render after the select. -#}
+{% macro model_select(id, saved, change) -%}
+<select id="{{ id }}" @change="{{ change }}"
+        class="w-full sm:w-72 flex-shrink-0 px-3 py-2 text-sm border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all bg-white">
+    <template x-for="option in modelChoices({{ saved }})" :key="option.value">
+        <option :value="option.value" :selected="option.value === ({{ saved }} || '')" x-text="modelLabel(option)"></option>
+    </template>
+</select>
+{%- endmacro %}
+{#- Quota windows with used share and reset time. -#}
+{% macro quota_bars(windows, labelledby) -%}
+<div class="flex flex-col gap-1.5 flex-shrink-0">
+    <template x-for="item in {{ windows }}" :key="item.name">
+        <div class="flex items-center gap-2 text-xs">
+            <span class="w-14 sm:text-right font-mono text-neutral-500 truncate" :title="item.label" x-text="item.label"></span>
+            <div class="w-28 h-1.5 rounded-full bg-neutral-200 overflow-hidden" role="progressbar"
+                 aria-labelledby="{{ labelledby }}" aria-valuemin="0" aria-valuemax="100"
+                 :aria-valuenow="item.fraction == null ? null : G.barWidth(item.fraction)"
+                 :aria-valuetext="item.label + ' ' + G.percent(item.fraction)">
+                <div class="h-full rounded-full transition-all" :class="G.barTone(item.fraction)"
+                     :style="'width: ' + G.barWidth(item.fraction) + '%'"></div>
+            </div>
+            <span class="w-10 text-right font-mono tabular-nums text-neutral-700" x-text="G.percent(item.fraction)"></span>
+            <span class="w-24 text-neutral-400 whitespace-nowrap" :title="item.reset ? window.t('settings.gateway.resets') : ''"
+                  x-text="item.reset ? '↻ ' + time(item.reset) : ''"></span>
+        </div>
+    </template>
+</div>
+{%- endmacro %}
+{#- Login state, the command that signs in, and a re-check button. -#}
+{% macro login(installed, logged_in, on_key, off_key, command) -%}
+<div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+    <span class="badge" :class="{{ logged_in }} ? 'bg-green-50 text-green-700 border-green-200' : 'bg-amber-50 text-amber-700 border-amber-200'"
+          x-text="window.t({{ logged_in }} ? '{{ on_key }}' : '{{ off_key }}')"></span>
+    <div x-show="{{ installed }} && !{{ logged_in }}">{{ ui.command_bar("'" ~ command ~ "'") }}</div>
+    <button type="button" @click="checkLogin()" :disabled="checking"
+            class="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors disabled:opacity-50"
+            title="{{ t('settings.gateway.check_again') }}" aria-label="{{ t('settings.gateway.check_again') }}">
+        <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+    </button>
+</div>
+{%- endmacro %}
+{#- The last routed request (or switch): where it went, model and reason. -#}
+{% macro last_event(event, empty_key, badge=None) -%}
+<div class="flex items-center gap-2 min-w-0 sm:max-w-md text-xs">
+    {%- if badge %}
+    <span x-show="{{ event }}" class="badge"
+          :class="{{ event }}?.kind === 'local' ? 'bg-sky-50 text-sky-700 border-sky-200' : ({{ event }}?.kind === 'api_key' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-green-50 text-green-700 border-green-200')"
+          x-text="{{ badge }}"></span>
+    {%- endif %}
+    <span class="min-w-0 truncate text-neutral-500" :title="G.eventText({{ event }})"
+          x-text="{{ event }} ? (G.eventText({{ event }}) || '–') : window.t('{{ empty_key }}')"></span>
+</div>
+{%- endmacro %}
+{% macro card_head(img, title) -%}
+<div class="flex items-center gap-3 px-6 py-4 bg-neutral-100 border-b border-neutral-200">
+    <img src="/admin/static/img/integrations/{{ img }}" alt="" class="w-5 h-5 rounded">
+    <h4 class="text-xs font-bold uppercase tracking-wider text-neutral-600">{{ title }}</h4>
+</div>
+{%- endmacro %}
+{% macro input_class() -%}
+px-3 py-2 text-sm border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all
+{%- endmacro %}
+{% set thresholds = [('90', '90%'), ('95', '95%'), ('100', t('settings.gateway.threshold.block'))] %}
+                        <!-- Claude Code and Codex: route, quota and fallback (static/js/gateway.js) -->
+                        <div x-data="gatewaySettings()" class="space-y-4" data-section="gateway">
+                            <p x-show="unavailable" x-cloak role="status"
+                               class="bg-neutral-50 rounded-xl border border-neutral-200 p-4 text-sm text-neutral-600">{{ t('settings.gateway.unavailable') }}</p>
+
+                            <template x-if="claude">
+                            <section class="bg-white rounded-2xl border border-neutral-200 overflow-hidden" aria-label="{{ t('settings.gateway.claude.title') }}" data-gateway="claude">
+                                {{ card_head('claude.png', t('settings.gateway.claude.title')) }}
+                                <div class="divide-y divide-neutral-100">
+                                    {% call row('gw-claude-route', 'settings.gateway.route', hint="window.t('settings.gateway.claude.route.' + claudeRoute() + '.hint')") %}
+                                    {{ choice([('local', t('settings.gateway.route.local')), ('claude', 'Claude'), ('auto', t('settings.gateway.route.auto'))],
+                                              'claudeRoute()', "setClaudeRoute('{value}')", 'gw-claude-route') }}
+                                    {% endcall %}
+                                    {% call row('gw-claude-command', 'settings.gateway.command', sub='settings.gateway.claude.command.hint') %}
+                                    <div class="w-full sm:w-72 flex-shrink-0">{{ ui.command_bar("command('claude')") }}</div>
+                                    {% endcall %}
+
+                                    <!-- Local: a served model per Claude tier -->
+                                    {%- for tier in ['opus', 'sonnet', 'haiku'] %}
+                                    {% call row('gw-claude-' ~ tier ~ '-label', 'status.claude_code.' ~ tier ~ '_tier', show="claudeRoute() === 'local'", for_id='gw-claude-' ~ tier) %}
+                                    {{ model_select('gw-claude-' ~ tier, 'globalSettings.claude_code.' ~ tier ~ '_model', "setTier('" ~ tier ~ "', $event.target.value)") }}
+                                    {% endcall %}
+                                    {%- endfor %}
+
+                                    {% call row('gw-claude-login', 'settings.gateway.claude.login', hint='claudeLoginText()', show="claudeRoute() !== 'local'") %}
+                                    {{ login('claude.claude_login?.installed', 'claude.claude_login?.logged_in', 'settings.gateway.claude.login.on', 'settings.gateway.claude.login.off', 'claude auth login') }}
+                                    {% endcall %}
+                                    {% call row('gw-claude-quota', 'settings.gateway.claude.quota', hint='claudeQuotaText()', show="claudeRoute() !== 'local'") %}
+                                    {{ quota_bars('G.claudeWindows(claude.quota)', 'gw-claude-quota') }}
+                                    {% endcall %}
+
+                                    <!-- Auto, in the order requests move along -->
+                                    {% call row('gw-claude-chain-label', 'settings.gateway.claude.chain', sub='settings.gateway.claude.chain.hint', show="claudeRoute() === 'auto'", for_id='gw-claude-chain') %}
+                                    <input type="text" id="gw-claude-chain" x-model="chainText" @change="saveChain()"
+                                           placeholder="claude-sonnet-5-6, claude-haiku-5-5" autocomplete="off" spellcheck="false"
+                                           class="w-full sm:w-96 flex-shrink-0 font-mono {{ input_class() }}">
+                                    {% endcall %}
+                                    {% call row('gw-claude-key-switch', 'settings.gateway.claude.key_fallback', sub='settings.gateway.claude.key_fallback.hint', show="claudeRoute() === 'auto'",
+                                                warning=('claude.config.api_key_fallback && !apiKey().configured', 'settings.gateway.claude.key_fallback.missing')) %}
+                                    {{ ui.switch('claude.config.api_key_fallback', 'saveClaude({ api_key_fallback: !claude.config.api_key_fallback })', 'gw-claude-key-switch') }}
+                                    {% endcall %}
+                                    {% call row('gw-claude-key-label', 'settings.gateway.claude.key', hint="window.t(keyFromEnv() ? 'settings.gateway.claude.key.env' : 'settings.gateway.claude.key.hint')", show='showKeyRows()', for_id='gw-claude-key') %}
+                                    <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+                                        <span x-show="apiKey().configured" class="font-mono text-sm text-neutral-500" x-text="'…' + (apiKey().last4 || '')"></span>
+                                        <button type="button" x-show="apiKey().configured && !keyFromEnv()" @click="removeKey()"
+                                                class="px-3 py-1.5 text-xs font-medium text-neutral-700 bg-neutral-100 rounded-full hover:bg-neutral-200 transition-colors">{{ t('settings.gateway.claude.key.remove') }}</button>
+                                        <input type="password" id="gw-claude-key" x-show="!keyFromEnv()" x-model="keyInput" @keydown.enter="saveKey()"
+                                               placeholder="sk-ant-api…" autocomplete="off" spellcheck="false"
+                                               class="w-48 font-mono {{ input_class() }}">
+                                        <button type="button" x-show="keyInput.trim()" @click="saveKey()"
+                                                class="px-3 py-1.5 text-xs font-medium text-white bg-neutral-900 rounded-full hover:bg-neutral-800 transition-colors">{{ t('settings.gateway.claude.key.save') }}</button>
+                                    </div>
+                                    {% endcall %}
+                                    {% call row('gw-claude-cap-label', 'settings.gateway.claude.cap', sub='settings.gateway.claude.cap.hint', show='showKeyRows()', for_id='gw-claude-cap',
+                                                warning=('capInvalid', 'settings.gateway.claude.cap.invalid')) %}
+                                    <input type="text" inputmode="numeric" id="gw-claude-cap" x-model="capInput" @change="saveCap()"
+                                           :aria-invalid="capInvalid ? 'true' : 'false'"
+                                           placeholder="{{ t('settings.gateway.claude.cap.none') }}" autocomplete="off"
+                                           class="w-36 flex-shrink-0 text-right {{ input_class() }}">
+                                    {% endcall %}
+                                    {% call row('gw-claude-usage', 'settings.gateway.claude.usage', hint='capUsage()', show='showKeyRows()') %}
+                                    <span class="text-xs font-mono text-neutral-500" x-text="usage() || window.t('settings.gateway.claude.usage.none')"></span>
+                                    {% endcall %}
+                                    {% call row('gw-claude-local-label', 'settings.gateway.local_fallback', sub='settings.gateway.claude.local.hint', show="claudeRoute() === 'auto'", for_id='gw-claude-local',
+                                                warning=('!claude.config.local_model', 'settings.gateway.claude.local.missing')) %}
+                                    {{ model_select('gw-claude-local', 'claude.config.local_model', 'saveClaude({ local_model: $event.target.value })') }}
+                                    {% endcall %}
+                                    {% call row('gw-claude-small', 'settings.gateway.claude.small', sub='settings.gateway.claude.small.hint', show="claudeRoute() === 'auto'") %}
+                                    {{ ui.switch('claude.config.small_tasks_local', 'saveClaude({ small_tasks_local: !claude.config.small_tasks_local })', 'gw-claude-small') }}
+                                    {% endcall %}
+                                    {% call row('gw-claude-small-model-label', 'settings.gateway.claude.small_model', sub='settings.gateway.claude.small_model.hint', show="claudeRoute() === 'auto' && claude.config.small_tasks_local", for_id='gw-claude-small-model') %}
+                                    {{ model_select('gw-claude-small-model', 'globalSettings.claude_code.haiku_model', "setTier('haiku', $event.target.value)") }}
+                                    {% endcall %}
+                                    {% call row('gw-claude-threshold', 'settings.gateway.threshold', sub='settings.gateway.claude.threshold.hint', hint='customThreshold(claude)', show="claudeRoute() === 'auto'") %}
+                                    {{ choice(thresholds, 'G.thresholdKey(claude.config.proactive_threshold)', 'saveClaude({ proactive_threshold: {value} / 100 })', 'gw-claude-threshold') }}
+                                    {% endcall %}
+
+                                    {% call row('gw-claude-last', 'settings.gateway.last_request', hint='counts(claude)', show="claudeRoute() !== 'local'") %}
+                                    {{ last_event('claude.last_route', 'settings.gateway.last_request.none', "claude.last_route?.kind === 'cloud' ? 'Claude' : window.t('settings.gateway.count.' + (claude.last_route?.kind || 'local'))") }}
+                                    {% endcall %}
+                                </div>
+                                <p x-show="errors.claude" x-text="errors.claude" role="alert"
+                                   class="px-4 sm:px-6 py-3 text-xs text-red-700 bg-red-50 border-t border-red-200"></p>
+                            </section>
+                            </template>
+
+                            <template x-if="codex">
+                            <section class="bg-white rounded-2xl border border-neutral-200 overflow-hidden" aria-label="{{ t('settings.gateway.codex.title') }}" data-gateway="codex">
+                                {{ card_head('codex.png', t('settings.gateway.codex.title')) }}
+                                <div class="divide-y divide-neutral-100">
+                                    {% call row('gw-codex-route', 'settings.gateway.route', hint="window.t('settings.gateway.codex.route.' + codexRoute() + '.hint')") %}
+                                    {{ choice([('local', t('settings.gateway.route.local')), ('codex', 'ChatGPT'), ('auto', t('settings.gateway.route.auto'))],
+                                              'codexRoute()', "setCodexRoute('{value}')", 'gw-codex-route') }}
+                                    {% endcall %}
+                                    {% call row('gw-codex-command', 'settings.gateway.command', sub='settings.gateway.codex.command.hint') %}
+                                    <div class="w-full sm:w-72 flex-shrink-0">{{ ui.command_bar("command('codex')") }}</div>
+                                    {% endcall %}
+                                    {% call row('gw-codex-login', 'settings.gateway.codex.login', hint='codexLoginText()', show="codexRoute() !== 'local'") %}
+                                    {{ login('codex.codex_login?.installed', 'codex.codex_login?.logged_in', 'settings.gateway.codex.login.on', 'settings.gateway.codex.login.off', 'codex login') }}
+                                    {% endcall %}
+                                    {% call row('gw-codex-quota', 'settings.gateway.codex.quota', hint='codexQuotaText()', show="codexRoute() !== 'local'") %}
+                                    {{ quota_bars('G.codexWindows(codex.quota)', 'gw-codex-quota') }}
+                                    {% endcall %}
+                                    {% call row('gw-codex-local-label', 'settings.gateway.codex.local', hint="window.t(codexRoute() === 'auto' ? 'settings.gateway.codex.local.auto_hint' : 'settings.gateway.codex.local.hint')", for_id='gw-codex-local',
+                                                warning=("codexRoute() === 'auto' && !codex.config.local_model", 'settings.gateway.codex.local.missing')) %}
+                                    {{ model_select('gw-codex-local', 'codex.config.local_model', 'saveCodex({ local_model: $event.target.value })') }}
+                                    {% endcall %}
+                                    {% call row('gw-codex-threshold', 'settings.gateway.threshold', sub='settings.gateway.codex.threshold.hint', hint='customThreshold(codex)', show="codexRoute() === 'auto'") %}
+                                    {{ choice(thresholds, 'G.thresholdKey(codex.config.proactive_threshold)', 'saveCodex({ proactive_threshold: {value} / 100 })', 'gw-codex-threshold') }}
+                                    {% endcall %}
+                                    {% call row('gw-codex-fallback', 'settings.gateway.codex.last_fallback', hint="codex.last_fallback ? time(codex.last_fallback.at) : ''", show="codexRoute() === 'auto'") %}
+                                    {{ last_event('codex.last_fallback', 'settings.gateway.codex.last_fallback.none') }}
+                                    {% endcall %}
+                                    {% call row('gw-codex-last', 'settings.gateway.last_request', hint='counts(codex)', show="codexRoute() !== 'local'") %}
+                                    {{ last_event('codex.last_route', 'settings.gateway.last_request.none', "codex.last_route?.kind === 'local' ? window.t('settings.gateway.count.local') : 'ChatGPT'") }}
+                                    {% endcall %}
+                                </div>
+                                <p x-show="errors.codex" x-text="errors.codex" role="alert"
+                                   class="px-4 sm:px-6 py-3 text-xs text-red-700 bg-red-50 border-t border-red-200"></p>
+                            </section>
+                            </template>
+                        </div>

@@ -113,22 +113,26 @@ Not verified yet: that the ChatGPT backend accepts requests from a non-OpenAI-na
 4. Force the fallback without using up the plan: set `integrations.codex_proactive_threshold` to `0.5` (or anything below the current 5h `used-percent`), run the same command again, and check that the answer comes from the local model and the events show `local` with "ChatGPT 5h Codex quota at N%". Ask it to edit a file so `apply_patch` runs through the local path.
 5. Set the threshold back, wait past the reset (or restart the server) and check that the next request goes to ChatGPT again.
 
-## In the app
+## In the dashboard
 
-**Integrations → Claude Code**:
+**Settings → Integrations** in the web dashboard (the desktop app shows the same page). Every control saves at once and applies to the next request.
 
-- **Route**: Local / Claude / Auto, replacing the earlier Cloud / Local switch.
-- **Claude account**: signed-in state and **Log In…**, which opens Terminal with `claude auth login`.
-- **Claude quota**: 5-hour and 7-day bars with reset times.
-- **Auto** settings: fallback models, Anthropic API key fallback (switch, key entry that shows only the last four characters, daily token cap, tokens billed today), local fallback model, Haiku requests run locally, and switch-early threshold.
+**Claude Code**:
+
+- **Route**: Local / Claude / Auto. The Cloud / Local switch in the Status page's Applications card stays in step: Local there sets the Local route, and Cloud leaves Local for Claude but keeps Auto.
+- **Start command**: `wardex claude`, which follows the route.
+- **Local**: a served model per Claude tier.
+- **Claude account**: signed-in state, and `claude auth login` to copy into a terminal when you are not signed in.
+- **Claude quota**: 5-hour and 7-day bars with reset times, plus model windows Anthropic reports, and the block reason while the quota is used up.
+- **Auto** settings: fallback models, Anthropic API key fallback (switch, key entry that shows only the last four characters, daily token cap, tokens billed today), local fallback model, Haiku requests run locally and their model, and switch-early threshold.
 - **Last request** and counts per route.
 
-**Integrations → Codex**:
+**Codex**:
 
-- **Route**: Local / ChatGPT / Auto, the default for `wardex codex` without `--route` (a running session keeps the route it started with). The launcher command shown follows it.
-- **ChatGPT account**: whether Codex has a saved login (`~/.codex/auth.json`, or `$CODEX_HOME`; a keychain login shows as not found, so this is a hint), and **Log In…**, which opens Terminal with `codex login`.
+- **Route**: Local / ChatGPT / Auto, the default for `wardex codex` without `--route` (a running session keeps the route it started with).
+- **ChatGPT account**: whether Codex has a saved login (`~/.codex/auth.json`, or `$CODEX_HOME`; a keychain login shows as not found, so this is a hint), and `codex login` to copy.
 - **ChatGPT quota**: the active limit's windows (5h and weekly) with used % and reset times, plus the block reason while the plan is used up.
-- **Local model** (Auto's fallback model, and the model for Local), **Switch to local at** (90 % / 95 % / Block), **Last switch to local** with its reason, and **Last request** with counts per route.
+- **Local model** (Auto's fallback model, and the model for Local), **Switch to local at** (90 % / 95 % / when blocked), **Last switch to local** with its reason, and **Last request** with counts per route.
 
 ## Prompt-injection check for Codex (S6)
 
@@ -145,7 +149,7 @@ With agent hooks on, `pii_mask` set to **on** and its `gateway` option on (the d
 
 ## Settings and endpoints
 
-Stored in `settings.json` under `claude_code`: `route_mode`, `fallback_chain`, `local_model`, `small_tasks_local`, `proactive_threshold`, `upstream_url`, `api_key_fallback` (default `false`), `anthropic_api_key`, `api_key_daily_token_limit` (`0` = no cap). `route_mode: null` follows the older `mode` (cloud → claude, local → local), and setting a route keeps `mode` in step.
+Stored in `settings.json` under `claude_code`: `route_mode`, `fallback_chain`, `local_model`, `small_tasks_local`, `proactive_threshold`, `upstream_url`, `api_key_fallback` (default `false`), `anthropic_api_key`, `api_key_daily_token_limit` (`0` = no cap). `route_mode: null` follows the older `mode` (cloud → claude, local → local), and setting either one keeps the other in step.
 
 - `POST /gateway/claude/v1/messages` and `/v1/messages/count_tokens`: routed. Every other `/gateway/claude/*` path is forwarded to Anthropic unchanged.
 - The Wardex key is sent as `X-Wardex-Key` because `Authorization` carries the Claude login. Loopback servers without an API key need none, as elsewhere.

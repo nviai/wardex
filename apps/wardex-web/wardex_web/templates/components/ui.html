@@ -14,3 +14,38 @@
     {%- endfor %}
 </div>
 {%- endmacro %}
+
+{#- On/off switch. `checked` and `toggle` are Alpine expressions; `labelledby`
+    is the id of the visible label. -#}
+{% macro switch(checked, toggle, labelledby, disabled='false') -%}
+<button type="button" role="switch"
+        @click="{{ toggle }}"
+        :aria-checked="({{ checked }}) ? 'true' : 'false'"
+        :disabled="{{ disabled }}"
+        aria-labelledby="{{ labelledby }}"
+        :class="({{ checked }}) ? 'bg-black' : 'bg-neutral-200'"
+        class="relative w-11 h-6 flex-shrink-0 rounded-full transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black disabled:opacity-50 disabled:cursor-not-allowed">
+    <span :class="({{ checked }}) ? 'translate-x-5' : 'translate-x-0'"
+          class="block w-5 h-5 bg-white rounded-full shadow-sm transform transition-transform duration-300 absolute top-0.5 left-0.5"></span>
+</button>
+{%- endmacro %}
+
+{% macro copy_button(command) %}
+<button type="button" x-data="{ copied: false }"
+        @click="copyToClipboard({{ command }}); copied = true; setTimeout(() => copied = false, 2000)"
+        class="shrink-0 rounded-md p-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+        :class="copied ? 'text-green-600' : 'text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700'"
+        :title="window.t('status.integrations.copy_command_tooltip')"
+        :aria-label="window.t('status.integrations.copy_command_tooltip')">
+    <svg x-show="!copied" class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+    <svg x-show="copied" x-cloak class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+</button>
+{% endmacro %}
+
+{# copy_command lets a bar show a masked command and copy the real one. #}
+{% macro command_bar(command, copy_command=None) %}
+<div class="flex items-start gap-2 rounded-lg border border-neutral-200 bg-white py-1 pl-3 pr-1">
+    <code class="min-w-0 flex-1 whitespace-pre-wrap pt-1.5 pb-1 font-mono text-xs leading-relaxed text-neutral-600 [overflow-wrap:anywhere]" x-text="{{ command }}"></code>
+    {{ copy_button(copy_command or command) }}
+</div>
+{% endmacro %}

@@ -24,7 +24,7 @@ Trạng thái: **P1–P4 đã triển khai. P5: spike Codex đã xong, Codex Aut
     - Đổi tool `custom` (như `apply_patch`) thành function, rồi đổi lời gọi trả về thành `custom_tool_call`, vì Codex chỉ chạy `apply_patch` ở dạng đó.
   - Sau thời điểm reset thì quay lại ChatGPT.
 - **Không** có fallback sang API key cho Codex.
-- **Chưa làm**: UI trong app cho Codex, vì màn gateway hiện chỉ dành cho Claude Code.
+- **UI**: đã có trên web dashboard (2026-12-22), **Settings → Integrations**, cho cả Claude Code và Codex.
 - **Cần bạn làm**: thử với một phiên Codex thật (cần đăng nhập ChatGPT và sự đồng ý của bạn). Các bước nằm trong [hybrid-gateway.md](../hybrid-gateway.md#verify-with-a-live-session).
 Ngày: 2026-11-21
 
