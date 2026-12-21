@@ -542,6 +542,24 @@ async def lifespan(app: FastAPI):
     _reset_boundary_snapshots_for_server()
     _remove_legacy_ced_ssd_cache_for_server()
 
+    # Agent hooks installed before the data folder moved still run the shim
+    # from the old folder. Point them at the current one.
+    if _server_state.global_settings is not None:
+        try:
+            from .agent_hooks import install as hooks_install
+
+            repaired = await asyncio.to_thread(
+                hooks_install.repair_moved_shims,
+                hooks_install.Runtime.load(_server_state.global_settings.base_path),
+            )
+            if repaired:
+                logger.info(
+                    "Reinstalled agent hooks after the data folder moved: %s",
+                    ", ".join(repaired),
+                )
+        except Exception as exc:  # pragma: no cover - never block startup
+            logger.warning("Agent hook repair failed: %s", exc)
+
     # Reap distributed ranks orphaned by a crashed previous coordinator
     # (G8): all teardown used to live in-process, so a SIGKILL/panic of
     # wardex-server stranded loaded ranks with no owner. The launch manifest

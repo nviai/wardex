@@ -476,3 +476,39 @@ def test_reinstall_drops_removed_events(env):
     hooks = json.loads(cfg.read_text())["hooks"]
     assert "PreModelSwitch" not in hooks
     assert hooks["SessionStart"] == [{"hooks": [theirs]}]
+
+
+@pytest.mark.skipif(not install.find_curl(), reason="needs curl")
+def test_repair_moved_shims_follows_the_data_folder(env, tmp_path):
+    home, base = env
+    install.install("claude", _runtime(base))
+    install.install("codex", _runtime(base))
+
+    # The data folder moved: the old shim is gone, the new one not written.
+    moved = tmp_path / "moved"
+    shutil.move(str(base), str(moved))
+    rt = _runtime(moved)
+    assert sorted(install.repair_moved_shims(rt)) == ["claude", "codex"]
+    for agent in ("claude", "codex"):
+        status = install.status(agent, rt)
+        assert status["complete"] and not status["stale"]
+    assert (moved / "hooks" / "wardex-hook").is_file()
+    assert str(base) not in (home / ".claude/settings.json").read_text()
+    assert str(base) not in (home / ".codex/hooks.json").read_text()
+
+    # Nothing to do the second time.
+    assert install.repair_moved_shims(rt) == []
+
+
+@pytest.mark.skipif(not install.find_curl(), reason="needs curl")
+def test_repair_moved_shims_leaves_working_and_removed_hooks(env, tmp_path):
+    home, base = env
+    install.install("claude", _runtime(base))
+    other = tmp_path / "other"
+    other.mkdir()
+    # The shim still exists: another data folder's hooks are not ours to move.
+    assert install.repair_moved_shims(_runtime(other)) == []
+    install.uninstall("claude", _runtime(base))
+    shutil.rmtree(base / "hooks")
+    assert install.repair_moved_shims(_runtime(other)) == []
+    assert not install.status("claude", _runtime(other))["installed"]

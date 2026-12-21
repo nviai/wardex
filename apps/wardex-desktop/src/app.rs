@@ -68,6 +68,8 @@ pub struct Shell {
     /// the dashboard.
     hold_page: AtomicBool,
     quitting: AtomicBool,
+    /// The data folder is being moved: the server is held stopped.
+    moving: AtomicBool,
     tray: Mutex<Option<TrayIcon>>,
     tray_model: Mutex<Option<TrayModel>>,
     conflict: Mutex<Option<PortConflict>>,
@@ -212,6 +214,7 @@ fn setup(app: &AppHandle) {
         first_run: AtomicBool::new(first_run),
         hold_page: AtomicBool::new(false),
         quitting: AtomicBool::new(false),
+        moving: AtomicBool::new(false),
         tray: Mutex::new(None),
         tray_model: Mutex::new(None),
         conflict: Mutex::new(None),
@@ -614,16 +617,21 @@ struct TrayModel {
     state: &'static str,
     port: u16,
     hooks: MenuState,
+    /// Whether "Move Data Folder…" can be used: not while a move runs, and
+    /// not when WARDEX_BASE_PATH decides the folder.
+    can_move: bool,
 }
 
 impl Shell {
     fn tray_model(&self) -> TrayModel {
         let snapshot = self.supervisor.snapshot();
+        let moving = self.moving.load(Ordering::SeqCst);
         TrayModel {
             lang: self.lang(),
-            state: snapshot.state.name(),
+            state: if moving { "moving" } else { snapshot.state.name() },
             port: snapshot.port,
             hooks: hooks_pause::menu_state(&self.base, &self.paths.home),
+            can_move: !moving && base_path_from_env().is_none(),
         }
     }
 }
@@ -669,6 +677,7 @@ fn build_tray_menu(app: &AppHandle, model: &TrayModel) -> tauri::Result<Menu<Wry
     }
     menu.separator()
         .item(&item("settings", "tray.settings", running)?)
+        .item(&item("move_data", "tray.move_data", model.can_move)?)
         .item(&item("open_log", "tray.open_log", true)?)
         .item(&item("about", "tray.about", true)?)
         .separator()
@@ -812,6 +821,7 @@ fn on_menu_event(app: &AppHandle, event: MenuEvent) {
         "chat" => present_main(app, Some("/admin/chat")),
         "settings" => present_main(app, Some("/admin/dashboard?tab=settings")),
         "pause_hooks" => toggle_hooks_pause(app),
+        "move_data" => move_data_folder(app),
         "open_log" => open_server_log(app),
         "about" => show_about(app),
         "close_window" => {
@@ -861,6 +871,143 @@ fn toggle_hooks_pause(app: &AppHandle) {
             .show(|_| {});
     }
     refresh_tray(app);
+}
+
+fn base_path_from_env() -> Option<String> {
+    std::env::var(crate::paths::BASE_PATH_ENV)
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+}
+
+/// "Move Data Folder…": pick an empty folder, confirm, stop the server, move
+/// the files, save the new location and start Wardex again from there.
+/// Everything this process holds (the supervisor, the hooks pause file, the
+/// control socket's view) was set up for the old folder, so a fresh start is
+/// the simple way to switch.
+fn move_data_folder(app: &AppHandle) {
+    let shell = shell(app);
+    if shell.moving.load(Ordering::SeqCst) || base_path_from_env().is_some() {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let lang = shell.lang();
+        let from = shell.base.clone();
+        let warn = |title: &str, body: String| {
+            app.dialog()
+                .message(body)
+                .title(title)
+                .kind(MessageDialogKind::Warning)
+                .buttons(MessageDialogButtons::OkCustom(lang.t("dialog.ok").into()))
+                .blocking_show();
+        };
+
+        let picked = app
+            .dialog()
+            .file()
+            .set_title(lang.t("move.pick"))
+            .set_can_create_directories(true)
+            .set_directory(from.parent().unwrap_or(&from))
+            .blocking_pick_folder()
+            .and_then(|picked| picked.into_path().ok());
+        let Some(to) = picked else { return };
+        if let Err(problem) =
+            crate::data_folder::check(&from, &to, &shell.paths.default_base_path())
+        {
+            let body = match &problem {
+                crate::data_folder::Problem::Same => lang.t("move.problem.same").to_owned(),
+                crate::data_folder::Problem::Inside => lang.t("move.problem.inside").to_owned(),
+                crate::data_folder::Problem::NotEmpty(_) => lang.tf(
+                    "move.problem.not_empty",
+                    &[("names", &problem.to_string())],
+                ),
+            };
+            warn(lang.t("move.failed.title"), body);
+            return;
+        }
+        let (from_text, to_text) = (from.display().to_string(), to.display().to_string());
+        let confirmed = app
+            .dialog()
+            .message(lang.tf("move.confirm.body", &[("from", &from_text), ("to", &to_text)]))
+            .title(lang.t("move.confirm.title"))
+            .kind(MessageDialogKind::Info)
+            .buttons(MessageDialogButtons::OkCancelCustom(
+                lang.t("move.confirm.ok").into(),
+                lang.t("dialog.cancel").into(),
+            ))
+            .blocking_show();
+        if confirmed {
+            perform_move(&app, &shell, to);
+        }
+    });
+}
+
+#[cfg(debug_assertions)]
+pub(crate) fn dev_move(app: &AppHandle, to: PathBuf) {
+    perform_move(app, &shell(app), to);
+}
+
+/// The move itself, once the folder is chosen and confirmed. Blocks; not
+/// on the main thread.
+pub(crate) fn perform_move(app: &AppHandle, shell: &Arc<Shell>, to: PathBuf) {
+    if shell.moving.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let lang = shell.lang();
+    let from = shell.base.clone();
+    let (from_text, to_text) = (from.display().to_string(), to.display().to_string());
+    crate::log!("moving the data folder from {from_text} to {to_text}");
+    let refresh = app.clone();
+    let _ = app.run_on_main_thread(move || refresh_tray(&refresh));
+    let was_up = !matches!(
+        shell.supervisor.snapshot().state,
+        State::Stopped | State::Failed { .. }
+    );
+    shell.supervisor.hold(lang.t("move.busy"));
+    shell.supervisor.stop();
+
+    // Save the new location first: if the files then fail to move, the
+    // old value goes back, and nothing has to be moved back.
+    let default = shell.paths.default_base_path();
+    let before = shell.paths.read_bootstrap_base_path();
+    let custom = (to != default).then_some(to.as_path());
+    let result = shell.paths.write_bootstrap_base_path(custom).and_then(|()| {
+        crate::data_folder::move_files(&from, &to, &default).inspect_err(|_| {
+            if let Err(err) = shell.paths.write_bootstrap_base_path(before.as_deref()) {
+                crate::log!("could not restore the base-path file: {err}");
+            }
+        })
+    });
+    match result {
+        Ok(moved) => {
+            if let Err(err) = crate::data_folder::finish(&from, moved) {
+                crate::log!("old data folder not fully removed: {err}");
+            }
+            crate::log!("data folder moved; starting again from {to_text}");
+            shell.quitting.store(true, Ordering::SeqCst);
+            let restart = app.clone();
+            let _ = app.run_on_main_thread(move || restart.request_restart());
+        }
+        Err(err) => {
+            crate::log!("moving the data folder failed: {err}");
+            shell.supervisor.release();
+            shell.moving.store(false, Ordering::SeqCst);
+            if was_up {
+                let _ = shell.supervisor.start();
+            }
+            let refresh = app.clone();
+            let _ = app.run_on_main_thread(move || refresh_tray(&refresh));
+            app.dialog()
+                .message(lang.tf(
+                    "move.failed.body",
+                    &[("error", &err.to_string()), ("from", &from_text)],
+                ))
+                .title(lang.t("move.failed.title"))
+                .kind(MessageDialogKind::Warning)
+                .buttons(MessageDialogButtons::OkCustom(lang.t("dialog.ok").into()))
+                .blocking_show();
+        }
+    }
 }
 
 fn open_server_log(app: &AppHandle) {

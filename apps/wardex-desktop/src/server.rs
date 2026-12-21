@@ -244,6 +244,9 @@ struct Shared {
     /// The app is going away: nothing may be started any more. Set by
     /// `reap_sync` and never cleared.
     closed: bool,
+    /// Why nothing may start for now (the data folder is being moved).
+    /// Unlike `closed`, this is lifted again.
+    held: Option<String>,
     failures: u32,
     budget: AutoRestartBudget,
     notice: Option<PathBuf>,
@@ -292,6 +295,7 @@ impl Supervisor {
                 expecting_exit: false,
                 quiet_exit: false,
                 closed: false,
+                held: None,
                 failures: 0,
                 budget,
                 notice: None,
@@ -319,6 +323,16 @@ impl Supervisor {
         };
         self.emit(events);
         result
+    }
+
+    /// Refuse every start, from any caller, until `release`. `reason` is
+    /// the error a refused start returns.
+    pub fn hold(&self, reason: &str) {
+        self.shared().held = Some(reason.to_owned());
+    }
+
+    pub fn release(&self) {
+        self.shared().held = None;
     }
 
     /// SIGTERM, wait for the grace period, then SIGKILL.
@@ -361,6 +375,9 @@ impl Supervisor {
         let mut events = Vec::new();
         let result = {
             let _ops = self.ops();
+            if let Some(reason) = self.shared().held.clone() {
+                return Err(reason);
+            }
             let target = {
                 let mut s = self.shared();
                 s.expecting_exit = true;
@@ -421,6 +438,9 @@ impl Supervisor {
             let s = self.shared();
             if s.closed {
                 return Err("Wardex is quitting.".into());
+            }
+            if let Some(reason) = &s.held {
+                return Err(reason.clone());
             }
             if matches!(s.state, State::Starting) || s.state.is_running_like() {
                 return Ok(StartResult::AlreadyRunning);
@@ -1104,6 +1124,19 @@ mod tests {
             snapshot.state.message(),
             Some(format!("Port {} in use", h.port).as_str())
         );
+    }
+
+    #[test]
+    fn a_hold_refuses_starts_until_released() {
+        let Some(h) = harness(None) else { return };
+        h.supervisor.hold("moving");
+        assert_eq!(h.supervisor.start(), Err("moving".into()));
+        assert_eq!(h.supervisor.force_restart(), Err("moving".into()));
+        assert_eq!(h.supervisor.snapshot().pid, None);
+        h.supervisor.release();
+        assert_eq!(h.supervisor.start(), Ok(StartResult::Started));
+        h.wait_for("running");
+        h.supervisor.stop();
     }
 
     #[test]

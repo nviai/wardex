@@ -536,3 +536,50 @@ def refresh_installed(runtime: Runtime | None = None) -> list[str]:
         except (InstallError, OSError):
             continue
     return done
+
+
+def _shim_paths(ours: dict[str, list]) -> set[str]:
+    """Paths of the hook shims our command handlers run."""
+    found: set[str] = set()
+    for groups in ours.values():
+        for group in groups:
+            for handler in group["hooks"]:
+                if handler.get("type") != "command":
+                    continue
+                command = str(handler.get("command", ""))
+                if not isinstance(handler.get("args"), list):
+                    # Codex keeps the whole argv in one shell string.
+                    try:
+                        command = shlex.split(command)[0]
+                    except (ValueError, IndexError):
+                        continue
+                if Path(command).name == SHIM_NAME:
+                    found.add(command)
+    return found
+
+
+def repair_moved_shims(runtime: Runtime | None = None) -> list[str]:
+    """Reinstall the hooks of agents whose shim no longer exists.
+
+    The shim lives in the data folder, so moving that folder leaves the
+    installed hooks running a missing file on every tool call. Only hooks
+    that point at a shim somewhere else that is gone are rewritten: hooks
+    the user removed stay removed, and a shim that still exists is left
+    alone.
+    """
+    runtime = runtime or Runtime.load()
+    current = str(runtime.shim_path)
+    done = []
+    for agent in AGENT_FILES:
+        try:
+            data = _read(config_path(agent))
+            hooks = data.get("hooks") if isinstance(data.get("hooks"), dict) else {}
+            dangling = [
+                p for p in _shim_paths(_ours(hooks)) if p != current and not Path(p).exists()
+            ]
+            if dangling:
+                install(agent, runtime)
+                done.append(agent)
+        except (InstallError, OSError):
+            continue
+    return done

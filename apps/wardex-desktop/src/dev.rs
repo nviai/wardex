@@ -9,6 +9,8 @@
 //!                           as JSON, to `<file>.out`. A file holding only
 //!                           `//close-window` closes the window instead, and
 //!                           `//quit` does what "Quit Wardex" in the menu does.
+//!                           `//move-data <folder>` moves the data folder there
+//!                           as "Move Data Folder…" does, without its dialogs.
 
 use tauri::{AppHandle, WebviewWindow};
 
@@ -45,6 +47,14 @@ pub fn install(app: &AppHandle) {
             seen = modified;
             let out = probe.with_extension("out");
             let main = app.clone();
+            if let Some(to) = script.trim().strip_prefix("//move-data ") {
+                // Once only: the Wardex that starts after the move reads
+                // this file too.
+                let _ = std::fs::write(&probe, "");
+                let (main, to) = (app.clone(), PathBuf::from(to.trim()));
+                std::thread::spawn(move || crate::app::dev_move(&main, to));
+                continue;
+            }
             let _ = app.run_on_main_thread(move || {
                 if script.trim() == "//quit" {
                     crate::app::quit(&main);

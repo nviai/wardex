@@ -11,6 +11,7 @@
 mod app;
 mod cli_shim;
 mod config;
+mod data_folder;
 #[cfg(unix)]
 mod control;
 mod dev;
