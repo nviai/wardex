@@ -889,11 +889,10 @@ def diagnose_menubar() -> int:
     except (subprocess.SubprocessError, FileNotFoundError) as e:
         print(f"Menubar app:    check failed ({e})")
 
-    # `menubar.log` is the Swift app's own visibility-probe log — every line
-    # in it is relevant. `server.log` is the Python child's stdout/stderr, so
-    # only lines that mention the menubar are worth pulling out of it.
+    # `desktop.log` is the desktop app's own log and `server.log` the Python
+    # child's stdout/stderr; only lines about the menu bar icon matter here.
     log_dir = Path.home() / "Library" / "Application Support" / "Wardex" / "logs"
-    log_candidates = [(log_dir / "menubar.log", False), (log_dir / "server.log", True)]
+    log_candidates = [(log_dir / "desktop.log", True), (log_dir / "server.log", True)]
     print(f"Log dir:        {log_dir}")
 
     hits: list[tuple[str, str]] = []
@@ -913,7 +912,8 @@ def diagnose_menubar() -> int:
             if not ln.strip():
                 continue
             if needs_filter and not (
-                "menubar visibility probe" in ln
+                "tray icon" in ln
+                or "menubar visibility probe" in ln
                 or "NSStatusItem" in ln
                 or "ControlCenter" in ln
                 or "Menu Bar" in ln
@@ -926,23 +926,20 @@ def diagnose_menubar() -> int:
         for src, ln in hits[-10:]:
             print(f"  [{src}] {ln}")
     else:
-        print("\nNo visibility log entries found (app may not have probed yet).")
+        print("\nNo menu bar icon errors in the logs.")
 
     print()
     print("If the icon is missing on macOS Tahoe (26.x):")
-    print("  1. In the Wardex app: Settings > Appearance > Menu Bar Icon > Restore")
-    print("  2. Or turn it back on in System Settings > Menu Bar")
+    print("  1. Turn it back on in System Settings > Menu Bar")
     print(
         "     open 'x-apple.systempreferences:com.apple.ControlCenter-Settings.extension?MenuBar'"
     )
-    print("  3. If Wardex isn't in the list, quit the app and relaunch Wardex.app")
+    print("  2. If Wardex isn't in the list, quit the app and relaunch Wardex.app")
     print()
-    print("Note: Restore edits ControlCenter's own StatusKit approval, which")
-    print("needs Full Disk Access. Without it, use the System Settings toggle.")
-    print()
-    print("If the log shows notch=true, the icon is behind the camera notch:")
-    print("  the menu bar is full. Quit or turn off a few other menu bar icons,")
-    print("  or use a menubar manager like Ice or Bartender.")
+    print("On a Mac with a camera notch, a full menu bar hides icons behind it:")
+    print("  quit or turn off a few other menu bar icons, or use a menu bar")
+    print("  manager like Ice or Bartender. Clicking Wardex in the Dock or")
+    print("  Launchpad opens its window either way.")
     return 0
 
 
