@@ -181,7 +181,7 @@
             // Global settings
             globalSettings: {
                 base_path: '',
-                server: { host: '127.0.0.1', port: 8000, log_level: 'info', sse_keepalive_mode: 'chunk', burst_decode_mode: 'balanced', preserve_mid_system_cache: true, gpu_keep_warm_idle_window: 300, distributed_inference_enabled: false, distributed_inference_active: false, max_audio_upload_size: '100MB' },
+                server: { host: '127.0.0.1', port: 8000, log_level: 'info', server_aliases: [], auto_start_on_launch: true, supervised: false, sse_keepalive_mode: 'chunk', burst_decode_mode: 'balanced', preserve_mid_system_cache: true, gpu_keep_warm_idle_window: 300, distributed_inference_enabled: false, distributed_inference_active: false, max_audio_upload_size: '100MB' },
                 model: { model_dirs: [''], model_fallback: false, hide_helper_models: false },
                 memory: { prefill_memory_guard: true, memory_guard_tier: 'balanced', memory_guard_custom_ceiling_gb: 0 },
                 scheduler: { max_concurrent_requests: 8, embedding_batch_size: 32, chunked_prefill: false, prefill_priority: 'context', concurrent_priority: 'balanced' },
@@ -190,6 +190,7 @@
                 mcp: { config_path: '', expose_tools: true },
                 usage: { usage_history: true },
                 huggingface: { endpoint: '', hf_cache_enabled: true, hf_cache_path: '' },
+                modelscope: { endpoint: '' },
                 network: { http_proxy: '', https_proxy: '', no_proxy: '', ca_bundle: '' },
                 auth: { api_key_set: false, api_key: '', skip_api_key_verification: false, allow_unauthenticated_inference: false, sub_keys: [] },
                 claude_code: { mode: 'cloud', opus_model: null, sonnet_model: null, haiku_model: null, desktop_enabled: false },
@@ -504,6 +505,7 @@
             // HF Mirror settings modal
             showHfMirrorModal: false,
             hfMirrorEndpoint: '',
+            msMirrorEndpoint: '',
             hfMirrorSaving: false,
 
             // Update check state
@@ -679,6 +681,7 @@
             // Benchmark state
             benchModelId: '',
             benchContextProfile: 'code_python',
+            benchWarmupMode: 'quick',
             benchAlignPromptToAne: false,
             benchPromptLengths: { 1024: true, 4096: true, 8192: false, 16384: false, 32768: false, 65536: false, 131072: false, 200000: false },
             benchBatchSizes: { 2: true, 4: true, 8: false },
@@ -1272,7 +1275,7 @@
                             if (['base_path', 'model_dirs', 'model_dir', 'effective_model_dirs',
                                 'ssd_cache_dir', 'config_path', 'hf_cache_path', 'ca_bundle',
                                 'api_key', 'api_key_set', 'sub_keys', 'endpoint',
-                                'distributed_inference_active'].includes(key)) continue;
+                                'distributed_inference_active', 'supervised'].includes(key)) continue;
                             if (Object.hasOwn(defaults[section], key)) {
                                 s[section][key] = defaults[section][key];
                             }
@@ -1327,6 +1330,7 @@
                             mcp: { ...this.globalSettings.mcp, ...data.mcp },
                             usage: { ...this.globalSettings.usage, ...data.usage },
                             huggingface: { ...this.globalSettings.huggingface, ...data.huggingface },
+                            modelscope: { ...this.globalSettings.modelscope, ...data.modelscope },
                             network: { ...this.globalSettings.network, ...data.network },
                             auth: { ...this.globalSettings.auth, ...data.auth },
                             claude_code: { ...this.globalSettings.claude_code, ...data.claude_code },
@@ -1382,6 +1386,20 @@
                 } finally {
                     this.loadingGlobalSettings = false;
                 }
+            },
+
+            // Comma- or newline-separated host names to a list, in order, without
+            // blanks or repeats. The server validates each entry when saving.
+            parseServerAliases(text) {
+                const seen = new Set();
+                return String(text ?? '')
+                    .split(/[,\n]/)
+                    .map(alias => alias.trim())
+                    .filter(alias => {
+                        if (!alias || seen.has(alias)) return false;
+                        seen.add(alias);
+                        return true;
+                    });
             },
 
             toggleUnauthenticatedInference() {
@@ -1482,6 +1500,11 @@
                             host: this.globalSettings.server.host,
                             port: this.globalSettings.server.port,
                             log_level: this.globalSettings.server.log_level,
+                            server_aliases: this.globalSettings.server.server_aliases,
+                            // Only the desktop app reads this, so leave it alone elsewhere.
+                            ...(this.globalSettings.server.supervised
+                                ? { auto_start_on_launch: this.globalSettings.server.auto_start_on_launch }
+                                : {}),
                             sse_keepalive_mode: this.globalSettings.server.sse_keepalive_mode,
                             burst_decode_mode: this.globalSettings.server.burst_decode_mode,
                             preserve_mid_system_cache: this.globalSettings.server.preserve_mid_system_cache,
@@ -1541,6 +1564,8 @@
                         // Refresh stats and model list (cache changes unload models)
                         await this.loadStats();
                         await this.loadModels();
+                        // Server aliases feed the API URL hints.
+                        await this.loadServerInfo();
                         setTimeout(() => { this.saveSuccess = false; }, 5000);
                         if (this.globalDefaultsPending) {
                             this.globalDefaultsPending = false;
@@ -5540,6 +5565,7 @@
                         body: JSON.stringify({
                             model_id: this.benchExternalEnabled ? this.externalModel.trim() : this.benchModelId,
                             context_profile: this.benchContextProfile,
+                            warmup_mode: this.benchWarmupMode,
                             align_prompt_to_ane: this.benchAlignPromptToAne,
                             prompt_lengths: promptLengths,
                             generation_length: 128,
@@ -6130,6 +6156,7 @@
             // dropdown, so the external flag drives which controls light up.
             _restoreBenchRunSource(data) {
                 this.benchContextProfile = data.context_profile || 'code_python';
+                this.benchWarmupMode = data.warmup_mode || 'quick';
                 if (data.external) {
                     this.benchExternalEnabled = true;
                     this.benchRunExternal = {
@@ -7955,6 +7982,7 @@
 
             openHfMirrorModal() {
                 this.hfMirrorEndpoint = this.globalSettings.huggingface.endpoint || '';
+                this.msMirrorEndpoint = this.globalSettings.modelscope?.endpoint || '';
                 this.showHfMirrorModal = true;
             },
 
@@ -7964,10 +7992,17 @@
                     const response = await fetch('/admin/api/global-settings', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ hf_endpoint: this.hfMirrorEndpoint }),
+                        body: JSON.stringify({
+                            hf_endpoint: this.hfMirrorEndpoint.trim(),
+                            ms_endpoint: this.msMirrorEndpoint.trim(),
+                        }),
                     });
                     if (response.ok) {
-                        this.globalSettings.huggingface.endpoint = this.hfMirrorEndpoint;
+                        this.globalSettings.huggingface.endpoint = this.hfMirrorEndpoint.trim();
+                        this.globalSettings.modelscope = {
+                            ...this.globalSettings.modelscope,
+                            endpoint: this.msMirrorEndpoint.trim(),
+                        };
                         this.showHfMirrorModal = false;
                     } else if (response.status === 401) {
                         window.location.href = '/admin';

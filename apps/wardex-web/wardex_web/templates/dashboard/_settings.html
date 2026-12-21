@@ -144,7 +144,8 @@
                                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4">
                                     <div>
                                         <label class="text-sm text-neutral-700">{{ t('settings.auth.base_path') }}</label>
-                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('settings.auth.base_path_hint') }}</p>
+                                        <p class="text-xs text-neutral-400 mt-0.5" x-show="!globalSettings.server.supervised">{{ t('settings.auth.base_path_hint') }}</p>
+                                        <p class="text-xs text-neutral-400 mt-0.5" x-show="globalSettings.server.supervised" x-cloak>{{ t('settings.auth.base_path_hint_app') }}</p>
                                     </div>
                                     <span class="text-sm text-neutral-700 font-mono" x-text="globalSettings.base_path || '~/.wardex'"></span>
                                 </div>
@@ -342,6 +343,19 @@
                                     <input type="number" x-model.number="globalSettings.server.port"
                                            class="w-full sm:w-48 px-3 py-2 text-sm text-right border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all">
                                 </div>
+                                <!-- Server Aliases (host names offered in the API URL hints) -->
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4">
+                                    <div>
+                                        <label for="settings-server-aliases" class="text-sm text-neutral-700">{{ t('settings.server.aliases') }}</label>
+                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('settings.server.aliases_hint') }}</p>
+                                    </div>
+                                    <input id="settings-server-aliases" type="text"
+                                           :value="(globalSettings.server.server_aliases || []).join(', ')"
+                                           @change="globalSettings.server.server_aliases = parseServerAliases($event.target.value)"
+                                           placeholder="wardex.local, 192.168.1.10"
+                                           spellcheck="false" autocapitalize="off" autocomplete="off"
+                                           class="w-full sm:w-80 shrink-0 px-3 py-2 text-sm font-mono border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all">
+                                </div>
                                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4">
                                     <div class="flex items-center gap-2">
                                         <label class="text-sm text-neutral-700">{{ t('settings.server.log_level') }}</label>
@@ -354,6 +368,24 @@
                                         <option value="debug">{{ t('settings.server.log_level_debug') }}</option>
                                         <option value="trace">{{ t('settings.server.log_level_trace') }}</option>
                                     </select>
+                                </div>
+                                <!-- Auto-start on launch: only the desktop app (which sets WARDEX_SUPERVISED) reads it -->
+                                <div x-show="globalSettings.server.supervised" x-cloak
+                                     class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4">
+                                    <div>
+                                        <label class="text-sm text-neutral-700">{{ t('settings.server.auto_start_on_launch') }}</label>
+                                        <p class="text-xs text-neutral-400 mt-0.5">{{ t('settings.server.auto_start_on_launch_hint') }}</p>
+                                    </div>
+                                    <button type="button"
+                                            @click="globalSettings.server.auto_start_on_launch = !globalSettings.server.auto_start_on_launch"
+                                            :class="globalSettings.server.auto_start_on_launch ? 'bg-black' : 'bg-neutral-200'"
+                                            role="switch"
+                                            aria-label="{{ t('settings.server.auto_start_on_launch') }}"
+                                            :aria-checked="globalSettings.server.auto_start_on_launch ? 'true' : 'false'"
+                                            class="relative shrink-0 w-11 h-6 rounded-full transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black">
+                                        <span :class="globalSettings.server.auto_start_on_launch ? 'translate-x-5' : 'translate-x-0'"
+                                              class="block w-5 h-5 bg-white rounded-full shadow-sm transform transition-transform duration-300 absolute top-0.5 left-0.5"></span>
+                                    </button>
                                 </div>
                             </div>
                         </div>

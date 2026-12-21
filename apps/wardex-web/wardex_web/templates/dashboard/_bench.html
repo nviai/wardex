@@ -105,6 +105,18 @@
                                 <p class="text-xs text-neutral-400 mt-1.5">{{ t('bench.config.context_hint') }}</p>
                             </div>
 
+                            <!-- Warm-up -->
+                            <div>
+                                <label for="bench-warmup-mode" class="block text-sm font-medium text-neutral-700 mb-2">{{ t('bench.config.warmup_mode') }}</label>
+                                <select id="bench-warmup-mode" x-model="benchWarmupMode"
+                                        :disabled="benchRunning"
+                                        class="w-full max-w-md px-3 py-2 text-sm border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent bg-white disabled:opacity-50">
+                                    <option value="quick">{{ t('bench.config.warmup.quick') }}</option>
+                                    <option value="ane_2048">{{ t('bench.config.warmup.ane_2048') }}</option>
+                                </select>
+                                <p class="text-xs text-neutral-400 mt-1.5">{{ t('bench.config.warmup_hint') }}</p>
+                            </div>
+
                             <!-- Single Request Config -->
                             <div>
                                 <label class="block text-sm font-medium text-neutral-700 mb-2">{{ t('bench.config.single_request') }}</label>

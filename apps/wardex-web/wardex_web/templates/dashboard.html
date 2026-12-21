@@ -78,11 +78,17 @@
                     </button>
                 </div>
                 <div class="px-6 py-5">
-                    <label class="block text-sm font-medium text-neutral-700 mb-1.5">{{ t('settings.huggingface.endpoint') }}</label>
+                    <label for="hf-mirror-endpoint" class="block text-sm font-medium text-neutral-700 mb-1.5">{{ t('settings.huggingface.endpoint') }}</label>
                     <p class="text-xs text-neutral-400 mb-1.5">{{ t('settings.huggingface.endpoint_hint') }}</p>
                     <p class="text-xs text-neutral-400 mb-3">{{ t('settings.huggingface.endpoint_clear_hint') }}</p>
-                    <input type="text" x-model="hfMirrorEndpoint" autofocus
+                    <input id="hf-mirror-endpoint" type="text" x-model="hfMirrorEndpoint" autofocus
                            placeholder="https://huggingface.co"
+                           @keydown.enter="saveHfMirrorEndpoint()"
+                           class="w-full px-3 py-2 text-sm border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all font-mono text-xs">
+                    <label for="ms-mirror-endpoint" class="block text-sm font-medium text-neutral-700 mt-5 mb-1.5">{{ t('settings.modelscope.endpoint') }}</label>
+                    <p class="text-xs text-neutral-400 mb-3">{{ t('settings.modelscope.endpoint_hint') }}</p>
+                    <input id="ms-mirror-endpoint" type="text" x-model="msMirrorEndpoint"
+                           placeholder="https://modelscope.cn"
                            @keydown.enter="saveHfMirrorEndpoint()"
                            class="w-full px-3 py-2 text-sm border border-neutral-200 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all font-mono text-xs">
                 </div>

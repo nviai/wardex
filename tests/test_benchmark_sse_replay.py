@@ -393,6 +393,7 @@ class TestActiveBenchEndpoint:
             "bench_id": "bench-abc",
             "model_id": "model-x",
             "context_profile": "code_python",
+            "warmup_mode": "quick",
             "force_lm_engine": False,
             "external": False,
         }

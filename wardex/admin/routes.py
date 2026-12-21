@@ -5074,6 +5074,9 @@ def _global_settings_response(global_settings):
             "server_aliases": list(global_settings.server.server_aliases),
             "sse_keepalive_mode": global_settings.server.sse_keepalive_mode,
             "auto_start_on_launch": global_settings.server.auto_start_on_launch,
+            # The desktop app sets WARDEX_SUPERVISED when it runs the server;
+            # auto_start_on_launch only means something there.
+            "supervised": bool(os.environ.get("WARDEX_SUPERVISED")),
             "burst_decode_mode": global_settings.server.burst_decode_mode,
             "preserve_mid_system_cache": getattr(
                 global_settings.server,
@@ -9876,6 +9879,7 @@ async def get_active_benchmark(is_admin: bool = Depends(require_admin)):
         "bench_id": run.bench_id,
         "model_id": run.request.model_id,
         "context_profile": run.request.context_profile.value,
+        "warmup_mode": run.request.warmup_mode.value,
         "force_lm_engine": run.request.force_lm_engine,
         # Reconnecting tabs need this to restore the disabled-dropdown UI
         # state. Never expose base_url/api_key here — model_id already

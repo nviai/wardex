@@ -88,3 +88,34 @@ class TestRestartServerRoute:
 
         assert r.status_code == 503
         spy.assert_not_called()
+
+
+class TestSupervisedFlagInGlobalSettings:
+    """The dashboard shows the desktop-only auto-start toggle from this flag."""
+
+    @pytest.mark.parametrize(
+        ("env", "expected"), [(None, False), ("", False), ("menubar", True)]
+    )
+    def test_server_reports_supervised(self, monkeypatch, tmp_path, env, expected):
+        from fastapi import HTTPException
+
+        from wardex.settings import GlobalSettings
+
+        if env is None:
+            monkeypatch.delenv("WARDEX_SUPERVISED", raising=False)
+        else:
+            monkeypatch.setenv("WARDEX_SUPERVISED", env)
+
+        def pool_not_ready():
+            raise HTTPException(status_code=503, detail="Server not initialized")
+
+        settings = GlobalSettings(base_path=tmp_path)
+        settings.server.auto_start_on_launch = False
+        settings.server.server_aliases = ["wardex.local"]
+        monkeypatch.setattr(admin_routes, "_get_engine_pool", pool_not_ready)
+
+        server = admin_routes._global_settings_response(settings)["server"]
+
+        assert server["supervised"] is expected
+        assert server["auto_start_on_launch"] is False
+        assert server["server_aliases"] == ["wardex.local"]

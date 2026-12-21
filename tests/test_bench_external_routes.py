@@ -138,6 +138,29 @@ class TestExternalThroughputRoutes:
         results = client.get(f"/admin/api/bench/{bench_id}/results").json()
         assert results["context_profile"] == "novel_ko"
 
+    @pytest.mark.parametrize("mode", ["quick", "ane_2048"])
+    def test_warmup_mode_round_trips_through_active(self, client, mode):
+        with patch("wardex.admin.benchmark.run_benchmark", AsyncMock()):
+            started = client.post(
+                "/admin/api/bench/start",
+                json={
+                    "model_id": "local-model",
+                    "prompt_lengths": [1024],
+                    "warmup_mode": mode,
+                },
+            )
+        assert started.status_code == 200, started.text
+        assert client.get("/admin/api/bench/active").json()["warmup_mode"] == mode
+
+    def test_warmup_mode_defaults_to_quick(self, client):
+        with patch("wardex.admin.benchmark.run_benchmark", AsyncMock()):
+            started = client.post(
+                "/admin/api/bench/start",
+                json={"model_id": "local-model", "prompt_lengths": [1024]},
+            )
+        assert started.status_code == 200, started.text
+        assert client.get("/admin/api/bench/active").json()["warmup_mode"] == "quick"
+
     def test_invalid_context_profile_is_rejected(self, client):
         response = client.post(
             "/admin/api/bench/start",
