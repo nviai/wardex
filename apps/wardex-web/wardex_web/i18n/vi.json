@@ -2213,6 +2213,7 @@
   "chat.temporary_chat_on": "Chat tạm thời đang bật. Nhấn để tắt",
   "chat.untitled_title": "Chưa đặt tên",
   "chat.chat_settings": "Cài đặt",
+  "chat.back_to_dashboard": "Về bảng điều khiển",
   "chat.switch_model": "Đổi model",
   "chat.jump_to_latest": "Đến tin mới nhất",
   "chat.context_pending": "Context cập nhật sau phản hồi tiếp theo",

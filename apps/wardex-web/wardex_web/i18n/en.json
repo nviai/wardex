@@ -2213,6 +2213,7 @@
   "chat.temporary_chat_on": "Temporary chat is on. Click to turn it off",
   "chat.untitled_title": "Untitled",
   "chat.chat_settings": "Settings",
+  "chat.back_to_dashboard": "Back to dashboard",
   "chat.switch_model": "Switch model",
   "chat.jump_to_latest": "Jump to latest",
   "chat.context_pending": "Context updates after the next reply",
