@@ -9,7 +9,7 @@ requires = [
     # extensions (wardex.custom_kernels.*) reject every mlx.core.array at the
     # type caster with `incompatible function arguments`.
     "nanobind==3.1.0",
-    "mlx==0.32.4",
+    "mlx==0.33.0",
 ]
 build-backend = "setuptools.build_meta"
 
@@ -42,7 +42,7 @@ dependencies = [
     # wardex.custom_kernels.* when built for release. The bundled kernel
     # binaries are ABI-coupled to this exact mlx version — bumping the pin
     # requires rebuilding them (WARDEX_WITH_CUSTOM_KERNEL=1 setup.py build_ext).
-    "mlx==0.32.4",
+    "mlx==0.33.0",
     # mlx-lm main c4c9c76 (after 0.32.2), the last commit before the
     # "New models layout" refactor (#2082) that moved shared code to mlx_lm.layers.
     # setuptools-scm reports it as 0.32.3.devN.
@@ -259,7 +259,7 @@ include = ["wardex*"]
 # mlx and mlx-lm are git-pinned; override transitive pins
 # so dependency resolution retains the selected runtime versions.
 override-dependencies = [
-    "mlx==0.32.4",
+    "mlx==0.33.0",
     "mlx-lm @ git+https://github.com/ml-explore/mlx-lm@c4c9c762cc797fd979fc98645f5db5112753bbe9",
 ]
 
