@@ -9,3 +9,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Held back on purpose, see the comments beside each pin in pyproject.toml.
+    ignore:
+      # The native kernels are tied to the exact mlx version.
+      - dependency-name: mlx
+      # A native pair that moves with wardex/_torch_stub.py and packaging/build.py.
+      - dependency-name: xgrammar
+      - dependency-name: apache-tvm-ffi
+      # 9.2 ignores xdist 3.8's loadgroup node id suffix.
+      - dependency-name: pytest
