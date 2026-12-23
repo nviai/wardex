@@ -105,6 +105,7 @@ temp/
 packaging/_wheels/
 packaging/_export/
 packaging/_build/
+packaging/_platform_wheels/
 *.dmg
 
 # Generated engine commit metadata (build-time artifact)

@@ -52,6 +52,10 @@
 #   WARDEX_WITH_CUSTOM_KERNEL=1           # same as --with-custom-kernel
 #   WARDEX_CUSTOM_KERNEL_DEPLOYMENT_TARGET=15.0
 #                                       # macOS min version for custom kernels
+#   WARDEX_SIGN_IDENTITY="Developer ID Application: …"
+#                                       # sign for distribution (hardened runtime
+#                                       # + timestamp). Default: ad-hoc. Release
+#                                       # DMGs come from scripts/make_dmg.sh.
 
 set -euo pipefail
 
@@ -137,21 +141,38 @@ ok()   { printf "${GREEN}[build.sh]${RESET} %s\n" "$*"; }
 warn() { printf "${YELLOW}[build.sh]${RESET} %s\n" "$*"; }
 die()  { printf "${RED}[build.sh ERROR]${RESET} %s\n" "$*" >&2; exit 1; }
 
-_is_mach_o_file() {
-    local path="$1"
-    local type
-    type="$(file -b "$path" 2>/dev/null || true)"
-    [[ "$type" == *"Mach-O"* ]]
+SIGN_IDENTITY="${WARDEX_SIGN_IDENTITY:--}"
+PYTHON_ENTITLEMENTS="$PROJECT_DIR/macos/Python.entitlements"
+SIGN_ARGS=(--force --sign "$SIGN_IDENTITY")
+if [ "$SIGN_IDENTITY" != "-" ]; then
+    # Notarization needs the hardened runtime and a secure timestamp.
+    SIGN_ARGS+=(--options runtime --timestamp)
+fi
+
+_codesign() {
+    # codesign reports every replaced signature on stderr; show its output
+    # only when it fails.
+    local out
+    out="$(codesign "${SIGN_ARGS[@]}" "$@" 2>&1)" \
+        || { printf '%s\n' "$out" >&2; die "codesign failed for: ${*: -1}"; }
 }
 
 _sign_embedded_mach_o_files() {
     local root="$1"
     local count=0
+    local type
+    local libraries
+    libraries="$(mktemp)"
 
     while IFS= read -r -d '' path; do
-        _is_mach_o_file "$path" || continue
-        codesign --force --sign - "$path" >/dev/null 2>&1
+        type="$(file -b "$path" 2>/dev/null || true)"
+        [[ "$type" == *"Mach-O"* ]] || continue
         count=$((count + 1))
+        if [[ "$type" == *"executable"* ]]; then
+            _codesign --entitlements "$PYTHON_ENTITLEMENTS" "$path"
+        else
+            printf '%s\0' "$path" >> "$libraries"
+        fi
     done < <(
         find "$root" \
             \( -path "*/.dSYM/*" -o -path "*/__pycache__/*" \) -prune -o \
@@ -165,6 +186,15 @@ _sign_embedded_mach_o_files() {
             \) -print0
     )
 
+    # Libraries do not depend on each other's signatures, so sign them in
+    # parallel: a secure timestamp costs a network round trip per file.
+    if [ -s "$libraries" ]; then
+        xargs -0 -n 10 -P 6 codesign "${SIGN_ARGS[@]}" < "$libraries" \
+            > "$libraries.log" 2>&1 \
+            || { grep -v 'replacing existing signature' "$libraries.log" >&2; \
+                 die "codesign failed for an embedded library; see output above."; }
+    fi
+    rm -f "$libraries" "$libraries.log"
     ok "  + signed $count embedded Mach-O files"
 }
 
@@ -532,10 +562,11 @@ fi
 [ -n "$CARGO" ] || die "cargo not found — install Rust (https://rustup.rs) or set CARGO."
 
 SHELL_VERSION=$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$PROJECT_DIR/Cargo.toml" | head -1)
-[ "$SHELL_VERSION" = "$APP_VERSION" ] \
+# Cargo wants semver (1.0.0-rc1), Python wants PEP 440 (1.0.0rc1).
+[ "${SHELL_VERSION//-/}" = "$APP_VERSION" ] \
     || die "apps/wardex-desktop/Cargo.toml says $SHELL_VERSION but wardex/_version.py says $APP_VERSION — make them match (tauri.conf.json too)."
-grep -q "\"version\": \"$APP_VERSION\"" "$PROJECT_DIR/tauri.conf.json" \
-    || die "apps/wardex-desktop/tauri.conf.json does not carry version $APP_VERSION."
+grep -q "\"version\": \"$SHELL_VERSION\"" "$PROJECT_DIR/tauri.conf.json" \
+    || die "apps/wardex-desktop/tauri.conf.json does not carry version $SHELL_VERSION."
 
 APP_DEPLOYMENT_TARGET="${WARDEX_APP_DEPLOYMENT_TARGET:-15.0}"
 log "Building the Wardex shell ($CONFIG, macOS $APP_DEPLOYMENT_TARGET+)…"
@@ -570,7 +601,8 @@ sed -e "s/@VERSION@/$APP_VERSION/g" \
     -e "s/@MIN_MACOS@/$APP_DEPLOYMENT_TARGET/g" \
     "$PROJECT_DIR/macos/Info.plist" > "$INFO_PLIST"
 plutil -lint "$INFO_PLIST" >/dev/null || die "the staged Info.plist is not valid."
-ok "  + Wardex (shell) + Info.plist"
+cp "$REPO_ROOT/LICENSE" "$STAGED_APP/Contents/Resources/LICENSE"
+ok "  + Wardex (shell) + Info.plist + LICENSE"
 
 _compile_app_icon() {
     # Compile AppIcon.icon (the Icon Composer source) with actool. The result
@@ -759,27 +791,28 @@ EOF
 chmod 755 "$CLUSTER_PYTHON_WRAPPER"
 ok "  + wardex-cluster-python"
 
-# --- Re-sign ad-hoc -------------------------------------------------------
+# --- Sign -----------------------------------------------------------------
 #
 # The staged bundle must have a coherent app-bundle signature. Sign embedded
-# native Python/MLX libraries first, then seal the outer app bundle so TCC
-# can match Full Disk Access grants against the app identity instead of a
-# bare linker signature. This is an ad-hoc signature: enough to run on the
-# machine that built it, not for distribution.
+# native Python/MLX libraries and kernels first, then seal the outer app
+# bundle so TCC can match Full Disk Access grants against the app identity
+# instead of a bare linker signature. The default is an ad-hoc signature:
+# enough to run on the machine that built it, not for distribution.
 
 if [ "$SKIP_EMBEDDED_SIGN" -eq 1 ]; then
     warn "shell-fast set: skipping embedded native code signing."
 else
-    log "Ad-hoc signing embedded native code…"
-    _sign_embedded_mach_o_files "$PYTHON_DIR"
-    codesign --force --sign - "$CLI_WRAPPER" >/dev/null 2>&1
+    log "Signing embedded native code ($SIGN_IDENTITY)…"
+    # Resources holds the Python layers and the custom kernels in wardex/.
+    _sign_embedded_mach_o_files "$RESOURCES_DIR"
+    _codesign "$CLI_WRAPPER"
     ok "  + signed wardex-cli wrapper"
-    codesign --force --sign - "$CLUSTER_PYTHON_WRAPPER" >/dev/null 2>&1
+    _codesign "$CLUSTER_PYTHON_WRAPPER"
     ok "  + signed wardex-cluster-python wrapper"
 fi
 
-log "Ad-hoc resigning app bundle…"
-codesign --force --sign - "$STAGED_APP"
+log "Signing app bundle ($SIGN_IDENTITY)…"
+_codesign "$STAGED_APP"
 
 # Drop quarantine attributes so the bundle launches from anywhere.
 xattr -dr com.apple.quarantine "$STAGED_APP" 2>/dev/null || true

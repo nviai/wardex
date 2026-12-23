@@ -282,8 +282,9 @@ def test_one_version_everywhere():
         re.M,
     ).group(1)
     conf = json.loads((DESKTOP / "tauri.conf.json").read_text(encoding="utf-8"))
-    assert cargo == version
-    assert conf["version"] == version
+    # Cargo wants semver (1.0.0-rc1), Python wants PEP 440 (1.0.0rc1).
+    assert cargo.replace("-", "") == version
+    assert conf["version"] == cargo
 
 
 def test_info_plist_template():
@@ -337,3 +338,54 @@ def test_tray_icons_are_template_images():
         red, green, blue, alpha = image.split()
         assert red.getextrema() == green.getextrema() == blue.getextrema() == (0, 0)
         assert alpha.getextrema() == (0, 255), name
+
+
+def _script(name: str) -> str:
+    return (DESKTOP / "scripts" / name).read_text(encoding="utf-8")
+
+
+def test_signing_covers_the_kernels_and_hardens_release_builds():
+    """Notarization rejects an app with any unsigned or ad-hoc native file.
+    The custom kernels sit in Resources/wardex, outside Resources/Python."""
+    script = _script("build.sh")
+    assert '_sign_embedded_mach_o_files "$RESOURCES_DIR"' in script
+    assert "--options runtime --timestamp" in script
+    embedded = script.index('_sign_embedded_mach_o_files "$RESOURCES_DIR"')
+    assert embedded < script.index('_codesign "$STAGED_APP"')
+
+
+def test_release_dmgs_check_the_oldest_macos_they_claim():
+    script = _script("make_dmg.sh")
+    assert "swap_platform_wheels" in script
+    assert script.index('_check_minimum_macos "$app"') < script.index("hdiutil create")
+
+
+def test_minimum_macos_ignores_the_linker_version():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "check_minimum_macos", DESKTOP / "scripts" / "check_minimum_macos.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    build_version = """a.so:
+Load command 8
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform MACOS
+    minos 26.2
+      sdk 26.5
+   ntools 1
+     tool LD
+  version 1267.0
+"""
+    version_min = """b.so:
+Load command 8
+      cmd LC_VERSION_MIN_MACOSX
+  cmdsize 16
+  version 11.0
+      sdk 11.3
+"""
+    assert module.parse_build_info(build_version) == "26.2"
+    assert module.parse_build_info(version_min) == "11.0"
+    assert module.parse_build_info("c.o: no load commands") is None

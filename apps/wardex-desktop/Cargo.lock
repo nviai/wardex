@@ -3870,7 +3870,7 @@ dependencies = [
 
 [[package]]
 name = "wardex-desktop"
-version = "0.8.1"
+version = "1.0.0-rc1"
 dependencies = [
  "core-foundation",
  "getrandom 0.4.4",

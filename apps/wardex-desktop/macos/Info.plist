@@ -50,7 +50,7 @@
 		<true/>
 	</dict>
 	<key>NSHumanReadableCopyright</key>
-	<string>Copyright © 2026 Wardex. All rights reserved.</string>
+	<string>Copyright © 2025 oMLX contributors, © 2026 Wardex contributors. Apache License 2.0.</string>
 	<!--
 	  The app runs a server with no window open, so macOS must never decide
 	  on its own that it is idle and end it.

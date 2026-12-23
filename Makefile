@@ -5,7 +5,7 @@ KERNEL_BUILD_DEPS = $(shell $(PYTHON) -c "import tomllib; \
 	reqs = tomllib.load(open('pyproject.toml', 'rb'))['build-system']['requires']; \
 	print(' '.join(repr(r) for r in reqs if r.startswith(('setuptools', 'cmake', 'nanobind'))))")
 
-.PHONY: install install-no-kernels mcp dev dev-no-kernels kernels clean-kernels web app
+.PHONY: install install-no-kernels mcp dev dev-no-kernels kernels clean-kernels web app dmg
 
 # Editable install of the server and the web UI, then the native custom kernels.
 install: install-no-kernels
@@ -48,3 +48,8 @@ web:
 # Build a runnable macOS app bundle with freshly compiled native custom kernels.
 app:
 	apps/wardex-desktop/scripts/build.sh release --with-custom-kernel
+
+# Build the release DMGs (macOS 15+ and macOS 26.2+), signed and, with
+# WARDEX_NOTARY_PROFILE set, notarized. See docs/RELEASING.md.
+dmg:
+	apps/wardex-desktop/scripts/make_dmg.sh
