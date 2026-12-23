@@ -71,7 +71,7 @@ dependencies = [
     # (and drags in hf-xet>=1.5.1). Declare the floor directly instead of
     # leaning on transformers' transitive hub requirement.
     "huggingface-hub>=1.19.0",
-    "numpy>=1.26.4,<2.4",  # mlx-audio 0.6.10 floor
+    "numpy>=1.26.4,<2.5",  # mlx-audio 0.6.10 floor
     "tqdm>=4.66.0",
     "pyyaml>=6.0",
     "itsdangerous>=2.0",
