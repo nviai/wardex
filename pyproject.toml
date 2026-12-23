@@ -118,7 +118,7 @@ dependencies = [
     # mlx-vlm requires mlx-audio>=0.6.2 in the shared runtime.
     "mlx-audio @ git+https://github.com/Neywa-Labs/mlx-audio@602f00a469c025b8f48d6d95565f593aa49e12b6",
     "Pillow>=13.0.0",  # mlx-audio 0.6.10 [tts] floor
-    "markitdown[pdf,docx,pptx]==0.1.9",
+    "markitdown[pdf,docx,pptx]==0.1.10",
 ]
 
 [project.optional-dependencies]
