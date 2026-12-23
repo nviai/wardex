@@ -1,3 +1,4 @@
+// Copyright © 2026 oMLX contributors
 // Copyright © 2026 Wardex contributors
 // SPDX-License-Identifier: Apache-2.0
 //
