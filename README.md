@@ -41,7 +41,12 @@
 
 ### macOS App
 
-Download the `.dmg` from [Releases](https://github.com/nviai/wardex/releases), drag to Applications. The build is ad-hoc signed and not notarized yet, so macOS blocks the first launch: try to open it once, then click **Open Anyway** under System Settings → Privacy & Security (or run `xattr -dr com.apple.quarantine /Applications/Wardex.app`). The macOS app also installs a lightweight `~/.wardex/bin/wardex` CLI shim so terminal commands and Apple Shortcuts can control the app-managed server.
+Download the `.dmg` for your macOS from [Releases](https://github.com/nviai/wardex/releases) and drag Wardex to Applications:
+
+- `Wardex-<version>-macos26.dmg` for macOS 26.2 or later. It uses the M5 GPU's neural accelerators.
+- `Wardex-<version>-macos15.dmg` for macOS 15.0 or later.
+
+The app does not update itself; to update, download the new `.dmg`. The macOS app also installs a lightweight `~/.wardex/bin/wardex` CLI shim so terminal commands and Apple Shortcuts can control the app-managed server.
 
 ### Homebrew
 
@@ -140,7 +145,7 @@ Supports text LLMs, vision-language models (VLM), OCR models, embeddings, and re
 Web UI at `/admin` for real-time monitoring, model management, chat, benchmark, and per-model settings. Available in English and Vietnamese. All CDN dependencies are vendored for fully offline operation.
 
 <p align="center">
-  <img src="docs/images/Screenshot 2026-02-10 at 00.45.34.png" alt="Wardex Admin Dashboard" width="720">
+  <img src="docs/images/wardex_dashboard_dark.png" alt="Wardex Admin Dashboard in dark mode" width="720">
 </p>
 
 ### Experimental Multi-Mac Inference
@@ -224,7 +229,7 @@ Chat directly with any loaded model from the admin panel. Supports conversation 
 Document attachments support PDF, DOCX, PPTX, TXT, and MD. Attachments are accepted by filename extension. If the client reports a MIME type Wardex does not recognize, such as `application/octet-stream`, the converter MIME type is inferred from the extension.
 
 <p align="center">
-  <img src="docs/images/ScreenShot_2026-03-14_104350_610.png" alt="Wardex Chat" width="720">
+  <img src="docs/images/wardex_chat.png" alt="Wardex Chat" width="720">
 </p>
 
 
@@ -431,6 +436,7 @@ FastAPI Server (OpenAI / Anthropic API)
 | `make kernels` | Delete any built native custom kernels, compile them again in place, and check that each one loads |
 | `make web` | Rebuild the web UI CSS and normalize the translation files |
 | `make app` | Stage a runnable `Wardex.app` with freshly compiled native custom kernels |
+| `make dmg` | Build the signed release DMGs (maintainers; see [Releasing](docs/RELEASING.md)) |
 
 The native custom kernels need full Xcode with the Metal toolchain (`xcodebuild -downloadComponent MetalToolchain`).
 
@@ -475,7 +481,7 @@ First cold build takes 10–20 minutes (venvstacks Python layer assembly). Subse
 
 ## Contributing
 
-Contributions are welcome! See [Contributing Guide](docs/CONTRIBUTING.md) for details.
+Contributions are welcome! See [Contributing Guide](docs/CONTRIBUTING.md) for details, and the [Changelog](CHANGELOG.md) for what changed.
 
 - Bug fixes and improvements
 - Performance optimizations

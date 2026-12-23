@@ -65,4 +65,4 @@ packaging/
 
 Drag `apps/wardex-desktop/build/Stage/Wardex.app` to `/Applications`, or `open` it in place. On a first run it shows the setup page (port, model folder, API key) and starts the server; after that it lives in the menu bar.
 
-The DMGs on the [Releases](https://github.com/nviai/wardex/releases) page come from a maintainer pipeline outside this repo. This section is for developers building from source.
+The DMGs on the [Releases](https://github.com/nviai/wardex/releases) page are built with `make dmg`; see [Releasing](../docs/RELEASING.md). A local `make app` build carries the MLX wheel for the macOS it was built on, so it may not run on an older macOS.

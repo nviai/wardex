@@ -61,7 +61,7 @@
       </ul>
     </div>
     <figure class="hero-shot reveal" style="--d:.12s">
-      <img src="assets/dashboard.png" alt="Wardex admin dashboard: tokens processed, cache efficiency, average speed, API endpoints, and a Claude Code launch command" width="1500" height="900" fetchpriority="high">
+      <img src="assets/dashboard.png" alt="Wardex dashboard: requests, prefill and cached tokens, cache efficiency, average speed and usage history" width="2560" height="1800" fetchpriority="high">
     </figure>
   </div>
 </section>
@@ -185,7 +185,7 @@
 <section class="section" id="cache">
   <div class="wrap cache-grid">
     <figure class="shot-frame reveal">
-      <img src="assets/hot-cold-cache.png" alt="Resource management panel: memory limit, hot in-memory cache at 20%, and cold SSD cache at 80%" width="2000" height="696" loading="lazy">
+      <img src="assets/hot-cold-cache.png" alt="Cache settings: the in-memory hot cache limit and the SSD cold cache limit" width="2064" height="360" loading="lazy">
       <figcaption>Memory guard and cache tiers, live from the admin panel.</figcaption>
     </figure>
     <div class="reveal" style="--d:.08s">
@@ -302,7 +302,7 @@
       <p class="section-lede">The dashboard wires up OpenClaw, OpenCode, Codex, Hermes Agent, Copilot, Pi, Mistral Vibe, and DeepSeek Harness for you — no manual config editing. <code>wardex launch codex</code> hands Codex a catalog of every chat model, so you switch with <code>/model</code>.</p>
     </div>
     <figure class="shot-frame reveal" style="--d:.08s">
-      <img src="assets/integrations.png" alt="Integrations panel showing launch commands for Codex, OpenCode, and OpenClaw with model pickers" width="2000" height="610" loading="lazy">
+      <img src="assets/integrations.png" alt="Integration settings: routes and start commands for Claude Code and Codex" width="2560" height="1800" loading="lazy">
       <figcaption>Launch commands generated per agent, API key included.</figcaption>
     </figure>
     <div class="chip-row reveal" aria-label="Supported integrations">
@@ -344,7 +344,7 @@
     <div class="install-grid">
       <article class="install-card reveal">
         <h3><span class="install-num">1</span> macOS app</h3>
-        <p>Download the <code>.dmg</code>, drag to Applications. It comes with a <code>~/.wardex/bin/wardex</code> CLI shim for terminal and Shortcuts control, and kernels ship precompiled. The build is not notarized yet: on first launch, click <strong>Open Anyway</strong> under System Settings → Privacy &amp; Security.</p>
+        <p>Download the <code>.dmg</code>, drag to Applications. It comes with a <code>~/.wardex/bin/wardex</code> CLI shim for terminal and Shortcuts control, and kernels ship precompiled. Pick the <code>macos26</code> file for macOS 26.2 or later, or <code>macos15</code> for macOS 15 or later.</p>
         <a class="btn btn-primary btn-block" href="https://github.com/nviai/wardex/releases" rel="noopener">Download .dmg</a>
       </article>
       <article class="install-card reveal" style="--d:.06s">
